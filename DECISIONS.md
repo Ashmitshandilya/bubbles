@@ -15,6 +15,50 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-08 · Renovation 2 plan, second draft: intelligence, Quit support, the soft layer, Motion AI Kit (plan only)
+- What:  the plan gains:
+  - a daily inspector and a "For you" inbox. Once a day it looks over each active person's logs and brings back one to three
+    explained items: earned links, sustained changes from their own baseline, gaps, follow-ups, care drafts. Rules: at most one
+    question a day, one push a day, learned per person, deterministic and $0;
+  - a weekly review and a monthly letter;
+  - small self-experiments;
+  - automation (repeat yesterday, routine shortcuts, adaptive reminders);
+  - new association pairs, and a block permutation for autocorrelated series;
+  - Quit support (tobacco including chewing, alcohol, porn), with no streak resets, alcohol-withdrawal safety, India helplines
+    and extra privacy;
+  - a "soft layer" (round, squishy, pastel, rare bubble confetti);
+  - Landing v2 as the Phase 2 story;
+  - evaluation sets for all of it;
+  - a neon signature (electric blue `#3D8BFF` beside the neon cyan, a pastel pink tint, aurora ground, gradient hairlines,
+    scan sweeps);
+  - a section on running the daily loop for many people (only changed people, resumable batches, per-person budgets, a
+    circuit breaker, a load test);
+  - Phase C, a clean-up with rule 12 "no dead code": a scan found 48 of 251 routes with no client, plus stubs and unused
+    variables;
+  - guidance for build sessions on improvising, and the project's standing instructions;
+  - section 7, Talk and Orbit. Measured on 2026-12-08: meaning-based matching with the free gte-small model, combined
+    with the word signals, raises the right card first on the Orbit blind set from 35% to 57% with no extra false matches.
+    Also need detection with chips, a moves planner, balance rules, a draft studio, thread memory at no extra model cost,
+    and follow-ups;
+  - section 3.10, how every number, gap and link is shown;
+  - a new phase order: 0, C, I1, 1, O, 2 and I2, 3, Q, 4, 5, 6, 7.
+- Why:   the owner asked for a more intelligent, proactive, correlated system ("the main concern"), quitting support for the male
+  section, a cuter UI, and to run the work in their Claude project.
+- Where: `docs/renovation-2/PLAN.md` (sections 3.4, 3.8 to 3.10, 5 to 7, and 8 to 13); the Motion AI Kit:
+  - `.claude/skills/motion*` and `.claude/agents/motion-reviewer.md`, copied from `motion-ai` 14.5.0;
+  - `.mcp.json`, Motion's hosted server, no key.
+- Notes: Quit shows in the male menu slot; whether others can turn it on is an open question. Research and sources are in plan
+  section 12. The Motion installer is interactive, so its project install was reproduced by hand with the same files.
+
+### 2026-12-08 · Renovation 2 "Night Scan": direction chosen, plan drafted (plan only, nothing built)
+- What:  the owner chose a dark x-ray / sci-fi look with a cyan accent for the landing and the app (light version in Settings), a "home
+  world" app (wireframe body with a constellation of signal bubbles), the mascot removed from screens (icon kept), sound optional and off,
+  Talk upgrades (sentence-level streaming, server-built rich replies, embedding matching, a quality eval), technical SEO with three public
+  pages, and the website first with the Kotlin app ported last. Concept frames come from Higgsfield before code.
+- Why:   the owner wants an award-level, smooth, less list-like experience and a production launch.
+- Where: `docs/renovation-2/PLAN.md` (phases 0 to 7, rules for every session, the design language, the home world).
+- Notes: the move away from pink was tried once and reverted (PR #22); the concept step exists so the owner approves real frames first.
+
 ### 2026-10-26 · Rounds 4 and 5: labelled set to 662, 79 cards, stricter guards (PRs #84, #85)
 - What:  the labelled set grew to 662 cases (zero wrong local answers, zero misses), 79 self-care cards; new guards: a feeling or question about someone else (him, them, "my brother") is never answered by the friend voice, despair and drinking wording and "every day" go to the model, and a card never answers a question about the person's own days (today, this week), which is their data.
 - Why:   owner asked to keep training; each round found real gaps (typos, no punctuation, Hinglish, third person).
