@@ -592,7 +592,7 @@ p, li { text-wrap: pretty; }
   --scan-line: rgba(140, 220, 255, 0.14);
   --scan-line-strong: rgba(140, 220, 255, 0.32);
   --scan-ink: #E6F3FF;
-  --scan-muted: #8DA2B8;
+  --scan-muted: #A5B8CC;
   --scan-accent: #5CF3FF;
   --scan-on-accent: #021219;
   --scan-ice: #E4FDFF;
@@ -602,6 +602,7 @@ p, li { text-wrap: pretty; }
   --scan-watch: #FFC24B;
   --scan-urgent: #FF5C6C;
   --scan-gap: #6B7C90;
+  --scan-hi: #FFFFFF;
   /* Pastel signal colours. Never a status; each has a shape as well (a dot, a dash, a ring) wherever two sit together. */
   --scan-sleep: #A39AFF;
   --scan-mood: #FFB48F;
@@ -614,7 +615,8 @@ p, li { text-wrap: pretty; }
   --scan-neon-fringe: -1.5px 0 0 color-mix(in srgb, var(--scan-pink) 55%, transparent);
   --scan-shade: 0 8px 22px -8px color-mix(in srgb, var(--scan-accent) 45%, transparent);
   --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.28);
-  --scan-aurora: 0.1;
+  --scan-aurora: 0.26;
+  --scan-grain: 0.07;
 }
 
 [data-theme="scan-day"],
@@ -637,6 +639,7 @@ p, li { text-wrap: pretty; }
   --scan-watch: #8A5A00;
   --scan-urgent: #C42B3B;
   --scan-gap: #6B7C90;
+  --scan-hi: #FFFFFF;
   --scan-sleep: #6A4FD6;
   --scan-mood: #B5521F;
   --scan-water: #0F6FB0;
@@ -650,4 +653,5 @@ p, li { text-wrap: pretty; }
   --scan-shade: 0 6px 16px -8px rgba(0, 90, 130, 0.35);
   --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.9);
   --scan-aurora: 0;
+  --scan-grain: 0.035;
 }

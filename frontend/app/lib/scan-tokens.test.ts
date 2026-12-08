@@ -79,8 +79,13 @@ describe("scan tokens", () => {
     expect(THEMES.light.aurora).toBe("0");
   });
 
-  it("the aurora stays under 0.12", () => {
-    expect(Number(THEMES.dark.aurora)).toBeLessThanOrEqual(0.12);
+  it("the aurora is calm (0.35 at most) and text stays readable at its brightest point, for each of its three washes", () => {
+    const peak = Number(THEMES.dark.aurora);
+    expect(peak).toBeLessThanOrEqual(0.35);
+    for (const wash of ["accent", "blue", "pink"]) {
+      const ground = composite(hex("dark", "bg"), hex("dark", wash), peak);
+      for (const text of ["ink", "muted", "accent"]) expect(contrastRatio(hex("dark", text), ground), `${text} over ${wash}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

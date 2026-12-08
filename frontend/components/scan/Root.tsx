@@ -56,7 +56,11 @@ export function ScanRoot({ theme = "auto", aurora = true, className = "", childr
       <ScanContext.Provider value={value}>
         <div data-theme={SCOPE[theme]} className={`sc-root ${className}`}>
           {aurora && (
-            <div className="sc-aurora" aria-hidden="true" />
+            <>
+              <div className="sc-aurora" aria-hidden="true" />
+              <div className="sc-atmos" aria-hidden="true" />
+              <div className="sc-grain" aria-hidden="true" />
+            </>
           )}
           {children}
         </div>

@@ -10,7 +10,7 @@ export function ScanPage({ children, wide = false }: { children: ReactNode; wide
 export function ScanHeader({ eyebrow, title, lede, neon = false, dot = false, actions }: { eyebrow?: string; title: string; lede?: string; neon?: boolean; dot?: boolean; actions?: ReactNode }) {
   return (
     <header className="sc-header">
-      {eyebrow && <p className="sc-label">{eyebrow}</p>}
+      {eyebrow && <p className="sc-label sc-kick">{eyebrow}</p>}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className={`sc-disp sc-title${neon ? " sc-neon" : ""}`}>
           {title}

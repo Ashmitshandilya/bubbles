@@ -1,6 +1,6 @@
 "use client";
 
-// Panel (glass-free, hairline, no box in a box), Readout (a number with its unit, a word and a real gap state) and Sheet
+// Panel (an unboxed section opened by a gradient hairline: no box, so never a box in a box), Readout (a number with its unit, a word and a real gap state) and Sheet
 // (bottom on a phone, side on a computer, drag to close).
 
 import { AnimatePresence, animate, motion, useDragControls, useMotionValue, useReducedMotion, useTransform } from "motion/react";
@@ -67,7 +67,7 @@ export function Readout({ label, value, unit, digits = 0, note, gapText = "No da
         {gap ? (
           <>
             <span className="sc-gap-ring" aria-hidden="true" />
-            <span className="sc-readout-unit">{gapText}</span>
+            <span className="sc-readout-gap">{gapText}</span>
           </>
         ) : (
           <>
