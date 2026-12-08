@@ -1,0 +1,174 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Bubbles and chains, prototype</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#040A14;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(W, H);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#040A14');
+const pm = new THREE.PMREMGenerator(r);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.9;
+const cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 100); cam.position.set(0, 0.4, 14);
+// neon rim lights: cyan, blue, a pink kiss
+const l1 = new THREE.PointLight('#5CF3FF', 60, 30); l1.position.set(-6, 4, 5); scene.add(l1);
+const l2 = new THREE.PointLight('#3D8BFF', 50, 30); l2.position.set(6, -3, 4); scene.add(l2);
+const l3 = new THREE.PointLight('#FFC4E1', 25, 30); l3.position.set(2, 6, -3); scene.add(l3);
+
+// ---- thin-film thickness map, all in code: thicker at the bottom (drainage) + swirls
+function filmTexture(seed) {
+  const s = 256, c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d'), img = g.createImageData(s, s);
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+    const u = x / s, v = y / s;
+    const swirl = Math.sin(u * 18 + Math.sin(v * 9 + seed) * 2.2) * 0.5 + Math.sin(v * 23 + u * 7 + seed * 3) * 0.3;
+    const t = Math.min(1, Math.max(0, 0.25 + v * 0.55 + swirl * 0.18));
+    const i = (y * s + x) * 4; img.data[i] = img.data[i+1] = img.data[i+2] = t * 255; img.data[i+3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.RepeatWrapping; return tx;
+}
+
+const bubbles = [];
+function bubble(name, pos, radius, core, amount) {
+  const film = filmTexture(bubbles.length * 1.7);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 64), new THREE.MeshPhysicalMaterial({
+    color: '#ffffff', metalness: 0, roughness: 0.02, transmission: 1, thickness: 0.01, ior: 1.0,
+    iridescence: 1, iridescenceIOR: 1.33, iridescenceThicknessRange: [180, 720], iridescenceThicknessMap: film,
+    specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, envMapIntensity: 2.2, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  shell.position.copy(pos); scene.add(shell);
+  let coreMesh = null;
+  if (core) { // the data: a glowing core whose size = how much was logged lately
+    coreMesh = new THREE.Mesh(new THREE.SphereGeometry(radius * (0.25 + 0.3 * amount), 48, 32),
+      new THREE.MeshStandardMaterial({ color: core, emissive: core, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0 }));
+    coreMesh.position.copy(pos); scene.add(coreMesh);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(core), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
+    halo.scale.setScalar(radius * 2.6); halo.position.copy(pos); scene.add(halo);
+  } else { // a gap: a faint dashed ring, no core, no chain
+    const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 64 }, (_, i) => new THREE.Vector3(Math.cos(i / 64 * Math.PI * 2) * radius, Math.sin(i / 64 * Math.PI * 2) * radius, 0))),
+      new THREE.LineDashedMaterial({ color: '#7d93a8', dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.7 }));
+    ring.computeLineDistances(); ring.position.copy(pos); scene.add(ring); shell.visible = false;
+  }
+  const b = { name, pos: pos.clone(), base: pos.clone(), radius, shell, core: coreMesh, film, phase: Math.random() * 6 };
+  bubbles.push(b); return b;
+}
+function glowTex(col) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); const cc = new THREE.Color(col);
+  const rgb = `${cc.r * 255 | 0},${cc.g * 255 | 0},${cc.b * 255 | 0}`;
+  gr.addColorStop(0, `rgba(${rgb},0.9)`); gr.addColorStop(0.35, `rgba(${rgb},0.25)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+}
+
+// ---- chain link geometry, built in code: a stadium-shaped tube
+function linkGeometry(len, wid, wire) {
+  const h = (len - wid) / 2, rr = wid / 2, path = new THREE.CurvePath();
+  path.add(new THREE.LineCurve3(new THREE.Vector3(-rr, -h, 0), new THREE.Vector3(-rr, h, 0)));
+  path.add(arc(0, h, rr, Math.PI, 0));
+  path.add(new THREE.LineCurve3(new THREE.Vector3(rr, h, 0), new THREE.Vector3(rr, -h, 0)));
+  path.add(arc(0, -h, rr, 0, -Math.PI));
+  path.curves = path.curves.filter(Boolean);
+  return new THREE.TubeGeometry(path, 96, wire, 14, true);
+}
+function arc(cx, cy, rad, a0, a1) {
+  return new (class extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = a0 + (a1 - a0) * t; return o.set(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 0); } })();
+}
+const LINK_LEN = 0.40, LINK_W = 0.23, WIRE = 0.036, PITCH = LINK_LEN - 2 * WIRE - 0.02;
+const linkGeo = linkGeometry(LINK_LEN, LINK_W, WIRE);
+const steel = new THREE.MeshStandardMaterial({ color: '#d9e6f2', metalness: 1, roughness: 0.22, envMapIntensity: 1.6 });
+const ghost = new THREE.MeshStandardMaterial({ color: '#5CF3FF', metalness: 0.2, roughness: 0.6, transparent: true, opacity: 0.22, depthWrite: false });
+
+// ---- verlet chain between two bubbles; `forged` = how many links have held up so far
+const chains = [];
+function chain(a, b, forged) {
+  const d = a.pos.distanceTo(b.pos) - a.radius - b.radius;
+  const n = Math.max(4, Math.round(d * 1.14 / PITCH));
+  const pts = [], prev = [];
+  for (let i = 0; i <= n; i++) { const p = new THREE.Vector3(); pts.push(p); prev.push(p.clone()); }
+  const solid = new THREE.InstancedMesh(linkGeo, steel, n), faint = new THREE.InstancedMesh(linkGeo, ghost, n);
+  scene.add(solid); scene.add(faint);
+  const c = { a, b, n, pts, prev, solid, faint, forged: forged ?? n, seg: d * 1.14 / n };
+  anchors(c); for (let i = 0; i <= n; i++) { pts[i].lerpVectors(c.A, c.B, i / n); prev[i].copy(pts[i]); }
+  chains.push(c); return c;
+}
+function anchors(c) {
+  const dir = c.b.pos.clone().sub(c.a.pos).normalize();
+  c.A = c.a.pos.clone().addScaledVector(dir, c.a.radius * 0.98); c.B = c.b.pos.clone().addScaledVector(dir, -c.b.radius * 0.98);
+}
+const G = new THREE.Vector3(0, -3.2, 0), tmp = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qr = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(1, 1, 1);
+function step(c, dt, t) {
+  anchors(c);
+  const wind = Math.sin(t * 0.7) * 0.25;
+  for (let i = 1; i < c.n; i++) {
+    const p = c.pts[i], v = tmp.subVectors(p, c.prev[i]).multiplyScalar(0.985);
+    c.prev[i].copy(p); p.add(v).addScaledVector(G, dt * dt); p.z += wind * dt * dt;
+  }
+  c.pts[0].copy(c.A); c.pts[c.n].copy(c.B);
+  for (let k = 0; k < 24; k++) for (let i = 0; i < c.n; i++) {
+    const p1 = c.pts[i], p2 = c.pts[i + 1], dl = tmp.subVectors(p2, p1), L = dl.length(), diff = (L - c.seg) / L;
+    const w1 = i === 0 ? 0 : 0.5, w2 = i + 1 === c.n ? 0 : 0.5;
+    p1.addScaledVector(dl, diff * w1 * (w1 && w2 ? 1 : 2)); p2.addScaledVector(dl, -diff * w2 * (w1 && w2 ? 1 : 2));
+  }
+  let si = 0, fi = 0;
+  for (let i = 0; i < c.n; i++) {
+    const p1 = c.pts[i], p2 = c.pts[i + 1], mid = tmp.addVectors(p1, p2).multiplyScalar(0.5);
+    q.setFromUnitVectors(up, new THREE.Vector3().subVectors(p2, p1).normalize());
+    qr.setFromAxisAngle(up, i % 2 ? Math.PI / 2 : 0); q.multiply(qr);
+    m4.compose(mid, q, S);
+    if (i < c.forged || i >= c.n - 0) c.solid.setMatrixAt(si++, m4); else c.faint.setMatrixAt(fi++, m4);
+  }
+  c.solid.count = si; c.faint.count = fi;
+  c.solid.instanceMatrix.needsUpdate = true; c.faint.instanceMatrix.needsUpdate = true;
+}
+
+const sleep = bubble('Sleep', new THREE.Vector3(-4.2, 0.6, 0), 1.15, '#A78BFA', 0.8);
+const mood = bubble('Mood', new THREE.Vector3(0, 2.0, -0.5), 1.0, '#FF9F7A', 0.5);
+const move = bubble('Move', new THREE.Vector3(1.4, -2.4, 0.4), 0.95, '#4ADEAA', 0.6);
+const water = bubble('Water', new THREE.Vector3(4.6, 1.2, 0), 0.9, null, 0);
+chain(sleep, mood);        // earned: every link forged
+chain(mood, move, 5);      // still being tested: 5 links forged so far, the rest are ghosts
+
+const clock = new THREE.Clock(); let t = 0;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 1 / 30); t += dt;
+  for (const b of bubbles) {
+    b.pos.copy(b.base); b.pos.y += Math.sin(t * 0.8 + b.phase) * 0.12; b.pos.x += Math.cos(t * 0.5 + b.phase) * 0.06;
+    b.shell.position.copy(b.pos); if (b.core) b.core.position.copy(b.pos);
+    b.shell.rotation.y = t * 0.15; b.film.offset.x = t * 0.02; // swirl
+    b.shell.scale.set(1 + Math.sin(t * 2.1 + b.phase) * 0.012, 1 - Math.sin(t * 2.1 + b.phase) * 0.012, 1);
+  }
+  for (const c of chains) for (let s = 0; s < 2; s++) step(c, dt / 2, t);
+  r.render(scene, cam); requestAnimationFrame(frame);
+}
+// keep each halo or gap ring on its bubble
+const extras = scene.children.filter(o => o.isSprite || o.isLineLoop);
+setInterval(() => bubbles.forEach((b, i) => extras[i] && extras[i].position.copy(b.pos)), 16);
+frame();
+
+// drag a bubble: the chain follows with real slack and swing
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
+let held = null;
+r.domElement.addEventListener('pointerdown', e => {
+  ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, cam);
+  const b = bubbles.find(b => b.core && ray.intersectObject(b.shell).length); if (b) { held = b; plane.constant = -b.base.z; r.domElement.setPointerCapture(e.pointerId); }
+});
+r.domElement.addEventListener('pointermove', e => {
+  if (!held) return; ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, cam);
+  if (ray.ray.intersectPlane(plane, hit)) held.base.copy(hit);
+});
+addEventListener('pointerup', () => held = null);
+const lab = bubbles.map(b => { const d = document.createElement('div'); d.textContent = b.core ? b.name : b.name + ', no data yet';
+  d.style.cssText = 'position:fixed;pointer-events:none;font:500 15px system-ui;color:' + (b.core ? '#E4FDFF' : '#7d93a8') + ';transform:translate(-50%,0);letter-spacing:.02em;text-shadow:0 0 8px rgba(92,243,255,.35)';
+  document.body.appendChild(d); return d; });
+setInterval(() => bubbles.forEach((b, i) => { const v = b.pos.clone(); v.y -= b.radius + 0.25; v.project(cam);
+  lab[i].style.left = (v.x * .5 + .5) * innerWidth + 'px'; lab[i].style.top = (-v.y * .5 + .5) * innerHeight + 'px'; }), 16);
+window.__ready = true;
+</script>
+<p style="position:fixed;left:24px;top:18px;margin:0;font:13px system-ui;color:#7d93a8;max-width:520px">Prototype, sample data. Drag a bubble. Solid steel chain: a link that has held up in the person's own logs. Ghost links: still being tested, one link forged per guess that held. No chain to a gap. A chain is "these move together for you", never a cause.</p>
+</body></html>
