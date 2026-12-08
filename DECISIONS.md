@@ -15,6 +15,15 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-08 · Renovation 2 "Night Scan": direction chosen, plan drafted (plan only, nothing built)
+- What:  the owner chose a dark x-ray / sci-fi look with a cyan accent for the landing and the app (light version in Settings), a "home
+  world" app (wireframe body with a constellation of signal bubbles), the mascot removed from screens (icon kept), sound optional and off,
+  Talk upgrades (sentence-level streaming, server-built rich replies, embedding matching, a quality eval), technical SEO with three public
+  pages, and the website first with the Kotlin app ported last. Concept frames come from Higgsfield before code.
+- Why:   the owner wants an award-level, smooth, less list-like experience and a production launch.
+- Where: `docs/renovation-2/PLAN.md` (phases 0 to 7, rules for every session, the design language, the home world).
+- Notes: the move away from pink was tried once and reverted (PR #22); the concept step exists so the owner approves real frames first.
+
 ### 2026-10-26 · Rounds 4 and 5: labelled set to 662, 79 cards, stricter guards (PRs #84, #85)
 - What:  the labelled set grew to 662 cases (zero wrong local answers, zero misses), 79 self-care cards; new guards: a feeling or question about someone else (him, them, "my brother") is never answered by the friend voice, despair and drinking wording and "every day" go to the model, and a card never answers a question about the person's own days (today, this week), which is their data.
 - Why:   owner asked to keep training; each round found real gaps (typos, no punctuation, Hinglish, third person).
