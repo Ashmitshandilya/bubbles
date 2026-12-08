@@ -181,8 +181,16 @@ Goal: prove nothing breaks in later phases.
   the reply, a RED message shows the fixed urgent copy, a Safe Harbor message shows the help sheet, consent toggle, sign out.
 - Baseline numbers into `docs/renovation-2/BASELINE.md`: first-load JS per route from `next build`, landing and Today Lighthouse
   (mobile) scores, time to first content on Today.
-- Investigate and fix or explain: during research, `/insights` and `/care` never reached network idle in a headless browser within 90 s
-  (all other routes did). Find the cause (a polling request, a stuck request, WebGL) before building on them.
+- Fix two findings from research (root-caused on 2026-12-08 with the preview pair):
+  - `components/hub/HubKit.tsx` `useBubblesQuery`: when a newer request supersedes an older one (`id !== latest.current`), the older
+    response is returned from without reading or cancelling its body, so the browser keeps that request open. This is why `/insights` and
+    `/care` never reached network idle in a headless browser (every time in development, where effects run twice; in production when a
+    refresh lands mid-load). Fix: `void response.body?.cancel()` before returning, with a test.
+  - `app/lib/api-cache.ts`: every non-GET clears the whole cache, but `useBubblesQuery` sends any query that has a body as a POST, so
+    plain reads such as `/patterns/analyze`, `/intelligence/longitudinal`, `/doctor/prepare` and `/medical/summary` wipe the cached answers
+    that make revisits instant. Fix: let the query hook mark its POSTs as reads (an option passed to `fetchBubbles`, never inferred from
+    the path alone), cache them by path plus body, and keep clearing on real writes. Tests: a POST read leaves other entries; a POST write
+    still clears; `describeWrite` (data-sync) still ignores reads.
 - Done when: the script runs clean on `main` and is documented in `CLAUDE.md`.
 
 ### Phase 1. Concept and the Night Scan kit (M)
@@ -352,7 +360,10 @@ Phase 1 is merged; every other phase waits for the one before it.
 - The x-ray look works with a fresnel edge shader on the existing `body.glb` (skin, skeleton and organs as separate meshes, organ names
   already in the model: brain, thyroid, heart, lungs, liver, stomach, pancreas, intestines, kidneys, bladder, uterus, ovaries, eyes).
   Additive blending in dark; normal blending and a darker cyan in light.
-- The 5.9 MB model is the slowest part of the first view; compress it before Phase 3 (section 4).
+- The 5.9 MB model (about 4.2 MB over the network with gzip) is the slowest part of the first view. It holds about 420,000 triangles
+  (skeleton 85k, heart 51k, skin 51k, liver 48k, brain 39k); an x-ray look needs far fewer. Simplify and compress it (for example with
+  gltf-transform `simplify` plus meshopt, pinned as a dev dependency, decoder bundled) before Phase 3, and keep the current file as the
+  source. Target under 1.5 MB.
 - Text first: the headline, greeting and lede are HTML and readable while the model loads.
 
 ## 8. Open questions for the owner
