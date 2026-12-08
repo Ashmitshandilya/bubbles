@@ -595,3 +595,14 @@ Added to `backend/data/knowledge_cards.json`: sleep_routine, energy_foods, drink
 ### Own Brain, 34 more self-care cards (2026-10-26), awaiting clinician sign-off
 
 Added to `backend/data/knowledge_cards.json` (now 79 cards in all): focus_study, sleep_foods, hydrate_work, work_stress, night_snacking, quick_lunch, meditation_start, desk_active, stiff_neck, hot_sleep, exercise_motivation2, exam_pressure, morning_stretch, morning_routine, evening_routine, eat_vegetables, fibre_amount, bad_day, morning_energy, travel_tiredness, bloating_comfort, cold_cough_tips, procrastination, budget_eating, late_nights, walking_habit, less_coffee, cut_sugar, protein_breakfast, light_dinner, desk_stretch, nail_biting, confidence, stay_positive. Same rules: general self-care only, no doses, no diagnoses, each names when to see a clinician. The guards also stop a card from answering a question about the person's own days (today, this week), about someone else, or with despair or drinking wording. Please read them in the file.
+
+## Daily inspector and "For you" inbox (2026-12-08), awaiting clinician sign-off
+
+`backend/baselines.py`, `backend/inspector.py`, `backend/inbox_rank.py`. All wording is fixed text, no model. Please review:
+
+- **Sustained change:** a person's own usual (median) for sleep hours, mood, activity minutes, hydration and resting heart rate; a change is spoken only when 3 of the last 4 logged days are beyond 2.5 spreads on the same side, against 28 days that end 7 days before. Resting heart rate wording always suggests a clinician.
+- **Symptoms:** a symptom logged on 3 of 7 days, or on 2 or more days in each of two weeks, gets a gentle "worth mentioning to a clinician" item.
+- **Links:** only links that hold at a stricter bar than the pattern engine (21 pairs, effective n 12 or more, t 3.6 or more), always "in your own history", never a cause.
+- **Quiet and support:** at most 3 items a day, 1 question, 2 care; for 7 days after a positive PHQ-2 or GAD-2, a hard Orbit day or a safety pause, only support items; push is generic text and is never sent for mind, symptoms, Orbit, cycle or quit.
+- **Gaps:** a missing log is shown as a gap and never as healthy.
+

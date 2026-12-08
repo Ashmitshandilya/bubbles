@@ -2,6 +2,7 @@
 // A part the server could not read is null there; here it becomes `undefined`, so the page shows a gap or a retry, never a guess.
 import type { BubbleSignal, Domain } from "../../lib/bubbles-layout";
 import { readNudges, type Nudge } from "../../lib/nutrients";
+import { readInbox, type Inbox } from "./inbox";
 import { readTracker, SIGNAL_META, type SignalSummary } from "./today";
 import type { IntelligenceBrief, LivingMapData, ProfileData, SignalSlug, TrackerEntry, TrackerResponse, WeeklyInsights } from "./types";
 
@@ -20,6 +21,7 @@ export interface TodayBundle {
   nudges: Nudge[];
   profile?: ProfileData;
   orbit?: { question?: { text?: string; answered?: boolean } };
+  inbox?: Inbox;
 }
 
 const object = (value: unknown): Record<string, unknown> | undefined =>
@@ -43,6 +45,7 @@ export function readBundle(raw: unknown): TodayBundle {
     nudges: readNudges(body.nudges),
     profile: (object(profile?.profile) ?? profile) as ProfileData | undefined,
     orbit: object(body.orbit) as TodayBundle["orbit"],
+    inbox: readInbox(body.inbox),
   };
 }
 

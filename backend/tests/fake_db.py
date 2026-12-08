@@ -53,6 +53,8 @@ class Query:
         self.filters: list = []
         self._order: tuple[str, bool] | None = None
         self._limit: int | None = None
+        self._offset = 0
+        self._uid: str | None = None
         self._count = False
 
     # ---- builder
@@ -79,6 +81,8 @@ class Query:
         return self
 
     def eq(self, col, val):
+        if col == "user_id":
+            self._uid = str(val)
         self.filters.append(lambda r, c=col, v=val: (_get(r, c) is None and v is None) or (_get(r, c) is not None and str(_get(r, c)) == str(v)))
         return self
 
@@ -115,6 +119,10 @@ class Query:
         self._limit = n
         return self
 
+    def range(self, start, end):
+        self._offset, self._limit = start, end - start + 1
+        return self
+
     def single(self):
         self._limit = 1
         return self
@@ -136,9 +144,12 @@ class Query:
                     if any(r.get(unique) is not None and r.get(unique) == row.get(unique) and r.get("user_id") == row.get("user_id") for r in rows):
                         raise FakeAPIError(f"duplicate key value violates unique constraint ({unique})", "23505")
                 rows.append(row)
+                if self.db.by_user is not None:
+                    self.db.by_user.setdefault(self.table, {}).setdefault(str(row.get("user_id")), []).append(row)
                 saved.append(copy.deepcopy(row))
             return Result(saved, len(saved))
-        matched = [r for r in rows if all(f(r) for f in self.filters)]
+        scan = self.db.by_user.setdefault(self.table, {}).get(self._uid, []) if self.db.by_user is not None and self._uid is not None else rows
+        matched = [r for r in scan if all(f(r) for f in self.filters)]
         if self.op == "update":
             for r in matched:
                 r.update(copy.deepcopy(self.payload))
@@ -146,11 +157,14 @@ class Query:
         if self.op == "delete":
             for r in matched:
                 rows.remove(r)
+                if self.db.by_user is not None:
+                    self.db.by_user[self.table][str(r.get("user_id"))].remove(r)
             return Result(copy.deepcopy(matched), len(matched))
         if self._order:
             col, desc = self._order
             matched.sort(key=lambda r: str(_get(r, col) or ""), reverse=desc)
         total = len(matched)
+        matched = matched[self._offset:]
         if self._limit is not None:
             matched = matched[: self._limit]
         return Result(copy.deepcopy(matched), total if self._count else None)
@@ -170,7 +184,10 @@ class FakeAuth:
 
 
 class FakeDB:
-    def __init__(self, tokens: dict[str, str] | None = None):
+    def __init__(self, tokens: dict[str, str] | None = None, *, indexed: bool = False):
+        """``indexed`` keeps each person's rows apart, so a test with thousands of people is not slowed by every query scanning every row (only the
+        API calls may change tables while it is on)."""
+        self.by_user: dict[str, dict[str, list[dict]]] | None = {} if indexed else None
         self.tables: dict[str, list[dict]] = {}
         self.failures: dict[str, Exception] = {}
         self.unique: dict[str, tuple[str, ...]] = {"chat_messages": ("client_message_id",)}

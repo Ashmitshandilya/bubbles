@@ -47,7 +47,11 @@ FIELDS: dict[str, frozenset[str]] = {
     "audit": frozenset({"action", "target", "old", "new", "outcome", "actor"}),   # actor: the administrator, never a user
     "funnel": frozenset({"step"}),   # first-run setup: which step a person reached (a fixed name, never an answer)
     "client": frozenset({"code"}),   # the website or app reporting that something broke (a fixed code, never a message)
+    # the daily inspector: a batch's counts, or one person's reaction to an item (a fixed name), never who or what
+    "inspector": frozenset({"event", "action", "item_kind", "people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms"}),
 }
+INSPECTOR_NUMBERS = frozenset({"people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms"})
+_MAX_COUNT = 10_000_000
 
 _request_id: ContextVar[str | None] = ContextVar("bubbles_request_id", default=None)
 _request_note: ContextVar[dict | None] = ContextVar("bubbles_request_note", default=None)
@@ -119,9 +123,14 @@ NOTE_VALUES: dict[str, frozenset] = {
 # Events whose one field may only be one of these fixed names; anything else drops the whole event (no free text can arrive this way).
 FUNNEL_STEPS = ("core", "extras", "later", "completed", "under_18")
 CLIENT_CODES = ("render_error", "unhandled_rejection", "chunk_load_failed", "api_unreachable", "sign_in_refresh_failed", "stream_fallback")
-FIELD_ENUMS: dict[str, dict[str, frozenset]] = {"funnel": {"step": frozenset(FUNNEL_STEPS)}, "client": {"code": frozenset(CLIENT_CODES)}}
+INSPECTOR_EVENTS = ("batch", "feedback")
+INSPECTOR_ACTIONS = ("useful", "later", "fewer", "answered")
+INSPECTOR_ITEM_KINDS = ("insight", "question", "nudge", "milestone", "care", "review")
+FIELD_ENUMS: dict[str, dict[str, frozenset]] = {"funnel": {"step": frozenset(FUNNEL_STEPS)}, "client": {"code": frozenset(CLIENT_CODES)},
+                                                 "inspector": {"event": frozenset(INSPECTOR_EVENTS)}}
+OPTIONAL_ENUMS: dict[str, dict[str, frozenset]] = {"inspector": {"action": frozenset(INSPECTOR_ACTIONS), "item_kind": frozenset(INSPECTOR_ITEM_KINDS)}}
 # Kinds added after the first migration: stored only if the database accepts them (supabase/migrations/20261016_bubbles_ops_funnel.sql).
-NEW_KINDS = frozenset({"funnel", "client"})
+NEW_KINDS = frozenset({"funnel", "client", "inspector"})
 
 
 # Where a chat turn spends its time, in order: pre (sign-in to understood), ctx (own data), rag (evidence lookup), ai (the model), post
@@ -171,6 +180,14 @@ def record(kind: str, **data: Any) -> None:
         for field, values in FIELD_ENUMS.get(kind, {}).items():
             if clean.get(field) not in values:
                 return
+        for field, values in OPTIONAL_ENUMS.get(kind, {}).items():   # optional, but never anything outside the fixed names
+            if field in clean and clean[field] not in values:
+                del clean[field]
+        if kind == "inspector":   # counts are whole numbers, nothing else
+            for field in [f for f in clean if f in INSPECTOR_NUMBERS]:
+                v = clean[field]
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= _MAX_COUNT:
+                    del clean[field]
         with _lock:
             _seq += 1
             event = {"seq": _seq, "at": datetime.now(timezone.utc).isoformat(), "kind": kind,
@@ -279,6 +296,7 @@ def prune_once(now: datetime | None = None) -> None:
         table = _db().table(TABLE)
         table.delete().in_("kind", ["api", "ai_attempt", "ai_reply", "error", "client"]).lt("at", (now - timedelta(days=retention_days)).isoformat()).execute()
         _db().table(TABLE).delete().eq("kind", "funnel").lt("at", (now - timedelta(days=FUNNEL_RETENTION_DAYS)).isoformat()).execute()
+        _db().table(TABLE).delete().eq("kind", "inspector").lt("at", (now - timedelta(days=FUNNEL_RETENTION_DAYS)).isoformat()).execute()
         _db().table(TABLE).delete().eq("kind", "audit").lt("at", (now - timedelta(days=AUDIT_RETENTION_DAYS)).isoformat()).execute()
         status["last_prune_at"] = now.isoformat()
     except Exception as error:  # noqa: BLE001

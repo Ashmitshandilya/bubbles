@@ -9,6 +9,7 @@ import type { PartnerSharingStatus } from "../lib/partner-sharing";
 import { VeilSwitch } from "../../components/PrivacyVeil";
 import { KeepSignedInRow, TwoStepCard } from "../../components/settings/SignInSecurity";
 import { CrashReportsRow } from "../../components/settings/CrashReportsRow";
+import { DailyLookRow } from "../../components/settings/DailyLookRow";
 import { NotificationSettingsCard } from "../../components/wellness/NotificationSettingsCard";
 import { YourDataCard } from "../../components/wellness/YourDataCard";
 import { partnerSummary } from "./summary";
@@ -114,6 +115,9 @@ function Settings() {
           <LinkRow href="/privacy" label="Privacy notice" />
           <LinkRow href="/terms" label="Terms of use" />
         </ul>
+        <dl className="m-0 divide-y-2 divide-line overflow-hidden">
+          <DailyLookRow rowClass={ROW} />
+        </dl>
         <YourDataCard />
       </Group>
 

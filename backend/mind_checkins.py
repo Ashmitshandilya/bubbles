@@ -54,6 +54,7 @@ EXERCISES = (
 )
 EXERCISE_NOTE = "Stop and breathe normally if you feel dizzy or uncomfortable. These are relaxation tools, not treatment."
 SUPPORT_NOTE = "If you ever feel you might harm yourself, please reach out right away. " + CRISIS_LINES
+ROUGH_DAY_NOTE = ("Sorry it's a rough one. A short breathing exercise may help, and talking to someone you trust can too. " + SUPPORT_NOTE)   # said after a mood of 2 or lower, wherever it was logged
 
 
 #: Static, label-free copy per topic for the Mind hub (friend voice, no diagnosis, no medicine). Every step names a tool that exists.
