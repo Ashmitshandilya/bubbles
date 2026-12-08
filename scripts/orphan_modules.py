@@ -23,6 +23,7 @@ ENTRY_POINTS = {
     "rag_bulk_ingest": "command-line tool: loads the evidence corpus (DEPLOY.md)",
     "rag_nutrient_ingest": "command-line tool: loads the nutrient pages (docs/OWNER_TODO.md)",
     "build_lay_synonyms": "command-line tool: builds the lay-term synonym table read by query_expand",
+    "vulture_allow": "false-positive list read by `python -m vulture`, never imported",
     "rag_links": "command-line tool as well as a retrieval layer: `python rag_links.py --apply` tags the link documents",
 }
 
