@@ -68,8 +68,8 @@ export function filterSections<S extends Sec>(sections: readonly S[], experience
     .map((s) => (s.tabs ? { ...s, tabs: s.tabs.filter((t) => experience.bodyMap.visible || t.href !== "/body") } : s));
 }
 
-/** Paths that never wait for or are redirected by the setup gate. */
-const GATE_EXEMPT = ["/onboarding", "/login", "/callback", "/password", "/terms", "/privacy", "/legal", "/android", "/partner", "/cycle/partner", "/not-found"];
+/** Paths that never wait for or are redirected by the setup gate. /dev holds the design galleries, which only exist when the preview flag is set at build time. */
+const GATE_EXEMPT = ["/onboarding", "/login", "/callback", "/password", "/terms", "/privacy", "/legal", "/android", "/partner", "/cycle/partner", "/not-found", "/dev"];
 
 export function gateApplies(pathname: string): boolean {
   if (pathname === "/" || pathname === "") return false;

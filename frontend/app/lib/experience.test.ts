@@ -68,6 +68,7 @@ describe("the setup gate", () => {
     expect(gateDecision("/dashboard", "error")).toBe("pass");
     expect(gateDecision("/onboarding", { complete: false, under18: false })).toBe("pass");
     expect(gateDecision("/login", "loading")).toBe("pass");
+    expect(gateDecision("/dev/scan", { complete: false, under18: false })).toBe("pass");
   });
 
   it("reads the state tolerantly", () => {

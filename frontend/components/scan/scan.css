@@ -1,0 +1,155 @@
+/* Night Scan kit styles (plan 3.7 to 3.9). Colours, radii and motion come only from the tokens in app/tokens.css.
+   Everything here lives under .sc-root, so a screen that does not use the kit is untouched. */
+
+.sc-root {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 100%;
+  background: var(--scan-bg);
+  color: var(--scan-ink);
+  font-family: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.sc-portal { font-family: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--scan-ink); }
+.sc-portal :where(h1, h2, h3, p) { margin: 0; }
+.sc-portal :where(h1, h2, h3), .sc-root :where(h1, h2, h3) { color: inherit; }
+.sc-portal :where(button) { font: inherit; color: inherit; }
+.sc-root :where(h1, h2, h3, p) { margin: 0; }
+.sc-root :where(button) { font: inherit; color: inherit; }
+.sc-disp { font-family: var(--font-anybody), "Arial Narrow", sans-serif; font-variation-settings: "wdth" 100; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.sc-mono { font-family: var(--font-jetbrains), ui-monospace, monospace; font-feature-settings: "tnum"; }
+.sc-kick { display: flex; align-items: center; gap: 0.6rem; }
+.sc-kick::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--scan-accent); box-shadow: 0 0 10px var(--scan-accent); }
+.sc-label { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--scan-muted); font-weight: 600; }
+
+/* ---- aurora ground: three blurred washes, moved by one slow transform animation (3.9) ---- */
+.sc-aurora { position: absolute; inset: -12%; z-index: -1; pointer-events: none; opacity: var(--scan-aurora); animation: sc-aurora 48s ease-in-out infinite alternate; will-change: transform;
+  background:
+    radial-gradient(closest-side at 18% 22%, var(--scan-accent), transparent 92%),
+    radial-gradient(closest-side at 84% 38%, var(--scan-blue), transparent 92%),
+    radial-gradient(closest-side at 52% 88%, var(--scan-pink), transparent 92%); }
+[data-theme="scan-day"] .sc-aurora, :root[data-appearance="light"] [data-theme="scan-auto"] .sc-aurora { display: none; }
+@keyframes sc-aurora { from { transform: translate3d(-5%, -3%, 0) rotate(0deg) scale(1); } to { transform: translate3d(5%, 4%, 0) rotate(8deg) scale(1.08); } }
+
+/* ---- atmosphere (Landing v2): a soft vignette, fine scan lines and a little grain. Static, so they cost nothing per frame. ---- */
+.sc-atmos { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.sc-atmos::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 40%, transparent 40%, var(--scan-bg) 100%); opacity: 0.7; }
+.sc-atmos::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--scan-accent) 4%, transparent) 0 1px, transparent 1px 3px); }
+.sc-grain { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--scan-grain); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
+
+/* ---- neon tube type: ice fill, two-layer cyan glow, a faint pink fringe. Display words only, one per screen. ---- */
+.sc-neon { color: var(--scan-neon); text-shadow: var(--scan-glow), var(--scan-neon-fringe); }
+.sc-pinkdot { display: inline-block; width: 0.17em; height: 0.17em; margin-left: 0.04em; border-radius: 50%; background: var(--scan-pink); box-shadow: 0 0 12px color-mix(in srgb, var(--scan-pink) 80%, transparent); }
+
+/* ---- sections: no box, no box-in-box. A gradient hairline opens each one; it brightens on focus, not at rest (3.9). ---- */
+.sc-panel { position: relative; overflow: hidden; padding: 1.75rem 0 1.5rem; border-top: 1px solid transparent; }
+.sc-panel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, var(--scan-accent), var(--scan-blue) 55%, var(--scan-pink) 88%, transparent); opacity: 0.55; transition: opacity var(--scan-dur-tap) var(--ease-scan); }
+.sc-panel:hover::before, .sc-panel:focus-within::before { opacity: 1; box-shadow: 0 0 14px -2px var(--scan-accent); }
+.sc-divider { height: 1px; border: 0; background: linear-gradient(90deg, var(--scan-accent), var(--scan-blue) 70%, var(--scan-pink)); opacity: 0.6; }
+
+/* ---- scan sweep: a thin bright band passes once. transform only. ---- */
+.sc-sweep { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.sc-sweep > span { position: absolute; top: 0; bottom: 0; width: 28%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--scan-accent) 20%, transparent) 70%, color-mix(in srgb, var(--scan-ice) 45%, transparent) 96%, transparent); }
+[data-theme="scan-day"] .sc-sweep > span, :root[data-appearance="light"] [data-theme="scan-auto"] .sc-sweep > span { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--scan-accent) 14%, transparent) 90%, transparent); }
+
+/* ---- focus: the keyboard ring is the same glow, at least 3:1 ---- */
+.sc-root :where(a, button, input, textarea, select, [tabindex]):focus-visible, .sc-portal :where(a, button, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--scan-accent); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--scan-accent) 25%, transparent); }
+
+/* ---- soft volume: a faint inner highlight at the top left and a soft shadow in the accent's hue (3.8) ---- */
+.sc-soft { box-shadow: var(--scan-highlight), var(--scan-shade); }
+
+/* ---- buttons and chips: pills, 44px targets ---- */
+.sc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; min-width: 44px; padding: 0 1.25rem; border-radius: var(--scan-r-pill); border: 1px solid transparent; font-weight: 650; cursor: pointer; text-decoration: none; transition: background-color var(--scan-dur-tap) var(--ease-scan), border-color var(--scan-dur-tap) var(--ease-scan), color var(--scan-dur-tap) var(--ease-scan); }
+.sc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sc-btn--primary { background: var(--scan-accent); color: var(--scan-on-accent); }
+.sc-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--scan-accent) 85%, var(--scan-ice)); }
+.sc-btn--secondary { background: transparent; color: var(--scan-ink); border-color: var(--scan-line-strong); }
+.sc-btn--secondary:hover:not(:disabled) { border-color: var(--scan-accent); color: var(--scan-accent); }
+.sc-btn--quiet { background: transparent; color: var(--scan-accent); }
+.sc-btn--quiet:hover:not(:disabled) { background: color-mix(in srgb, var(--scan-accent) 10%, transparent); }
+.sc-chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 1rem; border-radius: var(--scan-r-pill); border: 1px solid var(--scan-line-strong); background: transparent; color: var(--scan-ink); cursor: pointer; font-weight: 550; transition: background-color var(--scan-dur-tap) var(--ease-scan), border-color var(--scan-dur-tap) var(--ease-scan); }
+.sc-chip:hover { border-color: var(--scan-accent); }
+.sc-chip[aria-pressed="true"] { box-shadow: var(--scan-highlight), 0 6px 14px -8px var(--scan-accent); border-color: var(--scan-accent); background: color-mix(in srgb, var(--scan-accent) 14%, transparent); color: var(--scan-accent); }
+.sc-chip i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: currentColor; }
+
+/* ---- readout ---- */
+.sc-readout { display: grid; gap: 0.25rem; }
+.sc-readout-value { display: flex; align-items: baseline; gap: 0.4rem; font-size: clamp(2.2rem, 5vw, 3.2rem); color: var(--scan-ink); }
+.sc-readout-unit { font-size: 1rem; color: var(--scan-muted); }
+.sc-readout-note { font-size: 0.9rem; color: var(--scan-muted); }
+.sc-readout[data-gap] .sc-readout-value { color: var(--scan-muted); }
+.sc-readout-gap { font-family: var(--font-figtree), system-ui, sans-serif; font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--scan-muted); }
+.sc-gap-ring { display: inline-block; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 2px dashed var(--scan-gap); flex: none; }
+
+/* ---- sheet ---- */
+.sc-scrim { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--scan-deep) 70%, transparent); }
+.sc-sheet { position: fixed; z-index: 51; background: var(--scan-surface); color: var(--scan-ink); border: 1px solid var(--scan-line-strong); display: flex; flex-direction: column; max-height: 88dvh; overscroll-behavior: contain; }
+.sc-sheet--bottom { left: 0; right: 0; bottom: 0; border-radius: var(--scan-r-sheet) var(--scan-r-sheet) 0 0; border-bottom: 0; }
+.sc-sheet--side { top: 0; right: 0; bottom: 0; width: min(28rem, 92vw); max-height: none; border-radius: var(--scan-r-sheet) 0 0 var(--scan-r-sheet); border-right: 0; }
+.sc-grab { width: 2.5rem; height: 4px; border-radius: 2px; background: var(--scan-line-strong); margin: 0.6rem auto 0; flex: none; }
+.sc-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; }
+.sc-sheet-body { padding: 0 1.25rem 1.5rem; overflow-y: auto; }
+
+/* ---- dock: a pill; the Log button is the one bright thing ---- */
+.sc-dock { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; padding: 0.4rem; border-radius: var(--scan-r-pill); background: var(--scan-surface); border: 1px solid var(--scan-line-strong); max-width: 26rem; margin: 0 auto; }
+.sc-dock::before { content: ""; position: absolute; left: 14%; right: 14%; top: -1px; height: 1px; background: linear-gradient(90deg, var(--scan-accent), var(--scan-blue) 70%, var(--scan-pink)); }
+.sc-dock { position: relative; }
+.sc-dock--floating { position: fixed; left: 0.75rem; right: 0.75rem; bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 40; }
+.sc-dock a { display: grid; place-items: center; gap: 0.1rem; min-width: 56px; min-height: 48px; padding: 0.25rem 0.75rem; border-radius: var(--scan-r-pill); color: var(--scan-muted); text-decoration: none; font-size: 0.72rem; font-weight: 600; transition: color var(--scan-dur-tap) var(--ease-scan), background-color var(--scan-dur-tap) var(--ease-scan); }
+.sc-dock a:hover { color: var(--scan-ink); }
+.sc-dock a[aria-current="page"] { color: var(--scan-accent); background: color-mix(in srgb, var(--scan-accent) 12%, transparent); }
+.sc-dock a[data-primary] { background: var(--scan-accent); color: var(--scan-on-accent); }
+
+/* ---- chart, constellation, body ---- */
+.sc-chart { display: grid; gap: 0.5rem; }
+.sc-chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.sc-chart-title { font-size: 1rem; font-weight: 650; }
+.sc-chart-readout { min-height: 1.5rem; font-size: 0.9rem; color: var(--scan-muted); }
+.sc-chart-readout b { color: var(--scan-ink); font-weight: 650; }
+.sc-spark { offset-rotate: 0deg; }
+/* soft volume: a rim glow in the signal colour with a faint pink fringe, and a soft shadow in the same hue, never grey */
+.sc-bubble { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sig) 55%, transparent)) drop-shadow(-1.5px -1px 3px color-mix(in srgb, var(--scan-pink) 45%, transparent)) drop-shadow(0 7px 6px color-mix(in srgb, var(--sig) 32%, transparent)); }
+[data-theme="scan-day"] .sc-bubble, :root[data-appearance="light"] [data-theme="scan-auto"] .sc-bubble { filter: drop-shadow(0 6px 5px color-mix(in srgb, var(--sig) 30%, transparent)); }
+.sc-bubble[data-gap] { filter: none; }
+.sc-label-halo { paint-order: stroke; stroke: var(--scan-bg); stroke-width: 4px; stroke-linejoin: round; }
+.sc-link-testing { stroke-dasharray: 4 5; }
+.sc-node-gap { stroke-dasharray: 3 4; }
+.sc-body-scanline { fill: url(#sc-scan-grad); }
+
+/* ---- the cursor (fine pointers only) ---- */
+.sc-cursor, .sc-halo { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 60; will-change: transform; }
+.sc-cursor { width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 1.5px solid var(--scan-accent); transition: width 160ms var(--ease-scan), height 160ms var(--ease-scan), margin 160ms var(--ease-scan), border-radius 160ms var(--ease-scan), opacity 160ms; }
+.sc-cursor[data-kind="button"] { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+.sc-cursor[data-kind="reticle"] { border-radius: 4px; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-style: dashed; }
+.sc-cursor[data-hidden] { opacity: 0; }
+.sc-cursor span { position: absolute; left: 100%; top: 100%; margin: 6px 0 0 6px; white-space: nowrap; font-size: 0.72rem; padding: 0.15rem 0.5rem; border-radius: var(--scan-r-pill); background: var(--scan-surface); color: var(--scan-ink); border: 1px solid var(--scan-line-strong); }
+.sc-halo { width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--scan-accent) 18%, transparent), transparent); opacity: 0.7; transition: opacity 200ms; }
+.sc-halo[data-near] { opacity: 1; }
+.sc-halo[data-hidden] { opacity: 0; }
+
+.sc-solid { background: var(--scan-surface); color: var(--scan-ink); border-color: var(--scan-line-strong); box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.5); }
+.sc-solid:hover:not(:disabled) { background: var(--scan-raised); }
+
+/* ---- sound toggle, appearance row ---- */
+.sc-icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--scan-line-strong); background: transparent; color: var(--scan-muted); cursor: pointer; }
+.sc-icon-btn[aria-pressed="true"] { color: var(--scan-accent); border-color: var(--scan-accent); }
+
+/* ---- header, chapter index ---- */
+.sc-header { display: grid; gap: 0.6rem; padding: 2rem 0 1rem; }
+.sc-title { font-size: clamp(2rem, 6vw, 3.6rem); }
+.sc-lede { color: var(--scan-muted); max-width: 40rem; line-height: 1.5; }
+.sc-chapter { display: flex; align-items: center; gap: 0.6rem; font-size: 0.8rem; color: var(--scan-muted); }
+.sc-chapter b { color: var(--scan-accent); font-weight: 500; }
+.sc-chapter i { display: block; width: 2.5rem; height: 1px; background: var(--scan-line-strong); }
+
+/* ---- empty state ---- */
+.sc-empty { display: grid; justify-items: center; gap: 0.75rem; text-align: center; padding: 1.5rem 1rem; color: var(--scan-muted); }
+
+/* ---- Pause motion and reduced motion: everything settles ---- */
+html[data-paused] .sc-root *, html[data-paused] .sc-root *::before, html[data-paused] .sc-root *::after { animation: none !important; }
+html[data-paused] .sc-aurora { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-aurora { display: none; }
+  .sc-root *, .sc-root *::before, .sc-root *::after { animation: none !important; transition-duration: 1ms !important; }
+}

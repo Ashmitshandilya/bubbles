@@ -8,6 +8,7 @@ import { COMPAT_FIX_FILE, MESSAGES, databaseSummary } from "../lib/connection";
 import type { PartnerSharingStatus } from "../lib/partner-sharing";
 import { VeilSwitch } from "../../components/PrivacyVeil";
 import { KeepSignedInRow, TwoStepCard } from "../../components/settings/SignInSecurity";
+import { AppearanceRow } from "../../components/settings/AppearanceRow";
 import { CrashReportsRow } from "../../components/settings/CrashReportsRow";
 import { DailyLookRow } from "../../components/settings/DailyLookRow";
 import { NotificationSettingsCard } from "../../components/wellness/NotificationSettingsCard";
@@ -163,6 +164,7 @@ function Settings() {
                 <VeilSwitch labelledBy="veil-label" describedBy="veil-hint" />
               </dd>
             </div>
+            <AppearanceRow rowClass={ROW} />
             <CrashReportsRow rowClass={ROW} />
           </dl>
 
