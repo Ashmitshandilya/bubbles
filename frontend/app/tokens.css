@@ -558,3 +558,96 @@ p, li { text-wrap: pretty; }
 .pearl-bubble-value, [class*="font-display"] { font-variant-numeric: lining-nums tabular-nums; }
 .pearl-skip { position: absolute; left: 12px; top: -64px; z-index: 90; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; transition: top 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 .pearl-skip:focus { top: 12px; }
+
+/* ============================================================
+   NIGHT SCAN (Renovation 2, Phase 1)
+   Two scopes: [data-theme="scan"] (dark) and [data-theme="scan-day"] (light).
+   [data-theme="scan-auto"] follows the Appearance choice, which a script in <head>
+   resolves onto <html data-appearance="dark|light"> before first paint.
+   Screens that are not converted keep Pearl; nothing outside these scopes changes.
+   app/lib/scan-tokens.test.ts reads this block: every text token must pass 4.5:1 on every surface.
+   ============================================================ */
+
+:root {
+  --ease-scan: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-settle: cubic-bezier(0.65, 0, 0.35, 1);
+  --scan-dur-tap: 160ms;
+  --scan-dur-sheet: 280ms;
+  --scan-dur-flight: 700ms;
+  --scan-r-panel: 20px;
+  --scan-r-sheet: 28px;
+  --scan-r-pill: 999px;
+}
+@media (max-width: 639px) {
+  :root { --scan-r-panel: 24px; }
+}
+
+[data-theme="scan"],
+:root:not([data-appearance="light"]) [data-theme="scan-auto"] {
+  color-scheme: dark;
+  --scan-bg: #050A12;
+  --scan-deep: #02050A;
+  --scan-surface: #0A1422;
+  --scan-raised: #101D30;
+  --scan-line: rgba(140, 220, 255, 0.14);
+  --scan-line-strong: rgba(140, 220, 255, 0.32);
+  --scan-ink: #E6F3FF;
+  --scan-muted: #8DA2B8;
+  --scan-accent: #5CF3FF;
+  --scan-on-accent: #021219;
+  --scan-ice: #E4FDFF;
+  --scan-blue: #3D8BFF;
+  --scan-pink: #FFC4E1;
+  --scan-pink-hot: #FF8AD0;
+  --scan-watch: #FFC24B;
+  --scan-urgent: #FF5C6C;
+  --scan-gap: #6B7C90;
+  /* Pastel signal colours. Never a status; each has a shape as well (a dot, a dash, a ring) wherever two sit together. */
+  --scan-sleep: #A39AFF;
+  --scan-mood: #FFB48F;
+  --scan-water: #6EC1FF;
+  --scan-move: #86F0BE;
+  --scan-cycle: #F58EAA;
+  --scan-fitness: #C9F06A;
+  --scan-glow: 0 0 6px rgba(92, 243, 255, 0.55), 0 0 20px rgba(92, 243, 255, 0.4), 0 0 46px rgba(92, 243, 255, 0.22);
+  --scan-neon: var(--scan-ice);
+  --scan-neon-fringe: -1.5px 0 0 color-mix(in srgb, var(--scan-pink) 55%, transparent);
+  --scan-shade: 0 8px 22px -8px color-mix(in srgb, var(--scan-accent) 45%, transparent);
+  --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.28);
+  --scan-aurora: 0.1;
+}
+
+[data-theme="scan-day"],
+:root[data-appearance="light"] [data-theme="scan-auto"] {
+  color-scheme: light;
+  --scan-bg: #F3F6F9;
+  --scan-deep: #F6F9FB;
+  --scan-surface: #FFFFFF;
+  --scan-raised: #F8FAFC;
+  --scan-line: rgba(0, 119, 163, 0.16);
+  --scan-line-strong: rgba(0, 119, 163, 0.34);
+  --scan-ink: #0B1626;
+  --scan-muted: #4F6276;
+  --scan-accent: #0077A3;
+  --scan-on-accent: #FFFFFF;
+  --scan-ice: #00607F;
+  --scan-blue: #1F5FD1;
+  --scan-pink: #C2477F;
+  --scan-pink-hot: #C2477F;
+  --scan-watch: #8A5A00;
+  --scan-urgent: #C42B3B;
+  --scan-gap: #6B7C90;
+  --scan-sleep: #6A4FD6;
+  --scan-mood: #B5521F;
+  --scan-water: #0F6FB0;
+  --scan-move: #0B7A52;
+  --scan-cycle: #C0357F;
+  --scan-fitness: #5F7A0A;
+  /* Neon becomes ink: crisp lines, no glow, no aurora. */
+  --scan-glow: none;
+  --scan-neon: var(--scan-ice);
+  --scan-neon-fringe: 0 0 0 transparent;
+  --scan-shade: 0 6px 16px -8px rgba(0, 90, 130, 0.35);
+  --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.9);
+  --scan-aurora: 0;
+}

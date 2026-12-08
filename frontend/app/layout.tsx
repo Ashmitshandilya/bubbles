@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Figtree, Fraunces, Fredoka, JetBrains_Mono, Nunito } from "next/font/google";
+import { Anybody, Bricolage_Grotesque, Figtree, Fraunces, Fredoka, JetBrains_Mono, Nunito } from "next/font/google";
 import "./globals.css";
 import { PrivacyVeilProvider } from "../components/PrivacyVeil";
 import { AuthLinkRedirect } from "../components/AuthLinkRedirect";
@@ -8,6 +8,7 @@ import { AppProviders } from "../components/Providers";
 import { NativeBridge } from "../components/NativeBridge";
 import { WakeApi } from "../components/WakeApi";
 import { isNativeApp } from "../lib/native";
+import { APPEARANCE_SCRIPT } from "./lib/appearance";
 
 // Self-hosted by next/font (no runtime request to Google) with size-adjusted
 // fallback metrics, so text does not jump when the web fonts arrive.
@@ -34,6 +35,9 @@ const fraunces = Fraunces({
 
 // Landing-page button face, kept inside the app for filled buttons only.
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-btn", axes: ["opsz", "wdth"], display: "swap" });
+
+// Night Scan display type (renovation plan 3.3): variable width, self-hosted at build time. Only the scan kit uses it for now.
+const anybody = Anybody({ subsets: ["latin"], variable: "--font-anybody", axes: ["wdth"], display: "swap" });
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -88,7 +92,9 @@ export default function RootLayout({
 }) {
   return (
     // data-native switches on the Android app's own styles (the end of globals.css); the website never renders it.
-    <html lang="en" className={`${nunito.variable} ${fredoka.variable} ${fraunces.variable} ${figtree.variable} ${bricolage.variable} ${jetbrainsMono.variable}`} data-native={isNativeApp ? "" : undefined}>
+    <html lang="en" className={`${nunito.variable} ${fredoka.variable} ${fraunces.variable} ${figtree.variable} ${bricolage.variable} ${anybody.variable} ${jetbrainsMono.variable}`} data-native={isNativeApp ? "" : undefined} suppressHydrationWarning>
+      {/* Resolves Settings > Appearance onto <html data-appearance> before first paint, so the new look never flashes the wrong theme. */}
+      <head><script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} /></head>
       <body className="bubbles-shell min-h-dvh flex flex-col">
         <AuthLinkRedirect />
         <WakeApi />

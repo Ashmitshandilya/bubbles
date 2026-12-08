@@ -24,6 +24,7 @@
     "@react-three/fiber": "^9.8.2",
     "@supabase/supabase-js": "^2.117.3",
     "@tailwindcss/postcss": "^4.3.3",
+    "motion": "15.0.2",
     "next": "15.5.27",
     "react": "19.3.1",
     "react-dom": "19.3.1",
