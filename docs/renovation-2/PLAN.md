@@ -357,6 +357,16 @@ bubble). Nothing here is a downloaded model, texture or HDR file: every shape, m
 - **A studio built in code.** A dark room with two soft boxes, a cyan neon strip, a blue strip and a small pink sign, made of plain
   planes. It is rendered once into a cube map (sharp reflections for the film) and once through `PMREMGenerator` (for the steel). No HDR
   file is downloaded.
+- **A faint gothic tint (owner, 2026-12-08: "a very little, to the design, not the text").** Only colour and atmosphere:
+  - the night ground is a touch deeper, with one wine-violet glow in a corner of the aurora;
+  - the studio gains one rose neon strip, so the steel and the bubble rims catch a rose glint now and then;
+  - the steel is a little blackened (cooler, darker silver);
+  - a low mist drifts along the floor of the world;
+  - tonight's real moon, faint, high in a corner (phase from the mean synodic month; no network call).
+
+  Never in text: type stays the kit's (Anybody display, the body font); no blackletter. No roses, thorns, wax seals, skulls or
+  weapons anywhere, in the app or on the landing. It is part of the default look, so it obeys every contrast and calm rule (rule 7
+  and 3.8 guardrails).
 - **The night ground:** the aurora (3.9) as one full-screen shader, a few far, out-of-focus bubbles for depth, and fine dust. Bloom
   (the existing `post/`, full tier only) makes the glints and neon reflections glow.
 

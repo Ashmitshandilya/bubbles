@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Bubbles and chains, prototype</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-html,body{margin:0;height:100%;background:#02060E;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+html,body{margin:0;height:100%;background:#03040B;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 canvas{display:block}
 .lab{position:fixed;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
 .lab b{display:block;font-weight:600;font-size:15px;letter-spacing:.02em;color:#E4FDFF;text-shadow:0 0 12px rgba(92,243,255,.45)}
@@ -42,10 +42,11 @@ function panel(w, h, color, intensity, pos, look) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide }));
   m.position.set(...pos); m.lookAt(...look); envScene.add(m);
 }
-panel(16, 9, '#ffffff', 2.2, [-12, 14, 14], [0, 0, 0]);   // big soft box, top left (the classic bubble window)
+panel(16, 9, '#FFF4EC', 2.2, [-12, 14, 14], [0, 0, 0]);   // big soft box, top left (the classic bubble window)
 panel(6, 4, '#ffffff', 1.4, [14, 8, 10], [0, 0, 0]);       // fill
 panel(30, 1.2, '#5CF3FF', 3.0, [0, -7, 18], [0, 0, 0]);    // cyan neon strip
 panel(1.2, 22, '#3D8BFF', 2.6, [20, 0, -6], [0, 0, 0]);    // blue neon strip
+panel(1.0, 14, '#FF6FA8', 2.2, [-20, -2, -4], [0, 0, 0]);   // a rose strip: the only gothic note in the steel
 panel(5, 1, '#FFC4E1', 2.4, [-16, -4, -12], [0, 0, 0]);    // a small pink sign
 const pm = new THREE.PMREMGenerator(r);
 const envPMREM = pm.fromScene(envScene, 0.02).texture;              // for the steel
@@ -59,14 +60,42 @@ const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMateria
   fragmentShader: `varying vec2 uv0; uniform float t, asp;
     float blob(vec2 p, vec2 c, float r){ return exp(-dot(p-c,p-c)/(r*r)); }
     void main(){ vec2 p = uv0; p.x *= asp;
-      vec3 c = mix(vec3(.006,.016,.035), vec3(.012,.03,.06), uv0.y);
+      vec3 c = mix(vec3(.006,.010,.026), vec3(.012,.022,.050), uv0.y);
       c += vec3(.02,.20,.24) * blob(p, vec2(.35*asp + .08*sin(t*.05), .78), .42) * .22;
       c += vec3(.04,.10,.30) * blob(p, vec2(.78*asp, .30 + .05*cos(t*.04)), .50) * .25;
-      c += vec3(.30,.10,.20) * blob(p, vec2(.95*asp + .06*sin(t*.03), .92), .30) * .10;
+      c += vec3(.22,.04,.14) * blob(p, vec2(.92*asp + .06*sin(t*.03), .88), .38) * .13;
+      c += vec3(.10,.04,.20) * blob(p, vec2(.10*asp, .15), .40) * .10;
       c *= 1. - .35*length(uv0-.5);
       gl_FragColor = vec4(c, 1.); }`,
 }));
 bg.renderOrder = -10; bg.frustumCulled = false; scene.add(bg);
+
+// tonight's real moon, faint: phase from the mean synodic month since a known new moon (6 Jan 2000, 18:14 UTC)
+function moonPhase(now = Date.now()) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14) / 864e5; return (((now / 864e5 - ref) % syn) + syn) % syn / syn; }
+function moonTexture(p) {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), m = S / 2, R = S * .3;
+  const halo = g.createRadialGradient(m, m, R * .95, m, m, m); halo.addColorStop(0, 'rgba(230,220,255,.18)'); halo.addColorStop(1, 'rgba(230,220,255,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, S, S);
+  const lit = 'rgba(236,232,250,.9)', dark = 'rgba(40,38,62,.75)'; g.fillStyle = dark; g.beginPath(); g.arc(m, m, R, 0, Math.PI * 2); g.fill();
+  const waxing = p < .5, k = Math.cos(2 * Math.PI * p);
+  g.fillStyle = lit; g.beginPath(); g.arc(m, m, R, -Math.PI / 2, Math.PI / 2, !waxing); g.fill();
+  g.fillStyle = k > 0 ? dark : lit; g.beginPath(); g.ellipse(m, m, Math.abs(k) * R, R, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.12)'; for (const [x, y, r] of [[-.3, -.2, .16], [.25, .3, .12], [.1, -.35, .08]]) { g.beginPath(); g.arc(m + x * R, m + y * R, r * R, 0, Math.PI * 2); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTexture(moonPhase()), transparent: true, opacity: .4, depthWrite: false }));
+moon.position.set(10, 6, -16); moon.scale.setScalar(3.6); scene.add(moon);
+// low mist along the floor
+const fogMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } },
+  vertexShader: `varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+  fragmentShader: `uniform float t; varying vec2 v;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ float s = 0., a = .5; for(int i=0;i<5;i++){ s += a*n(p); p *= 2.03; a *= .5; } return s; }
+    void main(){ float f = fbm(v*vec2(4.,2.) + vec2(t*.03, 0.)) * fbm(v*vec2(2.,1.5) - vec2(t*.02, t*.01));
+      float edge = smoothstep(0.,.35,v.y) * smoothstep(1.,.45,v.y) * smoothstep(0.,.15,v.x) * smoothstep(1.,.85,v.x);
+      gl_FragColor = vec4(vec3(.42,.40,.62) * f * edge * .14, 1.); }` });
+const mist = new THREE.Mesh(new THREE.PlaneGeometry(36, 5.5), fogMat); mist.position.set(0, -4.2, -1); mist.renderOrder = 5; scene.add(mist);
 
 function discTexture(ring) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -78,7 +107,7 @@ function discTexture(ring) {
 // far, out-of-focus bubbles for depth
 const bokeh = new THREE.Group(); scene.add(bokeh);
 const ringTex = discTexture(true);
-const tints = ['#5CF3FF', '#3D8BFF', '#FFC4E1', '#A9F7FF'];
+const tints = ['#5CF3FF', '#3D8BFF', '#FFC4E1', '#B79CFF'];
 for (let i = 0; i < 14; i++) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, color: tints[i % 4], transparent: true, opacity: .05 + Math.random() * .08, depthWrite: false, blending: THREE.AdditiveBlending }));
   s.position.set((Math.random() - .5) * 34, (Math.random() - .5) * 20, -10 - Math.random() * 18);
@@ -138,7 +167,8 @@ const filmMat = (seed) => new THREE.ShaderMaterial({
       float F = .006 + .994 * pow(1. - cosI, 5.);   // water: almost nothing head-on, a mirror at the rim
       vec3 R = reflect(-V, N); vec3 e = textureCube(env, R).rgb; e = pow(e, vec3(1.7)) * 2.2;   // windows bright, room dark
       vec3 c = e * col * F * 2.6 + col * F * .35;                // film colours ride on the reflections: clear centre, rainbow rim
-      c += vec3(.55,.95,1.) * pow(1. - cosI, 8.) * .18;           // a fine cyan rim so the edge reads on dark
+      c += vec3(.75,.92,1.) * pow(1. - cosI, 10.) * .22;
+      c *= 1. - .25*smoothstep(.75, 1., h) * (1. - F);   // the heavy base of the film swallows a little light           // a fine cyan rim so the edge reads on dark
       c *= gl_FrontFacing ? 1. : .45;                             // the far wall is dimmer
       gl_FragColor = vec4(c, 1.); }`,
 });
@@ -182,7 +212,7 @@ function stadium(len, wid) {
 }
 const LINK_L = .56, LINK_W = .33, WIRE = .062, PITCH = LINK_L - 2 * WIRE - .035;
 const linkGeo = new THREE.TubeGeometry(stadium(LINK_L, LINK_W), 128, WIRE, 18, true);
-const steel = new THREE.MeshPhysicalMaterial({ color: '#D3DCE6', metalness: 1, roughness: .2, envMap: envPMREM, envMapIntensity: 2.6, clearcoat: .4, clearcoatRoughness: .1 });
+const steel = new THREE.MeshPhysicalMaterial({ color: '#C4CAD4', metalness: 1, roughness: .2, envMap: envPMREM, envMapIntensity: 2.6, clearcoat: .4, clearcoatRoughness: .1 });
 const holo = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   uniforms: { t: { value: 0 } },
   vertexShader: `varying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * instanceMatrix * vec4(position,1.);
@@ -304,7 +334,7 @@ function frame() {
   for (const c of chains) for (let s = 0; s < 2; s++) simulate(c, dt / 2, t);
   drawChains(t); placeLabels();
   bokeh.children.forEach(s => { s.position.y += s.userData.v * dt; if (s.position.y > 11) s.position.y = -11; });
-  dust.rotation.y = t * .01; bg.material.uniforms.t.value = t;
+  dust.rotation.y = t * .01; bg.material.uniforms.t.value = t; fogMat.uniforms.t.value = t;
   cam.position.x += (mouse.x * 1.2 - cam.position.x) * .03; cam.position.y += (.3 - mouse.y * .8 - cam.position.y) * .03; cam.lookAt(0, 0, 0);
   composer.render(); requestAnimationFrame(frame);
 }
