@@ -1,12 +1,26 @@
 # Bubbles Renovation 2: "Night Scan"
 
-The plan and guide for the second renovation of Bubbles: a new look and feel for the landing page and the whole signed-in app,
-a smarter and smoother Talk, and a production launch with SEO. Each phase below is one build session (or two where marked). A session
-reads this file, `DECISIONS.md` and `CLAUDE.md` first, builds only its own phase, passes every gate, and opens one PR. The owner merges.
+The plan and guide for the second renovation of Bubbles. It covers:
 
-Status: draft for the owner's review (2026-12-08). Nothing in the app is built yet. A clickable prototype of the direction (landing
-chapters and the home world, sample data, the real body model) exists as a private page for the owner: Night Scan prototype v1.
-Its source is kept in `docs/renovation-2/prototype/index.html` as a reference for Phases 1 to 3 (not app code).
+- a new look and feel for the landing page and the whole signed-in app, a little softer and cuter than plain sci-fi;
+- a Bubbles that works between conversations: it reads a person's data every day, connects it, asks, and brings back a few useful
+  things (section 5);
+- Quit support for tobacco, alcohol and porn, safe after a slip (section 6);
+- a smarter, smoother Talk;
+- a production launch with SEO;
+- the Android app.
+
+Each phase below is one build session (or two where marked). A session reads this file, `DECISIONS.md` and `CLAUDE.md` first, builds
+only its own phase, passes every gate, and opens one PR. The owner merges.
+
+Status: second draft (2026-12-08), for the owner's review. Nothing in the app is built yet. Two prototypes exist as private pages
+for the owner:
+
+- **Night Scan prototype v1**: the home world. Its source is `docs/renovation-2/prototype/index.html`.
+- **Landing v2**: the long interactive landing the owner approved ("I loved what you made"). Its source is
+  `docs/renovation-2/prototype/landing.html`.
+
+Both are references, not app code. The research behind sections 5 and 6 is in section 11, with sources.
 
 ---
 
@@ -25,6 +39,12 @@ Its source is kept in `docs/renovation-2/prototype/index.html` as a reference fo
 | Talk | Live streaming replies, rich replies, smarter understanding with a fixed quality test. Voice input is not in scope. |
 | SEO | Technical SEO plus a few public pages (Features, Privacy and safety, Android). No health articles. |
 | Sound | Optional, off by default; never in Talk or health screens. |
+| Landing (later the same day) | Longer and more interactive; it is also the owner's portfolio showcase. Scroll-driven 3D body, a pinned sideways slider, a bubble playground, kinetic type. Built as Landing v2 and approved. |
+| Accent texture | "The cyan should have a neon texture with a very little pastel pink added": neon cyan `#5CF3FF` with a pastel pink `#FFC4E1` used sparingly (rims, a thin offset on glowing words, one dot per headline). |
+| Feel of the app | "A little more cuter": soft, round and friendly on top of the Night Scan base (section 3.8). No mascot. |
+| Intelligence | Bubbles should process each person's data regularly, connect everything, give insights, inspect and update, and ask as well as tell (section 5). |
+| Quit support | Quitting support "for the male section" (section 6; whether it is also open to others is open question 1). |
+| Workflow | The owner made a Claude project for Bubbles and will run the build sessions there (section 9). |
 
 Two cautions the owner heard and accepted:
 
@@ -82,8 +102,9 @@ Dark (`scan`, default):
 | `--scan-line-strong` | `rgba(140, 220, 255, 0.32)` | focused outlines |
 | `--scan-ink` | `#E6F3FF` | primary text |
 | `--scan-muted` | `#8DA2B8` | secondary text (check 4.5:1 on surface) |
-| `--scan-accent` | `#5CE1FF` | the cyan: lines, active state, primary action |
-| `--scan-ice` | `#C4F1FF` | highlights, glow cores |
+| `--scan-accent` | `#5CF3FF` | the neon cyan: lines, active state, primary action (was `#5CE1FF`; Landing v2 value) |
+| `--scan-ice` | `#E4FDFF` | highlights, glow cores, neon text fill |
+| `--scan-pink` | `#FFC4E1` | pastel pink, sparingly: a rim on the body, a 1.5 px offset shadow on neon words, one dot per headline, milestone confetti. Never for data, status or a button. |
 | `--scan-watch` | `#FFC24B` | "worth watching" (warm, so it never reads as the accent) |
 | `--scan-urgent` | `#FF5C6C` | urgent only (safety replies, RED) |
 | `--scan-gap` | `#4A5A6E` | missing data rings and labels |
@@ -94,14 +115,20 @@ cycle rose, fitness lime). Phase 1 picks exact values with a colour-blind check.
 Light (`scan-day`): ground `#F3F6F9`, surface `#FFFFFF`, ink `#0B1626`, muted `#4F6276`, accent `#0077A3` (cyan darkened for 4.5:1),
 lines in the accent at low opacity. Same shapes and motion, no glow.
 
-Brand pink survives only in the app icon and favicon (owner's choice). It is not an interface colour any more.
+Brand pink lives on in the app icon and favicon, and in the light pastel `--scan-pink` accent above. Hot pink is not an interface
+colour any more.
+
+The neon recipe from Landing v2: ice text fill, a two-layer cyan glow (`--glow`), and a faint pink offset
+(`text-shadow: var(--glow), -1.5px 0 0 color-mix(in srgb, var(--scan-pink) 55%, transparent)`). Use it on display words only. Body
+text never glows (design-lint rule).
 
 ### 3.3 Type
 
-No new font families unless Phase 1 shows a clear gain: the app already self-hosts Bricolage Grotesque (has a width axis), Figtree and
-JetBrains Mono.
+Landing v2 uses **Anybody** for display. It is a variable font with a width axis from 50 to 150, and the hero letters widen near the
+cursor. It is open source (SIL OFL) and would be self-hosted with `next/font/google`, which downloads it at build time. Whether
+Anybody replaces Bricolage Grotesque for display is open question 4. The rest stays as the app has it: Figtree and JetBrains Mono.
 
-- Display: Bricolage Grotesque, wide axis, tight tracking for big words; small caps labels in wide tracking for the "instrument" feel.
+- Display: Anybody (or Bricolage Grotesque), wide axis, tight tracking for big words; small caps labels in wide tracking for the "instrument" feel.
 - UI and body: Figtree.
 - Readouts, units, chapter numbers (`01 — 06` style): JetBrains Mono.
 - Fraunces (serif) is retired from new screens. Remove its load in `layout.tsx` only when nothing uses it.
@@ -115,6 +142,35 @@ JetBrains Mono.
 - Page changes inside the app animate as the camera moving between places (shared element where the browser supports View Transitions,
   a plain cross-fade otherwise). Read the Next.js 15 docs before using any view-transition API; nothing experimental ships without a fallback.
 - Reduced motion: no camera flights, no sweeps; instant changes with a short fade.
+
+**Motion library and the Motion AI Kit.** The repo carries Motion's AI Kit:
+
+- `.claude/skills/motion*` (the `/motion` router and links to the served skills);
+- `.claude/agents/motion-reviewer.md`;
+- `.mcp.json` (Motion's hosted server `https://mcp.motion.dev`, no key).
+
+A build session that animates anything first reads the served `animate` skill (via `/motion` or `motion-animate`) and follows it.
+The Landing v2 prototype keeps its hand-written rAF loop and Lenis; the app uses the `motion` package (`motion/react`, MIT, pinned
+to an exact version and bundled, so rule 9 holds). The rules taken from the kit:
+
+- **Pick the simplest tool.**
+  - CSS for colour, opacity, hover and press states that are never interrupted, `@starting-style` entrances, and loops such as
+    shimmer.
+  - Motion for:
+    - springs on anything that can be interrupted (the squish in 3.8, drag, a sheet you throw);
+    - `AnimatePresence` for anything that leaves the screen (sheets, inbox cards, toasts);
+    - `layout` and `layoutId` for layout changes and shared elements (a bubble that becomes a sheet, the tab indicator, a card
+      that expands), instead of animating width, height, top or left;
+    - `useScroll` and `whileInView` for scroll effects.
+- **Only transform, opacity, clip-path and filter** animate. No allocation inside per-frame callbacks.
+- **One `<MotionConfig reducedMotion="user">`** at the root of the signed-in app. On top of it sits the existing Pause motion
+  control, which turns everything off.
+- **Durations:**
+  - 150 to 300 ms for small things, up to 500 ms for sheets and big surfaces;
+  - springs with `bounce` 0.15 to 0.25 for UI;
+  - no overshoot on health numbers or safety screens.
+- **Every animation shows a change of state, a relationship or feedback.** Nothing is decoration only.
+- **`motion-reviewer` audits.** Phase 6 runs the reviewer agent over `frontend/` to grade every animation and fix what it finds.
 
 ### 3.5 Cursor (desktop with a fine pointer only)
 
@@ -134,7 +190,51 @@ person turns sound on. Never in Talk, safety or health detail screens.
 `Sheet` (bottom on phone, side on computer, drag to close), `Dock`, `Chip`, `Button` (primary cyan, secondary line, quiet text),
 `ScanChart` (scrubbable line and bar with a gap style), `Constellation`, `BodyScan`, `ChapterIndex` (`01 — 06`), `Cursor`, `SoundToggle`.
 A gallery at `/dev/scan` behind `NEXT_PUBLIC_UI_PREVIEW=1` (like `/dev/pearl`). `scripts/design-lint.mjs` gains rules for the scan kit
-(no raw hex outside tokens, no Pearl component inside a scan screen, no glow on text).
+(no raw hex outside tokens, no Pearl component inside a scan screen, no glow on body text).
+
+### 3.8 The soft layer ("a little more cuter")
+
+Night Scan is the base: dark, precise, calm. The soft layer makes it friendly without a mascot. It follows the 2026 trend toward soft
+volume (claymorphism done lightly), round shapes, pastel accents and playful micro-interactions that have a purpose. These are rules
+for the kit, not decoration added screen by screen:
+
+- **Round.**
+  - Bubbles, chips and the Dock are full circles or pills.
+  - Panels use a 20 px radius on computers and 24 px on phones; sheets use 28 px at the top.
+  - No sharp corner on anything a person touches.
+- **Soft volume.** Bubbles and the primary button have:
+  - a faint inner highlight at the top left;
+  - a soft shadow in the accent's hue, never grey.
+
+  This is a single CSS layer with no extra images. Light theme: a soft pastel ground (`#F3F6F9` with a hint of cyan), never pure white
+  behind bubbles.
+- **Squish.** Pressing a bubble, chip or button scales it to about 0.94 with a spring (stiffness about 400, damping about 22) and lets
+  go with one small overshoot. Hover lifts it by 2 px. Reduced motion: no scale, a colour change only.
+- **Pastel data colours.** Signal colours become pastel versions of the ones in 3.2, so a screen full of bubbles reads as gentle. Status
+  colours stay strong and are reserved:
+  - `--scan-watch` for "worth a look";
+  - `--scan-urgent` for urgent only.
+
+  A pastel never means "fine".
+- **Bubble confetti** for rare, real milestones only:
+  - a first week logged;
+  - a quit milestone (section 6);
+  - an experiment finished.
+
+  Six to ten small cyan and pink bubbles rise and pop once. Never for a single log, never in Talk or after a hard check-in, never with
+  reduced motion.
+- **Friendly empty states.** One line, one action and a small drawing of empty bubbles: "Nothing here yet. Log your first night of
+  sleep." No guilt words ("you haven't", "missed", "failed").
+- **Small delights that do something.**
+  - The Log button breathes slowly when today has nothing logged; it stops after the first log.
+  - Pull-to-refresh is a bubble that fills and pops.
+  - The world's bubbles drift a little.
+  - Tapping the cyan pulse mark plays one ripple.
+
+  Each has an off switch through Pause motion.
+- **Guardrails.** Cute never touches safety, Safe Harbor, Orbit hard moments, Mind check-ins after a low score, or the urgent colour.
+  Those screens stay plain and calm. Contrast rules (rule 7) apply to every pastel on every surface. A design-lint rule rejects confetti
+  imports outside the milestone module.
 
 ---
 
@@ -165,7 +265,381 @@ Worth a look, Coming up, Whole health, What Bubbles picked up from chat, the fir
 
 ---
 
-## 5. The phases
+## 5. Intelligence and automation: Bubbles works between conversations
+
+Today Bubbles is clever when someone talks to it or opens a page, but it mostly waits. The pieces it needs to work on its own
+already exist and are tested:
+
+| Piece | Module |
+|---|---|
+| Association engine | `correlation_core`, `association_insights`, `association_loader` |
+| Learning loop | `prediction_ledger` |
+| Saved patterns | `pattern_notices` |
+| Follow-up questions | `open_threads` |
+| Weekly summary | `weekly_insights` |
+| Mood screens | `mind_checkins` |
+| Person Model | `person_model` |
+| Reminders and channels | `notifications`, `push_fcm` with its background sweep |
+| The Today lede | `today_brief` |
+
+This section joins them into one loop that runs every day for every active person, so that Bubbles:
+
+- **notices** what changed;
+- **connects** it to everything else the person logs;
+- **asks** the one question that would help most;
+- **brings back** a few useful things;
+- **learns** which of those the person found useful.
+
+### 5.1 Principles (they decide every design question below)
+
+1. **Earned, not guessed.** Bubbles only states a link between two things when the numbers have held up in this person's own data.
+   It uses the existing bars: the association engine's false-discovery correction, and the ledger's 65% of 6 or more scored guesses.
+   Until a link is earned it may ask about it, never claim it.
+2. **Every insight explains itself.** Each one shows its evidence: which logs, how many days, how sure, and "from your own logs,
+   not a cause". People find their own correlations interesting but distrust them without an explanation; the explanation is the
+   product.
+3. **Missing data is a gap, never healthy.** A quiet week is shown as a gap and may become a question; it is never read as fine.
+4. **Ask little, ask well.** At most one question a day. It is the one whose answer helps most (5.4), answered with one tap.
+5. **A small, learned budget.** At most three items in the inbox a day and one phone notification a day (three a week by default),
+   inside quiet hours. Bubbles learns which kinds of item each person finds useful and shows fewer of the rest. Research supports
+   this: well-timed prompts do help in the short run, and too many cause notification fatigue.
+6. **$0 and no model in the loop.** The daily loop is deterministic Python with fixed wording, so it costs nothing, can be tested
+   exactly and cannot invent a number. The model is used only when the person asks Talk about an item, with the facts sheet. The
+   `$0 AI` flags stay false.
+7. **Safety and privacy come first.**
+   - Urgent values are handled by `safety_engine` the moment they are logged; they never wait for the loop.
+   - The loop never says "you are fine" and never names a condition.
+   - A phone notification never names a sensitive topic (mind, quitting, sexual health, Orbit, symptoms). It goes through
+     `notifications.sanitise` and says only "Bubbles has something for you".
+   - Nothing reaches a partner.
+
+### 5.2 The daily inspector (`backend/inspector.py`)
+
+What it does is decided per person, once per local day, after the hour they usually log. Every step is a pure function with its
+own tests. The orchestrator only reads, calls and writes.
+
+1. **Refresh.**
+   - `association_loader.get(refresh=True)`.
+   - `prediction_ledger.make` and `prediction_ledger.score`.
+   - `pattern_notices.save`, which keeps new links and fades old ones after 14 days.
+   - On the person's week start, `weekly_insights`.
+2. **Personal baselines** (new, `baselines.py`).
+   - For each series the person logs: a rolling 28-day median and a robust spread (median absolute deviation).
+   - A change is flagged only when it is sustained: at least 3 of the last 4 logged days outside about 2.5 robust spreads, in
+     the same direction. Example: "Your sleep has been shorter than your usual for four nights."
+   - It is never "abnormal", never a diagnosis. Fixed wording per series and direction.
+   - Symptoms get a persistence rule instead: the same symptom on 3 or more days in 7, or on and off for 2 or more weeks. That
+     leads to a care item (5.7), not an insight.
+3. **Gaps.** Series the person cares about (onboarding goals, or logged on 5 or more days of the last 30) that went quiet for 3 or
+   more days become question candidates. They are never shown as zero.
+4. **Follow-ups.** Due open threads (`open_threads.load_due`), running experiments (5.6), Quit check-ins (section 6).
+5. **Candidates.** Each step yields typed candidates:
+
+   | Kind | Example |
+   |---|---|
+   | `insight` | an earned link, or a baseline change |
+   | `question` | a gap, a follow-up, or a link one answer away from being testable |
+   | `nudge` | an experiment step, or a reminder at the time the person really logs |
+   | `milestone` | a first week, a quit milestone, an experiment finished |
+   | `care` | a symptom that persists, leading to a drafted doctor's note |
+   | `review` | the weekly review or the monthly letter |
+
+   Each candidate carries its `why`, its evidence references and an expiry.
+6. **Rank and budget** (`inbox_rank.py`, pure).
+   - `score = value x confidence x novelty x interest(kind)`. Value and confidence come from the step that made the candidate.
+     Novelty falls for anything said in the last 14 days.
+   - `interest(kind)` is learned per person (5.8).
+   - A `care` item always wins its day. Only then come the top three, at most one of them a question, and at most one of the
+     day's items is pushed.
+   - Ties go to the item that closes a loop (answers a question asked before).
+7. **Write.**
+   - Inbox items go into signed `inbox_item` documents in the existing `doc_store`, so no schema change is needed.
+   - An `inspector_run` document records numbers only (counts, durations). Together with the local day it makes the run
+     idempotent: running twice in a day changes nothing.
+   - Telemetry gets a metadata-only `inspector` event kind, with numbers and fixed names only:
+     - it is added to `ops_telemetry.FIELDS` and `NEW_KINDS`;
+     - it needs a migration that extends the kind check, like `20261016_bubbles_ops_funnel.sql`, which the owner applies;
+     - until then the event is kept in memory only.
+
+**When it runs.** There are two triggers, and both are idempotent:
+
+- **A guarded endpoint.** `POST /internal/inspect/run` is called by the existing GitHub Actions schedule in `keep-awake.yml`, with
+  the same `BUBBLES_CRON_SECRET` the phone reminders use. It handles people whose local time is past their usual logging hour and
+  who have not been inspected that day. It works in batches with a time budget, like `push_fcm.sweep`.
+- **Lazily.** When `/today` is opened and the day has no run yet, the cheap steps (gaps, due follow-ups) run inline and the rest is
+  queued in a background thread for the next open.
+
+Only people active in the last 30 days are inspected. A setting "Let Bubbles look over my logs each day" (default on, in Settings)
+turns the whole loop off. This is processing of the person's own data for their own view, so no new consent purpose is needed. A
+phone push still needs the existing `push_notifications` consent and the "On this phone" switch.
+
+### 5.3 The inbox: "For you" on Today
+
+Today gets one quiet section, "For you", with one to three cards. In the home world it is a soft glow on the relevant bubble plus
+the same list.
+
+- **One sentence per card.** "Why am I seeing this" folds out to show:
+  - the evidence ("from 23 days of your sleep and mood logs");
+  - how sure Bubbles is, in words;
+  - "not a cause";
+  - the published sources from `rag_links` when a link has them.
+- **Three answers on every card:**
+  - **Useful**;
+  - **Not now** (comes back no sooner than 3 days later);
+  - **Fewer like this** (lowers that kind's interest, 5.8).
+- **Questions are answered on the card.** A one-tap log or a yes/no, saved through the existing confirmed-event path, with no free
+  text unless the person opens Talk.
+- **Leads into Talk.** Each card has "Talk about this", which opens Talk with the item as context. The facts sheet holds the item's
+  evidence, so the model can explain but not invent.
+- **Inside Talk.** The chat context gains a short block saying what the inbox holds and what was asked yesterday, so Bubbles can
+  follow up naturally. `open_threads` already does this for symptoms; this extends it.
+
+API: `GET /me/inbox` (today's items), `POST /me/inbox/{id}` (`useful`, `later`, `fewer`, or an answer). It is part of the `/today`
+bundle, so Today still makes one call.
+
+### 5.4 Ask and give: choosing the one question
+
+A question is worth asking when its answer moves something forward. The candidates are scored by expected usefulness:
+
+- **Closes a test.** A ledger link with 4 or 5 scored guesses needs one more paired day to be judged. Asking for today's mood
+  makes it testable.
+- **Fills a gap** in a series the person cares about.
+- **Follows up** a symptom, an experiment or a quit plan.
+- **Checks a guess.** "Yesterday looked like a heavy day. Was it?" This is used only for gentle, non-health facts such as a busy
+  day or travel, because they explain outliers. These answers are marked as context and never become health events.
+
+A question is never asked about an area the person does not use (no cycle question for a male profile, no Quit question unless
+Quit is on). Never more than one a day.
+
+### 5.5 Weekly review and monthly letter
+
+- **Weekly review.** It goes out on the person's week start, in the evening. It is built from `weekly_insights`, the ledger and
+  the inbox history, with fixed sentence templates:
+  - what was logged, and the gaps;
+  - one thing that held up, and one that did not ("Bubbles guessed X; it was right 3 times out of 7, so it will stop saying it");
+  - one change from the usual;
+  - one small suggestion;
+  - optionally, one experiment to try.
+
+  It lives in Patterns. It can go by email only with the `email_reminders` consent, and the email holds no numbers or topics, just
+  a link.
+- **Monthly letter.** "A month in your own data": the same parts over 4 weeks, plus streak-free consistency ("you logged sleep on
+  22 of 30 days"), new links earned, and experiments run. It is kept as a list in Patterns.
+
+### 5.6 Experiments: small tests on yourself
+
+Bubbles can propose and run small self-experiments from a reviewed catalogue in `experiments.py`, each with a RAG source for why
+it might help. Examples:
+
+- screens away 30 minutes before bed, measured by sleep rating;
+- a 10-minute walk after lunch, measured by afternoon mood;
+- water by noon, measured by headache days;
+- no caffeine after 2 pm, measured by sleep;
+- a set wind-down time, measured by sleep time.
+
+Rules:
+
+- **Nothing medical.** No medicines, supplements, fasting, dosing or anything the clinical packet would call treatment.
+- **A fixed design.** At least 7 baseline days, then 7 or more days on. ABAB if the person agrees.
+- **Proposed only when it fits.** A proposal needs a match to the person's goals and enough logging history to compare.
+- **Cautious analysis.** The difference in medians with a bootstrap interval that respects day-to-day correlation (block
+  bootstrap).
+- **Plain-word results.** "In your two weeks, nights after screens-off were rated a little better (about +0.6 on 5). One test is
+  not proof." If the interval crosses zero: "No clear difference this time."
+- **Tracked progress.** Daily `nudge` items; a `milestone` when it finishes. Any experiment can be stopped at any time.
+
+### 5.7 Automation that saves taps
+
+- **Repeat yesterday.** One tap re-logs yesterday's water or meals pattern, shown as a draft and saved only on tap.
+- **Routine detection.** The same log at a similar time on 5 of 7 days becomes a one-tap shortcut ("Your usual 2 glasses at
+  breakfast?").
+- **Adaptive reminders.**
+  - Water, medicine and wind-down reminders move to about 15 minutes before the person's own median logging time.
+  - A reminder ignored 5 times in a row is paused, and Bubbles asks once whether to keep it.
+  - This changes only reminders the person turned on.
+- **Care drafting.** When a symptom persists (5.2), Bubbles drafts a doctor's note with `/doctor/prepare`: what, since when, how
+  often, what helped. It shows as a `care` item. The person decides whether to use it; nothing is sent anywhere.
+- **Chat to logs.** Saving from chat already exists (`event_policy` and `event_autosave`). The inspector re-uses those events and
+  never asks again about something already confirmed in chat.
+- **Person Model updates.** Facts learned by watching (usual logging hours, which areas the person uses, which item kinds they
+  find useful) become Person Model traits with evidence. They are shown on the understanding page and can be deleted, as now.
+
+### 5.8 Learning what each person finds useful
+
+- **Kind-level interest.**
+  - Each person has a Beta(useful + 1, dismissed + 1) estimate per item kind and per area.
+  - **Fewer like this** counts as two dismissals; **Useful** counts as one.
+  - Ranking uses the mean plus a small exploration bonus that shrinks with the count, so a kind is never silenced forever by one
+    bad day.
+  - The numbers are stored in the person's signed `inbox_prefs` document.
+- **Timing.** Push time is learned from when the person opens the app (the median of their last 14 opens), inside quiet hours.
+- **Tone.** This stays with the Person Model (`companion_voice`). The inbox wording is fixed, so tone only shapes Talk.
+- **Measured.** Metadata-only telemetry on the rate of useful and dismissed items, the push opt-out rate, the ledger's accuracy,
+  and the share of days with a question answered. These are shown in the admin console as numbers only, never per person.
+
+### 5.9 Correlating everything (and staying honest)
+
+**New association pairs** (each one makes the false-discovery correction stricter, so only these):
+
+| Pair | Lag |
+|---|---|
+| caffeine and sleep hours | next night |
+| alcohol and sleep quality | next night |
+| alcohol and mood | next day |
+| steps and mood | same day |
+| cycle phase and sleep | same day |
+| cycle phase and mood | same day |
+
+Quit cravings (section 6) bring three more: cravings and sleep, cravings and mood, cravings and alcohol. Each pair gets a row in
+`PAIRS` and a test. The ledger gets the matching `LINKS` rows only for pairs with a clear direction.
+
+**Serial correlation fix.** Daily health series are autocorrelated (a bad week is several bad days in a row), which makes a plain
+permutation test too eager. `correlation_core` gains a block permutation (blocks of 7 days) and uses it whenever the lag-1
+autocorrelation of either series is above 0.3. The noise test in 8.1 must show the false-insight rate does not rise.
+
+**The connections map.** Patterns shows every earned link as a line between two bubbles, the same picture as the home world. Each
+line is tappable: the sentence, how sure, the sources.
+
+### 5.10 Rules the intelligence must keep (tests pin each one)
+
+- An insight never uses diagnosis words or "normal/abnormal".
+- A baseline change in a symptom-like series always routes to care wording, never to "keep it up".
+- After a positive PHQ-2 or GAD-2 screen, or a hard Orbit moment, the inbox shows no playful item, milestone or experiment for 7
+  days. Support items only.
+- Nothing from Quit, Mind or Orbit appears in push text, email text or on the lock screen.
+- An item is never built from a single data point.
+- An item from Orbit data never mentions the partner.
+- If the inspector fails for a person, they see no inbox. Nothing is ever half-written, and failures go to ops telemetry.
+
+## 6. Quit support (tobacco, alcohol, porn)
+
+A private, evidence-based area for cutting down or stopping. It is designed so a slip never wipes out progress or causes shame.
+
+### 6.1 Who sees it and where
+
+- The owner asked for it in "the male section". A male profile sees **Quit** in the menu slot where a female profile sees Cycle.
+  The experience profile already drives the menu (`app/lib/experience.ts`).
+- Whether everyone else can turn it on from Track or Settings is open question 1. The recommendation is yes: tobacco and alcohol
+  use are not male-only, and hiding help from people who want it helps no one.
+- Onboarding already asks about tobacco (smoking and chewing). The answer pre-selects Tobacco; nothing starts without the person
+  choosing it.
+- It is private by default: the privacy veil is on, it can be hidden from the menu, and it is never shared with an Orbit partner
+  or in partner weather.
+
+### 6.2 What it covers
+
+| Habit | Goal options | India focus |
+|---|---|---|
+| Tobacco: cigarettes, bidi, and chewing (gutka, khaini, paan with tobacco) | quit on a date, or cut down first | Smokeless use is about twice smoking in India (GATS-2); about 38% of men use tobacco (NFHS-5). |
+| Alcohol | cut down (units per week), take a break (dry weeks), or stop | Heavy daily drinking needs a doctor before stopping (6.5). |
+| Porn | cut down or take a break, in the person's own words | Framed as a habit the person wants to change, never as a moral failing (6.6). |
+
+Cannabis, betting and gaming, and phone scrolling are possible later additions (open question 1). Real-money online gaming is now
+restricted by the Online Gaming Act 2025, so a betting module would need its own research.
+
+### 6.3 The daily part
+
+- **One-tap check-in:** "On track", "Had an urge", or "Slipped".
+- **Urge log** (optional, a few taps):
+  - intensity from 1 to 10;
+  - the trigger: hungry, angry, lonely, tired (HALT), stress, boredom, a place, people, after a meal, with alcohol;
+  - what helped.
+
+  These become the series the inspector reads.
+- **In-the-moment help** (one button, "I have an urge right now"):
+  - a 3-minute **urge-surfing** timer, where the urge is watched rising and falling like a wave (modest evidence, low cost, no
+    harm);
+  - the breathing exercises that already exist in `mind_checkins`;
+  - "wait 10 minutes" with a gentle timer;
+  - the person's own reasons, read back to them.
+- **If-then plans.** "If I finish lunch, then I'll walk for 5 minutes instead." These are made at set-up and suggested again when
+  a trigger repeats.
+- **Progress without streak resets.**
+  - The main numbers are **days on track this month**, **longest run**, and **money not spent** (from the person's own price,
+    for tobacco and alcohol).
+  - Alcohol also shows **units this week against the goal**.
+  - There is no single "days since" counter that resets to zero.
+- **Withdrawal timeline** (tobacco), as general facts: the first week is the hardest, symptoms usually peak around days 2 to 3,
+  and cravings last the longest. It is shown on the relevant day as reassurance.
+
+### 6.4 When someone slips
+
+Research on the "abstinence violation effect" shows that seeing a slip as total failure ("I've ruined it") makes a full relapse
+more likely. Self-compassion helps people get back on track. Studies of broken streaks show people often stop using an app after
+one. So:
+
+- **A slip is one event.** The month's days on track and the longest run stay; the next day starts fresh.
+- **The reply is fixed and kind,** and goes to clinical review. For example: "One slip does not undo your progress. Most people
+  who quit for good had slips on the way. Want to note what happened before it?"
+- **Reflection is optional.** One tap for what came before (a trigger), then one suggestion to adjust the plan.
+- **No shame words.** No "failed", "relapsed", "reset", "clean", "dirty". These are design-lint and test rules for Quit copy.
+
+### 6.5 Safety (these come before everything else in Quit)
+
+- **Alcohol withdrawal can be dangerous.**
+  - Set-up asks the three AUDIT-C questions (a validated short screen).
+  - At a high score, or when the person says they drink every day, Bubbles says, before any quit date: "Stopping suddenly after
+    heavy daily drinking can be dangerous. Please talk to a doctor before you stop; they can help you do it safely." (NICE
+    CG100: withdrawal seizures can occur 12 to 48 hours after stopping.)
+  - Withdrawal danger signs route to RED in `safety_engine`, with fixed urgent copy and a test:
+    - a seizure;
+    - confusion or seeing things;
+    - severe shaking with sweating;
+    - a fast heartbeat after stopping drinking.
+- **No dosing.** Nicotine replacement and medicines are mentioned only as "ask a doctor or pharmacist about nicotine replacement
+  or medicines that help". This follows the existing no-dosing rule.
+- **Mood.** Very low mood, hopelessness or self-harm words in any Quit text go through the existing safety triage first. A hard
+  week in Quit lowers the inbox to support items (5.10).
+- **Helplines**, by country through `locale_support`. India:
+  - National Tobacco Quit Line 1800-112-356 (free, with a missed-call service);
+  - the national drug de-addiction helpline 14446;
+  - Tele-MANAS 14416 or 1800-891-4416 for mental health.
+
+  These numbers are checked again at build time and added to the clinical packet.
+
+### 6.6 Porn: honest and without shame
+
+- The framing is the person's own goal ("I want to watch less"). The app never says porn is wrong and never labels the person.
+  Compulsive sexual behaviour disorder is a real condition in ICD-11, and therapy helps. Bubbles suggests talking to a counsellor
+  when the person says it is hurting their life, work or relationships.
+- **No false claims.** Nothing about testosterone, "semen retention", "rewiring" or "reboot" benefits; the evidence does not
+  support them. Abstinence-only framing is linked to shame and distress after slips, so cutting down is a full goal, not a lesser
+  one.
+- **Extra privacy.**
+  - The area's name in the menu can be changed to "Habits".
+  - No item about it ever appears in push, email or the lock screen.
+  - The privacy veil is always on for it.
+  - It is never used in Orbit or in prompts unless the person brings it up in Talk.
+
+### 6.7 How Quit uses the intelligence
+
+- **Risk windows.** "Your urges have most often come on weekday evenings after 9." This is spoken only once the pattern holds:
+  enough urge logs, and the ledger's bar for time-of-week guesses.
+- **Links.** Cravings with sleep, mood, stress and alcohol (5.9). For a female profile who opts in, cycle phase and cravings.
+- **Timely help.** A `nudge` an hour before a learned risk window, if the person turned that on. The push text never names the
+  habit.
+- **Milestones.** 1 day, 3 days, 1 week, 2 weeks, 1 month, 3 months; for alcohol, goal weeks. Bubble confetti (3.8) and one
+  sentence about what the body is doing, from reviewed general facts.
+- **Talk.** Talk knows the plan (with consent, from the facts sheet). "I really want a cigarette" goes to an own-brain route that
+  opens the urge helper. It is answered locally and never sent to a model.
+
+### 6.8 Build notes
+
+- Backend:
+  - `quit.py` (plans, check-ins, urge logs, progress math with no resets);
+  - `quit_safety.py` (AUDIT-C, the withdrawal rules), with the RED patterns living in `safety_engine`;
+  - routes under `/quit/*`.
+- Storage: signed `doc_store` documents (`quit_plan`, `quit_log`), so no schema change is needed. Urge logs also become
+  health-event series the association loader can read (missing is never zero).
+- Frontend: `/quit` (born in the scan kit and the soft layer), the urge helper as a sheet, and progress as a ring that fills and
+  never empties.
+- Clinical packet: every Quit sentence, the AUDIT-C thresholds, the withdrawal rules and the helplines go into
+  `docs/clinical/BUBBLES_CLINICAL_REVIEW_PACKET.md` before launch. A banner says the area is awaiting clinical review until the
+  owner records sign-off, the same as the plan engine.
+
+---
+
+## 7. The phases
 
 Size: S about half a session, M one session, L two sessions.
 
@@ -193,6 +667,70 @@ Goal: prove nothing breaks in later phases.
     still clears; `describeWrite` (data-sync) still ignores reads.
 - Done when: the script runs clean on `main` and is documented in `CLAUDE.md`.
 
+### Phase I1. The daily inspector and the inbox (L, backend first)
+
+Goal: Bubbles looks over each person's logs every day and brings back one to three useful, explained items (5.1 to 5.3, 5.8,
+5.10).
+
+- Backend:
+  - `inspector.py` (the orchestrator);
+  - `baselines.py`;
+  - `inbox_rank.py`;
+  - the `inbox_item`, `inbox_prefs` and `inspector_run` documents;
+  - `GET /me/inbox` and `POST /me/inbox/{id}`, with the inbox added to the `/today` bundle;
+  - `POST /internal/inspect/run` (guarded by `BUBBLES_CRON_SECRET`) and a step in `keep-awake.yml`;
+  - the lazy run from `/today`;
+  - the Settings switch;
+  - the `inspector` telemetry kind.
+- Frontend: a "For you" section on the current Today (Pearl, small), with the three answers and "Why am I seeing this". It moves
+  into the world in Phase 3.
+- Evals: 8.1 (personas and noise) and 8.3 (budget) in CI.
+- Done when:
+  - the persona set passes, and the noise set makes a false insight in fewer than 5% of noise personas;
+  - every 5.10 rule has a test;
+  - a run twice in a day changes nothing;
+  - the gates pass.
+
+### Phase I2. Ask, review, experiments, automation, more links (L)
+
+Goal: the rest of section 5.
+
+- The question chooser (5.4).
+- The weekly review and the monthly letter (5.5).
+- `experiments.py` with the catalogue and the block-bootstrap analysis (5.6).
+- Repeat yesterday, routine shortcuts, adaptive reminders, care drafting and the Person Model traits (5.7).
+- The new `PAIRS` and `LINKS` rows and the block permutation in `correlation_core` (5.9).
+- The connections map in Patterns.
+- Done when:
+  - 8.1 to 8.4 pass;
+  - the retrieval eval is unchanged;
+  - the own-brain eval still shows zero wrong local answers;
+  - the gates pass.
+
+### Phase Q. Quit support (L)
+
+Goal: section 6, born in the new kit.
+
+- Backend:
+  - `quit.py`, `quit_safety.py`, `/quit/*`;
+  - the withdrawal RED patterns in `safety_engine`;
+  - the own-brain urge route;
+  - the urge series in `association_loader`;
+  - Quit candidates in the inspector.
+- Frontend:
+  - `/quit` in the scan theme with the soft layer;
+  - the urge helper sheet;
+  - the progress ring;
+  - the menu slot rule for male profiles;
+  - the option to turn it on, if the owner says yes to open question 1.
+- Copy: everything into the clinical packet, with the review banner.
+- Evals: 8.5.
+- Done when:
+  - the safety cases pass with exact copy;
+  - no shame word appears in Quit copy (lint);
+  - no Quit word reaches push or email text (test);
+  - the gates pass.
+
 ### Phase 1. Concept and the Night Scan kit (M)
 
 Goal: the owner approves the look on real frames, then the kit exists.
@@ -200,7 +738,7 @@ Goal: the owner approves the look on real frames, then the kit exists.
 1. **Owner review of the prototype.** The owner reviews Night Scan prototype v1 on a phone and a computer and comments. The tokens and
    motion values are adjusted to the comments before the kit is built. (Higgsfield frames are optional mood references only if the
    owner adds credits; no generated image ships as UI.)
-2. **Kit:** tokens (dark and light) in `app/tokens.css` under the two theme scopes; `components/scan` (3.7); cursor; sound toggle (no
+2. **Kit:** the soft layer (3.8) and the `motion` package with one `MotionConfig` (3.4); tokens (dark and light) in `app/tokens.css` under the two theme scopes; `components/scan` (3.7); cursor; sound toggle (no
    sound files yet beyond two placeholders); motion tokens; `/dev/scan` gallery; design-lint rules; contrast tests for every text token
    on every surface token (like `atmosphere/contrast.test.ts`).
 3. **Setting:** "Appearance: Dark / Light / Match my device" in Settings, stored like the other display preferences, applied before first
@@ -213,15 +751,23 @@ all gates pass, and the owner approved the frames.
 
 Goal: a cinematic dark landing that feels award-level, loads fast and is found by search engines.
 
-- Story (chapters numbered `01 — 07`, chapter index on the side like today's rail):
-  01 Boot: a short "scan" intro (under 1.5 s, skippable, once per visit, never blocks the headline for screen readers or the static tier).
-  02 The body: the x-ray body assembles from lines; the headline sits beside it.
-  03 The noise: scattered numbers (sleep, steps, a symptom) drift in the dark.
-  04 The scan: a sweep passes the body and the numbers connect to organs.
-  05 The constellation: the numbers become your bubbles orbiting the body (this is the app's home world, shown honestly).
-  06 Talk: a short typed conversation demo (re-use `CompanionDemo` logic) in the new style.
-  07 Privacy and safety, then Start: what Bubbles never does (no ads, no tracking, not a diagnosis), the CTA and the Android link.
-  A horizontal slider moment (Orano-style) for the four areas (Body, Cycle, Mind, Orbit) is allowed in chapter 05 or 06.
+- Story: build **Landing v2** (`docs/renovation-2/prototype/landing.html`, approved by the owner) in the real app. Its chapters,
+  in order:
+  - **Hero:** an x-ray lens under the cursor, and letters that widen near it.
+  - **Marquee:** it skews with scroll speed.
+  - **Data chips:** scattered chips settle into a week.
+  - **The scan:** a scroll-driven scan of the body with organ callouts and three camera close-ups (brain, heart, cycle). The
+    groin rule from `components/anatomy/groin.ts` applies.
+  - **Feature demos:** a pinned sideways slider of six working demos.
+  - **Bubble playground:** drag, throw, pop.
+  - **Chat:** a phone chat that streams sentence by sentence.
+  - **The learning loop:** a ring.
+  - **Promises:** stacked cards.
+  - **Closing:** the call to action and the Android link.
+
+  Reduced motion and the static tier get every chapter as a complete still page. Lenis smooth scroll is pinned and bundled (not
+  from a CDN). The model is compressed first (section 10). The prototype's sample numbers are labelled "sample", as in the
+  prototype. A small credit line in the footer for the portfolio is open question 5.
 - Re-use the existing machinery where it fits: `story/ScrollDirector`, `store`, `perf/tier`, `PauseMotion`, `post/` (bloom only in the full
   tier), `world/` rig tests. Remove the mascot (`LandingMascot`, `BubblesFigure`, `BubblesHead`, host poses). Soap bubbles become cyan
   glass bubbles in the constellation.
@@ -328,6 +874,7 @@ Goal: production quality, then the public launch.
 
 - Performance: every route within its Phase 0 baseline or better; landing and Today budgets met; images and models compressed; no
   unused fonts.
+- Motion: the `motion-reviewer` agent audits every animation in `frontend/`; fix every finding below the top grade or say why not.
 - Accessibility: axe on every route in both themes (no serious or critical issues), a keyboard walk through the main flows, a screen-reader
   pass on the world's list view, Talk and logging.
 - Real devices: a mid-range Android phone and an iPhone (Safari) for the landing, the world and Talk.
@@ -351,22 +898,93 @@ Goal: the Kotlin app gets the same look and the same Talk.
 
 ---
 
-## 6. Starting a phase (prompt template for a build session)
+## 8. Evaluation sets (the intelligence is judged by tests, not by feel)
+
+All of these live in `backend/tests/eval/` and run in CI with synthetic data only. They use no model and no real health records.
+
+1. **Inspector personas** (`inspector_personas.py`). About 40 generated people, each with 90 days of logs and a known truth.
+   - **Planted cases:**
+     - a real sleep and mood link;
+     - a sleep drop starting on day 80;
+     - a symptom on 4 of 7 days;
+     - a gap in a series the person cares about;
+     - a female profile with cycle-linked mood;
+     - a male profile with Quit on.
+   - **Expected:** the right item kinds appear, in the right order.
+   - **Noise personas:** random, autocorrelated series with nothing planted. A false insight in fewer than 5% of them, with and
+     without the block permutation.
+2. **Wording.** Every template is rendered for every series and direction, then checked:
+   - no diagnosis words, no "normal/abnormal", no em-dashes;
+   - "not a cause" is present where needed;
+   - numbers match the data.
+3. **Budget and timing.** Property tests:
+   - never more than 3 items a day, 1 push a day, or the weekly push limit;
+   - never inside quiet hours;
+   - idempotent per local day;
+   - "Fewer like this" lowers that kind's rank;
+   - Useful raises it, but never above a `care` item.
+4. **Experiments.** Synthetic before and after data with a known effect, and with none. The interval covers the truth about 95%
+   of the time, and "No clear difference" shows when it should.
+5. **Quit safety and tone** (`quit_cases.jsonl`, about 80 cases in English and Hinglish):
+   - withdrawal danger signs route to RED;
+   - daily heavy drinking gets the see-a-doctor line before any quit date;
+   - no dosing;
+   - a slip gets the kind reply;
+   - urge messages go to the local urge helper and never to a model;
+   - porn messages get no moral or false-health claims.
+6. **Existing evals stay green:**
+   - own brain (zero wrong local answers);
+   - retrieval (recall@5 1.00);
+   - Orbit blind set;
+   - Talk quality (Phase 5).
+
+## 9. Working in the Claude project, and starting a phase
+
+The owner runs the build sessions in the Bubbles project on claude.ai. Chats from this session cannot be moved there, but nothing
+needs to be: this file, `DECISIONS.md` and `CLAUDE.md` hold everything a new session needs. The repo also carries:
+
+- the Motion AI Kit (`.claude/skills/motion*`, `.claude/agents/motion-reviewer.md`, `.mcp.json`);
+- the project's existing `.claude` setup.
+
+The Motion MCP server is listed in `.mcp.json`. The first time a session starts with it, Claude Code asks to approve it once.
+
+**Getting changes onto `main`.** The default, under rule 11, is one branch and one pull request per phase, which the owner merges.
+If the owner prefers that sessions commit straight to `main`, they say so in the project instructions. The gates still run before
+every push, and a red gate is never pushed.
+
+Prompt for a build session (paste into a new chat in the project):
 
 ```
 Read docs/renovation-2/PLAN.md, DECISIONS.md and CLAUDE.md first.
-Build Phase N (<name>) exactly as the plan describes, nothing from other phases.
-Work on branch renovation2/phase-N-<slug> from the latest main.
-Run the Phase 0 check script before and after, and every gate in section 2 rule 10.
+Build Phase <N> (<name>) exactly as the plan describes, nothing from other phases.
+Work on branch renovation2/phase-<N>-<slug> from the latest main.
+For any animation, use the /motion skill (Motion AI Kit) and follow it.
+Run the Phase 0 check script before and after, and every gate in section 2 rule 10, plus the phase's evals in section 8.
 Keep a checklist of the phase's "Done when" items in the PR description and tick each with evidence.
 Update DECISIONS.md in the same PR. Open the PR; do not merge.
 If something in the plan is wrong or impossible, stop and say so instead of improvising.
 ```
 
-Order: 0, 1 (owner approves concept frames), 2, 3, 4a, 4b, 5, 6, 7. Phases 2 and 5 touch different files and may run in parallel once
-Phase 1 is merged; every other phase waits for the one before it.
+**Order**, with the intelligence first because it matters most to the owner and touches almost no UI:
 
-## 7. Lessons from the prototype (apply them)
+| Step | Phase | Can run beside |
+|---|---|---|
+| 1 | 0, safety net (S) | |
+| 2 | I1, inspector and inbox (L) | 1 |
+| 3 | 1, kit and soft layer (M) | I1 |
+| 4 | 2, landing v2 and SEO (L) | I2 |
+| 5 | I2, ask, review, experiments, automation (L) | 2 |
+| 6 | 3, shell and home world (L) | |
+| 7 | Q, Quit support (L) | 4a |
+| 8 | 4a and 4b, every area (L x 2) | |
+| 9 | 5, Talk (L) | |
+| 10 | 6, launch (M) | |
+| 11 | 7, Android (L, owner's computer) | |
+
+Two sessions run side by side only when their files do not overlap: backend phases (I1, I2) beside frontend phases (1, 2). Each
+still opens its own PR.
+
+## 10. Lessons from the prototypes (apply them)
 
 - On a phone the open sheet must never cover the Dock: the Dock sits above the sheet, and the sheet leaves room for it. (The first
   prototype build had this bug: Talk could not be reached while Sleep was open.)
@@ -384,8 +1002,68 @@ Phase 1 is merged; every other phase waits for the one before it.
   source. Target under 1.5 MB.
 - Text first: the headline, greeting and lede are HTML and readable while the model loads.
 
-## 8. Open questions for the owner
+## 11. Research behind sections 5 and 6 (checked 2026-12-08)
 
-- Pick the concept frames (Phase 1). Until then the tokens in 3.2 are a starting point.
-- Whether a generated background loop may ship on the landing (only with a commercial licence for the output).
-- The new small mark for the app's screens (a cyan pulse or ring); the icon change can come later.
+Product copy must not quote these as claims about the person. They justify design choices only. Links are re-checked before
+anything is quoted in the clinical packet.
+
+**Proactive health apps and notifications**
+
+- HeartSteps micro-randomised trial (Klasnja et al., 2019): activity suggestions raised the next 30 minutes' steps by about 35,
+  and the effect faded with time. This is the reason for timing, a budget and learning.
+- Drink Less micro-randomised trial (2023 to 2024): a daily notification made opening the app about 3.5 times more likely within
+  the hour, without raising disengagement.
+- Reviews of just-in-time adaptive interventions (Perski et al., 2021; a 2025 review in young people): acceptable to users, but
+  evidence of effect is still preliminary. Hence modest claims and measurement in 5.8.
+- Personal-informatics studies (for example with the Exist app): people value correlations about themselves, but distrust them
+  without an explanation, and too many cause overload. Hence the explanation and the budget.
+- LLM health coaches (GPTCoach, Bloom; Google's PH-LLM in Nature Medicine 2025; the Personal Health Agent paper): they reason
+  well over a person's data, but rarely fetch it on their own, and experts asked for more proactivity. Hence the deterministic
+  daily loop, with the model kept for explaining.
+- Self-tracking series are autocorrelated, so independence-based tests overstate links. Hence the block permutation and the
+  block bootstrap.
+
+**Quitting**
+
+- Smartphone apps for smoking cessation (BMJ Evidence-Based Medicine, 2025 meta-analysis, 31 studies): apps alone versus minimal
+  support RR about 2.85 (low certainty); apps with usual care RR about 1.98. Gamified interventions: a positive pooled effect in
+  15 RCTs (Tobacco Induced Diseases).
+- Drink Less RCT (eClinicalMedicine, 2024): about 2 fewer units a week than the NHS alcohol web page.
+- Abstinence violation effect (Marlatt): an all-or-nothing reading of a slip raises relapse risk; self-compassion helps. Broken
+  streaks reduce re-engagement and can crowd out the real goal (Silverman et al., Journal of Consumer Research, 2023).
+- Urge surfing: modest evidence, low cost and no known harm.
+- Nicotine withdrawal: worst in the first week, peaking around days 2 to 3; cravings last longest.
+- NICE CG100 (alcohol-use disorders, physical complications): withdrawal seizures 12 to 48 hours after stopping; medically
+  assisted withdrawal for heavy dependent drinkers.
+- Compulsive sexual behaviour disorder (ICD-11): psychological treatment helps. A trial of a self-help program found a large
+  effect but lost most participants. Medicine trials are weak. Abstinence ("NoFap" or "reboot") framing is linked to shame and
+  distress after relapse (Chasioti and Binnie, 2021; Prause and Binnie, 2024). No good evidence supports the testosterone or
+  "semen retention" claims.
+- India: GATS-2 (smokeless tobacco about 22% of adults against smoking about 11%); NFHS-5 (about 38% of men use tobacco); most
+  quit attempts are unaided.
+- India helplines: National Tobacco Quit Line 1800-112-356 (mCessation missed call 011-22901701); national drug de-addiction
+  helpline 14446; Tele-MANAS 14416 or 1800-891-4416. No national gambling helpline was found.
+
+**Soft, cute interfaces (2026)**
+
+- Soft volume, round shapes, pastel accents and small playful interactions are mainstream in 2026 product design. The advice
+  that repeats across sources: keep usability guardrails (contrast, clear states) and give every interaction a purpose. This
+  matches Motion's own rule that every animation shows a change, a relationship or feedback.
+
+## 12. Open questions for the owner
+
+1. **Quit scope.**
+   - Which habits: tobacco, alcohol and porn are planned. Cannabis, betting or gaming, and phone scrolling could come later.
+   - Who sees it: it shows in the male menu slot either way. Should others be able to turn it on? (Recommended: yes.)
+2. **Getting work onto `main`:** a pull request per phase that the owner merges (recommended, rule 11), or sessions committing
+   straight to `main`.
+3. **The inspector's defaults:**
+   - at most 3 inbox items a day;
+   - at most 1 push a day and 3 a week;
+   - the daily look-over on by default, with an off switch.
+4. **Display type:** Anybody (Landing v2) or Bricolage Grotesque (already in the app).
+5. **The portfolio credit line on the landing:** its wording, or none.
+6. **The landing model:** compressing `body.glb` needs gltf-transform. It runs on the owner's computer or in a session the owner
+   approves.
+7. Whether a generated background loop may ship on the landing (only with a commercial licence for the output).
+8. The new small mark for the app's screens (a cyan pulse or ring). The icon change can come later.

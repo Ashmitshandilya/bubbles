@@ -15,6 +15,29 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-08 · Renovation 2 plan, second draft: intelligence, Quit support, the soft layer, Motion AI Kit (plan only)
+- What:  the plan gains:
+  - a daily inspector and a "For you" inbox. Once a day it looks over each active person's logs and brings back one to three
+    explained items: earned links, sustained changes from their own baseline, gaps, follow-ups, care drafts. Rules: at most one
+    question a day, one push a day, learned per person, deterministic and $0;
+  - a weekly review and a monthly letter;
+  - small self-experiments;
+  - automation (repeat yesterday, routine shortcuts, adaptive reminders);
+  - new association pairs, and a block permutation for autocorrelated series;
+  - Quit support (tobacco including chewing, alcohol, porn), with no streak resets, alcohol-withdrawal safety, India helplines
+    and extra privacy;
+  - a "soft layer" (round, squishy, pastel, rare bubble confetti);
+  - Landing v2 as the Phase 2 story;
+  - evaluation sets for all of it;
+  - a new phase order: 0, I1, 1, 2 and I2, 3, Q, 4, 5, 6, 7.
+- Why:   the owner asked for a more intelligent, proactive, correlated system ("the main concern"), quitting support for the male
+  section, a cuter UI, and to run the work in their Claude project.
+- Where: `docs/renovation-2/PLAN.md` (sections 3.4, 3.8, 5, 6, 7, 8, 9, 11, 12); the Motion AI Kit:
+  - `.claude/skills/motion*` and `.claude/agents/motion-reviewer.md`, copied from `motion-ai` 14.5.0;
+  - `.mcp.json`, Motion's hosted server, no key.
+- Notes: Quit shows in the male menu slot; whether others can turn it on is an open question. Research and sources are in plan
+  section 11. The Motion installer is interactive, so its project install was reproduced by hand with the same files.
+
 ### 2026-12-08 · Renovation 2 "Night Scan": direction chosen, plan drafted (plan only, nothing built)
 - What:  the owner chose a dark x-ray / sci-fi look with a cyan accent for the landing and the app (light version in Settings), a "home
   world" app (wireframe body with a constellation of signal bubbles), the mascot removed from screens (icon kept), sound optional and off,
