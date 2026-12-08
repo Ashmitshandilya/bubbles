@@ -147,8 +147,10 @@ def load_series(db: Any, uid: str, days: int = 90, tz_offset_minutes: int | None
     return {k: v for k, v in out.items() if v}
 
 
-def compute(db: Any, uid: str, days: int = 90, tz_offset_minutes: int | None = None, with_sources: bool = False) -> dict[str, Any]:
-    result = ai.analyze(load_series(db, uid, days, tz_offset_minutes))
+def compute(db: Any, uid: str, days: int = 90, tz_offset_minutes: int | None = None, with_sources: bool = False,
+            series: dict[str, dict[date, float | None]] | None = None) -> dict[str, Any]:
+    """``series`` lets a caller that already read the logs (the daily inspector) reuse them instead of reading them twice."""
+    result = ai.analyze(series if series is not None else load_series(db, uid, days, tz_offset_minutes))
     result["window_days"] = days
     # remember what was found (new / stronger / reversed / faded); never raises, writes only when a pattern changes
     result["notices"] = pattern_notices.save(db, uid, result)

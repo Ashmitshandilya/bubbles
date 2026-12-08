@@ -151,9 +151,10 @@ def test_flush_writes_one_batch_and_prune_keeps_audit_longer(monkeypatch):
     deletes = [c for c in calls if c[0] == "delete"]
     assert ("delete", "in_", ("kind", ["api", "ai_attempt", "ai_reply", "error", "client"])) in deletes
     assert ("delete", "eq", ("kind", "funnel")) in deletes and ("delete", "eq", ("kind", "audit")) in deletes
+    assert ("delete", "eq", ("kind", "inspector")) in deletes   # the daily look's counts are kept as long as the funnel's
     cutoffs = sorted(c[2][1] for c in deletes if c[1] == "lt")
     assert cutoffs == sorted([(T0 - timedelta(days=365)).isoformat(), (T0 - timedelta(days=ops_telemetry.FUNNEL_RETENTION_DAYS)).isoformat(),
-                              (T0 - timedelta(days=ops_telemetry.retention_days)).isoformat()])
+                              (T0 - timedelta(days=ops_telemetry.FUNNEL_RETENTION_DAYS)).isoformat(), (T0 - timedelta(days=ops_telemetry.retention_days)).isoformat()])
 
 
 def _chat(seconds, route="/chat", **data):

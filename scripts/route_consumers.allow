@@ -17,6 +17,10 @@ GET /internal/push/run          # the cron route answers every method with the s
 PUT /internal/push/run          # same
 PATCH /internal/push/run        # same
 DELETE /internal/push/run       # same
+GET /internal/inspect/run       # same, for the daily look (inbox_api.py): only POST is real
+PUT /internal/inspect/run       # same, for the daily look (inbox_api.py): only POST is real
+PATCH /internal/inspect/run       # same, for the daily look (inbox_api.py): only POST is real
+DELETE /internal/inspect/run       # same, for the daily look (inbox_api.py): only POST is real
 GET /admin/events/live          # documented alias of /admin/live (docs/admin/README.md) and covered by admin tests
 
 # Planned: a later phase wires each of these in (plan section 8)

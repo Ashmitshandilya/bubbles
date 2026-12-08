@@ -372,8 +372,7 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
         sync_pixels(uid, local.year, off)
         out = ok(entry=saved["entry"], level=Mind.level_of(c["mood"]), activities=c["activities"])
         if c["mood"] <= 2:
-            out["support"] = ("Sorry it's a rough one. A short breathing exercise may help, and talking to someone you trust can too. "
-                              + Mind.SUPPORT_NOTE)
+            out["support"] = Mind.ROUGH_DAY_NOTE
         return out
 
     @router.post("/wellness/mind/checkin", status_code=201)
