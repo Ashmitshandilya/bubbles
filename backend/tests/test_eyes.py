@@ -10,7 +10,7 @@ from organ_intelligence import eye_snapshot, build_body_system_intelligence
 from organ_tracker import ORGANS, assess_organ
 from safety_engine import assess_safety
 
-NOW = datetime(2026, 10, 15, 8, 0, tzinfo=timezone.utc)
+NOW = datetime.now(timezone.utc).replace(hour=8, minute=0, second=0, microsecond=0)   # relative to today, so the 30-day windows never age out
 
 
 def day(offset: int) -> str:

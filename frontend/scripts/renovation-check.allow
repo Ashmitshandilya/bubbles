@@ -1,0 +1,5 @@
+# Findings the renovation check accepts, one per line: <route-or-flow> <text the finding contains>  # why
+# Keep this short. A new finding is a bug to fix, not a line to add here.
+/admin did not settle  # the admin console polls by design (docs: "polling only"), so it never reaches network idle
+/fitness/transform HTTP 422: POST http://127.0.0.1:8001/fitness/transform/screen  # the preview person has no height yet; the screen asks for it ("Add your height cm first")
+/fitness/transform status of 422  # the browser's own log line for the same expected answer

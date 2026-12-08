@@ -1,6 +1,8 @@
 """B1: the N+1 fixes and the migration register. Each is checked with and without the new SQL objects (feature-detect fallback)."""
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -41,6 +43,11 @@ def test_chat_history_counts_do_not_loop_when_the_function_exists_and_still_work
     assert env.db.rpc_calls == (1 if function_installed else 0)
 
 
+def _day(ago: int) -> str:
+    """A date relative to today, so these tests never age out of the tracker's 30-day window."""
+    return (date.today() - timedelta(days=ago)).isoformat()
+
+
 def test_message_counts_of_nobody_is_empty_and_never_asks():
     db = FakeDB()
     assert chat_counts.message_counts(db, USER, []) == {} and db.rpc_calls == 0
@@ -49,7 +56,7 @@ def test_message_counts_of_nobody_is_empty_and_never_asks():
 def test_health_summary_asks_for_compat_rows_once_then_remembers_there_are_none():
     _has_compat.invalidate(USER)
     db = CountingDB()
-    db.tables["sleep_logs"] = [{"id": "s1", "user_id": USER, "created_at": "2026-10-10T08:00:00+00:00"}]
+    db.tables["sleep_logs"] = [{"id": "s1", "user_id": USER, "created_at": f"{_day(5)}T08:00:00+00:00"}]
     app = FastAPI()
     app.include_router(build_router(lambda _a: type("U", (), {"id": USER})(), db))
     client = TestClient(app)
@@ -69,7 +76,7 @@ def test_a_compat_save_is_seen_at_once_even_after_the_flag_said_none():
     client = TestClient(app)
     assert client.get("/health/sleep").json()["entries"] == []
     _has_compat.put(USER, False)   # what a read of a person with no compat entries leaves behind
-    saved = client.post("/health/sleep", json={"date": "2026-10-14", "duration": 7, "quality": 4})
+    saved = client.post("/health/sleep", json={"date": _day(1), "duration": 7, "quality": 4})
     assert saved.status_code == 201 and saved.json()["store"] == "compat"
     assert len(client.get("/health/sleep").json()["entries"]) == 1
 
@@ -78,8 +85,8 @@ def test_a_refused_primary_table_never_trusts_the_no_compat_flag():
     _has_compat.put(USER, False)
     db = FakeDB()
     db.failures["sleep_logs"] = permission_denied("sleep_logs")
-    db.tables[COMPAT_TABLE] = [{"id": "e1", "user_id": USER, "event_type": "sleep", "extraction_status": "confirmed", "created_at": "2026-10-10T08:00:00+00:00",
-                                "extracted_data": {"_prov": {"store": "compat", "domain": "sleep"}, "_row": {"sleep_date": "2026-10-09", "duration_minutes": 400}}}]
+    db.tables[COMPAT_TABLE] = [{"id": "e1", "user_id": USER, "event_type": "sleep", "extraction_status": "confirmed", "created_at": f"{_day(5)}T08:00:00+00:00",
+                                "extracted_data": {"_prov": {"store": "compat", "domain": "sleep"}, "_row": {"sleep_date": _day(6), "duration_minutes": 400}}}]
     app = FastAPI()
     app.include_router(build_router(lambda _a: type("U", (), {"id": USER})(), db))
     assert len(TestClient(app).get("/health/sleep").json()["entries"]) == 1

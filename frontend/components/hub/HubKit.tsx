@@ -10,6 +10,7 @@ import { Header, Sidebar, MobileNav, ApiAlert, SectionTabs } from "../Navigation
 import { useAuth, useApi } from "../Providers";
 import { classifyFailure, failureFromError } from "../../app/lib/connection";
 import { responseFailure } from "../../lib/api";
+import { discardResponse } from "../../app/lib/discard-response";
 
 /* ── Page shell ─────────────────────────────────────────── */
 
@@ -82,8 +83,12 @@ export function useBubblesQuery<T>(path: string, body?: object): [Query<T>, () =
     const id = ++latest.current; // only the newest request may write state
     setState((s) => (s.status === "ready" ? s : { status: "loading" }));
     try {
-      const response = await fetchBubbles(path, payload ? { method: "POST", body: payload } : {});
-      if (id !== latest.current) return;
+      // A body here only carries the question (a window, a concern): the POST is a read, cached by its body, and never a change.
+      const response = await fetchBubbles(path, payload ? { method: "POST", body: payload } : {}, payload ? { read: true } : {});
+      if (id !== latest.current) {
+        discardResponse(response); // superseded: close it, or the browser keeps the request open
+        return;
+      }
       if (!response.ok) {
         const failure = await responseFailure(response);
         if (id === latest.current) setState({ status: "error", message: failure.message });

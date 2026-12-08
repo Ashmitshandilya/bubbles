@@ -15,6 +15,13 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-08 · Renovation 2, Phase 0: safety net, baseline, two query fixes, aged-out tests
+- What:  `frontend/scripts/renovation-check.mjs` (flows plus every route at two sizes, report and screenshots, allow file); `docs/renovation-2/BASELINE.md` (first-load JS per route, landing Lighthouse, Today time to content); two fixes: (1) `useBubblesQuery` now closes the body of a superseded response (`app/lib/discard-response.ts`), so `/insights` and `/care` reach network idle; (2) a POST that only carries a question is marked `read: true` by the query hook, cached by path and body and no longer wipes the cache or announces a change (`app/lib/api-cache.ts`, `Providers.tsx`); a cached answer is now read to the end once and replayed. Seven backend tests that used fixed October dates now use dates relative to today.
+- Why:   plan Phase 0 (nothing that works may stop working); the owner asked for the dated tests to stop expiring.
+- Use:   every later phase runs the check before and after; a PR that breaks a flow or adds a console error is not ready.
+- Where: `frontend/scripts/renovation-check.{mjs,allow}`, `frontend/app/lib/{api-cache,discard-response}.ts` (+ tests), `components/hub/HubKit.tsx`, `components/Providers.tsx`; tests `test_body_systems`, `test_db_audit`, `test_eyes`, `test_tracker_analytics_mirror`, `test_tracker_fallback`.
+- Notes:  the plan said `response.body?.cancel()`; a small helper does it safely for locked or empty bodies and is tested. Found, not fixed (follow-ups in BASELINE.md): editing a weight while kg is selected sends the number as pounds. Preview-only limit: Today cannot be measured in a production build because the preview person only exists in development.
+
 ### 2026-12-08 · Renovation 2 plan, second draft: intelligence, Quit support, the soft layer, Motion AI Kit (plan only)
 - What:  the plan gains:
   - a daily inspector and a "For you" inbox. Once a day it looks over each active person's logs and brings back one to three

@@ -9,7 +9,7 @@ from organ_intelligence import build_body_system_intelligence, symptom_day_snaps
 from organ_tracker import DIRECT_EVIDENCE_FIELDS, ORGANS, RISK_FACTORS, SYMPTOM_DAY_KEYS, assess_all, assess_organ
 from safety_engine import assess_safety
 
-NOW = datetime(2026, 10, 15, 8, 0, tzinfo=timezone.utc)
+NOW = datetime.now(timezone.utc).replace(hour=8, minute=0, second=0, microsecond=0)   # relative to today, so the 30-day windows never age out
 NEW = ("ears", "mouth", "thyroid", "bladder", "skin", "breasts")
 
 
