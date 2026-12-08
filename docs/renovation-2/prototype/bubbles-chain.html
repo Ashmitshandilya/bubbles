@@ -1,0 +1,345 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Bubbles and chains, prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#03040B;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+canvas{display:block}
+.lab{position:fixed;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+.lab b{display:block;font-weight:600;font-size:15px;letter-spacing:.02em;color:#E4FDFF;text-shadow:0 0 12px rgba(92,243,255,.45)}
+.lab span{display:block;font-size:12px;color:#8FB4C8;margin-top:2px}
+.lab.gap b{color:#7D93A8;text-shadow:none}
+.cap{position:fixed;left:24px;top:20px;margin:0;font-size:12.5px;line-height:1.5;color:#6F8BA0;max-width:440px}
+.cap i{color:#5CF3FF;font-style:normal}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script></head><body>
+<p class="cap">Prototype, sample data. Drag a bubble. <i>Steel</i> = a link that has held up in your own logs.
+Glowing outlines = links still being tested: one forges into steel each time a guess holds. No chain to a gap. A chain means
+"these move together for you", never a cause.</p>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(innerWidth, innerHeight);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 200);
+cam.position.set(0, 0.3, 15);
+
+/* ---------- 1. A studio built in code: dark room, soft boxes, neon strips ---------- */
+const envScene = new THREE.Scene();
+envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  vertexShader: `varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `varying vec3 p; void main(){ float h = p.y*.5+.5; vec3 c = mix(vec3(.004,.012,.03), vec3(.03,.07,.13), h);
+    gl_FragColor = vec4(c,1.); }`,
+})));
+function panel(w, h, color, intensity, pos, look) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide }));
+  m.position.set(...pos); m.lookAt(...look); envScene.add(m);
+}
+panel(16, 9, '#FFF4EC', 2.2, [-12, 14, 14], [0, 0, 0]);   // big soft box, top left (the classic bubble window)
+panel(6, 4, '#ffffff', 1.4, [14, 8, 10], [0, 0, 0]);       // fill
+panel(30, 1.2, '#5CF3FF', 3.0, [0, -7, 18], [0, 0, 0]);    // cyan neon strip
+panel(1.2, 22, '#3D8BFF', 2.6, [20, 0, -6], [0, 0, 0]);    // blue neon strip
+panel(1.0, 14, '#FF6FA8', 2.2, [-20, -2, -4], [0, 0, 0]);   // a rose strip: the only gothic note in the steel
+panel(5, 1, '#FFC4E1', 2.4, [-16, -4, -12], [0, 0, 0]);    // a small pink sign
+const pm = new THREE.PMREMGenerator(r);
+const envPMREM = pm.fromScene(envScene, 0.02).texture;              // for the steel
+const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+new THREE.CubeCamera(0.1, 100, cubeRT).update(r, envScene);         // sharp reflections for the film
+
+/* ---------- 2. The night ground: aurora, dust, far bokeh ---------- */
+const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  depthWrite: false, depthTest: false, uniforms: { t: { value: 0 }, asp: { value: innerWidth / innerHeight } },
+  vertexShader: `varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, .9999, 1.); }`,
+  fragmentShader: `varying vec2 uv0; uniform float t, asp;
+    float blob(vec2 p, vec2 c, float r){ return exp(-dot(p-c,p-c)/(r*r)); }
+    void main(){ vec2 p = uv0; p.x *= asp;
+      vec3 c = mix(vec3(.006,.010,.026), vec3(.012,.022,.050), uv0.y);
+      c += vec3(.02,.20,.24) * blob(p, vec2(.35*asp + .08*sin(t*.05), .78), .42) * .22;
+      c += vec3(.04,.10,.30) * blob(p, vec2(.78*asp, .30 + .05*cos(t*.04)), .50) * .25;
+      c += vec3(.22,.04,.14) * blob(p, vec2(.92*asp + .06*sin(t*.03), .88), .38) * .13;
+      c += vec3(.10,.04,.20) * blob(p, vec2(.10*asp, .15), .40) * .10;
+      c *= 1. - .35*length(uv0-.5);
+      gl_FragColor = vec4(c, 1.); }`,
+}));
+bg.renderOrder = -10; bg.frustumCulled = false; scene.add(bg);
+
+// tonight's real moon, faint: phase from the mean synodic month since a known new moon (6 Jan 2000, 18:14 UTC)
+function moonPhase(now = Date.now()) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14) / 864e5; return (((now / 864e5 - ref) % syn) + syn) % syn / syn; }
+function moonTexture(p) {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), m = S / 2, R = S * .3;
+  const halo = g.createRadialGradient(m, m, R * .95, m, m, m); halo.addColorStop(0, 'rgba(230,220,255,.18)'); halo.addColorStop(1, 'rgba(230,220,255,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, S, S);
+  const lit = 'rgba(236,232,250,.9)', dark = 'rgba(40,38,62,.75)'; g.fillStyle = dark; g.beginPath(); g.arc(m, m, R, 0, Math.PI * 2); g.fill();
+  const waxing = p < .5, k = Math.cos(2 * Math.PI * p);
+  g.fillStyle = lit; g.beginPath(); g.arc(m, m, R, -Math.PI / 2, Math.PI / 2, !waxing); g.fill();
+  g.fillStyle = k > 0 ? dark : lit; g.beginPath(); g.ellipse(m, m, Math.abs(k) * R, R, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.12)'; for (const [x, y, r] of [[-.3, -.2, .16], [.25, .3, .12], [.1, -.35, .08]]) { g.beginPath(); g.arc(m + x * R, m + y * R, r * R, 0, Math.PI * 2); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTexture(moonPhase()), transparent: true, opacity: .4, depthWrite: false }));
+moon.position.set(10, 6, -16); moon.scale.setScalar(3.6); scene.add(moon);
+// low mist along the floor
+const fogMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } },
+  vertexShader: `varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+  fragmentShader: `uniform float t; varying vec2 v;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ float s = 0., a = .5; for(int i=0;i<5;i++){ s += a*n(p); p *= 2.03; a *= .5; } return s; }
+    void main(){ float f = fbm(v*vec2(4.,2.) + vec2(t*.03, 0.)) * fbm(v*vec2(2.,1.5) - vec2(t*.02, t*.01));
+      float edge = smoothstep(0.,.35,v.y) * smoothstep(1.,.45,v.y) * smoothstep(0.,.15,v.x) * smoothstep(1.,.85,v.x);
+      gl_FragColor = vec4(vec3(.42,.40,.62) * f * edge * .14, 1.); }` });
+const mist = new THREE.Mesh(new THREE.PlaneGeometry(36, 5.5), fogMat); mist.position.set(0, -4.2, -1); mist.renderOrder = 5; scene.add(mist);
+
+function discTexture(ring) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  if (ring) { gr.addColorStop(0, 'rgba(255,255,255,0.05)'); gr.addColorStop(.78, 'rgba(255,255,255,0.10)'); gr.addColorStop(.9, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
+  else { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// far, out-of-focus bubbles for depth
+const bokeh = new THREE.Group(); scene.add(bokeh);
+const ringTex = discTexture(true);
+const tints = ['#5CF3FF', '#3D8BFF', '#FFC4E1', '#B79CFF'];
+for (let i = 0; i < 14; i++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, color: tints[i % 4], transparent: true, opacity: .05 + Math.random() * .08, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.position.set((Math.random() - .5) * 34, (Math.random() - .5) * 20, -10 - Math.random() * 18);
+  s.scale.setScalar(.6 + Math.random() * 2.4); s.userData.v = .05 + Math.random() * .12; bokeh.add(s);
+}
+// dust
+const dustN = 500, dp = new Float32Array(dustN * 3);
+for (let i = 0; i < dustN; i++) { dp[i * 3] = (Math.random() - .5) * 30; dp[i * 3 + 1] = (Math.random() - .5) * 18; dp[i * 3 + 2] = (Math.random() - .5) * 12 - 2; }
+const dustG = new THREE.BufferGeometry(); dustG.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+const dust = new THREE.Points(dustG, new THREE.PointsMaterial({ size: .045, map: discTexture(false), color: '#9FEFFF', transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(dust);
+
+/* ---------- 3. Soap film: thin-film interference in a shader ---------- */
+const noiseGLSL = `
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;} vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 perm(vec4 x){return mod289(((x*34.)+1.)*x);} vec4 tis(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float snoise(vec3 v){ const vec2 C=vec2(1./6.,1./3.); const vec4 D=vec4(0.,.5,1.,2.);
+ vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx); vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.-g;
+ vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy); vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;
+ i=mod289(i); vec4 p=perm(perm(perm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+ float n_=.142857142857; vec3 ns=n_*D.wyz-D.xzx; vec4 j=p-49.*floor(p*ns.z*ns.z); vec4 x_=floor(j*ns.z); vec4 y_=floor(j-7.*x_);
+ vec4 x=x_*ns.x+ns.yyyy; vec4 y=y_*ns.x+ns.yyyy; vec4 h=1.-abs(x)-abs(y); vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);
+ vec4 s0=floor(b0)*2.+1.; vec4 s1=floor(b1)*2.+1.; vec4 sh=-step(h,vec4(0.)); vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+ vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);
+ vec4 norm=tis(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3))); p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;
+ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.); m=m*m;
+ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3))); }`;
+const filmMat = (seed) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { t: { value: 0 }, seed: { value: seed }, env: { value: cubeRT.texture }, rad: { value: 1 } },
+  vertexShader: `${noiseGLSL}
+    uniform float t, seed, rad; varying vec3 wN, wP, oP;
+    void main(){ vec3 p = position; float w = snoise(normalize(p)*1.3 + vec3(seed, t*.25, 0.)) * .018 * rad;
+      p += normal * w; oP = position / rad;
+      vec4 wp = modelMatrix * vec4(p,1.); wP = wp.xyz; wN = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp; }`,
+  fragmentShader: `${noiseGLSL}
+    uniform float t, seed; uniform samplerCube env; varying vec3 wN, wP, oP;
+    // reflectance of a thin water film at one wavelength (nm), with the half-wave shift
+    float film(float d, float cosT, float lam){ return .5 - .5*cos(12.566371 * 1.33 * d * cosT / lam + 3.14159); }
+    void main(){
+      vec3 V = normalize(cameraPosition - wP); vec3 N = normalize(wN); if(!gl_FrontFacing) N = -N;
+      float cosI = clamp(dot(N, V), 0., 1.);
+      // thickness: drains to the bottom, swirls flow over the surface, the very top thins to black film
+      vec3 q = oP * 1.6 + vec3(seed, -t*.10, t*.04);
+      float sw = snoise(q + .6*vec3(snoise(q*1.7+t*.05), snoise(q*1.7+3.1), 0.));
+      float h = clamp(.5 - .5*oP.y + .22*sw, 0., 1.);
+      float d = mix(40., 720., pow(h, 1.15));
+      float sinT2 = (1. - cosI*cosI) / (1.33*1.33); float cosT = sqrt(1. - sinT2);
+      // eight wavelengths to RGB, so colours blend like a real film
+      vec3 col = vec3(0.);
+      col += film(d,cosT,680.)*vec3(.55,0.,0.); col += film(d,cosT,630.)*vec3(.65,.05,0.);
+      col += film(d,cosT,590.)*vec3(.45,.35,0.); col += film(d,cosT,555.)*vec3(.10,.55,.02);
+      col += film(d,cosT,520.)*vec3(0.,.55,.15); col += film(d,cosT,490.)*vec3(0.,.30,.45);
+      col += film(d,cosT,460.)*vec3(.06,.05,.65); col += film(d,cosT,425.)*vec3(.18,0.,.55);
+      float m = (col.r+col.g+col.b)/3.; col = max(mix(vec3(m), col, 2.1), 0.) * 1.25;
+      float F = .006 + .994 * pow(1. - cosI, 5.);   // water: almost nothing head-on, a mirror at the rim
+      vec3 R = reflect(-V, N); vec3 e = textureCube(env, R).rgb; e = pow(e, vec3(1.7)) * 2.2;   // windows bright, room dark
+      vec3 c = e * col * F * 2.6 + col * F * .35;                // film colours ride on the reflections: clear centre, rainbow rim
+      c += vec3(.75,.92,1.) * pow(1. - cosI, 10.) * .22;
+      c *= 1. - .25*smoothstep(.75, 1., h) * (1. - F);   // the heavy base of the film swallows a little light           // a fine cyan rim so the edge reads on dark
+      c *= gl_FrontFacing ? 1. : .45;                             // the far wall is dimmer
+      gl_FragColor = vec4(c, 1.); }`,
+});
+
+/* ---------- 4. Bubbles: film shell + a light inside that is the data ---------- */
+const glowTex = discTexture(false);
+const bubbles = [];
+function bubble(name, value, pos, radius, color, amount) {
+  const g = new THREE.Group(); g.position.copy(pos); scene.add(g);
+  const b = { amount, name, value, base: pos.clone(), pos: pos.clone(), vel: new THREE.Vector3(), radius, g, phase: Math.random() * 6, gap: !color };
+  if (color) {
+    const m = filmMat(bubbles.length * 3.7); m.uniforms.rad.value = radius;
+    b.film = m; b.shell = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 96), m); g.add(b.shell);
+    const c = new THREE.Color(color);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.setScalar(radius * (.9 + amount * .6)); g.add(halo);
+    const heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c.clone().lerp(new THREE.Color('#ffffff'), .3), transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending }));
+    heart.scale.setScalar(radius * (.35 + amount * .35)); g.add(heart);
+    const light = new THREE.PointLight(c, 6 * amount, radius * 6, 2); g.add(light);   // the data lights the chain nearby
+    b.halo = halo; b.heart = heart;
+  } else {
+    const pts = []; for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0)); }
+    const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: '#6F8BA0', dashSize: .1, gapSize: .12, transparent: true, opacity: .8 }));
+    ring.computeLineDistances(); g.add(ring);
+  }
+  bubbles.push(b); return b;
+}
+
+/* ---------- 5. Steel chain, built in code ---------- */
+function stadium(len, wid) {
+  const h = (len - wid) / 2, rr = wid / 2;
+  return new (class extends THREE.Curve {
+    getPoint(t, o = new THREE.Vector3()) {
+      const L = [2 * h, Math.PI * rr, 2 * h, Math.PI * rr], tot = L[0] + L[1] + L[2] + L[3]; let s = t * tot;
+      if (s < L[0]) return o.set(-rr, -h + s, 0); s -= L[0];
+      if (s < L[1]) { const a = Math.PI - s / rr; return o.set(Math.cos(a) * rr, h + Math.sin(a) * rr, 0); } s -= L[1];
+      if (s < L[2]) return o.set(rr, h - s, 0); s -= L[2];
+      const a = -s / rr; return o.set(Math.cos(a) * rr, -h + Math.sin(a) * rr, 0);
+    }
+  })();
+}
+const LINK_L = .56, LINK_W = .33, WIRE = .062, PITCH = LINK_L - 2 * WIRE - .035;
+const linkGeo = new THREE.TubeGeometry(stadium(LINK_L, LINK_W), 128, WIRE, 18, true);
+const steel = new THREE.MeshPhysicalMaterial({ color: '#C4CAD4', metalness: 1, roughness: .2, envMap: envPMREM, envMapIntensity: 2.6, clearcoat: .4, clearcoatRoughness: .1 });
+const holo = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { t: { value: 0 } },
+  vertexShader: `varying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * instanceMatrix * vec4(position,1.);
+    vN = normalize(normalMatrix * mat3(instanceMatrix) * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float t; varying vec3 vN, vV; void main(){ float f = pow(1. - abs(dot(normalize(vN), vV)), 2.2);
+    float pulse = .75 + .25*sin(t*2.2); gl_FragColor = vec4(vec3(.36,.95,1.) * (f*2.6 + .12) * pulse, 1.); }` });
+const MAXL = 120;
+const steelIM = new THREE.InstancedMesh(linkGeo, steel, MAXL), holoIM = new THREE.InstancedMesh(linkGeo, holo, MAXL);
+[steelIM, holoIM].forEach(m => { m.frustumCulled = false; m.count = 0; scene.add(m); });
+// clasps: a small steel ring where a chain meets a bubble
+const claspIM = new THREE.InstancedMesh(new THREE.TorusGeometry(.13, .035, 16, 48), steel, 12); claspIM.frustumCulled = false; scene.add(claspIM);
+
+const chains = [];
+function chain(a, b, forged, total) {
+  const gapLen = a.base.distanceTo(b.base) - a.radius - b.radius;
+  const n = total ?? Math.max(5, Math.round(gapLen * 1.12 / PITCH));
+  const c = { a, b, n, forged: forged ?? n, seg: gapLen * 1.12 / n, pts: [], prev: [] };
+  for (let i = 0; i <= n; i++) { c.pts.push(new THREE.Vector3()); c.prev.push(new THREE.Vector3()); }
+  ends(c); for (let i = 0; i <= n; i++) { c.pts[i].lerpVectors(c.A, c.B, i / n); c.pts[i].y -= Math.sin(i / n * Math.PI) * .6; c.prev[i].copy(c.pts[i]); }
+  chains.push(c); return c;
+}
+function ends(c) {
+  const d = c.b.pos.clone().sub(c.a.pos).normalize();
+  c.dir = d; c.A = c.a.pos.clone().addScaledVector(d, c.a.radius * 1.02); c.B = c.b.pos.clone().addScaledVector(d, -c.b.radius * 1.02);
+}
+const G = new THREE.Vector3(0, -4.0, 0), tv = new THREE.Vector3(), tv2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qr = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+function simulate(c, dt, t) {
+  ends(c);
+  for (let i = 1; i < c.n; i++) {
+    const p = c.pts[i]; tv.subVectors(p, c.prev[i]).multiplyScalar(.982); c.prev[i].copy(p);
+    p.add(tv).addScaledVector(G, dt * dt); p.z += Math.sin(t * .6 + i * .3) * .12 * dt * dt;
+  }
+  c.pts[0].copy(c.A); c.pts[c.n].copy(c.B);
+  for (let k = 0; k < 20; k++) for (let i = 0; i < c.n; i++) {
+    const p1 = c.pts[i], p2 = c.pts[i + 1]; tv.subVectors(p2, p1); const L = tv.length() || 1e-6, diff = (L - c.seg) / L;
+    const f1 = i === 0 ? 0 : 1, f2 = i + 1 === c.n ? 0 : 1, s = f1 + f2 || 1;
+    p1.addScaledVector(tv, diff * f1 / s); p2.addScaledVector(tv, -diff * f2 / s);
+  }
+}
+function drawChains(t) {
+  let si = 0, hi = 0, ci = 0;
+  for (const c of chains) {
+    // forged links grow from both ends towards the middle; ghosts sit in the middle
+    const ghostFrom = Math.ceil(c.forged / 2), ghostTo = c.n - Math.floor(c.forged / 2);
+    for (let i = 0; i < c.n; i++) {
+      const p1 = c.pts[i], p2 = c.pts[i + 1]; tv.addVectors(p1, p2).multiplyScalar(.5);
+      tv2.subVectors(p2, p1).normalize(); q.setFromUnitVectors(up, tv2);
+      qr.setFromAxisAngle(up, (i % 2 ? Math.PI / 2 : 0) + Math.sin(i * 1.7) * .12); q.multiply(qr);
+      m4.compose(tv, q, one);
+      const ghost = c.forged < c.n && i >= ghostFrom && i < ghostTo;
+      if (ghost) holoIM.setMatrixAt(hi++, m4); else steelIM.setMatrixAt(si++, m4);
+    }
+    for (const [P, dir] of [[c.A, c.dir], [c.B, c.dir]]) {
+      q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir); qr.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); q.multiply(qr);
+      m4.compose(P, q, one); claspIM.setMatrixAt(ci++, m4);
+    }
+  }
+  steelIM.count = si; holoIM.count = hi; claspIM.count = ci;
+  holo.uniforms.t.value = t;
+  [steelIM, holoIM, claspIM].forEach(m => m.instanceMatrix.needsUpdate = true);
+}
+
+/* ---------- 6. Sample world ---------- */
+const sleep = bubble('Sleep', '6.2 h last night', new THREE.Vector3(-4.6, .7, 0), 1.3, '#B9A4FF', .85);
+const mood = bubble('Mood', 'calm, 4 of 5', new THREE.Vector3(-.2, 2.3, -.6), 1.05, '#FFB59A', .6);
+const move = bubble('Move', '7,840 steps', new THREE.Vector3(1.5, -2.35, .5), 1.1, '#6FF0C0', .7);
+const water = bubble('Water', 'no data yet', new THREE.Vector3(5.2, 1.1, -.3), .95, null, 0);
+chain(sleep, mood);            // earned
+chain(mood, move, 6);          // being tested: 6 links forged so far
+
+/* ---------- 7. Labels on the side away from chains ---------- */
+const labs = bubbles.map(b => { const d = document.createElement('div'); d.className = 'lab' + (b.gap ? ' gap' : '');
+  d.innerHTML = `<b>${b.name}</b><span>${b.value}</span>`; document.body.appendChild(d); return d; });
+function placeLabels() {
+  bubbles.forEach((b, i) => {
+    const away = new THREE.Vector3(0, -1, 0);
+    const mine = chains.filter(c => c.a === b || c.b === b);
+    if (mine.length) { away.set(0, 0, 0); for (const c of mine) away.add(c.a === b ? c.dir.clone().negate() : c.dir); away.z = 0; away.normalize(); if (Math.abs(away.x) < .35) away.set(Math.sign(away.x || 1), -.3, 0); away.normalize(); }
+    const p = b.pos.clone().addScaledVector(away, b.radius + .95).project(cam);
+    labs[i].style.left = (p.x * .5 + .5) * innerWidth + 'px'; labs[i].style.top = (-p.y * .5 + .5) * innerHeight + 'px';
+  });
+}
+
+/* ---------- 8. Post: bloom for the neon and the glints ---------- */
+const composer = new EffectComposer(r);
+composer.addPass(new RenderPass(scene, cam));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .45, .5, .88));
+composer.addPass(new OutputPass());
+
+/* ---------- 9. Drag, drift, and a taut chain that pulls ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
+let held = null, mouse = new THREE.Vector2();
+const toNdc = e => ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+r.domElement.addEventListener('pointerdown', e => { toNdc(e); ray.setFromCamera(ndc, cam);
+  held = bubbles.find(b => !b.gap && ray.ray.distanceToPoint(b.pos) < b.radius) || null;
+  if (held) { plane.constant = -held.base.z; r.domElement.setPointerCapture(e.pointerId); } });
+addEventListener('pointermove', e => { mouse.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5);
+  if (!held) return; toNdc(e); ray.setFromCamera(ndc, cam); if (ray.ray.intersectPlane(plane, hit)) held.base.copy(hit); });
+addEventListener('pointerup', () => held = null);
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); r.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); bg.material.uniforms.asp.value = cam.aspect; });
+
+const clock = new THREE.Clock(); let t = 0;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 1 / 30); t += reduce ? 0 : dt;
+  for (const b of bubbles) {
+    b.pos.copy(b.base);
+    if (!reduce) { b.pos.y += Math.sin(t * .7 + b.phase) * .14; b.pos.x += Math.cos(t * .45 + b.phase) * .07; }
+    b.g.position.copy(b.pos);
+    if (b.film) { b.film.uniforms.t.value = t; b.shell.rotation.y = t * .08;
+      const s = 1 + Math.sin(t * 1.9 + b.phase) * .03; b.heart.scale.setScalar(b.radius * (.28 + .2 * b.amount) * s); }
+  }
+  // a chain pulled taut drags the bubble at the other end
+  for (const c of chains) {
+    const maxLen = c.seg * c.n * .98 + c.a.radius + c.b.radius, d = c.a.base.distanceTo(c.b.base);
+    if (d > maxLen) { const other = held === c.a ? c.b : c.a, me = other === c.a ? c.b : c.a;
+      other.base.lerp(me.base.clone().add(other.base.clone().sub(me.base).setLength(maxLen)), .2); }
+  }
+  for (const c of chains) for (let s = 0; s < 2; s++) simulate(c, dt / 2, t);
+  drawChains(t); placeLabels();
+  bokeh.children.forEach(s => { s.position.y += s.userData.v * dt; if (s.position.y > 11) s.position.y = -11; });
+  dust.rotation.y = t * .01; bg.material.uniforms.t.value = t; fogMat.uniforms.t.value = t;
+  cam.position.x += (mouse.x * 1.2 - cam.position.x) * .03; cam.position.y += (.3 - mouse.y * .8 - cam.position.y) * .03; cam.lookAt(0, 0, 0);
+  composer.render(); requestAnimationFrame(frame);
+}
+// settle the chains before the first frame
+for (let i = 0; i < 240; i++) for (const c of chains) simulate(c, 1 / 120, 0);
+frame();
+window.__ready = true;
+</script></body></html>

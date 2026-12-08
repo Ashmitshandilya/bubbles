@@ -274,7 +274,7 @@ pieces. Every screen uses a few of them, never all at once, and each is CSS or s
 | **Aurora ground** | A very slow, very dim wash of cyan, blue and pink behind everything, like light under water | 3 blurred radial gradients on one fixed layer, moved by a 60 s CSS animation; opacity under 0.12; off with reduced motion and on the static tier | App and landing background |
 | **Scan sweep** | A thin bright band passes once over new data | One absolutely positioned gradient bar with `transform` only | A readout updating, an inbox card arriving, the body scan |
 | **Glow on focus, not at rest** | Panels are quiet lines at rest; the focused or hovered one lights its edge | `box-shadow` in the accent, transition 160 ms | Panels, chips, inputs (keyboard focus ring is the same glow, at least 3:1) |
-| **Constellation lines** | Links between bubbles draw themselves with a moving spark | SVG `stroke-dashoffset` plus one small circle on the path | Home world, Patterns connections map |
+| **Chains** | Links between bubbles are steel chains that forge one link at a time; an earned chain gets one cyan glint | 3.11: instanced steel links on a Verlet chain in 3D, SVG links on a catenary in 2D | Home world, Patterns, inbox cards, Talk blocks |
 | **Bloom in 3D** | The x-ray body and bubbles glow softly | The existing `post/` bloom, full tier only | World and landing |
 | **Particle pops** | A popped bubble breaks into a few cyan and pink specks | 6 to 10 DOM or canvas dots, 400 ms, transform and opacity only | Playground, milestones |
 | **Cursor glow** | A soft cyan halo follows a fine pointer and brightens near buttons | One fixed element moved with `transform` in a rAF | Desktop only (3.5) |
@@ -302,7 +302,8 @@ before drawing any chart.
   bubble with no recent data is dim with a dashed ring. A gap is never drawn as zero, flat or green.
 - **How sure, in words and in form.**
   - Every insight shows "how sure" as words (Early hint, Fairly sure, Holding up), with three small dots.
-  - A link line is thin and dashed while it is being tested, and solid once earned.
+  - A link is a light thread while it is only an association, a forming chain (ghost links, one forged per guess that held) while it
+    is being tested, and a full steel chain once earned (3.11).
   - Uncertainty in an experiment is shown as an interval bar, never as a single bold number.
 - **One idea per view.**
   - Each chart answers one question, written as its title ("Did screens-off nights sleep better?").
@@ -328,8 +329,106 @@ before drawing any chart.
 - **Words beside numbers.** Every number a person sees has its unit, its day, and a plain word ("a bit lower than your usual").
   No number appears without context, and none is invented: rich reply blocks (Phase 5) and inbox items read only from the
   database.
-- **The same picture everywhere.** A link is a line between two bubbles in the home world, in Patterns, in an inbox card and in
+- **The same picture everywhere.** A link is a chain (or a thread) between two bubbles in the home world, in Patterns, in an inbox card and in
   a Talk block, with the same colours and the same how-sure dots. A person learns the language once.
+
+### 3.11 Bubbles and chains: real soap film, real steel, all in code
+
+The owner asked for more realistic bubbles and a better way to show how things connect: a realistic metal chain, built in code, that
+moves smoothly. Prototype: `docs/renovation-2/prototype/bubbles-chain.html` (three.js 0.186.1, the version the app already uses; drag a
+bubble). Nothing here is a downloaded model, texture or HDR file: every shape, map and light is made in code.
+
+**A bubble is a shell around the person's data.**
+
+- **Shell = a real soap film,** written as one small shader (`soapFilm.glsl.ts`), because the stock `MeshPhysicalMaterial` with
+  transmission looked like a glass marble in the first prototype. The shader does what a real film does:
+  - **Thin-film interference** at eight wavelengths (425 to 680 nm) for a water film (index 1.33) with the half-wave shift, mixed to RGB,
+    so the colours blend like real soap instead of a rainbow gradient.
+  - **Thickness** drains to the bottom (thick, pastel bands), swirls with 3D noise that flows slowly over the surface, and thins to
+    almost black film at the top, as a real bubble does before it pops.
+  - **Fresnel for water:** almost nothing head-on, a mirror at the rim. So the middle is clear and you see through it, the rim carries
+    the rainbow, and the bright "windows" of the room reflect in it.
+  - **Both walls** are drawn (the far wall dimmer), additive on the dark ground, with a slight noise wobble of the surface.
+  - The film has no hue of its own, so it never carries meaning, and pink stays decoration (3.9).
+- **The data is a light inside.** A small bright heart and a soft halo in the area's pastel colour float in the middle; their size is
+  how much was logged lately (section 4). It also lights the steel nearby. "Worth a look" makes it pulse slowly; it never turns red.
+- **Gap = no film.** An area with no recent data has no shell and no light, only a dashed ring and the words "no data yet". A gap never
+  looks full, and no chain ever attaches to a gap.
+- **A studio built in code.** A dark room with two soft boxes, a cyan neon strip, a blue strip and a small pink sign, made of plain
+  planes. It is rendered once into a cube map (sharp reflections for the film) and once through `PMREMGenerator` (for the steel). No HDR
+  file is downloaded.
+- **A faint gothic tint (owner, 2026-12-08: "a very little, to the design, not the text").** Only colour and atmosphere:
+  - the night ground is a touch deeper, with one wine-violet glow in a corner of the aurora;
+  - the studio gains one rose neon strip, so the steel and the bubble rims catch a rose glint now and then;
+  - the steel is a little blackened (cooler, darker silver);
+  - a low mist drifts along the floor of the world;
+  - tonight's real moon, faint, high in a corner (phase from the mean synodic month; no network call).
+
+  Never in text: type stays the kit's (Anybody display, the body font); no blackletter. No roses, thorns, wax seals, skulls or
+  weapons anywhere, in the app or on the landing. It is part of the default look, so it obeys every contrast and calm rule (rule 7
+  and 3.8 guardrails).
+- **The night ground:** the aurora (3.9) as one full-screen shader, a few far, out-of-focus bubbles for depth, and fine dust. Bloom
+  (the existing `post/`, full tier only) makes the glints and neon reflections glow.
+
+**A chain is a link that has held up. Its form follows how sure Bubbles is, and nothing else.**
+
+| What the data says | What is drawn |
+|---|---|
+| No link | nothing |
+| An association holds (`association_insights`, after the false-discovery correction) but has not been tested as a guess | a thin light thread, no metal |
+| The learning loop is testing it (`prediction_ledger`, not yet earned) | a **forming chain**: the full chain in faint ghost links, with one steel link forged per guess that held |
+| Earned (65% of 6 or more, the existing rule) | a **full steel chain** |
+| It stops holding up | links go back to ghosts from the middle out, slowly; it never snaps or flashes |
+
+- A chain means "these move together for you". It never means a cause. Tapping a chain (or its row in the list view) opens the sentence,
+  "how sure" in words with the three dots, the count ("held 8 of 11 times") and "from your own logs, not a cause", plus the sources from
+  `rag_links` where they exist. Chain thickness, colour and sag never encode anything.
+- **At most three chains** in the home world at once (the three that held best). The rest live in Patterns, so the world never becomes a
+  net.
+- **The forge moment.** When a chain becomes earned, the last link slides in and one cyan glint runs along it (the scan sweep). It
+  happens once per chain, ever. With sound on, one quiet metallic tick. Not with reduced motion.
+
+**How the chain is built.**
+
+- **Link shape:** a stadium-shaped tube (two straight sides and two half circles) made with `TubeGeometry` along a `CurvePath`, built
+  once. Neighbouring links are turned 90 degrees, as in a real chain. All links of one state, in every chain, share one `InstancedMesh`
+  (one draw call for all steel links, one for all ghost links).
+- **Steel:** `MeshPhysicalMaterial` with `metalness: 1`, `roughness` about 0.2, a light clearcoat and a cool silver colour, lit by the
+  studio above, so the cyan and blue strips run along the links (metal without an environment looks black). Each link is turned a
+  little at random, as real links settle. A small steel ring clasps the chain to each bubble. The light theme uses a darker gunmetal.
+- **Ghost links** (not forged yet) are holographic: the same link shape in a Fresnel shader that glows cyan at the edges and pulses
+  slowly, so they read as "not real yet" instead of as broken steel. Forged links fill in from both ends towards the middle.
+- **Physics:** Verlet integration with Jakobsen constraint relaxation, written in a small pure module: a point per link joint, gravity,
+  light damping, a soft air drift, and 12 to 24 relaxation passes per step with two sub-steps, so every link keeps its length. The ends are
+  fixed to clasp points on the two bubble surfaces and follow the bubbles as they drift. The chain has about 12% slack, so it hangs in a
+  natural curve. Dragging a bubble swings the chain; once the chain is taut it pulls the other bubble with a spring, so both move.
+- **Rest:** when every point moves less than a small threshold for half a second, the simulation sleeps (no work per frame) until a
+  bubble moves again. With reduced motion the chain is solved once into its resting curve and never moves.
+
+**The same picture in 2D** (the kit `Constellation`, the static tier, Patterns, inbox cards, Talk blocks; "the same picture
+everywhere" in 3.10):
+
+- Bubbles in SVG and CSS: a transparent body, a `conic-gradient` thin-film rim (masked to a ring) in the same soap colours, a top-left
+  highlight and the pastel core.
+- Chains in SVG, built in code: link positions are laid along a catenary between the two bubble edges; links alternate between a full
+  stadium ring and an edge-on bar; a metallic `linearGradient` plus a 1 px highlight gives steel. Ghost links are outlines. A Motion
+  spring sways the sag a little after a drag. Reduced motion: still.
+
+**Budgets and checks.**
+
+- All bubbles and chains together take at most 2 ms of a frame on a mid phone profile (4x CPU slowdown). If the film is over budget
+  on the lite tier, the lite tier uses four wavelengths instead of eight and one wall instead of two, and the PR records the
+  measurement.
+- Phones get simpler geometry (fewer sphere and tube segments).
+- The 3D canvas stays `aria-hidden`. The list view reads each chain as a row: "Sleep and Mood: holding up, 8 of 11".
+- Pure modules with tests next to them:
+  - `chainSim.ts`: link length error under 2% after settling, ends stay on their anchors, it sleeps when still, same result for the same
+    fixed time step;
+  - `chainState.ts`: ledger and association data to thread, forming, full or fading; never a chain to a gap; at most three in the world;
+  - `catenary2d.ts`: the SVG link layout.
+- Contrast: the labels next to chains and bubbles are measured with the film and steel behind them.
+- A label sits on the side of its bubble away from its chains, so a chain never crosses a word, and shows the name and the latest value
+  ("Sleep, 6.2 h last night").
 
 ---
 
@@ -341,12 +440,13 @@ Lives at `/dashboard` (Today), so every link to Today lands in it.
   matter. Body rules from setup stay exactly as today: female = female model and cycle features; male = no cycle; other or prefer not to
   say = the general model; transgender = **no body**: the centre becomes a calm "you" core of light instead. Organs with something to say
   (from `/intelligence/body-systems` and the existing organ data) glow; tap one and the camera moves in and the organ panel opens.
-- **Around it: the constellation.** One bubble per area: Sleep, Mood, Water, Move, Food, Cycle (female only), Fitness, Mind, Orbit, Care.
+- **Around it: the constellation.** One soap-film bubble per area (3.11): Sleep, Mood, Water, Move, Food, Cycle (female only), Fitness, Mind, Orbit, Care.
   Size = how much was logged lately; a soft glow = something worth a look; dim with a dashed ring = no data (a gap). Each bubble shows its
   latest value (from `/today`, the one call Today already makes). Tap a bubble and the camera flies to it, and that area opens as a sheet
   (phone) or side panel (computer) with its full page underneath at its own URL.
-- **Pattern lines.** When the learning loop has an earned link (`prediction_ledger`, 65% of 6 or more) or an association holds, a thin
-  line connects the two bubbles; tap it to read the sentence ("from your own logs, not a cause").
+- **Chains.** A link between two areas is drawn as in 3.11: a thread for an association, a forming chain while the learning loop
+  (`prediction_ledger`) tests it, a full steel chain once earned (65% of 6 or more); at most three in the world. Tap it to read the
+  sentence ("from your own logs, not a cause").
 - **The lede.** Today's one sentence (the existing lede) sits top-left as text, readable without the 3D.
 - **Dock (always there):** Home, Talk (primary, cyan), Log (+: the sentence box and one-tap logs), Me. Ctrl+K palette stays.
 - **List view toggle.** One tap shows the same places as an accessible list. It is the default for the low tier, for reduced motion and
@@ -1231,8 +1331,16 @@ Goal: a cinematic dark landing that feels award-level, loads fast and is found b
   from a CDN). The model is compressed first (section 11). The prototype's sample numbers are labelled "sample", as in the
   prototype. A small credit line in the footer for the portfolio is open question 2.
 - Re-use the existing machinery where it fits: `story/ScrollDirector`, `store`, `perf/tier`, `PauseMotion`, `post/` (bloom only in the full
-  tier), `world/` rig tests. Remove the mascot (`LandingMascot`, `BubblesFigure`, `BubblesHead`, host poses). Soap bubbles become cyan
-  glass bubbles in the constellation.
+  tier), `world/` rig tests. Remove the mascot (`LandingMascot`, `BubblesFigure`, `BubblesHead`, host poses). Soap bubbles become the
+  soap-film bubbles of 3.11, joined by steel chains in the learning-loop chapter and the playground.
+- **Bubbles and chains (3.11) are built here first**, because the landing needs them and Phase 3 reuses them with real data:
+  - the 3D pieces in `components/scan/world/` (`SoapBubble`, `ChainLinks`, the shared environment) with the pure `chainSim.ts` and
+    `chainState.ts`;
+  - the 2D versions inside the kit's `Constellation` (soap-film rim, SVG steel chain on a catenary), replacing the current flat circles
+    and lines in the kit and in `/dev/scan`;
+  - landing use: the playground bubbles are soap film (drag, throw, pop), and the learning-loop chapter shows a chain forging link by
+    link with sample data labelled "sample";
+  - the tests and budgets from 3.11, and screenshots of both themes and a phone in the PR.
 - Fix: the privacy notice must not cover the CTA (move it to a slim bar or the bottom-right on wide screens).
 - Static tier and reduced motion get a complete, beautiful static page (not a broken 3D page).
 - **Technical SEO:**
@@ -1257,7 +1365,8 @@ Goal: open Bubbles and land in the world.
 - Shell: the scan theme for the signed-in layout; the Dock (Home, Talk, Log, Me) on phone and computer; the 10-section sidebar is retired
   (the places live in the world and in the palette). `components/Navigation.tsx` `SECTIONS` stays as the source of truth for routes and
   the list view. Section tabs inside an area stay where they help (Track / Patterns / Body).
-- The home world (section 4) at `/dashboard`, the list view, the lede, the Log sheet (sentence box and one-tap logs), the Last updated card,
+- The home world (section 4) at `/dashboard`, using the bubbles and chains from Phase 2 (3.11) with real data from `/today`,
+  `prediction_ledger` and `association_insights`, the list view, the lede, the Log sheet (sentence box and one-tap logs), the Last updated card,
   Worth a look, Coming up, Whole health and "What Bubbles picked up from chat" as quiet panels reachable from the world.
 - Area sheets: opening an area from the world shows its page (still the current Pearl page inside the sheet until Phase 4 restyles it,
   wrapped so the two themes do not clash; or the full page at its URL). Back closes the sheet; the URL is real.
@@ -1272,7 +1381,7 @@ Goal: open Bubbles and land in the world.
 Goal: no more plain lists of arrows; every area is a living instrument. Each area keeps all its current features and its URL.
 
 - 4a: Track (each tracker: a big Readout, a scrubbable ScanChart with gap style, the history with Edit and Remove kept, quick add),
-  Patterns (associations and earned links drawn as a small constellation; tap a link for the sentence, "how sure" and the sources from
+  Patterns (associations and earned links drawn as a small constellation of soap bubbles and chains from 3.11; tap a link for the sentence, "how sure" and the sources from
   `rag_links`), Body map (the x-ray body with organ panels; flat fallback kept), Cycle (a ring you can scrub through the cycle; partner
   sharing unchanged), Fitness (readiness in words with reasons; no score).
 - 4b: Mind, Orbit (the Heart-to-heart `.dusk` scope moves to a scan variant; Orbit privacy rules untouched), Care (visits, labs, reports,
@@ -1498,7 +1607,7 @@ still opens its own PR.
   source. Target under 1.5 MB.
 - Text first: the headline, greeting and lede are HTML and readable while the model loads.
 
-## 12. Research behind sections 5, 6 and 7 (checked 2026-12-08)
+## 12. Research behind sections 3.11, 5, 6 and 7 (checked 2026-12-08)
 
 Product copy must not quote these as claims about the person. They justify design choices only. Links are re-checked before
 anything is quoted in the clinical packet.
@@ -1572,6 +1681,21 @@ anything is quoted in the clinical packet.
 - Soft volume, round shapes, pastel accents and small playful interactions are mainstream in 2026 product design. The advice
   that repeats across sources: keep usability guardrails (contrast, clear states) and give every interaction a purpose. This
   matches Motion's own rule that every animation shows a change, a relationship or feedback.
+
+**Bubbles and chains (3.11)**
+
+- three.js `MeshPhysicalMaterial` has built-in thin-film iridescence (`iridescence`, `iridescenceIOR`, `iridescenceThicknessRange`,
+  `iridescenceThicknessMap`); combined with full transmission it gives a quick bubble
+  ([three.js forum](https://discourse.threejs.org/t/how-to-create-a-realistic-bubble-material-in-three-js/74419)). Tried in the first
+  prototype, it read as a glass marble; the plan uses a small film shader instead (clear centre, rainbow rim).
+- Real soap films are about 250 to 600 nm thick, and thicker at the bottom because water drains down; the thickness variation is what
+  makes the shimmer ([Maxon thin-film shader](https://help.maxon.net/c4d/en-us/Content/html/XTHINFILM.html),
+  [Wikipedia, Soap film](https://en.wikipedia.org/wiki/Soap_film)). Huang et al.
+  ([SIGGRAPH 2020](https://cg.cs.uni-bonn.de/backend/v1/files/publications/HuangEtAl-SoapBubbles-SIGGRAPH2020.pdf)) and Ishida et al.
+  (2020) simulate the swirls; Bubbles only imitates them with a scrolled map.
+- Chains: Verlet integration with Jakobsen constraint relaxation keeps link lengths with fixed ends
+  ([H. Nyberg, rope and chain simulation](https://hugonyberg.github.io/RopePhysics.html); Jakobsen, "Advanced Character Physics", GDC
+  2001). Link transforms on one `InstancedMesh` keep all links to one draw call.
 
 ## 13. Open questions for the owner
 

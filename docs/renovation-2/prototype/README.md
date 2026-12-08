@@ -22,3 +22,10 @@ with scroll speed; scattered data chips that settle into a week; a scroll-driven
 that streams sentence by sentence; the learning loop ring; stacked promise cards; a closing call to action. Reduced motion gets every
 chapter as a still page. The skin uses the same groin rule as `components/anatomy/groin.ts`. Open it at
 http://127.0.0.1:8765/landing.html with the same `body.glb.txt` beside it.
+
+## Bubbles and chains (`bubbles-chain.html`, 2026-12-08)
+
+The reference for plan section 3.11: soap-film bubbles (three.js thin-film iridescence, a thickness map drawn in code) around pastel
+data cores, a gap as a dashed ring, and steel chains built in code on a Verlet simulation. Sleep and Mood show a full (earned) chain;
+Mood and Move a forming chain with ghost links. Drag a bubble to swing the chain. Sample data only. It needs no model file: run the
+same `python3 -m http.server 8765` and open http://127.0.0.1:8765/bubbles-chain.html (three.js 0.186.1 from jsDelivr).
