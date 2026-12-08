@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint . && node scripts/design-lint.mjs",
     "e2e:refetch": "node scripts/e2e-refetch-guard.mjs",
+    "check:renovation": "node scripts/renovation-check.mjs",
     "android:release": "node scripts/build-android.mjs"
   },
   "dependencies": {

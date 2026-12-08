@@ -260,8 +260,12 @@ async function answersDespiteCors(): Promise<boolean> {
   return false;
 }
 
-/** Per-call limits. The defaults (15 seconds, one retry) apply to every caller that passes none. */
-export type FetchBubblesOptions = { timeoutMs?: number; retries?: number };
+/**
+ * Per-call limits. The defaults (15 seconds, one retry) apply to every caller that passes none.
+ * `read: true` says a POST only carries a question (a window, a concern) and changes nothing: it is cached like a GET (keyed by its
+ * body), does not empty the read cache and never announces a change. Only the caller can say so; it is never guessed from the path.
+ */
+export type FetchBubblesOptions = { timeoutMs?: number; retries?: number; read?: boolean };
 
 /** /health is a cheap probe: one attempt, a short timeout. It must not hold the offline banner up for 30 seconds. */
 const HEALTH_LIMITS: FetchBubblesOptions = { timeoutMs: 8000, retries: 0 };
@@ -410,9 +414,11 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
   const uid = session?.user?.id ?? null;
   const fetchBubbles = useCallback(
     async (path: string, options: RequestInit = {}, limits: FetchBubblesOptions = {}) => {
-      const response = await apiCache.fetch(uid, path, options.method || "GET", () => rawFetch(path, options, limits));
+      // A read by POST is cached only when its body is plain text (the cache key); any other body is treated as a write.
+      const read = limits.read && (options.body == null || typeof options.body === "string") ? { body: options.body ?? undefined } : undefined;
+      const response = await apiCache.fetch(uid, path, options.method || "GET", () => rawFetch(path, options, limits), read);
       // A saved change: every open screen of this person (and other tabs) refetches, and the Today card remembers it.
-      const label = response.ok ? describeWrite(path, options.method) : null;
+      const label = response.ok && !read ? describeWrite(path, options.method) : null;
       if (label) {
         const update = { label, at: Date.now() };
         announceChange(uid, update);

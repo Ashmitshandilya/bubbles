@@ -105,4 +105,83 @@ describe("createApiCache", () => {
     await cache.fetch("u2", "/profile", "GET", fresh.run);
     expect(fresh.calls()).toBe(1);
   });
+
+  it("caches a read by POST by its body, and it leaves the other entries in place", async () => {
+    const cache = createApiCache();
+    const profile = counter();
+    await cache.fetch("u1", "/profile", "GET", profile.run);
+    const patterns = counter();
+    const week = JSON.stringify({ days: 7 });
+    const month = JSON.stringify({ days: 30 });
+    await cache.fetch("u1", "/patterns/analyze", "POST", patterns.run, { body: week });
+    await cache.fetch("u1", "/patterns/analyze", "POST", patterns.run, { body: week });
+    expect(patterns.calls()).toBe(1);
+    await cache.fetch("u1", "/patterns/analyze", "POST", patterns.run, { body: month });
+    expect(patterns.calls()).toBe(2);   // another window is another question
+    await cache.fetch("u1", "/profile", "GET", profile.run);
+    expect(profile.calls()).toBe(1);    // the read did not empty the cache
+    expect(cache.size).toBe(3);
+  });
+
+  it("a GET and a read by POST to the same path never share an answer", async () => {
+    const cache = createApiCache();
+    const api = counter();
+    await cache.fetch("u1", "/doctor/prepare", "GET", api.run);
+    await cache.fetch("u1", "/doctor/prepare", "POST", api.run, { body: "{}" });
+    expect(api.calls()).toBe(2);
+  });
+
+  it("a POST not marked as a read is still a write and empties everything", async () => {
+    const cache = createApiCache();
+    const api = counter();
+    await cache.fetch("u1", "/profile", "GET", api.run);
+    await cache.fetch("u1", "/patterns/analyze", "POST", api.run, { body: "{}" });
+    expect(cache.size).toBe(2);
+    await cache.fetch("u1", "/health/weight", "POST", counter().run);
+    expect(cache.size).toBe(0);
+    await cache.fetch("u1", "/profile", "GET", api.run);
+    expect(api.calls()).toBe(3);
+  });
+
+  it("reads by POST to never-cached paths go to the server each time", async () => {
+    const cache = createApiCache();
+    const api = counter();
+    await cache.fetch("u1", "/chat/history", "POST", api.run, { body: "{}" });
+    await cache.fetch("u1", "/chat/history", "POST", api.run, { body: "{}" });
+    expect(api.calls()).toBe(2);
+  });
+
+  it("reads a cached answer to the end, so the request closes even when the caller drops its copy", async () => {
+    const cache = createApiCache();
+    let finished = false;
+    const run = async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("{\"ok\":true}"));
+            controller.close();
+          },
+          cancel() {
+            throw new Error("the cache must read the body, not leave it to the caller");
+          },
+        }).pipeThrough(
+          new TransformStream<Uint8Array, Uint8Array>({
+            flush() {
+              finished = true;
+            },
+          }),
+        ),
+      );
+    const response = await cache.fetch("u1", "/profile", "GET", run);
+    void response.body?.cancel();
+    expect(finished).toBe(true);
+    expect(await (await cache.fetch("u1", "/profile", "GET", run)).json()).toEqual({ ok: true });
+  });
+
+  it("keeps the status and no body for an empty answer", async () => {
+    const cache = createApiCache();
+    const response = await cache.fetch("u1", "/profile", "GET", async () => new Response(null, { status: 204 }));
+    expect(response.status).toBe(204);
+  });
 });
+

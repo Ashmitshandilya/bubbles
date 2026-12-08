@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import types
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -40,7 +41,7 @@ def env():
 
 
 def _post_sleep(env, hours=7.5):
-    return env.client.post("/health/sleep", json={"duration": hours, "quality": 7, "date": "2026-10-06"}, headers=H)
+    return env.client.post("/health/sleep", json={"duration": hours, "quality": 7, "date": (date.today() - timedelta(days=2)).isoformat()}, headers=H)  # relative to today: never ages out of the 30-day window
 
 
 def test_primary_save_is_mirrored_once_and_listed_once(env):

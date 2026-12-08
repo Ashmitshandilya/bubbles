@@ -21,7 +21,7 @@ from postgrest.exceptions import APIError
 from db_access import register_db_error_handlers
 from event_filters import clean_data, counts_as_observation, is_live_positive
 from health_logs import DOMAINS, LBS_PER_KG, build_router
-from test_health_logs import FORM_BODIES, LIVE_COLUMNS
+from test_health_logs import FORM_BODIES as BASE_FORM_BODIES, LIVE_COLUMNS
 
 DOMAIN_TABLES = sorted({d["table"] for d in DOMAINS.values()})
 # The 20 tables the live project refuses the service role on (the 15 tracker tables are among them).
@@ -33,7 +33,10 @@ EVENT_TYPES = {"sleep": "sleep", "symptoms": "symptom", "activity": "activity", 
                "labs": "lab_result", "visits": "doctor_visit", "reports": "lab_result"}
 H1 = {"Authorization": "Bearer user-1"}
 H2 = {"Authorization": "Bearer user-2"}
-CREATED = "2026-10-06T00:00:00+00:00"
+# Relative to today, so the entries never age out of the 30-day windows the tests read back.
+DAY = (datetime.now(timezone.utc) - timedelta(days=3)).date().isoformat()
+CREATED = f"{(datetime.now(timezone.utc) - timedelta(days=2)).date().isoformat()}T00:00:00+00:00"
+FORM_BODIES = {slug: {**body, "date": body["date"].replace("2026-10-05", DAY)} for slug, body in BASE_FORM_BODIES.items()}
 
 
 def denied_error(table: str) -> APIError:
@@ -192,16 +195,16 @@ def test_superset_keys_per_domain():
     data = {e["extracted_data"]["_prov"]["domain"]: e["extracted_data"] for e in events(db)}
     kg = round(140.5 / LBS_PER_KG, 2)
     expected = {
-        "sleep": {"name": "sleep", "duration_minutes": 450, "hours": 7.5, "duration_hours": 7.5, "value": 7.5, "amount": 7.5, "unit": "hours", "severity": 6, "date": "2026-10-05"},
-        "hydration": {"name": "water", "amount_ml": 500, "water_ml": 500, "amount": 500, "value": 500, "unit": "ml", "date": "2026-10-05"},
-        "symptoms": {"symptom": "Headache", "name": "Headache", "severity": 4, "date": "2026-10-05"},
-        "weight": {"name": "weight", "weight_kg": kg, "value": kg, "amount": kg, "unit": "kg", "date": "2026-10-05"},
-        "mood": {"name": "mood", "score": 7, "mood_score": 7, "severity": 7, "date": "2026-10-05"},
-        "activity": {"name": "Walk", "activity": "Walk", "duration_minutes": 30, "minutes": 30, "unit": "min", "date": "2026-10-05"},
-        "cycle": {"name": "period", "symptom": "menstrual flow", "start_date": "2026-10-05", "date": "2026-10-05", "phase": "period"},
-        "nutrition": {"name": "Dal and rice", "category": "lunch", "meal_type": "lunch", "calories": 450.0, "date": "2026-10-05"},
-        "eyes": {"name": "eye check", "category": "eyes", "screen_hours": 7.0, "eye_comfort": 3, "eye_symptoms": "dry, red", "glasses": "yes", "date": "2026-10-05"},
-        "vitals": {"name": "vitals", "heart_rate_bpm": 72, "systolic_bp": 120, "diastolic_bp": 80, "temperature_c": 37.0, "date": "2026-10-05"},
+        "sleep": {"name": "sleep", "duration_minutes": 450, "hours": 7.5, "duration_hours": 7.5, "value": 7.5, "amount": 7.5, "unit": "hours", "severity": 6, "date": DAY},
+        "hydration": {"name": "water", "amount_ml": 500, "water_ml": 500, "amount": 500, "value": 500, "unit": "ml", "date": DAY},
+        "symptoms": {"symptom": "Headache", "name": "Headache", "severity": 4, "date": DAY},
+        "weight": {"name": "weight", "weight_kg": kg, "value": kg, "amount": kg, "unit": "kg", "date": DAY},
+        "mood": {"name": "mood", "score": 7, "mood_score": 7, "severity": 7, "date": DAY},
+        "activity": {"name": "Walk", "activity": "Walk", "duration_minutes": 30, "minutes": 30, "unit": "min", "date": DAY},
+        "cycle": {"name": "period", "symptom": "menstrual flow", "start_date": DAY, "date": DAY, "phase": "period"},
+        "nutrition": {"name": "Dal and rice", "category": "lunch", "meal_type": "lunch", "calories": 450.0, "date": DAY},
+        "eyes": {"name": "eye check", "category": "eyes", "screen_hours": 7.0, "eye_comfort": 3, "eye_symptoms": "dry, red", "glasses": "yes", "date": DAY},
+        "vitals": {"name": "vitals", "heart_rate_bpm": 72, "systolic_bp": 120, "diastolic_bp": 80, "temperature_c": 37.0, "date": DAY},
         "medications": {"name": "Ibuprofen", "category": "medication", "dosage": "200mg", "reason": "pain"},
         "conditions": {"name": "Asthma", "category": "condition", "status": "managed", "diagnosed_date": "2020-01-02"},
         "allergies": {"name": "Peanuts", "allergen": "Peanuts", "category": "allergy", "reaction": "food", "severity_label": "severe"},
@@ -220,7 +223,7 @@ def test_superset_keys_per_domain():
 
 def test_cycle_phases_other_than_period_are_not_period_starts():
     client, db = make_client("compat")
-    client.post("/health/cycle", json={"phase": "luteal", "date": "2026-10-05T00:00:00Z"}, headers=H1)
+    client.post("/health/cycle", json={"phase": "luteal", "date": f"{DAY}T00:00:00Z"}, headers=H1)
     data = events(db)[0]["extracted_data"]
     assert data["is_start"] is False and data["phase"] == "luteal" and "symptom" not in data
     assert client.get("/health/cycle", headers=H1).json()["summary"] == {"period_start_count": 0}
