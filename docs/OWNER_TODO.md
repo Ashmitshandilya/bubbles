@@ -1,7 +1,7 @@
 # Owner to-do (things only you can do)
 
 ## Database
-- Apply migrations in order: `20261016_bubbles_ops_rollups.sql`, `20261016_bubbles_ops_funnel.sql`, `20261016_bubbles_community.sql` (plus the L5 consent/audit migrations). Undo scripts are in `supabase/undo/`.
+- Apply migrations in order: `20261016_bubbles_ops_rollups.sql`, `20261016_bubbles_ops_funnel.sql`, `20261016_bubbles_community.sql` `20261208_bubbles_ops_inspector.sql` (plus the L5 consent/audit migrations). Undo scripts are in `supabase/undo/`.
 
 ## Secrets and env
 - `COMMUNITY_ALIAS_SECRET` (16+ characters; unset = Community off).
