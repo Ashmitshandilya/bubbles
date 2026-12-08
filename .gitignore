@@ -83,3 +83,4 @@ scripts/anatomy/node_modules/
 
 # graphify knowledge-graph output (generated, 12 MB of cache): never commit
 graphify-out/
+docs/renovation-2/prototype/body.glb.txt

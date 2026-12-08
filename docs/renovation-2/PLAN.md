@@ -4,7 +4,9 @@ The plan and guide for the second renovation of Bubbles: a new look and feel for
 a smarter and smoother Talk, and a production launch with SEO. Each phase below is one build session (or two where marked). A session
 reads this file, `DECISIONS.md` and `CLAUDE.md` first, builds only its own phase, passes every gate, and opens one PR. The owner merges.
 
-Status: draft for the owner's review (2026-12-08). Nothing here is built yet.
+Status: draft for the owner's review (2026-12-08). Nothing in the app is built yet. A clickable prototype of the direction (landing
+chapters and the home world, sample data, the real body model) exists as a private page for the owner: Night Scan prototype v1.
+Its source is kept in `docs/renovation-2/prototype/index.html` as a reference for Phases 1 to 3 (not app code).
 
 ---
 
@@ -19,7 +21,7 @@ Status: draft for the owner's review (2026-12-08). Nothing here is built yet.
 | Accent | Cyan / ice blue. |
 | Mascot | Removed from every screen (landing, app, chat, loaders, tour). The app icon and favicon keep the unicorn for now. |
 | Android | Website first; once the owner approves the web result, one phase ports the same look to the Kotlin app. |
-| Concept art | Higgsfield AI (owner's free credits) for concept frames of the landing and the app before code. |
+| Concept art | The owner asked for Higgsfield, but the account had no credits for images; the owner then said "Figma or whatever seems best". A coded prototype was built instead (motion and 3D cannot be judged in still frames). |
 | Talk | Live streaming replies, rich replies, smarter understanding with a fixed quality test. Voice input is not in scope. |
 | SEO | Technical SEO plus a few public pages (Features, Privacy and safety, Android). No health articles. |
 | Sound | Optional, off by default; never in Talk or health screens. |
@@ -187,12 +189,9 @@ Goal: prove nothing breaks in later phases.
 
 Goal: the owner approves the look on real frames, then the kit exists.
 
-1. **Concept frames (Higgsfield, needs the owner's credits).** About 8 to 12 frames, spent carefully:
-   landing hero; landing chapter (organ scan); landing constellation chapter; home world on a computer; home world on a phone; an area
-   sheet open (Sleep); Talk on a phone with a rich reply; the light version of the world. Prompts use the tokens in 3.2 and the words in
-   3.1. Frames are mood references only: anatomy, numbers and text in them are not trusted, and no generated image ships as UI.
-   Possible exception: a short abstract background loop for the landing, if the owner likes one and its licence allows commercial use.
-   Owner picks and comments; the tokens are adjusted to match.
+1. **Owner review of the prototype.** The owner reviews Night Scan prototype v1 on a phone and a computer and comments. The tokens and
+   motion values are adjusted to the comments before the kit is built. (Higgsfield frames are optional mood references only if the
+   owner adds credits; no generated image ships as UI.)
 2. **Kit:** tokens (dark and light) in `app/tokens.css` under the two theme scopes; `components/scan` (3.7); cursor; sound toggle (no
    sound files yet beyond two placeholders); motion tokens; `/dev/scan` gallery; design-lint rules; contrast tests for every text token
    on every surface token (like `atmosphere/contrast.test.ts`).
@@ -341,7 +340,22 @@ If something in the plan is wrong or impossible, stop and say so instead of impr
 Order: 0, 1 (owner approves concept frames), 2, 3, 4a, 4b, 5, 6, 7. Phases 2 and 5 touch different files and may run in parallel once
 Phase 1 is merged; every other phase waits for the one before it.
 
-## 7. Open questions for the owner
+## 7. Lessons from the prototype (apply them)
+
+- On a phone the open sheet must never cover the Dock: the Dock sits above the sheet, and the sheet leaves room for it. (The first
+  prototype build had this bug: Talk could not be reached while Sleep was open.)
+- The orbit radius depends on the screen: on a phone the ring is small and the world sits below the greeting; while a sheet is open on a
+  phone the constellation and the greeting fade out and the body moves above the sheet.
+- Bubbles must hold their text at every depth: a minimum size (about 58 px phone, 72 px computer) and values that wrap to two short lines.
+  Bubbles behind the body are dimmer, never smaller than the minimum.
+- The two ends of a pattern line should sit on opposite sides of the body so the line and its label have room.
+- The x-ray look works with a fresnel edge shader on the existing `body.glb` (skin, skeleton and organs as separate meshes, organ names
+  already in the model: brain, thyroid, heart, lungs, liver, stomach, pancreas, intestines, kidneys, bladder, uterus, ovaries, eyes).
+  Additive blending in dark; normal blending and a darker cyan in light.
+- The 5.9 MB model is the slowest part of the first view; compress it before Phase 3 (section 4).
+- Text first: the headline, greeting and lede are HTML and readable while the model loads.
+
+## 8. Open questions for the owner
 
 - Pick the concept frames (Phase 1). Until then the tokens in 3.2 are a starting point.
 - Whether a generated background loop may ship on the landing (only with a commercial licence for the output).
