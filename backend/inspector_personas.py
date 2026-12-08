@@ -2,6 +2,9 @@
 
 Planted people say which items must appear; noise people have nothing planted (random, day-to-day autocorrelated series), so any link or change the
 inspector reports for them is false. No model, no database, no real health record.
+
+Production code, not only a test helper: the nightly false-insight canary (``inspector_canary``) and the admin Insight lab (``admin_lab``) run these same people
+through the real ``inspector.candidates``.
 """
 from __future__ import annotations
 
@@ -110,11 +113,21 @@ def until(series: dict, day: date) -> dict:
     return {k: {d: v for d, v in s.items() if d <= day} for k, s in series.items()}
 
 
-def run(person: dict, prefs: dict | None = None, *, hold: bool = False, day: date = TODAY) -> tuple[list[dict], list[dict]]:
-    """(every candidate, the day's chosen items) for one synthetic person on ``day``. The same pure steps the inspector runs."""
+def analyse(person: dict, day: date = TODAY) -> dict:
+    """The slow step (the association engine over 90 days), done once per person: what ``run`` needs to be called again with other settings."""
     series = until(person["series"], day)
-    symptoms = {k: {d for d in v if d <= day} for k, v in (person.get("symptoms") or {}).items()}
     result = ai.analyze(series)
-    ids = {i["id"] for i in result["insights"]}
-    cands = inspector.candidates(series, symptoms, day, full=True, result=result, ledger={}, active_ids=ids)
-    return cands, rank.select(prefs or rank.default_prefs(), cands, day, hold=hold)
+    return {"series": series, "symptoms": {k: {d for d in v if d <= day} for k, v in (person.get("symptoms") or {}).items()}, "result": result,
+            "ids": {i["id"] for i in result["insights"]}}
+
+
+def run(person: dict, prefs: dict | None = None, *, hold: bool = False, day: date = TODAY, gate: float | None = None, limit: int = rank.MAX_ITEMS,
+        analysed: dict | None = None, paused: bool = False) -> tuple[list[dict], list[dict]]:
+    """(every candidate, the day's chosen items) for one synthetic person on ``day``. The same pure steps the inspector runs.
+    ``gate`` and ``limit`` stand in for the link gate and the number of items a day; ``paused`` drops what the console has paused."""
+    a = analysed or analyse(person, day)
+    cands = inspector.candidates(a["series"], a["symptoms"], day, full=True, result=a["result"], ledger={}, active_ids=a["ids"], gate=gate)
+    if paused:
+        import admin_wording
+        cands = admin_wording.filter_paused(cands)
+    return cands, rank.select(prefs or rank.default_prefs(), cands, day, hold=hold, limit=limit)
