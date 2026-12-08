@@ -301,6 +301,11 @@ Goal: Talk feels like the best chat app, and Bubbles understands more.
     chunks is why the server buffers to a sentence end); the appended lines and the autosave notes arrive with `done`.
   - A provider that fails mid-stream, or a JSON that does not parse at the end, makes the reply degraded: `done` then carries
     `ai_failed_reply(...)` and the client replaces what it showed. Events from a broken JSON are never saved.
+  - The five filters were read for sentence-locality (2026-12-08). Each works on one sentence at a time, with three whole-reply
+    decisions that belong to `done`: `scrub_doses` appends its pharmacist note once at the end; `enforce_orbit` swaps in its neutral
+    line when it removed every sentence (and it rejoins kept sentences with spaces, so a list loses its line breaks: decide whether
+    the streamed path keeps them); `normalize_response` swaps in its fallback line when the reply is empty. A stream that sent nothing
+    because every sentence was removed must still end with that line in `done`.
   - Today `_delta_chunks` already cuts the finished reply after each sentence; keep it for providers without streaming.
   - Measure before and after: time to first sentence on Slow 4G and the share of replies that were replaced at `done`.
 - **Rich replies.** The reply payload gains `blocks`, built by the server from the database, never from model text: a small chart of a
