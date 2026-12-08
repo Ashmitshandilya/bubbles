@@ -56,8 +56,9 @@ Both are references, not app code. The research behind sections 5 and 6 is in se
 | Accent texture | "The cyan should have a neon texture with a very little pastel pink added": neon cyan `#5CF3FF` with a pastel pink `#FFC4E1` used sparingly (rims, a thin offset on glowing words, one dot per headline). |
 | Feel of the app | "A little more cuter": soft, round and friendly on top of the Night Scan base (section 3.8). No mascot. |
 | Intelligence | Bubbles should process each person's data regularly, connect everything, give insights, inspect and update, and ask as well as tell (section 5). |
-| Quit support | Quitting support "for the male section" (section 6; whether it is also open to others is open question 1). |
+| Quit support | Quitting support "for the male section" (section 6). |
 | Workflow | The owner made a Claude project for Bubbles and will run the build sessions there (section 9). |
+| Answers (2026-12-08, later) | One pull request per phase, merged by the owner. Quit is shown in the male menu slot, and anyone else can turn it on from Track or Settings. The first version covers tobacco (smoking and chewing), alcohol and porn; cannabis, betting and gaming, and scrolling come later after more research. Display type is **Anybody**. |
 
 Two cautions the owner heard and accepted:
 
@@ -147,10 +148,11 @@ text never glows (design-lint rule).
 ### 3.3 Type
 
 Landing v2 uses **Anybody** for display. It is a variable font with a width axis from 50 to 150, and the hero letters widen near the
-cursor. It is open source (SIL OFL) and would be self-hosted with `next/font/google`, which downloads it at build time. Whether
-Anybody replaces Bricolage Grotesque for display is open question 4. The rest stays as the app has it: Figtree and JetBrains Mono.
+cursor. It is open source (SIL OFL) and is self-hosted with `next/font/google`, which downloads it at build time. The owner chose it
+for display: it replaces Bricolage Grotesque on new screens, and Bricolage's load is removed once nothing uses it. The rest
+stays as the app has it: Figtree and JetBrains Mono.
 
-- Display: Anybody (or Bricolage Grotesque), wide axis, tight tracking for big words; small caps labels in wide tracking for the "instrument" feel.
+- Display: Anybody, wide axis, tight tracking for big words; small caps labels in wide tracking for the "instrument" feel.
 - UI and body: Figtree.
 - Readouts, units, chapter numbers (`01 — 06` style): JetBrains Mono.
 - Fraunces (serif) is retired from new screens. Remove its load in `layout.tsx` only when nothing uses it.
@@ -613,8 +615,7 @@ A private, evidence-based area for cutting down or stopping. It is designed so a
 
 - The owner asked for it in "the male section". A male profile sees **Quit** in the menu slot where a female profile sees Cycle.
   The experience profile already drives the menu (`app/lib/experience.ts`).
-- Whether everyone else can turn it on from Track or Settings is open question 1. The recommendation is yes: tobacco and alcohol
-  use are not male-only, and hiding help from people who want it helps no one.
+- Everyone else can turn it on from Track or Settings (owner's decision). Tobacco and alcohol use are not male-only.
 - Onboarding already asks about tobacco (smoking and chewing). The answer pre-selects Tobacco; nothing starts without the person
   choosing it.
 - It is private by default: the privacy veil is on, it can be hidden from the menu, and it is never shared with an Orbit partner
@@ -628,7 +629,7 @@ A private, evidence-based area for cutting down or stopping. It is designed so a
 | Alcohol | cut down (units per week), take a break (dry weeks), or stop | Heavy daily drinking needs a doctor before stopping (6.5). |
 | Porn | cut down or take a break, in the person's own words | Framed as a habit the person wants to change, never as a moral failing (6.6). |
 
-Cannabis, betting and gaming, and phone scrolling are possible later additions (open question 1). Real-money online gaming is now
+Cannabis, betting and gaming, and phone scrolling come in a later phase, after their own research (owner's decision). Real-money online gaming is now
 restricted by the Online Gaming Act 2025, so a betting module would need its own research.
 
 ### 6.3 The daily part
@@ -872,7 +873,7 @@ Goal: section 6, born in the new kit.
   - the urge helper sheet;
   - the progress ring;
   - the menu slot rule for male profiles;
-  - the option to turn it on, if the owner says yes to open question 1.
+  - the option for everyone else to turn it on from Track or Settings.
 - Copy: everything into the clinical packet, with the review banner.
 - Evals: 8.5.
 - Done when:
@@ -917,7 +918,7 @@ Goal: a cinematic dark landing that feels award-level, loads fast and is found b
 
   Reduced motion and the static tier get every chapter as a complete still page. Lenis smooth scroll is pinned and bundled (not
   from a CDN). The model is compressed first (section 10). The prototype's sample numbers are labelled "sample", as in the
-  prototype. A small credit line in the footer for the portfolio is open question 5.
+  prototype. A small credit line in the footer for the portfolio is open question 2.
 - Re-use the existing machinery where it fits: `story/ScrollDirector`, `store`, `perf/tier`, `PauseMotion`, `post/` (bloom only in the full
   tier), `world/` rig tests. Remove the mascot (`LandingMascot`, `BubblesFigure`, `BubblesHead`, host poses). Soap bubbles become cyan
   glass bubbles in the constellation.
@@ -1234,18 +1235,22 @@ anything is quoted in the clinical packet.
 
 ## 12. Open questions for the owner
 
-1. **Quit scope.**
-   - Which habits: tobacco, alcohol and porn are planned. Cannabis, betting or gaming, and phone scrolling could come later.
-   - Who sees it: it shows in the male menu slot either way. Should others be able to turn it on? (Recommended: yes.)
-2. **Getting work onto `main`:** a pull request per phase that the owner merges (recommended, rule 11), or sessions committing
-   straight to `main`.
-3. **The inspector's defaults:**
+Answered on 2026-12-08 (section 1):
+
+- Quit scope and who sees it.
+- How work reaches `main`.
+- The display font.
+
+Still open:
+
+1. **The inspector's defaults:**
    - at most 3 inbox items a day;
    - at most 1 push a day and 3 a week;
    - the daily look-over on by default, with an off switch.
-4. **Display type:** Anybody (Landing v2) or Bricolage Grotesque (already in the app).
-5. **The portfolio credit line on the landing:** its wording, or none.
-6. **The landing model:** compressing `body.glb` needs gltf-transform. It runs on the owner's computer or in a session the owner
+
+   These are the plan's defaults; change them any time.
+2. **The portfolio credit line on the landing:** its wording, or none.
+3. **The landing model:** compressing `body.glb` needs gltf-transform. It runs on the owner's computer or in a session the owner
    approves.
-7. Whether a generated background loop may ship on the landing (only with a commercial licence for the output).
-8. The new small mark for the app's screens (a cyan pulse or ring). The icon change can come later.
+4. Whether a generated background loop may ship on the landing (only with a commercial licence for the output).
+5. The new small mark for the app's screens (a cyan pulse or ring). The icon change can come later.
