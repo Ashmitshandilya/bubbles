@@ -3,9 +3,9 @@
 
 export type Review = { reviewed: boolean; status: string; notice: string };
 
-export type Range2 = [number, number];
+type Range2 = [number, number];
 
-export interface Targets {
+interface Targets {
   goal: "lose" | "maintain" | "gain" | string;
   kcal: number;
   floor_kcal: number;
@@ -40,7 +40,7 @@ export interface Eaten {
   fibre_g: number;
 }
 
-export interface Budget {
+interface Budget {
   budget_kcal: number;
   eaten_kcal: number;
   remaining_kcal: number;
@@ -221,7 +221,7 @@ export interface WorkoutPlan {
   reason?: string;
 }
 
-export interface ScreenResult { mode: string; message: string; blocking: string[]; adapt: string[]; unanswered: string[]; cleared: boolean; answers?: Record<string, boolean>; clinician_cleared?: boolean }
+interface ScreenResult { mode: string; message: string; blocking: string[]; adapt: string[]; unanswered: string[]; cleared: boolean; answers?: Record<string, boolean>; clinician_cleared?: boolean }
 
 export interface WorkoutPlanDoc { exists: boolean; plan?: WorkoutPlan; week_index?: number; params?: Record<string, unknown>; screen?: ScreenResult | null }
 
@@ -229,7 +229,7 @@ export interface Exercise { id: string; name: string; category: string; pattern:
 
 export interface WorkoutLogDay { date: string; sessions: { id: string; title: string; minutes: number; rpe: number | null; kcal_estimate: number }[] }
 
-export interface Exclusion { code: string; label: string; message: string; clearable: boolean; area?: string | null }
+interface Exclusion { code: string; label: string; message: string; clearable: boolean; area?: string | null }
 
 export interface Screening {
   decision: "allowed" | "allowed_with_cautions" | "refused" | "incomplete" | string;
@@ -242,7 +242,7 @@ export interface Screening {
   bmi?: number;
 }
 
-export interface Preview {
+interface Preview {
   targets: Targets;
   diet: { days: PlanDay[]; ok: boolean; summary: { avg_kcal: number; avg_protein_g: number } };
   exercise: WorkoutPlan;

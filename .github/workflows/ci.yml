@@ -27,6 +27,12 @@ jobs:
       - run: pip install --no-deps -r requirements.txt
       - run: pip install --no-deps iniconfig==2.3.0 pluggy==1.6.0 Pygments==2.21.0 pytest==9.1.1
       - run: python -m pytest tests -q -p no:cacheprovider
+      # Dead-code checks (plan rule 12): unused imports and variables, modules nothing imports, and routes no client calls.
+      # Allow files: backend/vulture_allow.py, scripts/route_consumers.allow (one reason per line).
+      - run: pip install --no-deps vulture==2.16
+      - run: python -m vulture
+      - run: python ../scripts/orphan_modules.py
+      - run: python ../scripts/route_consumers.py
 
   frontend:
     runs-on: ubuntu-latest
@@ -43,5 +49,6 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run lint
+      - run: npm run deadcode
       - run: npx vitest run
       - run: npm run build

@@ -10,7 +10,7 @@ import type { SafetyResponse } from "../../app/lib/wellness-types";
 export type Signal = "pink" | "grape" | "sun" | "mint" | "sky" | "peach";
 
 /** Literal class strings so Tailwind can see them. */
-export const SIGNAL: Record<Signal, { tint: string; ink: string; on: string; solid: string; bar: string }> = {
+const SIGNAL: Record<Signal, { tint: string; ink: string; on: string; solid: string; bar: string }> = {
   pink: { tint: "bg-tint-pink", ink: "text-bubbles-pink-deep", on: "border-bubbles-pink-ink bg-tint-pink text-bubbles-pink-deep", solid: "bg-bubbles-pink-ink text-white", bar: "bg-bubbles-pink" },
   grape: { tint: "bg-tint-grape", ink: "text-bubbles-grape-deep", on: "border-bubbles-grape bg-tint-grape text-bubbles-grape-deep", solid: "bg-bubbles-grape text-white", bar: "bg-bubbles-grape" },
   sun: { tint: "bg-tint-sun", ink: "text-bubbles-sun-deep", on: "border-bubbles-sun-deep bg-tint-sun text-bubbles-sun-deep", solid: "bg-bubbles-sun text-ink", bar: "bg-bubbles-sun" },

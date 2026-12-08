@@ -8,7 +8,7 @@ import type {
 } from "./cycle-types";
 
 export const NOTES_MAX = 2000;
-export const MEDS_MAX = 10;
+const MEDS_MAX = 10;
 export const MED_LENGTH = 60;
 
 /** Shown the moment "soaking a pad or tampon every hour" is ticked; the server's flag text follows after saving. */

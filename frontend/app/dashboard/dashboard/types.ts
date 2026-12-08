@@ -7,14 +7,6 @@ export interface ProfileData {
   created_at?: string;
 }
 
-/** GET /health/summary (also used by /health). */
-export interface HealthSummary {
-  categories_with_data?: number;
-  total_entries?: number;
-  days_tracked?: number;
-  last_update?: string;
-}
-
 export type SignalSlug = "cycle" | "sleep" | "mood" | "activity" | "hydration" | "nutrition";
 
 /** One row of GET /health/<slug>; only the fields of that tracker are present. */
@@ -39,7 +31,7 @@ export interface TrackerEntry {
 }
 
 /** `summary` returned by GET /health/cycle. */
-export interface CycleSummary {
+interface CycleSummary {
   period_start_count: number;
   last_period?: string;
   average_cycle_length?: number;
@@ -92,7 +84,7 @@ export interface BriefAction {
   priority: string;
 }
 
-/** POST /intelligence/brief -> { brief: IntelligenceBrief } */
+/** The `brief` part of GET /today. */
 export interface IntelligenceBrief {
   state?: {
     status?: string;
@@ -104,7 +96,7 @@ export interface IntelligenceBrief {
   actions?: BriefAction[] | null;
 }
 
-export interface LivingMapSignal {
+interface LivingMapSignal {
   kind: string;
   label: string;
   direction?: string | null;
@@ -112,7 +104,7 @@ export interface LivingMapSignal {
   evidence: string;
 }
 
-/** GET /intelligence/living-map -> { map: LivingMapData } */
+/** The `living_map` part of GET /today. */
 export interface LivingMapData {
   status: string;
   observed_signal_count: number;

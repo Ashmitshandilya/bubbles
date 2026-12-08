@@ -16,7 +16,3 @@ def lookup_food(query):
     return _legacy(food) if food else None
 
 
-def search_foods(query, limit=10):
-    if not (query or "").strip():
-        return []
-    return [{k: v for k, v in _legacy(f).items() if k != "confidence"} for f in food_db.search(query, max(1, min(limit, 20)))]

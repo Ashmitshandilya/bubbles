@@ -22,8 +22,6 @@ describe("describeWrite", () => {
 describe("requests that read through POST are not changes", () => {
   // Every one of these is sent while a screen loads. If any counted as a change, that screen would reload itself forever.
   it.each([
-    ["/intelligence/brief", "Today"],
-    ["/intelligence/deep", "Today"],
     ["/intelligence/longitudinal", "Patterns"],
     ["/patterns/analyze", "Patterns"],
     ["/insights/weekly", "Patterns"],

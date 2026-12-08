@@ -87,7 +87,7 @@ Render settings (names only): `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `BUBBLES_FR
 
 ### Security settings (see `docs/security/SECURITY_STATUS.md` for the full list)
 - `BUBBLES_DOC_SIGNING_KEY` (Render): signs partner links, plans and settings. Set it to the value the service key has TODAY before you rotate `SUPABASE_SECRET_KEY`; if it is unset the service key is used, and rotating that key would invalidate every signed document at once.
-- `BUBBLES_ADMIN_USER_IDS` (Render, optional): comma-separated user ids allowed to read the four operational routes (`/ai/telemetry`, `/production/readiness`, `/models/registry`, `/privacy/security-baseline`). Leave it unset and nobody can.
+- `BUBBLES_ADMIN_USER_IDS` (Render, optional): comma-separated user ids allowed into the admin console and its API (`/admin/*`). Leave it unset and nobody can.
 - `BUBBLES_IP_RATE_LIMIT` (default 900 per minute per address), `BUBBLES_AUTH_FAIL_LIMIT` (default 30 bad tokens per minute per address), `BUBBLES_CONNECT_RATE_LIMIT` (default 20 invite attempts per hour per address): tune only if real users are being slowed. Keep ONE server instance while these live in memory.
 - The API docs (`/docs`, `/redoc`, `/openapi.json`) and the debug trace are off on Render. Set `BUBBLES_ENABLE_DOCS=1` only for a short debugging session.
 - Two-step sign-in (authenticator app) needs TOTP enabled in Supabase (Authentication, then Multi-factor). It is on by default.

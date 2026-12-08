@@ -193,7 +193,7 @@ export function databaseStatusOf(health: HealthPayload | null): DatabaseStatus {
 
 /* ── Reconnect ───────────────────────────────────────────────────────── */
 
-export const RECONNECT_FIRST_MS = 4000;
+const RECONNECT_FIRST_MS = 4000;
 export const RECONNECT_MAX_MS = 15000;
 
 /** Wait before reconnect attempt `attempt` (0-based): 4s, 6s, 9s, 13.5s, then 15s. */
@@ -203,9 +203,9 @@ export function reconnectDelay(attempt: number): number {
 }
 
 /** A failed probe with no answer is retried this soon before the app says "Can't reach Bubbles". */
-export const PROBE_RETRY_MS = 1500;
+const PROBE_RETRY_MS = 1500;
 /** Every probe keeps trying this long before it reports offline: a free host can take about a minute to wake. */
-export const FIRST_PROBE_WINDOW_MS = 65000;
+const FIRST_PROBE_WINDOW_MS = 65000;
 
 /**
  * Delay before retrying a probe that got no answer, or null to report offline now. A sleeping free host answers

@@ -16,7 +16,7 @@ type Read = Pick<Storage, "getItem">;
 type Write = Pick<Storage, "setItem" | "removeItem">;
 
 /** `window.localStorage`, or null where reading the property itself throws. */
-export function browserStorage(): Storage | null {
+function browserStorage(): Storage | null {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
   } catch {

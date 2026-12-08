@@ -1,6 +1,6 @@
 // Pure pieces of the Stars lens screen: reading what the server sends and checking the form before it is sent. No React: tested in stars.test.ts.
 
-export interface StarsItem {
+interface StarsItem {
   id: string;
   source: string;
   text: string;

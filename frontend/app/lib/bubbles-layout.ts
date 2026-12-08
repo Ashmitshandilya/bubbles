@@ -31,7 +31,7 @@ export interface PlacedBubble {
 export const MIN_R = 20;
 export const MAX_R = 40;
 export const EMPTY_R = 24;
-export const MAX_DRIFT = 6;
+const MAX_DRIFT = 6;
 
 const COLORS: Record<Domain, string> = {
   sleep: "var(--mark-sleep)", mood: "var(--mark-mood)", body: "var(--mark-body)", food: "var(--mark-food)",

@@ -5,7 +5,7 @@
  * Privacy: the recent store keeps route ids only. A typed query (which can be a health question) is never persisted.
  */
 
-export type NavTab = { label: string; href: string };
+type NavTab = { label: string; href: string };
 export type NavSection = { id: string; label: string; href: string; tabs?: readonly NavTab[] };
 
 export type PaletteItem = {
@@ -20,7 +20,7 @@ export type PaletteItem = {
   section: string;
 };
 
-export type AskRow = { id: "ask"; kind: "ask"; label: string; hint: string; question: string };
+type AskRow = { id: "ask"; kind: "ask"; label: string; hint: string; question: string };
 export type PaletteRow = PaletteItem | AskRow;
 
 /** Links that already exist; no new routes. */

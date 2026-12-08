@@ -41,11 +41,3 @@ def build_learning_snapshot(events, *, days=90):
       }
     }
 
-def reconcile_fact(old_fact, new_fact):
-    if old_fact == new_fact:
-        return {"action":"retain","confidence":"stable"}
-    return {
-      "action":"review",
-      "confidence":"uncertain",
-      "reason":"New information differs from an existing fact; preserve provenance and ask for clarification."
-    }

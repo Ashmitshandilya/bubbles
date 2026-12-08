@@ -17,6 +17,24 @@ export function toStoredUnit(value: number, unit: SwitchUnit): number {
   return unit === "kg" ? round1(value * LB_PER_KG) : value;
 }
 
+/**
+ * An edit body (built from the values shown on screen) -> the body the API stores. Only the fields that carry the unit switch are
+ * converted, and only when kg is showing; everything else, including the date, passes through unchanged.
+ */
+export function editBodyToStored(
+  body: Record<string, string | number>,
+  switchedIds: readonly string[],
+  unit: SwitchUnit,
+): Record<string, string | number> {
+  if (unit !== "kg") return body;
+  const next = { ...body };
+  for (const id of switchedIds) {
+    const value = next[id];
+    if (typeof value === "number") next[id] = toStoredUnit(value, "kg");
+  }
+  return next;
+}
+
 const KEY_PREFIX = "bubbles.unit.";
 
 /** Per-viewer convenience only: the last unit chosen on this device. Falls back to lbs when storage is unavailable. */

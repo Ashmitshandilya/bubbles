@@ -34,8 +34,9 @@ def test_each_part_equals_its_own_route(env, headers):
     _seed_events(env)
     c = env.client
     today = c.get("/today?days=14", headers=headers).json()
-    brief = c.post("/intelligence/brief", json={"days": 14}, headers=headers).json()["brief"]
-    living = c.get("/intelligence/living-map?days=14", headers=headers).json()["map"]
+    auth = headers["Authorization"]
+    brief = env.main.intelligence_brief(env.main.InteractionRequest(days=14), auth).model_dump()["brief"]
+    living = env.main.living_signal_map(auth, 14).model_dump()["map"]
     weekly = c.get("/insights/weekly", headers=headers).json()["insights"]
     assert today["status"] == "success"
     assert _same(today["brief"], brief)

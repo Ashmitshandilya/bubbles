@@ -22,7 +22,7 @@ export interface ConsentHistoryItem {
   kind: "consent" | "acknowledgement";
 }
 
-export interface Disclosure {
+interface Disclosure {
   id: string;
   title: string;
   text: string;

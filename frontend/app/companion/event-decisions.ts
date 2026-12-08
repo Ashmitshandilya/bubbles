@@ -7,12 +7,12 @@
  */
 import { settledState, type ExtractedHealthEvent } from "../lib/bubbles-events";
 
-export type DecisionStatus = "saved" | "dismissed" | "retracted";
+type DecisionStatus = "saved" | "dismissed" | "retracted";
 /** optimistic: sent, no answer yet. settled: the server answered. checking: the answer was lost, re-reading the real status. */
-export type DecisionPhase = "optimistic" | "settled" | "checking";
-export type Projection = "done" | "queued" | "compat";
+type DecisionPhase = "optimistic" | "settled" | "checking";
+type Projection = "done" | "queued" | "compat";
 
-export interface Decision {
+interface Decision {
   status: DecisionStatus;
   phase: DecisionPhase;
   projection?: Projection;
@@ -20,10 +20,10 @@ export interface Decision {
 export type Decisions = Record<string, Decision>;
 
 /** The backend's batch limit (POST /health-events/confirmation accepts at most 30 decisions). */
-export const BATCH_MAX = 30;
+const BATCH_MAX = 30;
 
 /** Server status words (extraction_status) to what the card shows. Anything else is not an answer. */
-export function statusFromServer(status: unknown): DecisionStatus | null {
+function statusFromServer(status: unknown): DecisionStatus | null {
   if (status === "confirmed") return "saved";
   if (status === "rejected") return "dismissed";
   if (status === "retracted" || status === "superseded") return "retracted";

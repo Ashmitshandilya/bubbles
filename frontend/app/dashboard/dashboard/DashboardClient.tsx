@@ -225,7 +225,7 @@ export function DashboardClient() {
   const patternsState = weekly.status === "loading" || brief.status === "loading" ? "loading" : weekly.status === "error" && brief.status === "error" ? "error" : "ready";
 
   // ponytail: no endpoint the dashboard reads exposes the user's current triage level (only /chat replies do),
-  // and companion.safety_note is generic guidance, so the page stays GREEN. Feed `level` once /intelligence/brief returns it.
+  // and companion.safety_note is generic guidance, so the page stays GREEN. Feed `level` once the brief part of /today returns it.
   const safety: { level: SafetyLevel; reasons: string[] } = { level: "GREEN", reasons: [] };
 
   const name = (profile?.display_name ?? user?.display_name ?? "").trim().split(/\s+/)[0]?.slice(0, 40);

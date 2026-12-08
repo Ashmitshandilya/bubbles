@@ -4,7 +4,7 @@ export const TOPIC_LABELS: Record<string, string> = {
   cycle: "Cycle", sleep: "Sleep", mind: "Mind", food: "Food", fitness: "Fitness", skin_hair: "Skin and hair", talk: "Just talking",
 };
 
-export type Reactions = { me_too: number; helpful: number };
+type Reactions = { me_too: number; helpful: number };
 export type ReactionKind = keyof Reactions;
 export type CommunityPost = {
   id: string; alias: string; anonymous: boolean; body: string; created_at: string; mine: boolean; topic?: string; comment_count?: number;

@@ -151,8 +151,8 @@ export function skyParams(dark: number, tier: Tier, out: SkyParams): SkyParams {
 export const newSkyParams = (): SkyParams => ({ sunX: 0, sunY: 0, sunSize: 0, discAlpha: 0, rays: 0, haze: 0, cap: 0 });
 
 /** Render scale (pixels per CSS pixel, before the device ratio) per tier: the sky is smooth, so it is cheap to under-sample. */
-export const SKY_SCALE: Record<Exclude<Tier, "static">, number> = { lite: 0.5, full: 0.75 };
-export const SKY_DPR_CAP: Record<Exclude<Tier, "static">, number> = { lite: 1, full: 1.5 };
+const SKY_SCALE: Record<Exclude<Tier, "static">, number> = { lite: 0.5, full: 0.75 };
+const SKY_DPR_CAP: Record<Exclude<Tier, "static">, number> = { lite: 1, full: 1.5 };
 
 /** Canvas size in device pixels for a CSS size, tier and device pixel ratio. At least 1 x 1. */
 export function skyCanvasSize(cssW: number, cssH: number, tier: Exclude<Tier, "static">, dpr: number) {

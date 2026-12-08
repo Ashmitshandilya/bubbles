@@ -8,11 +8,11 @@ import { feelAt, feelBand } from "../story/feel";
  * hand-overs, so every transition is a continuous morph.
  */
 
-export type PoseName =
+type PoseName =
   | "idle" | "wave" | "pointA" | "pointB" | "pointUpB" | "present" | "think" | "sit" | "cheer" | "surprised" | "fly" | "lookBack";
 
 export type LayoutName = "column" | "scatter" | "orbit" | "cycle" | "lattice" | "timeline" | "halo" | "wave";
-export type Look = "pointer" | "camera" | "focus" | "nerve" | "left" | "right" | "up";
+type Look = "pointer" | "camera" | "focus" | "nerve" | "left" | "right" | "up";
 
 export type Rig = {
   cam: [number, number, number];
@@ -59,12 +59,12 @@ export const HOP_LIFT_PX = { desktop: [0, -0.3], mobile: [-0.34, -0.06] } as con
 
 /** Memory walk (desktop): four waymark stones and the three legs Bubbles walks between them. */
 export const WALK_STOPS = [0, 1 / 3, 2 / 3, 1] as const;
-export const WALK_LEGS = [
+const WALK_LEGS = [
   [0.16, 0.27],
   [0.41, 0.52],
   [0.66, 0.77],
 ] as const;
-export const walkU = (p: number) => WALK_LEGS.reduce((sum, [a, b]) => sum + smooth(range(p, a, b)) / 3, 0);
+const walkU = (p: number) => WALK_LEGS.reduce((sum, [a, b]) => sum + smooth(range(p, a, b)) / 3, 0);
 /** Pelvis position on the walk in NDC, with three soft hills between the stones. */
 export const walkPoint = (u: number) => ({ x: lerp(-0.62, 0.3, u), y: -0.62 + 0.03 * Math.abs(Math.sin(3 * Math.PI * u)) });
 

@@ -15,7 +15,7 @@
  * `BubblesDefs` must be rendered in the same <svg> with the same `u` prefix.
  */
 
-export const HEAD_PATH =
+const HEAD_PATH =
   "M-10-96C30-100 60-82 76-54c12 22 30 44 50 60 14 12 18 32 12 46-6 14-22 20-38 18-10 10-26 14-40 10-18 10-46 12-66 4-44-12-80-44-90-86-10-44 6-84 46-100 14-4 26-4 40 6Z";
 
 const NECK_PATH = "M24 74C22 124 30 180 40 250H-128C-116 180-110 110-94 34Z";

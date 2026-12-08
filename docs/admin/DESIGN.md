@@ -10,7 +10,7 @@ Guiding rule: **observe the system, not the user.** (One named exception, decide
 
 | Area | What is there today | Gap |
 |---|---|---|
-| Admin identity | `request_guard.admin_ids()` / `require_admin()` read `BUBBLES_ADMIN_USER_IDS` (comma separated user ids, empty = nobody). Used by 4 routes: `/ai/telemetry`, `/production/readiness`, `/models/registry`, `/privacy/security-baseline` (403 for non-admins). | No admin UI; 403 reveals the route exists. |
+| Admin identity | `request_guard.admin_ids()` reads `BUBBLES_ADMIN_USER_IDS` (comma separated user ids, empty = nobody). At the time of this audit four older routes used it (`/ai/telemetry`, `/production/readiness`, `/models/registry`, `/privacy/security-baseline`); they were removed in Renovation 2 Phase C. | No admin UI; 403 reveals the route exists. |
 | Sign-in check | `main.get_authenticated_user()` calls `supabase.auth.get_user(token)` on **every** request (one network round trip each), and enforces two-step sign-in server side. | Not cached. |
 | AI telemetry | `ai_telemetry.py`: in-process ring of the last 200 provider calls (provider, model, latency, outcome, tokens, error class) + counters. Fed from `ai_provider.call_fallback` (success and error) and `bubbles_ai._call_gemini` (**success only**). | Gemini failures and timeouts are invisible; no request id, no attempt position, no "which provider gave the final answer", no degraded count, nothing persisted, lost on every restart. |
 | Request logging | `logging_util` structured, scrubbed JSON logs; unhandled exceptions get an 8-char `request_id` in the 500 body. uvicorn access log is redacted (`request_guard.AccessLogRedactor`). | No per-route latency/status metrics. |

@@ -6,7 +6,7 @@ import { PHASE_LABEL } from "./cycle-format";
 import type { Confidence, NextPeriod, PhaseId, SymptomByPhase } from "./cycle-types";
 
 /** The ring draws progress against a typical 28 days until Bubbles has learned the user's own length. */
-export const TYPICAL_LENGTH = 28;
+const TYPICAL_LENGTH = 28;
 
 /** "Day 14 of about 28", or an honest line when the length is not known yet or the day is past it. */
 export function cycleDayLine(day: number, averageLength: number | null): string {

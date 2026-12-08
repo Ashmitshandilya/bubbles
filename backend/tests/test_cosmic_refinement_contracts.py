@@ -6,7 +6,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_intelligence_brief_is_authenticated_and_bounded():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert '/intelligence/brief' in source
     tree = ast.parse(source)
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "intelligence_brief")
     body = ast.unparse(fn)

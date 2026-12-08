@@ -268,7 +268,7 @@ def line_for(tid: str, values: list[str]) -> str:
     return _label(tid, values, "values")
 
 
-def why_for(entry: dict[str, Any], values: list[str], setup_labels: dict[str, str] | None = None) -> str:
+def why_for(entry: dict[str, Any], values: list[str]) -> str:
     """"Why we think so: ..." from the notes only, counted ("you marked 2 replies too long")."""
     counts: dict[str, int] = {}
     for e in entry["evidence"]:

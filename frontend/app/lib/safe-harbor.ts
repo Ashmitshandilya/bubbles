@@ -8,14 +8,14 @@
  * Privacy: this text is never put in a title, a notification or the offline cache. It is only drawn on the chat screen.
  */
 
-export interface HarborResource {
+interface HarborResource {
   name: string;
   /** Digits to dial. Empty when there is nothing to dial ("your local emergency number", "a person you trust"). */
   number: string;
   note: string;
 }
 
-export interface HarborAction {
+interface HarborAction {
   id: string;
   /** Also the words sent as the next message when the chip is tapped (the server reads the choice from them). */
   label: string;

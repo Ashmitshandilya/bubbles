@@ -16,7 +16,7 @@ export type SkyStops = { top: Hex; mid: Hex; horizon: Hex };
 export type Grade = { warmth: number; saturation: number; contrast: number; lift: number; vignette: number };
 /** A soft radial wash behind copy: composited over the sky before text contrast is measured. */
 export type Scrim = { color: Hex; alpha: number };
-export type Lights = { key: Hex; rim: Hex; sun: Hex };
+type Lights = { key: Hex; rim: Hex; sun: Hex };
 
 export type ChapterPalette = {
   key: string;
@@ -184,10 +184,8 @@ export const COLOR_SCRIPT = [
   },
 ] as const satisfies ReadonlyArray<ChapterPalette>;
 
-export type ScriptKey = (typeof COLOR_SCRIPT)[number]["key"];
-
 /** The cycle chapter's sky takes 45 percent of the phase colour into mid and horizon. */
-export const PHASE_TINT = 0.45;
+const PHASE_TINT = 0.45;
 export const PHASE_COLORS = {
   period: "#E8336F",
   follicular: "#FF8A7A",
@@ -201,7 +199,7 @@ export const PHASE_ORDER = ["period", "follicular", "ovulation", "luteal"] as co
  * cycle sky, which is tinted by those same colours: red on red-plum was 1.7:1. Rings, dots and bars keep the
  * true colours. contrast.test.ts holds the lifted names at 3 or better (large text) at every phase.
  */
-export const PHASE_INK_LIFT = 0.5;
+const PHASE_INK_LIFT = 0.5;
 
 export type TimeOfDay = "dawn" | "day" | "dusk" | "night";
 export type TimeVariant = Pick<ChapterPalette, "tone" | "sky" | "lights" | "accent" | "accent2" | "text" | "scrim" | "grade" | "bloom">;
@@ -278,7 +276,7 @@ export function hexToRgb(hex: string): Rgb {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export function rgbToHex(rgb: Rgb): Hex {
+function rgbToHex(rgb: Rgb): Hex {
   const to = (v: number) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0");
   return `#${to(rgb[0])}${to(rgb[1])}${to(rgb[2])}`.toUpperCase() as Hex;
 }
@@ -339,7 +337,7 @@ export function composite(base: string, over: string, alpha: number): Hex {
 }
 
 /** WCAG relative luminance, 0..1. */
-export function luminance(hex: string): number {
+function luminance(hex: string): number {
   const [r, gr, b] = hexToRgb(hex);
   return 0.2126 * toLinear(r) + 0.7152 * toLinear(gr) + 0.0722 * toLinear(b);
 }

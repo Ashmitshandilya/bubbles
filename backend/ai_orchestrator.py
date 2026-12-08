@@ -6,13 +6,6 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class Route:
-    provider: str
-    tier: str
-    reason: str
-
-
-@dataclass(frozen=True)
 class Price:
     provider: str
     model: str
@@ -65,23 +58,3 @@ def estimate_cost(provider: str, model: str, input_tokens: int, output_tokens: i
     return round(input_cost + cached_cost + output_tokens / 1_000_000 * price.output_per_million, 8)
 
 
-def route(safety_level: str = "GREEN", sensitivity: str = "health", task: str = "chat", budget_remaining: float | None = None) -> Route:
-    if safety_level.upper() == "RED":
-        return Route("deterministic", "safety", "urgent safety routing must not depend on model choice")
-    if sensitivity == "health":
-        return Route("configured_secure_provider", "health", "use configured provider policy; do not send sensitive data to public keyless endpoints")
-    if task in {"classification", "extraction"}:
-        return Route("configured_fast_provider", "fast", "bounded structured task")
-    return Route("configured_quality_provider", "quality", "general reasoning task")
-
-
-def build_budget(input_tokens: int, output_tokens: int, provider: str = "configured", model: str = "configured", cached_tokens: int = 0) -> dict:
-    return {
-        "estimated_input_tokens": max(0, input_tokens),
-        "estimated_output_tokens": max(0, output_tokens),
-        "estimated_cached_tokens": max(0, cached_tokens),
-        "estimated_cost_usd": estimate_cost(provider, model, input_tokens, output_tokens, cached_tokens),
-        "provider": provider,
-        "model": model,
-        "pricing_status": "known" if price_for(provider, model) else "unknown",
-    }

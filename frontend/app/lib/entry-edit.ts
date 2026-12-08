@@ -11,7 +11,7 @@ export interface EditableField {
 const NOT_EDITABLE = new Set(["id", "date"]);
 const LONG_TEXT = new Set(["notes", "description", "reason", "findings", "recommendations"]);
 
-export function labelFor(key: string): string {
+function labelFor(key: string): string {
   const text = key.replace(/_/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

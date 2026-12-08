@@ -10,7 +10,6 @@ import schemas as S
 from companion_engine import build_daily_companion
 from health_state_engine import build_health_state
 from learning_engine import build_learning_snapshot
-from nutrition_intelligence import analyze_flat as analyze_nutrition_flat
 from state_normalizer import normalize_health_state
 from weekly_insights import build_weekly_insights, to_response_shape
 
@@ -39,11 +38,6 @@ def test_weekly_insights_contract_with_and_without_data():
             assert 0.0 <= item.confidence <= 1.0 and item.description
     gaps = S.WeeklyInsightsData(**to_response_shape(build_weekly_insights([])))
     assert any(i.category == "data_gap" for i in gaps.insights)
-
-
-def test_nutrition_and_overview_contract():
-    for events in (_events(), []):
-        S.NutritionSummaryData(**analyze_nutrition_flat(events))
 
 
 def test_companion_contract_and_gap_checkins_fire():

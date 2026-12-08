@@ -16,7 +16,7 @@ import { SELECTED_SCALE, isSettled, pulse, stepSpring, type SpringState } from "
 // decoder compiles WebAssembly, which the site's CSP refuses; Draco is not used because its decoder would come from a
 // Google CDN, which the CSP and the privacy notice rule out.
 
-export const MODEL_URL = "/models/body.glb";
+const MODEL_URL = "/models/body.glb";
 
 type View = "front" | "side" | "back";
 const VIEWS: Record<View, [number, number, number]> = { front: [0, 0.06, 1], side: [1, 0.06, 0], back: [0, 0.06, -1] };

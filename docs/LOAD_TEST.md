@@ -10,7 +10,7 @@ because one demo person plays every virtual user). The runner refuses any host e
     python loadtest/run.py --smoke                       # about 10 s, exits 1 on any error (server must be running)
 
 Each virtual user loops: GET /health, POST /chat (stubbed AI), POST /chat (short message), GET /organs/map, POST /companion/daily,
-POST /intelligence/state, POST /patterns/analyze, with 0.2 s think time between requests.
+POST /patterns/analyze, GET /today, with 0.2 s think time between requests.
 
 ## Result (16-core Windows laptop, one uvicorn process, 30 s per level, fake DB so there is no network latency to Supabase)
 
@@ -37,5 +37,5 @@ Slowest at 50 users (p50 / p95): /organs/map 627 / 1235 ms, /health 366 / 912 ms
 - Today: the screen issues about 12 independent GETs from the browser, already in parallel; the shared 20 s cache (app/lib/api-cache.ts) stops
   repeat reads on navigation and is emptied after every write.
 - /organs/map: events, labs, conditions, cycle context and the setup document were five sequential reads; now parallel.
-- /companion/daily, /intelligence/*, /patterns/analyze: one events read, then pure computation. Nothing to parallelise.
-- /intelligence/all: one events read plus build_user_context; left as is.
+- /companion/daily, /patterns/analyze: one events read, then pure computation. Nothing to parallelise.
+- (/intelligence/state and /intelligence/all were measured here too; both routes were removed in Renovation 2 Phase C, no client called them.)

@@ -7,7 +7,7 @@ import type { IntelligenceBrief, LivingMapData, ProfileData, SignalSlug, Tracker
 
 export const TODAY_PATH = "/today?days=14";
 
-export interface TodayLede { kind: string; text: string }
+interface TodayLede { kind: string; text: string }
 
 export interface TodayBundle {
   lede?: TodayLede;

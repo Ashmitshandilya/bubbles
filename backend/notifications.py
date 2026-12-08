@@ -194,11 +194,6 @@ def send_email(to: str | None, subject: str, body: str, *, smtp_factory: Callabl
         return False
 
 
-def send_web_push(subscription: Any, title: str, body: str) -> dict[str, Any]:
-    """Stub: needs owner-generated VAPID keys, a service worker and stored subscriptions. Always a no-op for now."""
-    return {"sent": False, "reason": "not_configured"}
-
-
 # --- create / list / read --------------------------------------------------------------------------------------------------
 
 def _recent(db: Any, uid: str, limit: int = 200) -> list[dict]:

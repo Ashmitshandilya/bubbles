@@ -127,7 +127,7 @@ export const story = {
 };
 
 /** Back to the opening (dawn) sky. */
-export function resetSky() {
+function resetSky() {
   const s = story.sky;
   s.top = DAWN.sky.top;
   s.mid = DAWN.sky.mid;

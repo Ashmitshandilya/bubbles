@@ -10,7 +10,7 @@ import pytest
 
 import consent
 import doc_store
-from fake_db import FakeAPIError, grant_consent, permission_denied
+from fake_db import FakeAPIError, permission_denied
 
 from test_chat_http_flow import H, OTHER, USER, env, send  # noqa: F401  (the same stateful app and stub model)
 
@@ -265,18 +265,6 @@ def test_point_community_posting_helper_is_false_until_granted(cenv):
     assert consent.is_granted(cenv.db, USER, "community_visibility") is False
     put(cenv, "community_visibility", True)
     assert consent.is_granted(cenv.db, USER, "community_visibility") is True and consent.is_granted(cenv.db, OTHER, "community_visibility") is False
-
-
-def test_point_privacy_check_and_sharing_plan_use_the_stored_record(cenv):
-    forged = {"purpose": "partner_sharing", "consent": {"partner_sharing": True}}
-    assert cenv.client.post("/privacy/consent/check", json=forged, headers=H).json()["policy"]["decision"] == "deny"
-    put(cenv, "partner_sharing", True)
-    assert cenv.client.post("/privacy/consent/check", json={"purpose": "partner_sharing", "consent": {"partner_sharing": False}}, headers=H).json()["policy"]["decision"] == "allow"
-    plan = cenv.client.post("/sharing/plan", json={"scopes": ["labs"], "consent": {"labs": False}}, headers=H).json()
-    assert plan["allowed"] == ["labs"]
-    put(cenv, "partner_sharing", False)
-    plan = cenv.client.post("/sharing/plan", json={"scopes": ["labs"], "consent": {"labs": True}}, headers=H).json()
-    assert plan["allowed"] == [] and plan["denied"] == ["labs"]
 
 
 # ---- chat card: "No, not now" ----------------------------------------------------------------------------------------------

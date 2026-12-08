@@ -6,7 +6,7 @@ import { LEVEL_RANK, levelFromLabel, type Level } from "./confidence";
 /* ── Backend shapes: POST /patterns/analyze, POST /intelligence/longitudinal ── */
 
 /** A dated entry behind a pattern: a calendar day, never free text. */
-export interface Occurrence {
+interface Occurrence {
   id: string | null;
   date: string;
 }
@@ -45,7 +45,7 @@ export interface PatternsResponse {
   analysis?: { event_count?: number; patterns?: Recurrence[]; correlations?: CoOccurrence[] };
 }
 
-export type Coverage = "missing" | "sparse" | "observed";
+type Coverage = "missing" | "sparse" | "observed";
 
 export interface LongitudinalResponse {
   analysis?: {
@@ -58,7 +58,7 @@ export interface LongitudinalResponse {
 
 export type Confidence = Level;
 
-export type CardSource = { kind: "pattern"; item: Recurrence } | { kind: "correlation"; item: CoOccurrence };
+type CardSource = { kind: "pattern"; item: Recurrence } | { kind: "correlation"; item: CoOccurrence };
 
 export interface PatternCard {
   key: string;
@@ -74,7 +74,7 @@ export interface PatternCard {
   note: string;
 }
 
-export const RANK: Record<Confidence, number> = LEVEL_RANK;
+const RANK: Record<Confidence, number> = LEVEL_RANK;
 
 /** Cards shown before "Show all": a regular logger gets a dozen-plus pairs ("X and Y show up together"). Strongest first. */
 export const CARD_LIMIT = 8;

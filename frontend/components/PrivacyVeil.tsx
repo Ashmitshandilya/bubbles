@@ -18,7 +18,7 @@ interface VeilValue {
 
 const VeilContext = createContext<VeilValue>({ enabled: false, covered: false, setEnabled: () => {}, toggleCover: () => {} });
 
-export const useVeil = () => useContext(VeilContext);
+const useVeil = () => useContext(VeilContext);
 
 function localStore(): VeilStore | null {
   try {

@@ -1,0 +1,11 @@
+// `npm run deadcode`: unused files, exports, types and dependencies. A false positive goes here with its reason, like design-lint.allow.
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/*.mjs", "app/**/*.test.{ts,tsx}", "components/**/*.test.{ts,tsx}", "lib/**/*.test.{ts,tsx}"],
+  "ignoreDependencies": [
+    "tailwindcss",                           // pulled in by `@import "tailwindcss"` in app/globals.css, installed beside @tailwindcss/postcss
+    "@typescript-eslint/eslint-plugin",      // loaded by eslint-config-next through .eslintrc.js
+    "@rushstack/eslint-patch",               // same: .eslintrc.js requires it
+    "sharp"                                  // scripts/android-assets.mjs uses the copy Next installs; it is only run by hand to redraw icons
+  ]
+}

@@ -5,7 +5,7 @@ import logging
 from types import SimpleNamespace
 
 import pytest
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
@@ -65,17 +65,6 @@ def test_the_access_log_filter_rewrites_uvicorn_records():
     assert sum(isinstance(f, G.AccessLogRedactor) for f in logging.getLogger("uvicorn.access").filters) == 1
 
 
-def test_only_listed_administrators_pass_the_admin_gate(monkeypatch):
-    monkeypatch.delenv("BUBBLES_ADMIN_USER_IDS", raising=False)
-    with pytest.raises(HTTPException) as nobody:
-        G.require_admin(SimpleNamespace(id="u1"))
-    assert nobody.value.status_code == 404
-    monkeypatch.setenv("BUBBLES_ADMIN_USER_IDS", " u9 , u1 ")
-    G.require_admin(SimpleNamespace(id="u1"))
-    with pytest.raises(HTTPException):
-        G.require_admin(SimpleNamespace(id="u2"))
-
-
 @pytest.fixture()
 def main_module(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "http://127.0.0.1:9")
@@ -118,17 +107,6 @@ def test_partner_invite_guessing_is_limited_per_address(main_module, monkeypatch
     monkeypatch.setattr(main_module, "_connect_limiter", RateLimiter(limit=2, window=3600))
     hits = [main_module._guard_request(fake_request(path="/partner-sharing/connect", auth="Bearer t", ip="5.5.5.5")) for _ in range(3)]
     assert hits[0] is None and hits[1] is None and hits[2].status_code == 429
-
-
-def test_operational_routes_are_for_administrators_only(main_module, monkeypatch):
-    monkeypatch.delenv("BUBBLES_ADMIN_USER_IDS", raising=False)
-    monkeypatch.setattr(main_module, "get_authenticated_user", lambda authorization: SimpleNamespace(id="ordinary-user"))
-    for fn in (main_module.production_readiness, main_module.models_registry, main_module.ai_telemetry, main_module.privacy_security_baseline):
-        with pytest.raises(HTTPException) as refused:
-            fn(authorization="Bearer x")
-        assert refused.value.status_code == 404
-    monkeypatch.setenv("BUBBLES_ADMIN_USER_IDS", "ordinary-user")
-    assert main_module.privacy_security_baseline(authorization="Bearer x")["status"] == "success"
 
 
 def test_the_cap_holds_through_the_real_app_for_a_chunked_body(main_module):
@@ -180,3 +158,8 @@ def test_without_the_cloudflare_header_the_address_limits_stand_aside(main_modul
     for path in ("/profile", "/partner-sharing/connect"):
         for _ in range(3):
             assert main_module._guard_request(fake_request(path=path, auth="Bearer t", via_cloudflare=False)) is None
+
+
+def test_the_startup_hook_is_registered(main_module):
+    """It warms the database probe, the first reply's analysis and the saved admin settings; a cleanup that removed it would only show on a cold start."""
+    assert [f.__name__ for f in main_module.app.router.on_startup] == ["_warm_database_probe"]

@@ -27,12 +27,12 @@ export const CONFLICT_OPTIONS: readonly { id: string; label: string }[] = [
   { id: "balanced", label: "Somewhere in between" },
 ];
 
-export type Rec = Record<string, unknown>;
+type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec | null => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : null);
 const str = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : fallback);
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-export interface OrbitProfile {
+interface OrbitProfile {
   status: string | null;
   partnerWord: string;
   caredForBy: string[];
@@ -50,7 +50,7 @@ export interface OrbitHome {
   sharing: { rituals: boolean; weather: boolean };
 }
 
-export function readProfile(raw: unknown): OrbitProfile {
+function readProfile(raw: unknown): OrbitProfile {
   const p = rec(raw) ?? {};
   return { status: typeof p.status === "string" ? p.status : null, partnerWord: str(p.partner_word), caredForBy: strs(p.cared_for_by), conflictStyle: typeof p.conflict_style === "string" ? p.conflict_style : null };
 }
@@ -113,7 +113,7 @@ export function readConsentNeeded(status: number, raw: unknown): ConsentNeeded |
   return detail && detail.code === "consent_required" ? { message: str(detail.message, "Turn on outside AI help to use this.") } : null;
 }
 
-export interface Reply {
+interface Reply {
   tone: string;
   text: string;
   why: string;

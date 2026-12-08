@@ -259,7 +259,7 @@ def weekly_volume(plan: dict) -> dict[str, float]:
     return {"strength": float(strength), "cardio": float(cardio)}
 
 
-def adapt_session(session: dict, feedback: dict, pool_profile: dict | None = None, equipment: Any = "none", level: int = 1) -> dict[str, Any]:
+def adapt_session(session: dict, feedback: dict, equipment: Any = "none", level: int = 1) -> dict[str, Any]:
     """Change one session in response to how the user feels. Pain with serious signs is never coached through."""
     msgs: list[str] = []
     out = {**session, "main": [dict(m) for m in session.get("main", [])]}

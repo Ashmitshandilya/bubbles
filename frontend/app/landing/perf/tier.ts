@@ -102,13 +102,13 @@ export function worldAllowed(env: Pick<TierEnv, "reducedMotion" | "webgl2" | "sa
   return !(typeof env.deviceMemory === "number" && env.deviceMemory < 4);
 }
 
-export const DEMOTE_FRAMES = 90;
-export const DEMOTE_P95_MS = 24;
-export const PROMOTE_FRAMES = 60;
+const DEMOTE_FRAMES = 90;
+const DEMOTE_P95_MS = 24;
+const PROMOTE_FRAMES = 60;
 /** Promotion judges the display's own rhythm, not an absolute budget: a 60 Hz screen can never beat 16.7 ms. */
-export const PROMOTE_MEDIAN_MAX_MS = 17.5;
+const PROMOTE_MEDIAN_MAX_MS = 17.5;
 /** p95 may be at most this multiple of the median frame interval (a steady clock, few hitches). */
-export const PROMOTE_P95_RATIO = 1.35;
+const PROMOTE_P95_RATIO = 1.35;
 
 /**
  * Fixed-size ring buffer of frame times in ms. No allocation after construction except the

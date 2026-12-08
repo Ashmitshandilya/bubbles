@@ -11,7 +11,7 @@ export type Units = "metric" | "imperial";
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export const kgToLb = (kg: number) => round1(kg * LB_PER_KG);
-export const lbToKg = (lb: number) => Math.round((lb / LB_PER_KG) * 100) / 100;
+const lbToKg = (lb: number) => Math.round((lb / LB_PER_KG) * 100) / 100;
 
 export function cmToFtIn(cm: number): { ft: number; inch: number } {
   const totalIn = Math.round(cm / 2.54);
@@ -111,7 +111,7 @@ export function mealItemsText(items: Pick<FoodItem, "food" | "grams">[]): string
   return items.filter((i) => i.food && i.grams > 0).map((i) => `${Math.round(i.grams)} g ${i.food}`).join(", ");
 }
 
-export const MEAL_ORDER = ["breakfast", "lunch", "snack", "dinner", "other"] as const;
+const MEAL_ORDER = ["breakfast", "lunch", "snack", "dinner", "other"] as const;
 
 export function groupByMeal(entries: FoodEntry[]): { meal: string; entries: FoodEntry[]; kcal: number }[] {
   const buckets = new Map<string, FoodEntry[]>();
@@ -144,7 +144,7 @@ export function microGaps(micros: Record<string, number> | undefined): { label: 
 
 /* ── Weight chart geometry ──────────────────────────────────────────── */
 
-export interface ChartPoint { x: number; y: number; date: string; raw: number | null; trend: number | null }
+interface ChartPoint { x: number; y: number; date: string; raw: number | null; trend: number | null }
 export interface ChartModel { points: ChartPoint[]; rawPath: string; trendPath: string; yMin: number; yMax: number; ticks: { y: number; label: number }[]; xTicks: { x: number; date: string }[] }
 
 const ts = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).getTime();

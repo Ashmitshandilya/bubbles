@@ -2,7 +2,7 @@
 
 import type { Chip, ChipGroup } from "./cycle-types";
 
-export const MAX_CUSTOM_FACTORS = 10;
+const MAX_CUSTOM_FACTORS = 10;
 export const MAX_CUSTOM_LENGTH = 40;
 
 const norm = (s: string) => s.toLowerCase().replaceAll("_", " ").replace(/\s+/g, " ").trim();
@@ -53,7 +53,6 @@ export function selectedCounts(groups: ChipGroup[], ids: readonly string[]): Rec
 }
 
 export type TagResult = { ok: true; list: string[] } | { ok: false; error: string };
-export type CustomResult = TagResult;
 
 /** Adds a free-text tag: trimmed, whitespace collapsed, within the length and count limits, no duplicates (case-insensitive). */
 export function addTag(list: readonly string[], text: string, max: number, maxLength: number): TagResult {

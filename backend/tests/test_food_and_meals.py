@@ -4,7 +4,7 @@ import pytest
 import food_db
 import meal_composer as M
 from food_data import FOODS
-from indian_food_intelligence import lookup_food, search_foods
+from indian_food_intelligence import lookup_food
 
 
 def test_table_is_large_unique_and_honestly_labelled():
@@ -33,7 +33,7 @@ def test_plurals_and_spelling():
 
 def test_legacy_api_still_works():
     assert lookup_food("chapati")["name"] == "roti" and lookup_food("roti")["calories"] == 100
-    assert search_foods("dosa") and lookup_food("zzz") is None and search_foods("  ") == []
+    assert lookup_food("zzz") is None
 
 
 def test_units_convert_to_grams():

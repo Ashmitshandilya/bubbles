@@ -13,16 +13,16 @@ import { story } from "../story/store";
  * Once a bone leaves the body it is a soap pearl: iridescent, coated, and reflecting the sky on screen.
  */
 
-export const COUNT = 28;
+const COUNT = 28;
 
-export const PHASE_COLORS = {
+const PHASE_COLORS = {
   period: "#E8336F",
   follicular: "#FF8A7A",
   ovulation: "#FFC37A",
   luteal: "#B49BFF",
 } as const;
 
-export function phaseOfDay(day: number) {
+function phaseOfDay(day: number) {
   if (day <= 5) return "period" as const;
   if (day <= 13) return "follicular" as const;
   if (day <= 16) return "ovulation" as const;

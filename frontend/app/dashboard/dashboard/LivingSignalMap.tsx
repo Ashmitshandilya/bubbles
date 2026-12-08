@@ -5,7 +5,7 @@ import type { LivingMapData } from "./types";
 
 const label = (raw: string) => plainMetric(raw).replace(/^./, (c) => c.toUpperCase());
 
-/** What Bubbles' intelligence layer extracted from chat (GET /intelligence/living-map). */
+/** What Bubbles' intelligence layer extracted from chat (the living map part of GET /today). */
 export function LivingSignalMap({ state, map, onRetry }: { state: "loading" | "error" | "ready"; map: LivingMapData | null; onRetry: () => void }) {
   return (
     <section aria-labelledby="today-living-map" className="flex min-w-0 flex-col gap-4 rounded-[24px] border border-line bg-surface p-5 shadow-sm">

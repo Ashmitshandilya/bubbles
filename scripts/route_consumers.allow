@@ -1,0 +1,36 @@
+# Routes that no client names in a string, and why each stays. One route per line: METHOD /path  # reason.
+# A new route without a caller is a bug (wire it in or delete it), not a new line here. See scripts/route_consumers.py.
+
+# Called, but the path is built from parts the scan cannot read
+POST /cycle/period/start        # CycleContext.tsx sends `/cycle/period/${kind}` ("start" or "end")
+POST /cycle/period/end          # same call as /cycle/period/start
+PUT /cycle/day/{day}            # cycle-api.ts builds the path in dayPath(date) and CycleContext sends it with PUT
+PUT /health/{slug}/{entry_id}   # tracking/data.ts sends `${endpoint}/${id}` with PUT (the Edit control on every tracker)
+POST /telemetry/client          # lib/client-report.ts builds the URL in reportUrl() and sends it with sendBeacon (POST)
+
+# Framework and operations
+GET /docs                       # FastAPI interactive docs, on only off Render (BUBBLES_ENABLE_DOCS)
+GET /docs/oauth2-redirect       # part of /docs
+GET /redoc                      # FastAPI docs, same switch as /docs
+GET /openapi.json               # FastAPI schema, same switch as /docs
+GET /internal/push/run          # the cron route answers every method with the same plain 404 on purpose (push_api.py); only POST is real
+PUT /internal/push/run          # same
+PATCH /internal/push/run        # same
+DELETE /internal/push/run       # same
+GET /admin/events/live          # documented alias of /admin/live (docs/admin/README.md) and covered by admin tests
+
+# Planned: a later phase wires each of these in (plan section 8)
+GET /orbit/weather              # Phase O: the partner weather card
+GET /orbit/weather/preview      # Phase O: the weather preview before sharing it
+GET /orbit/notes                # Phase O: the notes list on the Orbit screens
+GET /orbit/notes/received       # Phase O: notes the partner chose to share
+DELETE /orbit/notes/{note_id}   # Phase O: remove a saved note
+GET /fitness/food-log/week      # Phase 4b: the week view on the fitness food log
+GET /fitness/foods/barcode/{code}  # Phase 4b: barcode lookup when logging food
+DELETE /community/me            # Phase 4a: "delete my community presence" in privacy choices
+GET /community/blocks           # Phase 4a: the blocked list on the community screen
+DELETE /community/blocks        # Phase 4a: unblock from that list
+
+# Kept, owner to decide (not in the plan's list; see the pull request)
+POST /import/csv                # the data-import feature has no screen yet; CLAUDE.md describes imports as a supported path
+POST /rag/search                # evidence retrieval, named in CLAUDE.md; Talk (Phase 5) shows the evidence it used

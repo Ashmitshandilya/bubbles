@@ -1,7 +1,7 @@
 // What the first-run setup decided for this person, and the small pure rules that apply it. No React here, so it is all tested
 // (experience.test.ts). The server builds the profile (backend/onboarding.py build_experience); this only reads it, tolerantly.
 
-export type Anatomy = "female" | "male" | "neutral";
+type Anatomy = "female" | "male" | "neutral";
 
 export interface Experience {
   version: string;

@@ -7,7 +7,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { useBubblesQuery, type Query } from "../hub/HubKit";
 import { tzOffsetMinutes, withQuery } from "../../app/lib/wellness-format";
 
-export { useWellnessSend, type SendResult } from "./send";
+export { useWellnessSend,  } from "./send";
 
 /** GET with the local-day parameter attached. `path` may already carry a query string. */
 export function useWellnessQuery<T>(path: string, options: { tz?: boolean } = {}): [Query<T>, () => void] {
