@@ -340,18 +340,25 @@ bubble). Nothing here is a downloaded model, texture or HDR file: every shape, m
 
 **A bubble is a shell around the person's data.**
 
-- **Shell = a real soap film.** `MeshPhysicalMaterial` with `transmission: 1`, `ior: 1.0`, almost no `thickness`, `roughness` about 0.02,
-  `clearcoat: 1`, `side: DoubleSide` (the far wall reflects too, like a real bubble) and `depthWrite: false`. The colour comes from thin-film
-  interference: `iridescence: 1`, `iridescenceIOR: 1.33` (soapy water), `iridescenceThicknessRange` about 180 to 720 nm (real films are
-  about 250 to 600 nm). The film's thickness map is drawn in code on a canvas: thicker towards the bottom, because water drains down a
-  real bubble, plus slow swirls; the map scrolls a little so the colours flow. The shell breathes by about 1% (a slow wobble). The film
-  has no hue of its own, so it never carries meaning, and pink stays decoration (3.9).
-- **Core = the data.** Inside each shell is a small soft core in the area's pastel colour; its size is how much was logged lately (the
-  rule from section 4). "Worth a look" makes the core pulse slowly; it never turns red.
-- **Gap = no film.** An area with no recent data has no shell and no core, only a dashed ring and the words "no data yet". A gap never
+- **Shell = a real soap film,** written as one small shader (`soapFilm.glsl.ts`), because the stock `MeshPhysicalMaterial` with
+  transmission looked like a glass marble in the first prototype. The shader does what a real film does:
+  - **Thin-film interference** at eight wavelengths (425 to 680 nm) for a water film (index 1.33) with the half-wave shift, mixed to RGB,
+    so the colours blend like real soap instead of a rainbow gradient.
+  - **Thickness** drains to the bottom (thick, pastel bands), swirls with 3D noise that flows slowly over the surface, and thins to
+    almost black film at the top, as a real bubble does before it pops.
+  - **Fresnel for water:** almost nothing head-on, a mirror at the rim. So the middle is clear and you see through it, the rim carries
+    the rainbow, and the bright "windows" of the room reflect in it.
+  - **Both walls** are drawn (the far wall dimmer), additive on the dark ground, with a slight noise wobble of the surface.
+  - The film has no hue of its own, so it never carries meaning, and pink stays decoration (3.9).
+- **The data is a light inside.** A small bright heart and a soft halo in the area's pastel colour float in the middle; their size is
+  how much was logged lately (section 4). It also lights the steel nearby. "Worth a look" makes it pulse slowly; it never turns red.
+- **Gap = no film.** An area with no recent data has no shell and no light, only a dashed ring and the words "no data yet". A gap never
   looks full, and no chain ever attaches to a gap.
-- **Light.** One `RoomEnvironment` through `PMREMGenerator` (built in code) is the environment for both bubbles and steel; three point
-  lights add the cyan, blue and a little pink highlights. The full tier adds the existing bloom.
+- **A studio built in code.** A dark room with two soft boxes, a cyan neon strip, a blue strip and a small pink sign, made of plain
+  planes. It is rendered once into a cube map (sharp reflections for the film) and once through `PMREMGenerator` (for the steel). No HDR
+  file is downloaded.
+- **The night ground:** the aurora (3.9) as one full-screen shader, a few far, out-of-focus bubbles for depth, and fine dust. Bloom
+  (the existing `post/`, full tier only) makes the glints and neon reflections glow.
 
 **A chain is a link that has held up. Its form follows how sure Bubbles is, and nothing else.**
 
@@ -376,8 +383,11 @@ bubble). Nothing here is a downloaded model, texture or HDR file: every shape, m
 - **Link shape:** a stadium-shaped tube (two straight sides and two half circles) made with `TubeGeometry` along a `CurvePath`, built
   once. Neighbouring links are turned 90 degrees, as in a real chain. All links of one state, in every chain, share one `InstancedMesh`
   (one draw call for all steel links, one for all ghost links).
-- **Steel:** `MeshStandardMaterial` with `metalness: 1`, `roughness` about 0.22, a cool silver colour, lit by the same environment (metal
-  without an environment looks black). The light theme uses a darker gunmetal.
+- **Steel:** `MeshPhysicalMaterial` with `metalness: 1`, `roughness` about 0.2, a light clearcoat and a cool silver colour, lit by the
+  studio above, so the cyan and blue strips run along the links (metal without an environment looks black). Each link is turned a
+  little at random, as real links settle. A small steel ring clasps the chain to each bubble. The light theme uses a darker gunmetal.
+- **Ghost links** (not forged yet) are holographic: the same link shape in a Fresnel shader that glows cyan at the edges and pulses
+  slowly, so they read as "not real yet" instead of as broken steel. Forged links fill in from both ends towards the middle.
 - **Physics:** Verlet integration with Jakobsen constraint relaxation, written in a small pure module: a point per link joint, gravity,
   light damping, a soft air drift, and 12 to 24 relaxation passes per step with two sub-steps, so every link keeps its length. The ends are
   fixed to clasp points on the two bubble surfaces and follow the bubbles as they drift. The chain has about 12% slack, so it hangs in a
@@ -396,9 +406,9 @@ everywhere" in 3.10):
 
 **Budgets and checks.**
 
-- All bubbles and chains together take at most 2 ms of a frame on a mid phone profile (4x CPU slowdown). If the transmission pass is
-  over budget on the lite tier, the lite tier swaps the shell for a cheaper transparent film with a Fresnel rim and the same thin-film
-  colours, and the PR records the measurement.
+- All bubbles and chains together take at most 2 ms of a frame on a mid phone profile (4x CPU slowdown). If the film is over budget
+  on the lite tier, the lite tier uses four wavelengths instead of eight and one wall instead of two, and the PR records the
+  measurement.
 - Phones get simpler geometry (fewer sphere and tube segments).
 - The 3D canvas stays `aria-hidden`. The list view reads each chain as a row: "Sleep and Mood: holding up, 8 of 11".
 - Pure modules with tests next to them:
@@ -407,8 +417,8 @@ everywhere" in 3.10):
   - `chainState.ts`: ledger and association data to thread, forming, full or fading; never a chain to a gap; at most three in the world;
   - `catenary2d.ts`: the SVG link layout.
 - Contrast: the labels next to chains and bubbles are measured with the film and steel behind them.
-- A label sits on the side of its bubble away from its chains, so a chain never crosses a word (the prototype still shows the
-  problem under "Mood").
+- A label sits on the side of its bubble away from its chains, so a chain never crosses a word, and shows the name and the latest value
+  ("Sleep, 6.2 h last night").
 
 ---
 
@@ -1665,8 +1675,9 @@ anything is quoted in the clinical packet.
 **Bubbles and chains (3.11)**
 
 - three.js `MeshPhysicalMaterial` has built-in thin-film iridescence (`iridescence`, `iridescenceIOR`, `iridescenceThicknessRange`,
-  `iridescenceThicknessMap`); a soap bubble combines it with full transmission and low roughness, with no custom shader
-  ([three.js forum](https://discourse.threejs.org/t/how-to-create-a-realistic-bubble-material-in-three-js/74419)).
+  `iridescenceThicknessMap`); combined with full transmission it gives a quick bubble
+  ([three.js forum](https://discourse.threejs.org/t/how-to-create-a-realistic-bubble-material-in-three-js/74419)). Tried in the first
+  prototype, it read as a glass marble; the plan uses a small film shader instead (clear centre, rainbow rim).
 - Real soap films are about 250 to 600 nm thick, and thicker at the bottom because water drains down; the thickness variation is what
   makes the shimmer ([Maxon thin-film shader](https://help.maxon.net/c4d/en-us/Content/html/XTHINFILM.html),
   [Wikipedia, Soap film](https://en.wikipedia.org/wiki/Soap_film)). Huang et al.
