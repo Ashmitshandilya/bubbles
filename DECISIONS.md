@@ -29,7 +29,14 @@ Entry template:
   - a "soft layer" (round, squishy, pastel, rare bubble confetti);
   - Landing v2 as the Phase 2 story;
   - evaluation sets for all of it;
-  - a new phase order: 0, I1, 1, 2 and I2, 3, Q, 4, 5, 6, 7.
+  - a neon signature (electric blue `#3D8BFF` beside the neon cyan, a pastel pink tint, aurora ground, gradient hairlines,
+    scan sweeps);
+  - a section on running the daily loop for many people (only changed people, resumable batches, per-person budgets, a
+    circuit breaker, a load test);
+  - Phase C, a clean-up with rule 12 "no dead code": a scan found 48 of 251 routes with no client, plus stubs and unused
+    variables;
+  - guidance for build sessions on improvising, and the project's standing instructions;
+  - a new phase order: 0, C, I1, 1, 2 and I2, 3, Q, 4, 5, 6, 7.
 - Why:   the owner asked for a more intelligent, proactive, correlated system ("the main concern"), quitting support for the male
   section, a cuter UI, and to run the work in their Claude project.
 - Where: `docs/renovation-2/PLAN.md` (sections 3.4, 3.8, 5, 6, 7, 8, 9, 11, 12); the Motion AI Kit:

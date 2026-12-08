@@ -22,6 +22,19 @@ for the owner:
 
 Both are references, not app code. The research behind sections 5 and 6 is in section 11, with sources.
 
+**At a glance, for a build session.**
+
+- **What we are building:**
+  1. a neon night-scan look, cyan and electric blue with a tint of pastel pink, soft and round (section 3);
+  2. a living home world (section 4);
+  3. a Bubbles that looks over every person's data every day, connects it, asks one good question and brings back a few
+     explained things, built to run for many people without breaking (section 5);
+  4. Quit support (section 6);
+  5. a smoother Talk (Phase 5);
+  6. a codebase with no dead code (Phase C and rule 12).
+- **How:** one phase per session, in the order in section 9, with every gate green. Improve on the plan where it clearly serves
+  the goal; never cross a rule in section 2 (section 9 says how).
+
 ---
 
 ## 1. Decisions the owner made (2026-12-08)
@@ -79,6 +92,13 @@ Two cautions the owner heard and accepted:
     `vitest`, `next build`, and the Phase 0 check script. Update `DECISIONS.md` in the same PR. Read the relevant guide in
     `frontend/node_modules/next/dist/docs/` before touching Next-specific code.
 11. **One phase per PR.** Branch `renovation2/phase-N-<slug>`. Do not start the next phase in the same PR. The owner merges.
+12. **No dead code, no waste.**
+    - A phase leaves nothing behind that nothing uses: replaced components, old routes, unused exports, unused dependencies,
+      commented-out code, stubs, `TODO` placeholders.
+    - Something replaced is deleted in the same PR, together with its tests and lint exceptions.
+    - Phase C adds the checks (`npm run deadcode` with knip, and vulture for the backend) and they become a gate.
+    - A false positive goes in the checker's allow file with one reason, like `design-lint.allow`.
+    - New code is wired in and used in the same PR, or it is not added.
 
 ---
 
@@ -106,6 +126,8 @@ Dark (`scan`, default):
 | `--scan-ice` | `#E4FDFF` | highlights, glow cores, neon text fill |
 | `--scan-pink` | `#FFC4E1` | pastel pink, sparingly: a rim on the body, a 1.5 px offset shadow on neon words, one dot per headline, milestone confetti. Never for data, status or a button. |
 | `--scan-watch` | `#FFC24B` | "worth watching" (warm, so it never reads as the accent) |
+| `--scan-blue` | `#3D8BFF` | electric blue: the second neon, for depth (gradients from cyan to blue, far bubbles, the back of the body) and charts' second series. Never a status. |
+| `--scan-pink-hot` | `#FF8AD0` | the core of a pink glow only (inside `--scan-pink` halos). Never text or fills. |
 | `--scan-urgent` | `#FF5C6C` | urgent only (safety replies, RED) |
 | `--scan-gap` | `#4A5A6E` | missing data rings and labels |
 
@@ -235,6 +257,33 @@ for the kit, not decoration added screen by screen:
 - **Guardrails.** Cute never touches safety, Safe Harbor, Orbit hard moments, Mind check-ins after a low score, or the urgent colour.
   Those screens stay plain and calm. Contrast rules (rule 7) apply to every pastel on every surface. A design-lint rule rejects confetti
   imports outside the milestone module.
+
+### 3.9 The neon signature (what makes it fascinating)
+
+The owner asked for a UI that is "more fascinating", in neon cyan and blue with a tint of neon pastel pink. These are the signature
+pieces. Every screen uses a few of them, never all at once, and each is CSS or shader-cheap.
+
+| Piece | What it looks like | How it is built (cheap) | Where |
+|---|---|---|---|
+| **Neon tube type** | Display words glow like a cyan tube with a faint pink fringe on one side | The 3.2 recipe: ice fill, a two-layer cyan text-shadow, a 1.5 px pink offset | Landing headlines, page titles, big readouts (one per screen) |
+| **Gradient hairlines** | Hairlines that run cyan to blue to a pink tip | `linear-gradient(90deg, var(--scan-accent), var(--scan-blue) 70%, var(--scan-pink))` on 1 px borders via `border-image` or a pseudo-element | Panel tops, the Dock edge, section dividers |
+| **Aurora ground** | A very slow, very dim wash of cyan, blue and pink behind everything, like light under water | 3 blurred radial gradients on one fixed layer, moved by a 60 s CSS animation; opacity under 0.12; off with reduced motion and on the static tier | App and landing background |
+| **Scan sweep** | A thin bright band passes once over new data | One absolutely positioned gradient bar with `transform` only | A readout updating, an inbox card arriving, the body scan |
+| **Glow on focus, not at rest** | Panels are quiet lines at rest; the focused or hovered one lights its edge | `box-shadow` in the accent, transition 160 ms | Panels, chips, inputs (keyboard focus ring is the same glow, at least 3:1) |
+| **Constellation lines** | Links between bubbles draw themselves with a moving spark | SVG `stroke-dashoffset` plus one small circle on the path | Home world, Patterns connections map |
+| **Bloom in 3D** | The x-ray body and bubbles glow softly | The existing `post/` bloom, full tier only | World and landing |
+| **Particle pops** | A popped bubble breaks into a few cyan and pink specks | 6 to 10 DOM or canvas dots, 400 ms, transform and opacity only | Playground, milestones |
+| **Cursor glow** | A soft cyan halo follows a fine pointer and brightens near buttons | One fixed element moved with `transform` in a rAF | Desktop only (3.5) |
+
+**Light theme.** Neon becomes ink: the same gradients are darker (accent `#0077A3`, blue `#1F5FD1`, pink `#C2477F` for the fringe
+only). There is no glow and no aurora, only crisp coloured lines.
+
+**Limits.**
+
+- At most one neon-tube word and one sweep per screen at a time.
+- Glow never sits behind body text: contrast is measured with the glow present.
+- Pink never carries meaning (not a status, not a data series).
+- Phase 1's gallery shows each piece on its own, in both themes, with a frame-time check on a 4x CPU slowdown.
 
 ---
 
@@ -511,6 +560,51 @@ line is tappable: the sentence, how sure, the sources.
 - An item from Orbit data never mentions the partner.
 - If the inspector fails for a person, they see no inbox. Nothing is ever half-written, and failures go to ops telemetry.
 
+### 5.11 Running it for many people without breaking anything
+
+The loop has to stay correct and cheap whether there are 50 people or 50,000. It runs on the current free hosting: one small
+Render instance that can sleep, and Supabase. The design:
+
+- **Only work that changed.**
+  - Each run first asks the database which people have new health events, check-ins or chat-saved events since their last
+    `inspector_run`. This is one indexed query on `created_at`, paginated.
+  - Those people are inspected fully. People with nothing new get only the cheap date-driven steps (gaps, due follow-ups,
+    reviews) and a full refresh at most once a week.
+  - Most people on most days cost almost nothing.
+- **Fair, resumable batches.**
+  - The endpoint takes a batch size and a time budget (the defaults match `push_fcm.sweep`: 200 people, 90 s).
+  - It picks people in a stable order (oldest `inspector_run` first), so a run that stops early is continued by the next one.
+  - Nobody is starved and nobody is done twice: the per-day `inspector_run` document is the lock.
+- **Per-person limits.**
+  - Each person's inspection has a 2 s budget and reads at most 120 days.
+  - It reuses the request-scoped event memo from `/today` (`_EVENT_MEMO`) so events are read once per person per run.
+  - A person who hits the budget is retried next run with only the cheap steps, and counted in telemetry.
+- **Failures stay small.**
+  - Each person runs inside its own try/except. One person's bad data never stops the batch; it is recorded as a metadata-only
+    error event.
+  - If more than 10% of a batch fails, the run stops early (a circuit breaker) and the admin console shows it. A bad deploy then
+    cannot write broken items for everyone.
+  - Writes are all-or-nothing per person: items are built in memory and written together.
+- **Bounded memory and connections.** People are processed one at a time with no global caches beyond the existing user-scoped
+  ones (`ttl_cache` and the association cache, both with their invalidation). Database calls are paginated, and the run never
+  loads all users into memory.
+- **Ordered with the other jobs.** The phone reminder sweep and the inspector run one after the other in the same scheduled job,
+  with separate time budgets.
+- **Observability.** Each run records counts only: people seen, inspected, skipped, over budget, failed, items written, pushes
+  sent, and duration. Admin shows a daily chart and an alert line when the failure rate or duration is high.
+- **Growth path (documented, not built now).** When a single run can no longer cover the day's changed people inside the free
+  hosting limits, the same `inspector.run_batch` function moves to a separate worker without code changes:
+  - a Render background worker or a paid instance;
+  - shards picked by a hash of the user id, so several runs can work side by side without overlap.
+
+  The owner decides on cost then. The `$0` rule for AI is unaffected because the loop uses no model.
+- **Tests at scale.** A load test generates 2,000 synthetic people in the fake database (`preview_server` style) and runs batches
+  until done. It asserts:
+  - every person is inspected exactly once;
+  - memory stays flat;
+  - one deliberately broken person does not stop the others;
+  - the circuit breaker trips at the threshold.
+
 ## 6. Quit support (tobacco, alcohol, porn)
 
 A private, evidence-based area for cutting down or stopping. It is designed so a slip never wipes out progress or causes shame.
@@ -666,6 +760,62 @@ Goal: prove nothing breaks in later phases.
     the path alone), cache them by path plus body, and keep clearing on real writes. Tests: a POST read leaves other entries; a POST write
     still clears; `describeWrite` (data-sync) still ignores reads.
 - Done when: the script runs clean on `main` and is documented in `CLAUDE.md`.
+
+### Phase C. Clean-up: no dead code (M)
+
+Goal: start the renovation from a lean codebase and keep it lean (rule 12). A scan on 2026-12-08 found the following. Check each
+item before deleting: a path may be built from parts, so grep for its pieces as well.
+
+- **Backend routes that no client calls.** 48 of 251 had no reference in the web app, the admin console, the Android app or the
+  workflows. Most are early "batch" demo endpoints in `main.py`:
+  - `/agent/plan`, `/ai/route`, `/ai/telemetry`, `/bubbles/intelligence`;
+  - `/intelligence/all`, `/overview`, `/state`, `/learning`, `/digital-twin`, `/next-actions`, `/cycle`, `/nutrition`,
+    `/sleep-recovery`;
+  - `/cycle/advanced`, `/doctor/timeline`, `/evaluation/baseline` and `/case`, `/evidence/grounding`, `/fitness/analysis`;
+  - `/interop/fhir/event`, `/interoperability/fhir-bundle`, `/interventions/select`, `/knowledge/health`,
+    `/memory/knowledge-graph`, `/memory/promote`, `/models/registry`;
+  - `/multimodal/metadata` and `/voice-policy`, `/nutrition/food-lookup` and `/food-search`, `/personalization/overview`;
+  - `/privacy/consent/check`, `/redact`, `/security-baseline`, `/production/readiness`;
+  - `/rl/feedback` and `/recommendation`, `/safety/escalate`, `/security/scopes` and `/validate-token`, `/sharing/plan`;
+  - plus `DELETE /community/me`, `POST /cycle/period/end`, `GET /fitness/food-log/week`, `GET /fitness/foods/barcode/{code}`,
+    and `GET /orbit/notes/received`, `/orbit/weather`, `/orbit/weather/preview`.
+
+  For each one, decide:
+
+  | Decision | When | What to do |
+  |---|---|---|
+  | **Wire it in** | a planned feature needs it (the Orbit weather and notes, the period end, the barcode lookup, the community delete for privacy) | the phase that needs it uses it |
+  | **Keep** | an ops or health check, or a rule in `CLAUDE.md` that names it | add it to the allow file with a reason |
+  | **Delete** | anything else | remove the route, its module if nothing else uses it, and its tests |
+
+  The `CLAUDE.md` endpoint list is updated to match.
+- **Backend stubs and leftovers.**
+  - `habit_intelligence.py` is a 13-line stub; Quit and the inspector replace it, so delete it with its route use.
+  - `advanced_agent.py` is imported only by tests and the unused `/agent/plan`.
+  - The ingest scripts (`rag_ingest`, `rag_bulk_ingest`, `rag_nutrient_ingest`, `build_lay_synonyms`, `eval_retrieval`) are
+    command-line tools. Keep them, move them under `backend/scripts/` if the imports allow, and document them.
+- **Unused variables** (vulture, 100% confidence):
+  - `ai_orchestrator.py:68 budget_remaining`;
+  - `exercise_planner.py:262 pool_profile`;
+  - `notifications.py:197 subscription`;
+  - `person_model.py:271 setup_labels`;
+  - `rag_nutrient_ingest.py:101 attrs`;
+  - `response_quality.py:161 has_evidence`.
+
+  Read each one: an unused value is sometimes a bug where it should have been used. Fix the bug or remove the value.
+- **Frontend.**
+  - `app/landing/LandingMascot.tsx` is not imported anywhere. Delete it now; the mascot goes in Phase 2 anyway.
+  - `app/dashboard/dashboard/brief.ts` is used only by its own test. Delete both, or wire it in if Today should use it.
+- **Checks that keep it clean.**
+  - Add `knip` (pinned dev dependency, config `knip.json`) as `npm run deadcode` for unused files, exports and dependencies.
+  - Add `vulture` (pinned in a dev requirements file) as `python -m vulture` with `backend/vulture_allow.py` for false positives.
+  - Add a route-consumer check script that does what the scan above did. Its allow file has one reason per kept route.
+  - All three run in `ci.yml` and are part of the gates (rule 10).
+- Done when:
+  - the three checks run clean in CI;
+  - every listed item is wired in, allowed with a reason, or deleted;
+  - the backend test count changes only by deleted tests of deleted code;
+  - the gates pass.
 
 ### Phase I1. The daily inspector and the inbox (L, backend first)
 
@@ -965,13 +1115,45 @@ Update DECISIONS.md in the same PR. Open the PR; do not merge.
 If something in the plan is wrong or impossible, stop and say so instead of improvising.
 ```
 
+**How a build session improvises.** The owner wants sessions to think for themselves, not just follow lines. Within a phase,
+a session should:
+
+- **Improve freely.** Better wording, a cleaner module boundary, a faster query, a nicer interaction, an extra test, or a small
+  feature that clearly serves the phase's goal. Record each one in the PR description under "Improvements beyond the plan", and in
+  `DECISIONS.md` when it changes behaviour.
+- **Ask first** (stop and write the question in the PR) for:
+  - anything that crosses a rule in section 2;
+  - new consent or data collection;
+  - a new paid service or a new outside host;
+  - deleting a feature people use;
+  - changing safety, Safe Harbor or clinical wording;
+  - anything that belongs to another phase.
+- **Leave it better.** Delete what the phase replaced (rule 12), and fix small bugs found on the way when they are in files the
+  phase touches; note larger ones in the PR as follow-ups.
+- **Prove it.** Screenshots from the Phase 0 script for UI changes (synthetic data only), eval numbers for intelligence changes,
+  timings for speed changes.
+
+**The project's standing instructions** (paste once into the project's instructions or custom prompt, so every chat starts with
+them):
+
+```
+You are building Bubbles, a health companion (repo ashmitshandilya/bubbles). The renovation plan is docs/renovation-2/PLAN.md;
+read it, DECISIONS.md and CLAUDE.md before any work. Build one phase per chat, in the plan's order (section 9), on its own branch,
+and open one pull request per phase for the owner to merge. Follow every rule in plan section 2: nothing that works may break,
+safety wording is never changed, missing data is a gap, no analytics, $0 AI, no dead code. Use the /motion skill for any
+animation. Improve on the plan where it clearly serves the goal and list those improvements in the PR; stop and ask for anything
+in the plan's "ask first" list. Run every gate and the phase's evals before opening the PR, and tick the phase's "Done when" list
+with evidence.
+```
+
 **Order**, with the intelligence first because it matters most to the owner and touches almost no UI:
 
 | Step | Phase | Can run beside |
 |---|---|---|
 | 1 | 0, safety net (S) | |
+| 1b | C, clean-up (M) | |
 | 2 | I1, inspector and inbox (L) | 1 |
-| 3 | 1, kit and soft layer (M) | I1 |
+| 3 | 1, kit, soft layer and neon signature (M) | I1 |
 | 4 | 2, landing v2 and SEO (L) | I2 |
 | 5 | I2, ask, review, experiments, automation (L) | 2 |
 | 6 | 3, shell and home world (L) | |
