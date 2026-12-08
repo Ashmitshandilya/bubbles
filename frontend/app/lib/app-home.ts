@@ -5,7 +5,7 @@ import type { Experience } from "./experience";
 
 export type AppTile = { id: string; label: string; href: string; icon: string; blurb: string; tone: string };
 
-export const APP_TILES: readonly AppTile[] = [
+const APP_TILES: readonly AppTile[] = [
   { id: "talk", label: "Talk", href: "/companion", icon: "companion", blurb: "Tell Bubbles anything", tone: "pink" },
   { id: "track", label: "Track", href: "/sleep", icon: "activity", blurb: "Sleep, water, food, more", tone: "sky" },
   { id: "patterns", label: "Patterns", href: "/insights", icon: "insights", blurb: "What connects, gently", tone: "grape" },

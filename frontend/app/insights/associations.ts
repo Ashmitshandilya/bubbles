@@ -1,7 +1,7 @@
 // Pure view-model for "Links between what you log" (GET /wellness/associations).
 // Shapes: backend/association_insights.py analyze(). Nothing here claims a cause: every line says "may be linked".
 
-export interface AssociationSource {
+interface AssociationSource {
   title?: string | null;
   source_name?: string | null;
   source_url?: string | null;

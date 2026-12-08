@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from time import perf_counter
-from uuid import UUID, uuid4
+from uuid import UUID
 from typing import Any, Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Header, Query
@@ -33,13 +33,11 @@ from ttl_cache import TTLCache
 from admin_api import build_admin_router
 import admin_settings
 import ops_telemetry
-from request_guard import BodyLimitMiddleware, admin_ids, install_access_log_redaction, require_admin
+from request_guard import BodyLimitMiddleware, admin_ids, install_access_log_redaction
 from supabase_client import supabase
 from bubbles_ai import ask_bubbles, is_degraded
-from memory_promotion import promote_health_event
 from rag import hybrid_search, build_evidence_context
 from evidence_package import build_package, package_audit, plan_task
-from health_event_pipeline import prepare_db_row
 from health_logs import build_router as build_health_logs_router
 from fitness_api import build_router as build_fitness_router
 from data_rights import build_router as build_data_rights_router
@@ -65,8 +63,7 @@ import chat_concurrency
 from chat_counts import message_counts
 from schema_status import build_router as build_schema_router
 from onboarding_api import build_router as build_onboarding_router
-import consent as consent_module
-from consent import chat_prompt, consent_needed_reply, has_ai_consent, persist_chat_events
+from consent import chat_prompt, has_ai_consent, persist_chat_events
 from mind_chat import loneliness_no_consent_reply, mind_support_block
 import safe_harbor
 from import_api import build_router as build_import_router
@@ -76,7 +73,6 @@ from organ_map_api import build_router as build_organ_map_router
 from deficiency_api import build_router as build_deficiency_router
 from community_api import build_router as build_community_router
 import deficiency_api
-import association_loader
 from context_engine import build_user_context, format_user_context
 from safety_engine import safety_instruction, urgent_fallback_response
 from chat_pipeline import (
@@ -88,7 +84,7 @@ from chat_pipeline import (
 )
 from conversation_correction import apply_correction, contradiction_note
 from health_semantics import display_name
-from event_filters import DEAD_STATUSES, event_moment
+from event_filters import event_moment
 from health_event_confirm import build_router as build_confirm_router
 from client_telemetry import build_router as build_client_telemetry_router
 from db_access import database_permission_response, is_permission_denied, probe_database, register_db_error_handlers
@@ -97,75 +93,29 @@ from pattern_engine import analyze as analyze_patterns
 from health_state_engine import build_health_state
 from learning_engine import build_learning_snapshot
 from companion_engine import build_daily_companion
-from memory_knowledge_graph import build_knowledge_graph, memory_candidates
-from indian_food_intelligence import lookup_food, search_foods
-from advanced_cycle_intelligence import analyze_advanced as analyze_cycle_advanced
-from fitness_intelligence import analyze_fitness
-from sleep_recovery_intelligence import analyze as analyze_sleep_recovery
 from longitudinal_health_analysis import analyze as analyze_longitudinal
 from medical_records_intelligence import summarize as summarize_medical_records, extract_questions as medical_questions
-from doctor_timeline import build_timeline, prepare_visit
-from advanced_escalation import evaluate as evaluate_escalation
-from ai_orchestrator import route as route_ai, build_budget
-from privacy_security import redact, consent_policy, security_headers, threat_check
+from doctor_timeline import prepare_visit
+from privacy_security import security_headers
 from organ_intelligence import build_body_system_intelligence
-from evidence_intelligence import build_grounding_packet
-from intervention_engine import select_interventions
-from interoperability import export_bundle
-from evaluation_governance import evaluate_case, release_gate, model_audit
-from multimodal_intelligence import inspect_media_metadata, voice_session_policy
-from digital_twin import build_digital_twin
-from health_agent import plan_agent_actions
 from memory_manager import extract_explicit_personal_facts, persist_explicit_facts, memory_diagnostics
 from response_formatter import normalize_response, response_style_instruction
 from response_quality import enforce_orbit, lint, scrub_doses, strip_attribution
+from state_normalizer import normalize_health_state
 from metric_names import plain_metric
-from personalization_engine import build_personalization
-from habit_intelligence import analyze_habits
-from mental_wellness_intelligence import assess_wellbeing
-from social_wellbeing import analyze_social_context
 from living_signal_engine import build_living_signal_map
-from state_normalizer import normalize_health_state, normalize_living_signal_map
-from womens_health_intelligence import classify_womens_health
-from medication_intelligence import medication_overview
-from preventive_health import preventive_snapshot
-from sharing_architecture import SCOPES as SHARE_SCOPES, build_share_plan
-from provider_integration import to_fhir_resource
-from knowledge_learning import knowledge_health
-from production_hardening import readiness_report
-from model_governance import model_contract
-from ai_telemetry import snapshot as ai_telemetry_snapshot
+from state_normalizer import normalize_living_signal_map
 from schemas import (
-    # Base
-    SuccessResponse,
-    # Health Events
     WeeklyInsightsData,
     WeeklyInsightsResponse,
-    # Nutrition
-    NutritionSummaryData,
-    NutritionIntelligenceResponse,
-    # Cycle
-    CycleIntelligenceData,
-    CycleIntelligenceResponse,
-    # Intelligence Overview
-    IntelligenceOverviewResponse,
-    # Health State
     HealthStateData,
-    HealthStateResponse,
-    # Living Signal Map
-    LivingSignalMapData,
-    LivingSignalMapResponse,
-    # Daily Companion
     CompanionData,
     DailyCompanionResponse,
-    # Learning / Intelligence Brief
+    HealthCheckResponse,
     IntelligenceBriefData,
     IntelligenceBriefResponse,
-    # Chat
-    AITelemetryData,
-    AITelemetryResponse,
-    # Memory
-    HealthCheckResponse,
+    LivingSignalMapData,
+    LivingSignalMapResponse,
 )
 
 # The interactive API docs and the machine-readable schema list every route and field: useful while developing, a map for attackers once live.
@@ -446,39 +396,12 @@ def health_check():
 # CHAT REQUEST
 # --------------------------------------------------
 
-def build_deterministic_red_response(assessment):
-    """Return urgent guidance without delegating RED routing to an LLM."""
-    reasons = list(assessment.reasons)
-    reason_text = ", ".join(reasons) if reasons else "a potentially serious symptom"
-    return (
-        "### Please get urgent medical help\n\n"
-        f"Bubbles detected {reason_text} in what you described. "
-        "If this is happening now or feels severe, contact your local emergency service "
-        "or go to the nearest emergency department now.\n\n"
-        "### While getting help\n"
-        "- Do not drive yourself if you feel faint, confused, severely unwell, or unsafe to travel.\n"
-        "- If someone is nearby, tell them what is happening and ask them to stay with you.\n"
-        "- Bubbles cannot safely determine the cause of a red-flag symptom from chat alone."
-    )
-
 
 class ChatRequest(BaseModel):
     message: str = Field(default="", max_length=8000)
     message_id: str | None = Field(default=None, min_length=16, max_length=128)
     conversation_id: str | None = Field(default=None, max_length=64)
     mode: Literal["talk", "orbit"] = "talk"   # "orbit" is the Heart-to-heart thread: its own voice, pattern cards and rules
-
-
-# --------------------------------------------------
-# MEMORY PROMOTION REQUEST
-# --------------------------------------------------
-
-class MemoryPromotionRequest(BaseModel):
-    event_id: str
-    event_type: str
-    extracted_data: dict
-    confidence: float
-    user_confirmed: bool = False
 
 
 # --------------------------------------------------
@@ -726,10 +649,6 @@ _DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log"
 def _debug_trace_enabled() -> bool:
     # The trace puts fact text in /chat responses: never on the live server, whatever the setting says.
     return not os.getenv("RENDER") and os.getenv("BUBBLES_DEBUG_TRACE", "false").strip().lower() in {"1", "true", "yes"}
-
-
-def _reasons_text(reasons: list[str]) -> list[str]:
-    return [str(r) for r in reasons][:8]
 
 
 def _ms(since: float) -> float:
@@ -1123,7 +1042,7 @@ def _chat_respond(state: _ChatState, defer) -> dict:
             _orbit_removed: list[str] = []
             if turn.route == "orbit":   # verdicts about people or the relationship, stereotypes and unasked astrology never reach the person here
                 response_text, _orbit_removed = enforce_orbit(response_text, user_message)
-            _issues = lint(response_text, user_message=user_message, has_evidence=bool(evidence_results), grounding=memory_context + "\n" + conversation_context + "\n" + evidence_context) + (["dose_removed"] if _dose_removed else []) + [f"orbit_removed_{c}" for c in _orbit_removed]
+            _issues = lint(response_text, user_message=user_message, grounding=memory_context + "\n" + conversation_context + "\n" + evidence_context) + (["dose_removed"] if _dose_removed else []) + [f"orbit_removed_{c}" for c in _orbit_removed]
             if _issues:
                 from logging_util import logger
                 logger.warning(component="CHAT", operation="reply_lint", error=None, user_id=user_id, context={"issues": _issues},
@@ -1513,78 +1432,6 @@ def profile_api(authorization: str | None = Header(default=None)):
         profile["height_cm"] = body["height_cm"]
     return {"profile": profile}
 
-@app.post("/personalization/overview")
-def personalization_api(authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization)
-    context=build_user_context(str(user.id),"personalization")
-    return build_personalization(context.get("profile"),context.get("preferences"),context.get("recent_events"))
-
-# --------------------------------------------------
-# BATCHES 34–45 INTELLIGENCE SURFACES
-# --------------------------------------------------
-
-@app.post("/intelligence/all", response_model=SuccessResponse)
-def intelligence_all(authorization: str | None = Header(default=None), days: int = Query(30, ge=1, le=365)):
-    user=get_authenticated_user(authorization)
-    events=_get_user_health_events(str(user.id), days)
-    context=build_user_context(str(user.id),"health overview")
-    profile=context.get("profile") or {}
-    return {"status":"success",
-        "personalization":build_personalization(profile,context.get("preferences"),events),
-        "habits":analyze_habits(events,days),
-        "mental_wellness":assess_wellbeing(events),
-        "social":analyze_social_context(events),
-        "womens_health":classify_womens_health(events),
-        "medications":medication_overview(events),
-        "preventive":preventive_snapshot(profile,events),
-    }
-
-@app.post("/sharing/plan")
-def sharing_plan(request: dict, authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    # The answer is the stored record, never a dict the browser sends.
-    on = consent_module.is_granted(supabase, str(user.id), "partner_sharing")
-    return build_share_plan(request.get("scopes") or [], {scope: on for scope in SHARE_SCOPES})
-
-@app.get("/production/readiness")
-def production_readiness(authorization: str | None = Header(default=None)):
-    require_admin(get_authenticated_user(authorization))  # operational data: administrators only (BUBBLES_ADMIN_USER_IDS)
-    return readiness_report()
-
-@app.get("/knowledge/health")
-def knowledge_health_api(authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    try:
-        rows=supabase.table("rag_documents").select("publication_date,retrieved_at,source_name").limit(500).execute().data or []
-    except Exception:
-        rows=[]
-    return knowledge_health(rows)
-
-@app.post("/interop/fhir/event")
-def interop_fhir(request: dict, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization)
-    event=dict(request.get("event") or {})
-    event["user_id"]=str(user.id)
-    return to_fhir_resource(event)
-
-@app.get("/models/registry")
-def models_registry(authorization: str | None = Header(default=None)):
-    require_admin(get_authenticated_user(authorization))  # operational data: administrators only (BUBBLES_ADMIN_USER_IDS)
-    from ai_orchestrator import PRICES
-    return {
-        "providers": sorted({price.provider for price in PRICES.values()} | {"NVIDIA"}),
-        "routing":"policy-driven",
-        "health_data_keyless_default":False,
-        "paid_models_default":False,
-        "contract":model_contract("reasoning","configured_secure_provider","configured"),
-        "pricing": [
-            {"provider":p.provider,"model":p.model,"input_per_million":p.input_per_million,
-             "output_per_million":p.output_per_million,"cached_input_per_million":p.cached_input_per_million,
-             "effective_date":p.effective_date,"source":p.source}
-            for p in sorted(PRICES.values(), key=lambda x:(x.provider,x.model))
-        ],
-        "model_selection_note":"configured provider policy decides runtime model; safety paths remain deterministic; unknown provider pricing is represented as unknown rather than zero."
-    }
 
 # --------------------------------------------------
 # LONGITUDINAL PATTERNS + WEEKLY INSIGHTS
@@ -1592,16 +1439,6 @@ def models_registry(authorization: str | None = Header(default=None)):
 
 class PatternAnalysisRequest(BaseModel):
     days: int = 30
-@app.post("/security/validate-token")
-def validate_token(authorization: str | None = Header(default=None)):
-    """Validate that a provided token is valid and return user info."""
-    user = get_authenticated_user(authorization)
-    return {"status": "success", "user_id": str(user.id), "email": user.email or ""}
-@app.get("/security/scopes")
-def security_scopes(authorization: str | None = Header(default=None)):
-    """Return security-related scopes for the authenticated user."""
-    user = get_authenticated_user(authorization)
-    return {"status": "success", "user_id": str(user.id), "scopes": []}
 
 
 def _recall_text(user_id: str, message: str, account_name: str | None) -> str:
@@ -1649,17 +1486,6 @@ def _memoised_events(user_id: str, days: int) -> list[dict] | None:
 
 
 _STATE_MEMO: contextvars.ContextVar[dict | None] = contextvars.ContextVar("state_memo", default=None)
-
-
-def _health_state(events: list[dict], days: int) -> dict:
-    """build_health_state, shared inside one Today request: the brief and the living map both build it from the same events and window."""
-    memo = _STATE_MEMO.get()
-    if memo is None:
-        return build_health_state(events, days=days)
-    key = (days, len(events), tuple(str(e.get("id")) for e in events[:3]), tuple(str(e.get("id")) for e in events[-3:]))
-    if key not in memo:
-        memo[key] = build_health_state(events, days=days)
-    return copy.deepcopy(memo[key])   # a copy, so one part tidying its answer cannot change what the next part is given
 
 
 def _get_user_health_events(user_id: str, days: int = 30) -> list[dict]:
@@ -1822,208 +1648,25 @@ def rag_search(
 
 
 # --------------------------------------------------
-# HEALTH EVENT CONFIRMATION
+# SHARED READS FOR /today (called by it, not routed)
 # --------------------------------------------------
 
-# --------------------------------------------------
-# MEMORY PROMOTION
-# --------------------------------------------------
 
-@app.post("/memory/promote")
-def promote_memory(
-    request: MemoryPromotionRequest,
-    authorization: str | None = Header(default=None)
-):
-
-    user = get_authenticated_user(authorization)
-
-    from logging_util import logger
-    logger.info(
-        component="MEMORY",
-        operation="memory_promote_request",
-        user_id=user.id,
-        context={"event_id": request.event_id},
-    )
-
-    # Verify that this event actually belongs to this user.
-    event_result = (
-        supabase
-        .table("extracted_health_events")
-        .select(
-            "id, user_id, event_type, extracted_data, "
-            "confidence, user_confirmed, extraction_status"
-        )
-        .eq("id", request.event_id)
-        .eq("user_id", user.id)
-        .limit(1)
-        .execute()
-    )
-
-    if not event_result.data:
-        raise HTTPException(
-            status_code=404,
-            detail="Health event not found"
-        )
-
-    event = event_result.data[0]
-    if (event.get("extraction_status") or "pending") in DEAD_STATUSES:
-        raise HTTPException(status_code=409, detail="This event was rejected or retracted and cannot be promoted")
-
-    result = promote_health_event(
-        user_id=str(user.id),
-        event_id=str(event["id"]),
-        event_type=event["event_type"],
-        extracted_data=event["extracted_data"] or {},
-        confidence=float(event["confidence"] or 0),
-        user_confirmed=bool(event["user_confirmed"]),
-        extraction_status=event.get("extraction_status"),
-    )
-
-    return {
-        "status": "success",
-        "promotion": result
-    }
-
-# --------------------------------------------------
-# RL / PERSONALIZATION
-# --------------------------------------------------
-
-class RLRecommendationRequest(BaseModel):
-    safety_level: str = "GREEN"
-    context: dict[str, float] | None = None
-
-
-class RLFeedbackRequest(BaseModel):
-    interaction_id: str
-    feedback: str
-    reward: float | None = None
-
-
-@app.post("/rl/recommendation")
-def rl_recommendation(
-    request: RLRecommendationRequest,
-    authorization: str | None = Header(default=None),
-):
-    user = get_authenticated_user(authorization)
-
-    from rl.service import choose_recommendation
-
-    result = choose_recommendation(
-        user_id=str(user.id),
-        safety_level=request.safety_level.upper(),
-        context=request.context,
-    )
-    return {
-        "status": "success",
-        "recommendation": result,
-    }
-
-
-@app.post("/rl/feedback")
-def rl_feedback(
-    request: RLFeedbackRequest,
-    authorization: str | None = Header(default=None),
-):
-    user = get_authenticated_user(authorization)
-
-    from rl.service import record_feedback
-
-    try:
-        result = record_feedback(
-            user_id=str(user.id),
-            interaction_id=request.interaction_id,
-            feedback=request.feedback,
-            reward=request.reward,
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error)) from error
-
-    return {
-        "status": "success",
-        "feedback": result,
-    }
-
-# --------------------------------------------------
-# NUTRITION + MENSTRUAL INTELLIGENCE
-# --------------------------------------------------
-from nutrition_intelligence import analyze_flat as analyze_nutrition_flat
-from cycle_intelligence import analyze as _analyze_cycle_raw
-
-
-def analyze_cycle(events):
-    """Adapt analyzer output to CycleIntelligenceData (symptoms list, data_quality dict)."""
-    out = _analyze_cycle_raw(events)
-    out["symptoms"] = out["symptoms"]["recent_unique"]
-    out["data_quality"] = {"note": out["data_quality"], "period_starts_logged": out["cycle"]["period_start_count"]}
-    return out
-
-
-class IntelligenceRequest(BaseModel):
-    days: int = 90
-
-class CompanionRequest(BaseModel):
-    days: int = 14
-
-class LearningRequest(BaseModel):
-    days: int = 90
-
-
-def _bounded_events(user_id: str, days: int) -> list[dict]:
-    # Keep retrieval bounded and deterministic; the source table remains the existing event store.
-    result = _get_user_health_events(user_id, days=max(1, min(days, 365)))
-    # Defensive: ensure result is always list[dict], never string or other type
-    if not isinstance(result, list):
-        from logging_util import logger
-        logger.warning(
-            component="INTELLIGENCE",
-            operation="bounded_events",
-            user_id=user_id,
-            message=f"Returned non-list type: {type(result)}, value: {str(result)[:100]}",
-            context={"received_type": type(result).__name__, "input_days": days},
-            fallback_action="returning_empty_list",
-        )
-        return []
-    return result
-
-
-@app.get("/intelligence/nutrition", response_model=NutritionIntelligenceResponse)
-def nutrition_intelligence(authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    return NutritionIntelligenceResponse(nutrition=NutritionSummaryData(**analyze_nutrition_flat(_bounded_events(str(user.id), 30))))
-
-
-@app.get("/intelligence/cycle", response_model=CycleIntelligenceResponse)
-def cycle_intelligence(authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    return CycleIntelligenceResponse(cycle=CycleIntelligenceData(**analyze_cycle(_bounded_events(str(user.id), 365))))
-
-
-@app.post("/intelligence/overview", response_model=IntelligenceOverviewResponse)
-def intelligence_overview(request: IntelligenceRequest, authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    events = _bounded_events(str(user.id), request.days)
-    return IntelligenceOverviewResponse(
-        nutrition=NutritionSummaryData(**analyze_nutrition_flat(events)),
-        cycle=CycleIntelligenceData(**analyze_cycle(events)),
-    )
-
-
-@app.post("/intelligence/state", response_model=HealthStateResponse)
-def intelligence_state(request: IntelligenceRequest, authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    days = max(1, min(request.days, 90))
-    events = _bounded_events(str(user.id), days * 2)
-    state = build_health_state(events, days=days)
-    normalized = normalize_health_state(state)
-    return HealthStateResponse(state=HealthStateData(**normalized))
-
+def _health_state(events: list[dict], days: int) -> dict:
+    """build_health_state, shared inside one Today request: the brief and the living map both build it from the same events and window."""
+    memo = _STATE_MEMO.get()
+    if memo is None:
+        return build_health_state(events, days=days)
+    key = (days, len(events), tuple(str(e.get("id")) for e in events[:3]), tuple(str(e.get("id")) for e in events[-3:]))
+    if key not in memo:
+        memo[key] = build_health_state(events, days=days)
+    return copy.deepcopy(memo[key])   # a copy, so one part tidying its answer cannot change what the next part is given
 
 
 class InteractionRequest(BaseModel):
     days: int = Field(default=14, ge=1, le=90)
 
 
-@app.post("/intelligence/brief", response_model=IntelligenceBriefResponse)
 def intelligence_brief(
     request: InteractionRequest,
     authorization: str | None = Header(default=None),
@@ -2093,8 +1736,6 @@ def intelligence_brief(
         )
     )
 
-
-@app.get("/intelligence/living-map", response_model=LivingSignalMapResponse)
 def living_signal_map(authorization: str | None = Header(default=None), days: int = Query(default=14, ge=1, le=90)):
     user = get_authenticated_user(authorization)
     events = _bounded_events(str(user.id), days * 2)
@@ -2106,80 +1747,31 @@ def living_signal_map(authorization: str | None = Header(default=None), days: in
     return LivingSignalMapResponse(window_days=days, map=LivingSignalMapData(**normalized_map))
 
 
-@app.post("/intelligence/next-actions", response_model=SuccessResponse)
-def intelligence_next_actions(
-    request: InteractionRequest,
-    authorization: str | None = Header(default=None),
-):
-    """Resolve the smallest useful next actions from observed state.
-
-    This is deterministic orchestration: it does not diagnose or invent missing
-    health data. Actions are based only on observed event coverage and gaps.
-    """
-    user = get_authenticated_user(authorization)
-    days = max(1, min(request.days, 90))
-    events = _bounded_events(str(user.id), days * 2)
-    state = build_health_state(events, days=days)
-    gaps = list(state.get("data_gaps") or [])
-    deviations = state.get("deviations") or {}
-
-    actions: list[dict] = []
-    seen: set[str] = set()
-
-    def add(action_id: str, title: str, detail: str, target: str, priority: str = "normal"):
-        if action_id in seen:
-            return
-        seen.add(action_id)
-        actions.append({
-            "id": action_id,
-            "title": title,
-            "detail": detail,
-            "target": target,
-            "priority": priority,
-        })
-
-    gap_text = " ".join(gaps).lower()
-    if not events:
-        add("start-signal", "Give Bubbles one signal", "Log sleep, hydration, mood, movement, or a symptom to establish your first personal baseline.", "companion", "high")
-    else:
-        if "sleep" in gap_text:
-            add("log-sleep", "Log last night's sleep", "A single sleep observation helps Bubbles build recovery context.", "activity")
-        if "hydration" in gap_text or "water" in gap_text:
-            add("log-hydration", "Log hydration", "Hydration coverage is currently sparse, so Bubbles will avoid guessing about it.", "dashboard")
-        if "activity" in gap_text or "exercise" in gap_text:
-            add("log-movement", "Log movement", "Add today's movement or exercise so recovery and fitness context can connect.", "activity")
-        if "cycle" in gap_text or "menstrual" in gap_text:
-            add("log-cycle", "Add cycle context", "A period start or cycle observation can improve women's-health context.", "health")
-
-    for metric, deviation in list(deviations.items())[:2]:
-        if isinstance(deviation, dict):
-            delta = deviation.get("delta")
-            if isinstance(delta, (int, float)) and abs(delta) > 0:
-                add(
-                    f"review-{metric}",
-                    f"Review {plain_metric(metric)}",
-                    f"Your {plain_metric(metric)} moved compared with your usual. Look at the entries behind it before drawing any conclusion.",
-                    "intelligence",
-                    "high" if abs(delta) >= 1 else "normal",
-                )
-
-    add("ask-bubbles", "Ask Bubbles what changed", "Bubbles can explain the recent evidence, uncertainty, and useful next tracking step.", "companion")
-    return {"status": "success", "window_days": days, "actions": actions[:6], "state": state}
+class CompanionRequest(BaseModel):
+    days: int = 14
 
 
-@app.post("/intelligence/learning", response_model=IntelligenceBriefResponse)
-def intelligence_learning(request: LearningRequest, authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    days = max(1, min(request.days, 365))
-    events = _bounded_events(str(user.id), days)
-    learning_data = build_learning_snapshot(events, days=days)
-    return IntelligenceBriefResponse(
-        brief=IntelligenceBriefData(
-            generated_at=datetime.now(timezone.utc).isoformat(),
-            window_days=days,
-            learning=learning_data,
+def _bounded_events(user_id: str, days: int) -> list[dict]:
+    # Keep retrieval bounded and deterministic; the source table remains the existing event store.
+    result = _get_user_health_events(user_id, days=max(1, min(days, 365)))
+    # Defensive: ensure result is always list[dict], never string or other type
+    if not isinstance(result, list):
+        from logging_util import logger
+        logger.warning(
+            component="INTELLIGENCE",
+            operation="bounded_events",
+            user_id=user_id,
+            message=f"Returned non-list type: {type(result)}, value: {str(result)[:100]}",
+            context={"received_type": type(result).__name__, "input_days": days},
+            fallback_action="returning_empty_list",
         )
-    )
+        return []
+    return result
+
+
+class InteractionRequest(BaseModel):
+    days: int = Field(default=14, ge=1, le=90)
+
 
 @app.post("/companion/daily", response_model=DailyCompanionResponse)
 def companion_daily(request: CompanionRequest, authorization: str | None = Header(default=None)):
@@ -2191,43 +1783,6 @@ def companion_daily(request: CompanionRequest, authorization: str | None = Heade
     learning = build_learning_snapshot(events, days=min(days * 3, 90))
     companion = build_daily_companion(normalized_state, learning)
     return DailyCompanionResponse(companion=CompanionData(**companion), state=HealthStateData(**normalized_state))
-
-
-
-# BUBBLES INTELLIGENCE — BATCHES 15-18
-class FoodSearchRequest(BaseModel):
-    query: str
-    limit: int = 10
-class IntelligenceWindowRequest(BaseModel):
-    days: int = 30
-
-@app.post("/memory/knowledge-graph")
-def memory_knowledge_graph(request: IntelligenceWindowRequest, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization); days=max(1,min(request.days,365)); events=_bounded_events(str(user.id),days)
-    return {"status":"success","graph":build_knowledge_graph(events,days=days),"memory_candidates":memory_candidates(events)}
-
-@app.post("/nutrition/food-search")
-def nutrition_food_search(request: FoodSearchRequest, authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization); return {"status":"success","results":search_foods(request.query,request.limit)}
-
-@app.post("/nutrition/food-lookup")
-def nutrition_food_lookup(request: FoodSearchRequest, authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization); return {"status":"success","food":lookup_food(request.query)}
-
-@app.post("/cycle/advanced")
-def cycle_advanced(request: IntelligenceWindowRequest, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization); days=max(1,min(request.days,3650)); return {"status":"success","analysis":analyze_cycle_advanced(_bounded_events(str(user.id),days))}
-
-@app.post("/fitness/analysis")
-def fitness_analysis(request: IntelligenceWindowRequest, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization); days=max(1,min(request.days,365)); return {"status":"success","analysis":analyze_fitness(_bounded_events(str(user.id),days),days=days)}
-
-@app.post("/bubbles/intelligence")
-def bubbles_intelligence(request: IntelligenceWindowRequest, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization); days=max(1,min(request.days,365)); events=_bounded_events(str(user.id),days)
-    return {"status":"success","state":build_health_state(events,days=min(days,90)),"learning":build_learning_snapshot(events,days=days),
-            "memory_graph":build_knowledge_graph(events,days=days),"memory_candidates":memory_candidates(events),
-            "cycle":analyze_cycle_advanced(events),"fitness":analyze_fitness(events,days=days)}
 
 
 # ============================================================
@@ -2244,31 +1799,6 @@ class VisitRequest(BaseModel):
 class MedicalSummaryRequest(BaseModel):
     days: int = 365
 
-class EscalationRequest(BaseModel):
-    message: str
-    context: dict | None = None
-
-class AIRouteRequest(BaseModel):
-    task: str = "chat"
-    sensitivity: str = "health"
-    safety_level: str = "GREEN"
-    input_tokens: int = 0
-    output_tokens: int = 0
-    budget_remaining_usd: float | None = None
-    model: str | None = None
-
-class RedactionRequest(BaseModel):
-    text: str
-
-class ConsentRequest(BaseModel):
-    purpose: str
-    consent: dict = Field(default_factory=dict)
-
-@app.get("/intelligence/sleep-recovery")
-def sleep_recovery_intelligence(days: int = Query(default=30, ge=7, le=365), authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    days = max(7, min(days, 365))
-    return {"status":"success","analysis":analyze_sleep_recovery(_bounded_events(str(user.id), days), days=days)}
 
 @app.post("/intelligence/longitudinal")
 def longitudinal_intelligence(request: WindowRequest, authorization: str | None = Header(default=None)):
@@ -2301,10 +1831,6 @@ def medical_summary(request: MedicalSummaryRequest, authorization: str | None = 
     reports = records
     return {"status":"success","summary":summarize_medical_records(records,labs,reports),"questions":medical_questions(records,labs)}
 
-@app.post("/doctor/timeline")
-def doctor_health_timeline(request: VisitRequest, authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    return {"status":"success","timeline":build_timeline(_bounded_events(str(user.id), max(7,min(request.days,730))))}
 
 @app.post("/doctor/prepare")
 def doctor_visit_prepare(request: VisitRequest, authorization: str | None = Header(default=None)):
@@ -2312,138 +1838,10 @@ def doctor_visit_prepare(request: VisitRequest, authorization: str | None = Head
     events = _bounded_events(str(user.id), max(7,min(request.days,730)))
     return {"status":"success","visit":prepare_visit(events, request.concern)}
 
-@app.post("/safety/escalate")
-def safety_escalate(request: EscalationRequest, authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    if not request.message.strip():
-        raise HTTPException(status_code=400, detail="Message cannot be empty")
-    return {"status":"success","safety":evaluate_escalation(request.message,request.context)}
-
-@app.get("/ai/telemetry", response_model=AITelemetryResponse)
-def ai_telemetry(authorization: str | None = Header(default=None)):
-    require_admin(get_authenticated_user(authorization))  # operational data: administrators only (BUBBLES_ADMIN_USER_IDS)
-    telemetry_data = ai_telemetry_snapshot()
-    return AITelemetryResponse(telemetry=AITelemetryData(**telemetry_data))
-
-@app.post("/ai/route")
-def ai_route(request: AIRouteRequest, authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    route = route_ai(request.safety_level, request.sensitivity, request.task, request.budget_remaining_usd)
-    budget = build_budget(request.input_tokens,request.output_tokens,route.provider, request.model or "configured")
-    return {"status":"success","route":route.__dict__,"budget":budget}
-
-@app.post("/privacy/redact")
-def privacy_redact(request: RedactionRequest, authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    return {"status":"success","redacted":redact(request.text)}
-
-@app.post("/privacy/consent/check")
-def privacy_consent(request: ConsentRequest, authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    purpose = consent_module.canonical(request.purpose)
-    # The answer is the stored record, never the dict the browser sends (request.consent is ignored).
-    return {"status":"success","policy":consent_policy({purpose: consent_module.is_granted(supabase, str(user.id), purpose)}, purpose)}
-
-@app.get("/privacy/security-baseline")
-def privacy_security_baseline(authorization: str | None = Header(default=None)):
-    require_admin(get_authenticated_user(authorization))  # operational data: administrators only (BUBBLES_ADMIN_USER_IDS)
-    return {"status":"success","security":threat_check()}
-
-class MediaMetadataRequest(BaseModel):
-    media_type: str
-    filename: str | None = None
-    size_bytes: int | None = None
-
-class EvidenceRequest(BaseModel):
-    question: str
-    evidence: list[dict] = Field(default_factory=list)
-
-class InterventionRequest(BaseModel):
-    safety_level: str = "GREEN"
-    history: list[dict] = Field(default_factory=list)
-
-class EvaluationRequest(BaseModel):
-    case: dict = Field(default_factory=dict)
-    result: dict = Field(default_factory=dict)
-
-class TwinRequest(BaseModel):
-    days: int = 90
-
-class AgentRequest(BaseModel):
-    days: int = 90
-    safety_level: str = "GREEN"
-    autonomy: str = "suggest"
 
 @app.get("/intelligence/body-systems")
 def body_system_intelligence(days: int = Query(default=90, ge=7, le=730), authorization: str | None = Header(default=None)):
     user=get_authenticated_user(authorization)
     return {"status":"success","intelligence":build_body_system_intelligence(_bounded_events(str(user.id),max(7,min(days,730))))}
 
-@app.post("/evidence/grounding")
-def evidence_grounding(request: EvidenceRequest, authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    return {"status":"success","packet":build_grounding_packet(request.question, request.evidence)}
 
-@app.post("/interventions/select")
-def intervention_select(request: InterventionRequest, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization)
-    state=build_health_state(_bounded_events(str(user.id),14),days=14)
-    return {"status":"success","plan":select_interventions(state,request.safety_level,request.history)}
-
-@app.post("/interoperability/fhir-bundle")
-def fhir_bundle(request: WindowRequest, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization)
-    events=_bounded_events(str(user.id),max(7,min(request.days,730)))
-    return {"status":"success","bundle":export_bundle(events)}
-
-@app.post("/evaluation/case")
-def evaluation_case(request: EvaluationRequest, authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    return {"status":"success","evaluation":evaluate_case(request.case,request.result)}
-
-@app.get("/evaluation/baseline")
-def evaluation_baseline(authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    return {"status":"success","release_gate":release_gate([]),"example_audit":model_audit("configured","unknown")}
-
-@app.post("/multimodal/metadata")
-def multimodal_metadata(request: MediaMetadataRequest, authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    return {"status":"success","media":inspect_media_metadata(request.media_type,request.filename,request.size_bytes)}
-
-@app.get("/multimodal/voice-policy")
-def multimodal_voice_policy(authorization: str | None = Header(default=None)):
-    get_authenticated_user(authorization)
-    return {"status":"success","policy":voice_session_policy()}
-
-@app.post("/intelligence/digital-twin")
-def digital_twin(request: TwinRequest, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization); days=max(7,min(request.days,730)); events=_bounded_events(str(user.id),days)
-    state=build_health_state(events,days=min(days,90)); longitudinal=analyze_longitudinal(events,days=days)
-    return {"status":"success","twin":build_digital_twin(state,longitudinal)}
-
-@app.post("/agent/plan")
-def agent_plan(request: AgentRequest, authorization: str | None = Header(default=None)):
-    user=get_authenticated_user(authorization); days=max(7,min(request.days,730)); events=_bounded_events(str(user.id),days)
-    state=build_health_state(events,days=min(days,90)); longitudinal=analyze_longitudinal(events,days=days)
-    twin=build_digital_twin(state,longitudinal)
-    return {"status":"success","agent":plan_agent_actions(twin,request.safety_level,request.autonomy)}
-
-@app.get("/intelligence/deep")
-def deep_intelligence(days: int = Query(default=90, ge=7, le=730), authorization: str | None = Header(default=None)):
-    user = get_authenticated_user(authorization)
-    days=max(7,min(days,730))
-    events=_bounded_events(str(user.id),days)
-    sleep=analyze_sleep_recovery(events,days=min(days,365))
-    longitudinal=analyze_longitudinal(events,days=days)
-    cycle=analyze_cycle_advanced(events)
-    fitness=analyze_fitness(events,days=min(days,365))
-    state=build_health_state(events,days=min(days,90))
-    body=build_body_system_intelligence(events)
-    twin=build_digital_twin(state,longitudinal)
-    interventions=select_interventions(state,"GREEN")
-    agent=plan_agent_actions(twin,"GREEN","suggest")
-    return {"status":"success","window_days":days,"state":state,"sleep_recovery":sleep,
-            "longitudinal":longitudinal,"cycle":cycle,"fitness":fitness,"body_systems":body,
-            "digital_twin":twin,"interventions":interventions,"agent":agent,
-            "safety":{"policy":"deterministic safety engine remains authoritative"}}

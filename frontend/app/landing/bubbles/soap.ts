@@ -41,7 +41,7 @@ export function levelAt(index: number, blend: number): number {
 }
 
 /** Per depth layer: radius px, rise px/s, distance from the camera, peak opacity, pointer parallax px. */
-export const LAYERS = [
+const LAYERS = [
   { r: 30, rise: 20, depth: 14, alpha: 0.55, shift: 5 },
   { r: 62, rise: 32, depth: 9.5, alpha: 0.8, shift: 12 },
   { r: 112, rise: 46, depth: 6.5, alpha: 1, shift: 24 },

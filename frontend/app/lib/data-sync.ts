@@ -25,8 +25,7 @@ const NOT_RECORD = ["/health", "/consents", "/me/consent", "/admin", "/onboardin
  * pages stuck on "Loading", and the server's rate limit answering 429.)
  */
 const READ_BY_POST = [
-  "/intelligence", "/insights", "/patterns", "/companion", "/doctor", "/medical", "/rag", "/evidence", "/evaluation", "/multimodal",
-  "/agent", "/interop", "/interoperability", "/interventions", "/knowledge", "/safety", "/ai", "/privacy", "/personalization", "/production",
+  "/intelligence", "/insights", "/patterns", "/companion", "/doctor", "/medical", "/rag",
   "/fitness/workouts/screen", "/fitness/transform/screen", "/fitness/transform/preview", "/fitness/diet/swap-options", "/fitness/meal/parse",
   "/fitness/foods/search",
 ];
@@ -134,7 +133,7 @@ export function listenForChanges(uid: string | null, onChange: (update: LastUpda
 /** How often an open screen quietly asks again, so a change made on another device appears without a reload. */
 export const LIVE_REFRESH_MS = 60_000;
 /** A tab that was hidden at least this long refreshes the moment it is seen again. */
-export const RESUME_REFRESH_AFTER_MS = 10_000;
+const RESUME_REFRESH_AFTER_MS = 10_000;
 
 /** Whether coming back to the screen should refresh: hidden long enough that something may have changed meanwhile. */
 export function shouldRefreshOnResume(hiddenSince: number | null, now = Date.now()): boolean {

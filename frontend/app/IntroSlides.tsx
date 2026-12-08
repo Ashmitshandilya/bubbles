@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export const INTRO = [
+const INTRO = [
   { kicker: "Log it", title: "Say it in a sentence.", body: "\"Slept six hours, light headache.\" Bubbles turns it into a tidy log. No forms." },
   { kicker: "Remember", title: "Bubbles remembers.", body: "Sleep, mood, cycle, food, medicines. One calm place, and you decide what is saved." },
   { kicker: "Patterns", title: "See what connects.", body: "Gentle patterns over weeks, with how sure they are. Never a diagnosis." },

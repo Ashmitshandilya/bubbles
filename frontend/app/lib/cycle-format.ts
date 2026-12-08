@@ -102,8 +102,8 @@ export function dayAriaLabel(iso: string, day: CalendarDay | undefined, locale?:
 
 /* ── Temperature ────────────────────────────────────────── */
 
-export const BBT_MIN_C = 34;
-export const BBT_MAX_C = 40;
+const BBT_MIN_C = 34;
+const BBT_MAX_C = 40;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 export const cToF = (c: number) => round1((c * 9) / 5 + 32);

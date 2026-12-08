@@ -34,7 +34,7 @@ export const OVERALL_RANGES = [
   { id: "30d", label: "30 days" },
   { id: "all", label: "All time" },
 ] as const;
-export type OverallRangeId = (typeof OVERALL_RANGES)[number]["id"];
+type OverallRangeId = (typeof OVERALL_RANGES)[number]["id"];
 export type ViewRange = RangeId | OverallRangeId;
 
 /** The range a tab can really ask for: Overall has no 15 min or 6 h, every other tab has no "all". */
@@ -229,7 +229,7 @@ export function eventSentence(e: OpsEvent): string {
 }
 
 /** An audited settings change in words: "Groq paused", "Consent cache turned off", "Log retention changed from 14 to 30 days". */
-export function settingSentence(key: string, from: unknown, to: unknown): string {
+function settingSentence(key: string, from: unknown, to: unknown): string {
   const [group, name] = key.split(".");
   if (group === "provider_paused" && name) return `${name} ${to === true ? "paused" : "running again"}`;
   if (group === "cache_enabled" && name) return `${humanize(name)} cache turned ${to === true ? "on" : "off"}`;

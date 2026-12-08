@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { BubblesMark } from "../app/landing/BubblesMark";
 
-export type BubblesMood = "calm" | "happy" | "thinking" | "caring" | "resting";
+type BubblesMood = "calm" | "happy" | "thinking" | "caring" | "resting";
 
 export interface BubblesMascotProps {
   size?: number;

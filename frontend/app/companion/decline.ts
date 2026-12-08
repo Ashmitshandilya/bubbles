@@ -4,7 +4,7 @@
  * question comes back after 14 days. A per-viewer convenience: every storage call can fail and is allowed to.
  */
 export const DECLINE_KEY = "bubbles:ai-decline-at";
-export const DECLINE_DAYS = 14;
+const DECLINE_DAYS = 14;
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 

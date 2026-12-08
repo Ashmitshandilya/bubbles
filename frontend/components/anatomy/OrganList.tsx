@@ -94,7 +94,7 @@ export function OrganList({
   );
 }
 
-export function StatusLegend() {
+function StatusLegend() {
   return (
     <div className="mt-5 border-t border-line pt-4">
       <h3 className="text-body-sm font-extrabold text-ink">What the colours mean</h3>

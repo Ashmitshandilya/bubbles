@@ -1,0 +1,8 @@
+# Only the dead-code check reads this file (pytest and the app do not): `python -m vulture` from backend/.
+# 80% confidence reports unused imports, variables and unreachable code. Whole unused modules are found by ../scripts/orphan_modules.py
+# and routes nobody calls by ../scripts/route_consumers.py.
+[tool.vulture]
+paths = ["."]
+exclude = ["tests/", "venv/", ".venv/", "loadtest/"]
+ignore_decorators = ["@app.*", "@router.*"]
+min_confidence = 80

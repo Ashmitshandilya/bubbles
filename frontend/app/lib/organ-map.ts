@@ -9,7 +9,7 @@ import { parseWhen } from "./dates";
 export type OrganStatus = "no_data" | "steady" | "worth_watching" | "talk_to_doctor";
 export type Confidence = "low" | "medium" | "high";
 
-export interface OrganEvidence {
+interface OrganEvidence {
   date: string | null;
   value: string;
   source: string | null;

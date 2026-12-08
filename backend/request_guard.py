@@ -110,7 +110,3 @@ def admin_ids() -> frozenset[str]:
     return frozenset(part.strip() for part in os.getenv("BUBBLES_ADMIN_USER_IDS", "").split(",") if part.strip())
 
 
-def require_admin(user: Any) -> None:
-    """Raises 404 (same answer as the admin portal) unless the signed-in user is on the admin list. Process-wide metadata is not for ordinary accounts."""
-    if str(getattr(user, "id", "")) not in admin_ids():
-        raise HTTPException(status_code=404, detail="Not Found")

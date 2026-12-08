@@ -158,7 +158,7 @@ def scrub_doses(text: str) -> tuple[str, bool]:
     return (out + "\n\n" if out else "") + DOSE_NOTE, True
 
 
-def lint(text: str, *, user_message: str = "", has_evidence: bool = False, max_words: int = 150, grounding: str | None = None) -> list[str]:
+def lint(text: str, *, user_message: str = "", max_words: int = 150, grounding: str | None = None) -> list[str]:
     """Issue codes (empty list is a pass). ``grounding`` is the text the model was given; when passed, numbers that are in neither it nor the message are flagged."""
     issues: list[str] = []
     t = text or ""

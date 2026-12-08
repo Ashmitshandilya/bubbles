@@ -7,7 +7,7 @@
 import { parseRange, toNumber, type Entry } from "../../components/tracking/data";
 import { parseWhen } from "../lib/dates";
 
-export interface FlaggedLab {
+interface FlaggedLab {
   label: string;
   flag: string;
   value?: string | number | null;
@@ -21,7 +21,7 @@ export interface MedicalSummary {
 }
 
 /** Labs whose numeric result sits outside the "lo-hi" reference range stored with them. Never interpreted further. */
-export function labsOutOfRange(labs: readonly Entry[]): FlaggedLab[] {
+function labsOutOfRange(labs: readonly Entry[]): FlaggedLab[] {
   return labs.flatMap((lab): FlaggedLab[] => {
     const value = toNumber(lab.value);
     const range = parseRange(lab.reference_range);

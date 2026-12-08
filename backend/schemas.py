@@ -21,25 +21,6 @@ class SuccessResponse(BaseModel):
 # HEALTH EVENTS & EXTRACTION
 # ============================================================================
 
-class ExtractedEvent(BaseModel):
-    event_type: str
-    source_text: str
-    confidence: float
-    attributes: Dict[str, Any] = Field(default_factory=dict)
-    occurred_at: Optional[str] = None
-    extraction_status: str = "pending"
-
-
-class ExtractEventsResponse(SuccessResponse):
-    extracted: List[ExtractedEvent] = Field(default_factory=list)
-
-
-class ExtractedEventsListResponse(SuccessResponse):
-    events: List[ExtractedEvent] = Field(default_factory=list)
-    total: int
-    limit: int
-    offset: int
-
 
 # ============================================================================
 # WEEKLY INSIGHTS
@@ -74,49 +55,15 @@ class WeeklyInsightsResponse(SuccessResponse):
 # NUTRITION INTELLIGENCE
 # ============================================================================
 
-class NutritionSummaryData(BaseModel):
-    average_daily_calories_logged: Optional[float] = None
-    average_daily_protein_g_logged: Optional[float] = None
-    average_daily_water_ml_logged: Optional[float] = None
-    days_with_nutrition_signals: int
-    data_quality: Dict[str, Any]
-    safety_note: Optional[str] = None
-
-
-class NutritionIntelligenceResponse(SuccessResponse):
-    nutrition: NutritionSummaryData
-
 
 # ============================================================================
 # CYCLE INTELLIGENCE
 # ============================================================================
 
-class CycleData(BaseModel):
-    period_start_count: int
-    observed_cycle_lengths: List[int] = Field(default_factory=list)
-    average_observed_cycle_length: Optional[float] = None
-    start_to_start_intervals: List[int] = Field(default_factory=list)
-    latest_period_start: Optional[str] = None
-
-
-class CycleIntelligenceData(BaseModel):
-    cycle: CycleData
-    symptoms: List[str] = Field(default_factory=list)
-    interpretation: str
-    data_quality: Dict[str, Any]
-
-
-class CycleIntelligenceResponse(SuccessResponse):
-    cycle: CycleIntelligenceData
-
 
 # ============================================================================
 # INTELLIGENCE OVERVIEW (combines nutrition + cycle)
 # ============================================================================
-
-class IntelligenceOverviewResponse(SuccessResponse):
-    nutrition: NutritionSummaryData
-    cycle: CycleIntelligenceData
 
 
 # ============================================================================
@@ -177,10 +124,6 @@ class HealthStateData(BaseModel):
     correlations: Correlations
     status: str
     interpretation: str
-
-
-class HealthStateResponse(SuccessResponse):
-    state: HealthStateData
 
 
 # ============================================================================
@@ -277,119 +220,25 @@ class IntelligenceBriefResponse(SuccessResponse):
 # CHAT / AI RESPONSE
 # ============================================================================
 
-class AIResponseData(BaseModel):
-    text: str
-    message_id: str
-    conversation_id: str
-    provider: str
-    model: str
-    tokens_used: Optional[int] = None
-    health_event_ids: List[str] = Field(default_factory=list)
-    safety_level: Optional[str] = None
-
-
-class AIResponse(SuccessResponse):
-    response: AIResponseData
-
 
 # ============================================================================
 # CHAT HISTORY
 # ============================================================================
-
-class ChatMessage(BaseModel):
-    id: str
-    conversation_id: str
-    role: Literal["user", "assistant"]
-    content: str
-    created_at: str
-    health_event_ids: List[str] = Field(default_factory=[])
-
-
-class ChatConversation(BaseModel):
-    id: str
-    title: Optional[str] = None
-    created_at: str
-    updated_at: str
-    message_count: int = 0
-
-
-class ChatHistoryResponse(SuccessResponse):
-    messages: List[ChatMessage] = Field(default_factory=list)
-    conversations: List[ChatConversation] = Field(default_factory=list)
 
 
 # ============================================================================
 # AI TELEMETRY
 # ============================================================================
 
-class ProviderTelemetry(BaseModel):
-    provider: str
-    total_requests: int = 0
-    successful_requests: int = 0
-    failed_requests: int = 0
-    avg_latency_ms: float = 0.0
-    total_tokens: int = 0
-    last_used: Optional[str] = None
-
-
-class AITelemetryData(BaseModel):
-    providers: List[ProviderTelemetry] = Field(default_factory=list)
-    total_requests: int = 0
-    fallback_count: int = 0
-    circuit_breaker_states: Dict[str, str] = Field(default_factory=dict)
-
-
-class AITelemetryResponse(SuccessResponse):
-    telemetry: AITelemetryData
-
 
 # ============================================================================
 # MEMORY ENDPOINTS
 # ============================================================================
 
-class MemoryItem(BaseModel):
-    id: str
-    user_id: str
-    tier: Literal["L1", "L2", "L3", "L4"]
-    key: str
-    value: str
-    confidence: float
-    source: str
-    verification_status: str
-    superseded_by: Optional[str] = None
-    review_after: Optional[str] = None
-    created_at: str
-    updated_at: str
-
-
-class MemoryListResponse(SuccessResponse):
-    memories: List[MemoryItem] = Field(default_factory=list)
-    total: int
-
-
-class MemoryPromoteResponse(SuccessResponse):
-    promoted: List[MemoryItem] = Field(default_factory=list)
-
-
-class MemoryDemoteResponse(SuccessResponse):
-    demoted: List[MemoryItem] = Field(default_factory=list)
-
 
 # ============================================================================
 # RAG / SEMANTIC SEARCH
 # ============================================================================
-
-class RAGSearchResult(BaseModel):
-    id: str
-    content: str
-    similarity: float
-    metadata: Dict[str, Any] = Field(default_factory=dict)
-
-
-class RAGSearchResponse(SuccessResponse):
-    results: List[RAGSearchResult] = Field(default_factory=list)
-    query: str
-    total: int
 
 
 # ============================================================================
@@ -406,22 +255,8 @@ class HealthCheckResponse(BaseModel):
     denied_tables: List[str] = Field(default_factory=list)
 
 
-class VersionResponse(BaseModel):
-    version: str
-    build_date: str
-    git_commit: Optional[str] = None
-
-
 # ============================================================================
 # ERROR RESPONSES (for OpenAPI documentation)
 # ============================================================================
 
-class ErrorDetail(BaseModel):
-    code: str
-    message: str
-    details: Optional[Dict[str, Any]] = None
 
-
-class ErrorResponse(BaseModel):
-    status: Literal["error"] = "error"
-    error: ErrorDetail

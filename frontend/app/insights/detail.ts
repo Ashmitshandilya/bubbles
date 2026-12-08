@@ -10,7 +10,7 @@ import { associationLevel, associationReason, levelFromLabel, recurrenceReason, 
 import { caveats, sentence, topic, whatToTry, type Association } from "./associations";
 import { recurrenceConfidence, type CoOccurrence, type Recurrence } from "./patterns";
 
-export interface DetailTable {
+interface DetailTable {
   caption: string;
   head: string[];
   rows: string[][];
@@ -211,7 +211,7 @@ export function toDetail(input: DetailInput): InsightDetail {
 }
 
 /** What GET /insights/{id} sends: the engine item plus its kind. Anything else reads as null (the sheet then says it is gone). */
-export interface InsightApiDetail {
+interface InsightApiDetail {
   kind: string;
   window_days?: number;
   [key: string]: unknown;

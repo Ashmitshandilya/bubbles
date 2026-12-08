@@ -12,7 +12,7 @@ export interface Nudge {
   ask: string;
 }
 
-export type LabNoteStatus = "below" | "above" | "within" | "no_range" | "no_number";
+type LabNoteStatus = "below" | "above" | "within" | "no_range" | "no_number";
 
 export interface LabNote {
   label: string;

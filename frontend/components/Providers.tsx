@@ -265,7 +265,7 @@ async function answersDespiteCors(): Promise<boolean> {
  * `read: true` says a POST only carries a question (a window, a concern) and changes nothing: it is cached like a GET (keyed by its
  * body), does not empty the read cache and never announces a change. Only the caller can say so; it is never guessed from the path.
  */
-export type FetchBubblesOptions = { timeoutMs?: number; retries?: number; read?: boolean };
+type FetchBubblesOptions = { timeoutMs?: number; retries?: number; read?: boolean };
 
 /** /health is a cheap probe: one attempt, a short timeout. It must not hold the offline banner up for 30 seconds. */
 const HEALTH_LIMITS: FetchBubblesOptions = { timeoutMs: 8000, retries: 0 };

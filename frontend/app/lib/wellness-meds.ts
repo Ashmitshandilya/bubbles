@@ -43,7 +43,7 @@ export const STATUS_WORDS: Record<DoseStatus, string> = {
   snoozed: "Snoozed",
 };
 
-export interface TaperStepForm {
+interface TaperStepForm {
   from_date: string;
   dose_label: string;
 }

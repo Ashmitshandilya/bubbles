@@ -18,7 +18,7 @@ export function isSafety(value: unknown): value is SafetyResponse {
 
 /* ── Sleep ──────────────────────────────────────────────────────────── */
 
-export interface SleepScore {
+interface SleepScore {
   value: number;
   label: string;
   /** duration / regularity / quality, each 0-100. A missing part had no data. */
@@ -35,7 +35,7 @@ export interface SleepGoal {
   wake_time?: string;
 }
 
-export interface SleepInsight {
+interface SleepInsight {
   tag: string;
   label: string;
   with_n: number;
@@ -67,7 +67,7 @@ export interface SleepOverview {
 
 /* ── Hydration ──────────────────────────────────────────────────────── */
 
-export interface HydrationGoal {
+interface HydrationGoal {
   goal_ml: number | null;
   base_ml: number | null;
   workout_bonus_ml: number;
@@ -76,7 +76,7 @@ export interface HydrationGoal {
   message: string;
 }
 
-export interface HydrationGarden {
+interface HydrationGarden {
   level: number;
   name: string;
   caption: string;
@@ -109,7 +109,7 @@ export interface HydrationOverview {
 
 export type MedKind = "regular" | "as_needed" | "taper" | "cycle_pill" | "glp1";
 
-export interface Refill {
+interface Refill {
   pills_left: number;
   days_left: number | null;
   alert: boolean;
@@ -330,7 +330,7 @@ export interface NotificationSettings {
   tz_offset_minutes: number;
 }
 
-export interface ChannelStatus {
+interface ChannelStatus {
   in_app: { available: boolean };
   email: { available: boolean; note?: string };
   push: { available: boolean; note?: string };

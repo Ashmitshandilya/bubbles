@@ -6,9 +6,9 @@ import { kindOf, levelFromLabel, levelFromScore, type Level } from "../../insigh
 import type { TodayDetailSource } from "../../insights/detail";
 import type { BriefAction, CorrelationItem, InsightItem, IntelligenceBrief, SignalSlug, TrackerEntry, TrackerResponse } from "./types";
 
-export const WEEK_DAYS = 7;
+const WEEK_DAYS = 7;
 /** Trackers are read for 4 weeks: this week, plus the previous 3 weeks as "your usual". */
-export const WINDOW_DAYS = 28;
+const WINDOW_DAYS = 28;
 
 type DailySlug = Exclude<SignalSlug, "cycle">;
 
@@ -36,7 +36,7 @@ export function daysAgo(value: string, now: Date): number {
   return dayNumber(dayKey(now)) - dayNumber(dayKey(value));
 }
 
-export function toLocalDate(value: string): Date {
+function toLocalDate(value: string): Date {
   const [y, m, d] = dayKey(value).split("-").map(Number);
   return new Date(y, m - 1, d);
 }
@@ -88,9 +88,9 @@ const METRICS: Record<DailySlug, { pick: (e: TrackerEntry) => number | undefined
 };
 
 /** Direction of this week against the user's own previous weeks. Only set when there are enough logged days on both sides. */
-export type Trend = "up" | "down" | "steady";
+type Trend = "up" | "down" | "steady";
 
-export interface Change {
+interface Change {
   direction: "up" | "down";
   percent: number;
   usual: string;
@@ -233,7 +233,7 @@ export function summarizeCycle(response: TrackerResponse, now: Date): CycleInfo 
 
 // ── "What matters today" ─────────────────────────────────────────────────────
 
-export type PillKind = "high" | "medium" | "low" | "gap";
+type PillKind = "high" | "medium" | "low" | "gap";
 
 export interface TodayItem {
   id: string;

@@ -3,7 +3,7 @@
 
 import { PRIVACY_NOTICE_VERSION } from "./privacy-notice-version";
 
-export const ACK_KEY = "bubbles.ack.pending";
+const ACK_KEY = "bubbles.ack.pending";
 
 export type AckStore = Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 

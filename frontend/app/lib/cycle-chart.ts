@@ -3,7 +3,7 @@
 export const NORMAL_MIN = 21;
 export const NORMAL_MAX = 35;
 
-export interface ChartBar { index: number; value: number; x: number; y: number; width: number; height: number; outside: boolean }
+interface ChartBar { index: number; value: number; x: number; y: number; width: number; height: number; outside: boolean }
 export interface ChartGeometry {
   width: number; height: number; baseline: number; left: number; right: number;
   yMin: number; yMax: number;

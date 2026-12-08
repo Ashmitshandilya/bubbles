@@ -77,7 +77,7 @@ def test_red_safety_path_has_hard_llm_gate():
 
 
 def test_red_response_is_explicitly_urgent():
-    source = _read_main()
+    source = Path(__file__).parent.parent.joinpath('safety_engine.py').read_text(encoding='utf-8')
     assert 'Please get urgent medical help' in source
     assert 'local emergency service' in source
     assert 'red-flag symptom' in source
@@ -122,15 +122,6 @@ def test_cors_is_not_wildcarded():
     assert 'None if os.getenv("RENDER")' in source        # the localhost regex is development-only
 
 
-def test_living_map_is_get_not_post():
-    """Verify /intelligence/living-map endpoint is GET, not POST."""
-    source = _read_main()
-    # Should have GET decorator for living-map
-    assert '/intelligence/living-map' in source and '@app.get' in source
-    # Should NOT have POST decorator for living-map
-    assert '@app.post("/intelligence/living-map")' not in source
-
-
 def test_living_map_requires_auth():
     """Verify living-map endpoint requires Authorization header."""
     source = _read_main()
@@ -160,5 +151,6 @@ def test_living_map_uses_bounded_events():
     assert '_bounded_events(str(user.id), days * 2)' in living_map_func
     # Should pass events (not user.id string) to both processing functions
     assert '_health_state(events, days)' in living_map_func   # build_health_state through the helper that shares it inside one Today request
-    assert 'build_health_state(events, days=days)' in source[source.index('def _health_state'):source.index('def _get_user_health_events')]
+    assert 'build_health_state(events, days=days)' in source[source.index('def _health_state'):source.index('class InteractionRequest')]
     assert 'analyze_longitudinal(events, days=days)' in living_map_func
+

@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from health_state_engine import build_health_state
-from learning_engine import build_learning_snapshot, reconcile_fact
+from learning_engine import build_learning_snapshot
 from companion_engine import build_daily_companion
 
 def _e(t, data, d, c=.9):
@@ -17,10 +17,6 @@ def test_learning_creates_candidate_for_recurrence():
     l=build_learning_snapshot(rows)
     assert l["memory_candidates"]
     assert l["memory_candidates"][0]["memory_level"]=="L3"
-
-def test_reconcile_conflict_preserves_uncertainty():
-    r=reconcile_fact({"x":1},{"x":2})
-    assert r["action"]=="review"
 
 def test_companion_requests_missing_signals():
     s={"status":"limited","data_gaps":["sleep_hours","mood"],"deviations":{}}

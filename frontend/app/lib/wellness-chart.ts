@@ -66,7 +66,7 @@ export function ringDash(percent: number, radius: number): { circumference: numb
 export const MOOD_WORDS: Record<number, string> = { 1: "Rough", 2: "Low", 3: "Okay", 4: "Good", 5: "Great" };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-export interface PixelCell {
+interface PixelCell {
   date: string;
   level: number | null;
   /** Text for screen readers and tooltips: "5 January: Good" or "5 January: no check-in". */
@@ -111,7 +111,7 @@ export function pixelSummary(logged: number, counts: Record<string, number>, yea
 
 /* ── Garden ─────────────────────────────────────────────────────────── */
 
-export const GARDEN_STAGES = ["seed", "sprout", "leaves", "blossom", "pond", "oasis"] as const;
+const GARDEN_STAGES = ["seed", "sprout", "leaves", "blossom", "pond", "oasis"] as const;
 export type GardenStage = (typeof GARDEN_STAGES)[number];
 
 /** The API's garden level number (0-5) as a stage name; unknown values fall back to the nearest valid stage. */

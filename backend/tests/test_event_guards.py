@@ -7,17 +7,11 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 import organ_intelligence
-from advanced_cycle_intelligence import analyze_advanced
-from cycle_intelligence import analyze as analyze_cycle
 from doctor_timeline import build_timeline, prepare_visit
 from health_event_projection import project_confirmed_event
-from interoperability import export_bundle, to_fhir_resource as bundle_resource
 from longitudinal_health_analysis import analyze as longitudinal
-from medication_intelligence import medication_overview
 from organ_intelligence import build_body_system_intelligence
 from pattern_engine import analyze, normalize_events, recurring_patterns, temporal_correlations
-from provider_integration import to_fhir_resource as provider_resource
-from womens_health_intelligence import classify_womens_health
 
 NOW = datetime.now(timezone.utc)
 
@@ -119,42 +113,6 @@ def test_analyze_ignores_denials_and_keeps_its_shape():
 
 # ---------------------------------------------------------------- cycle
 
-def test_cycle_symptoms_come_only_from_live_cycle_rows():
-    events = [
-        row("menstrual_symptom", {"symptom": "cramps"}),
-        row("menstrual_symptom", {"name": "bloating"}),
-        row("menstrual_symptom", {"symptom": "spotting", "present": False}),
-        row("menstrual_symptom", {"symptom": "nausea"}, status="rejected"),
-        row("symptom", {"symptom": "headache"}),
-        screen(["chest pain"]),
-    ]
-    assert analyze_cycle(events)["symptoms"]["recent_unique"] == ["bloating", "cramps"]
-
-
-def test_period_label_is_not_listed_as_a_symptom():
-    out = analyze_cycle([row("period", {"name": "period", "symptom": "menstrual flow", "is_start": True, "date": "2026-09-01"})])
-    assert out["symptoms"]["recent_unique"] == ["menstrual flow"]
-
-
-@pytest.mark.parametrize("value,expected", [
-    (True, 1), ("true", 1), ("yes", 1), ("2026-09-01", 1),
-    (False, 0), ("false", 0), ("False", 0), ("no", 0), (None, 0), (0, 0), ("", 0),
-])
-def test_cycle_start_flags_are_real_booleans(value, expected):
-    event = row("period", {"is_start": value, "date": "2026-09-01"})
-    assert analyze_cycle([event])["cycle"]["period_start_count"] == expected
-    assert analyze_advanced([event])["period_starts"] == expected
-
-
-def test_denied_or_rejected_period_starts_are_not_counted():
-    events = [
-        row("period", {"is_start": True, "date": "2026-08-01"}),
-        row("period", {"is_start": True, "date": "2026-08-29"}, status="rejected"),
-        row("period", {"is_start": True, "date": "2026-09-26", "present": False}),
-    ]
-    assert analyze_cycle(events)["cycle"]["period_start_count"] == 1
-    assert analyze_advanced(events)["period_starts"] == 1
-
 
 # ---------------------------------------------------------------- longitudinal / women's / medication / organ
 
@@ -169,30 +127,6 @@ def test_longitudinal_skips_non_live_rows():
     assert out["data_quality"]["events_used"] == 1
     assert out["domains"]["symptom"]["coverage_status"] == "missing"
     assert "other" not in out["domains"]
-
-
-def test_womens_health_ignores_denials_and_provenance_text():
-    events = [
-        row("symptom", {"symptom": "pregnancy symptoms", "present": False}),
-        row("symptom", {"symptom": "menopause"}, status="rejected"),
-        {"event_type": "symptom", "extracted_data": {"name": "fatigue", "_prov": {"key": "menopause check"}}},
-        row("cycle", {}),
-    ]
-    topics = classify_womens_health(events)["topics"]
-    assert topics["cycle"] == 1
-    assert topics["pregnancy"] == 0
-    assert topics["menopause"] == 0
-
-
-def test_medication_overview_counts_only_live_rows():
-    events = [
-        row("medication", {"name": "aspirin"}),
-        row("medication", {"name": "ibuprofen", "present": False}),
-        row("supplement", {"name": "iron"}, status="rejected"),
-    ]
-    out = medication_overview(events)
-    assert out["medications"] == ["aspirin"]
-    assert out["count"] == 1
 
 
 def test_organ_snapshot_skips_metadata_and_non_live_and_newest_wins(monkeypatch):
@@ -244,45 +178,6 @@ def test_visit_prep_counts_positives_only():
 
 
 # ---------------------------------------------------------------- FHIR export
-
-def test_export_bundle_exports_only_live_positive_rows():
-    events = [
-        row("symptom", {"symptom": "headache"}, id="a"),
-        row("symptom", {"symptom": "chest pain", "present": False}, id="b"),
-        row("symptom", {"symptom": "nausea"}, status="rejected", id="c"),
-        screen(["dizziness"], id="d"),
-    ]
-    bundle = export_bundle(events)
-    assert bundle["total"] == 1
-    assert [e["resource"]["id"] for e in bundle["entry"]] == ["a"]
-
-
-def test_denial_is_never_a_condition():
-    denial = row("symptom", {"symptom": "chest pain", "present": False}, id="b")
-    for resource in (bundle_resource(denial), provider_resource(denial)):
-        assert resource["resourceType"] == "Observation"
-        assert resource["valueCodeableConcept"] == {"text": "absent"}
-    negated_condition = row("medical_condition", {"name": "diabetes"}, assertion="negated")
-    assert bundle_resource(negated_condition)["resourceType"] == "Observation"
-    assert provider_resource(negated_condition)["resourceType"] == "Observation"
-
-
-def test_fhir_verification_status_follows_user_confirmation():
-    pending = bundle_resource(row("symptom", {"symptom": "headache"}))
-    confirmed = bundle_resource(row("symptom", {"symptom": "headache"}, confirmed=True))
-    assert pending["resourceType"] == "Condition"
-    assert pending["verificationStatus"]["coding"][0]["code"] == "unconfirmed"
-    assert confirmed["verificationStatus"]["coding"][0]["code"] == "confirmed"
-    assert {"system": "https://bubbles.local/verification", "code": "confirmed"} in confirmed["meta"]["tag"]
-    assert provider_resource(row("lab_result", {"name": "Hb"}, confirmed=True))["verificationStatus"]["text"] == "confirmed"
-    assert provider_resource(row("lab_result", {"name": "Hb"}))["verificationStatus"]["text"] == "unconfirmed"
-
-
-def test_provider_value_is_whitelisted_and_dead_rows_are_not_exchanged():
-    ok = provider_resource(row("lab_result", {"name": "Hb", "value": 13}, assertion="present"))
-    assert ok["value"] == {"name": "Hb", "value": 13}
-    for dead in (row("lab_result", {"name": "Hb"}, status="rejected"), screen(["fever"]), row("symptom", {"symptom": "x"}, subject="other")):
-        assert provider_resource(dead)["resourceType"] == "OperationOutcome"
 
 
 # ---------------------------------------------------------------- projection

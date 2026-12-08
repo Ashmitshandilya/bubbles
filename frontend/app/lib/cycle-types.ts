@@ -12,7 +12,7 @@ export type Discharge = "none" | "dry" | "sticky" | "creamy" | "watery" | "egg_w
 export type Protection = "none" | "condom" | "pill" | "iud" | "withdrawal" | "other";
 export type OvulationTest = "negative" | "faint" | "positive" | "peak";
 export type PregnancyTest = "negative" | "faint" | "positive";
-export type FlagSeverity = "info" | "talk" | "urgent";
+type FlagSeverity = "info" | "talk" | "urgent";
 
 export const MODES: ReadonlyArray<{ id: CycleMode; label: string; blurb: string }> = [
   { id: "track", label: "Track my cycle", blurb: "Learn my rhythm and see what is coming." },
@@ -41,7 +41,7 @@ export const NOT_CONTRACEPTION =
 
 /* ── Overview ──────────────────────────────────────────── */
 
-export interface PhaseInfo { id: PhaseId; label: string; summary: string; estimated: boolean }
+interface PhaseInfo { id: PhaseId; label: string; summary: string; estimated: boolean }
 export interface NextPeriod {
   date: string; earliest: string; latest: string; in_days: number;
   status: "upcoming" | "due" | "late"; late_by_days: number | null;
@@ -49,15 +49,15 @@ export interface NextPeriod {
 export interface OvulationEstimate {
   date: string; earliest: string; latest: string; confirmed: boolean; source: "calendar" | "bbt" | "lh_test"; passed: boolean;
 }
-export interface FertileWindow {
+interface FertileWindow {
   start: string; end: string; earliest: string; latest: string; active_today: boolean; passed: boolean;
 }
 export interface Flag {
   id: string; severity: FlagSeverity; title: string; message: string; detail: string | null;
 }
-export interface Weather { tone: "bright" | "steady" | "heavier"; label: string; line: string }
-export interface Regularity { score: number; label: string }
-export interface CycleStats {
+interface Weather { tone: "bright" | "steady" | "heavier"; label: string; line: string }
+interface Regularity { score: number; label: string }
+interface CycleStats {
   cycles_used: number;
   average_length: number | null;
   sd: number | null;
@@ -68,7 +68,7 @@ export interface CycleStats {
   regularity: Regularity | null;     // null until 3 cycles
   irregular: boolean;
 }
-export interface PmsHint {
+interface PmsHint {
   from: string; to: string;          // dates of the likely window before the next period
   text: string;                      // "Around day 22-27, based on your last 4 cycles."
   personal: boolean;                 // false = a general window, not learned from this user's logs
@@ -193,7 +193,7 @@ export interface SettingsResponse { status: "success"; settings: CycleSettings; 
 
 /* ── Insights ──────────────────────────────────────────── */
 
-export interface PhaseStat { phase: PhaseId; mean: number | null; n: number; cycles: number }
+interface PhaseStat { phase: PhaseId; mean: number | null; n: number; cycles: number }
 export interface InsightMetric {
   id: string;                         // energy | mood | pain | sleep_quality | sleep_hours | weight | tracker_mood
   label: string;

@@ -115,17 +115,14 @@ Never commit `.env` files, real health records, API keys, `node_modules`, `.next
 - `/health` — unauthenticated service health.
 - `/chat` — authenticated, backend-owned conversation persistence and response generation.
 - `/chat/feedback` — thumbs up/down on a saved Bubbles reply (POST to rate, GET `?message_ids=` to read back). One signed `doc_store` document per reply with a fixed reason list and no free text; owner-checked, no schema change.
-- `/profile`, `/memory/diagnostics`, `/personalization/overview` — identity and memory surfaces.
-- `/intelligence/*`, `/bubbles/intelligence`, `/intelligence/deep` — bounded health-analysis views.
+- `/profile`, `/memory/diagnostics` — identity and memory surfaces.
+- `/intelligence/longitudinal`, `/intelligence/body-systems`, `/intelligence/suggestions`, `/intelligence/recent-queries` — bounded health-analysis views. The brief and living-map reads that Today needs are plain functions (`intelligence_brief`, `living_signal_map`) called by `GET /today`, not routes.
 - `/insights/weekly`, `/patterns/analyze` — longitudinal summaries.
-- `/rag/search`, `/knowledge/health` — evidence retrieval and corpus status.
-- `/health-events/*/confirmation`, `/memory/promote` — explicit user confirmation and promotion paths.
+- `/rag/search` — evidence retrieval.
+- `/health-events/*/confirmation` — explicit user confirmation (promotion to memory happens in `memory_promotion.py` from there).
 - `/companion/daily` — personalized daily context.
-- `/medical/summary`, `/doctor/timeline`, `/doctor/prepare` — care-preparation views.
-- `/safety/escalate`, `/privacy/*`, `/ai/*` — safety, privacy, and routing diagnostics.
-- `/intelligence/body-systems`, `/intelligence/living-map`, `/intelligence/next-actions` — organ, living-signal, and next-action views.
+- `/medical/summary`, `/doctor/prepare` — care-preparation views.
 - `/admin/*` — the admin portal API (`admin_api.py`), gated in the middleware by `_admin_gate` before routing (fresh sign-in, two-step `aal2`, `BUBBLES_ADMIN_USER_IDS`); everyone else gets the same 404 as a missing path. See `docs/admin/README.md`.
-- `/evidence/grounding`, `/interventions/select`, `/evaluation/*`, `/multimodal/*`, `/agent/plan`, `/interop/fhir/*` — governance and interoperability helpers.
 
 The API convention is a Bearer access token on protected routes, JSON request bodies where state or a window is supplied, bounded `days` values, and FastAPI validation errors for malformed input. Keep request windows bounded and preserve explicit `status: "success"` responses for UI normalization.
 
@@ -146,7 +143,7 @@ Chat persistence is backend-owned. The browser sends the optional conversation I
 
 `backend/safety_engine.py` is deterministic and runs before generative AI. RED is a hard gate: urgent responses are generated without sending the message or health context to a provider. AMBER routes to cautious guidance without diagnosis or false reassurance. GREEN is not proof that no emergency exists.
 
-`backend/ai_provider.py` implements the free-provider allowlist and provider error handling. `backend/ai_orchestrator.py` applies policy and budget routing. The default policy is `$0 AI`: paid routing and keyless routing are disabled, and keyless health-data routing is disabled. Do not enable paid or keyless health-data routing without explicitly revisiting policy, privacy, and provider terms.
+`backend/ai_provider.py` implements the free-provider allowlist and provider error handling. `backend/ai_orchestrator.py` holds the price table and cost estimates (`ops_metrics` reads them). The default policy is `$0 AI`: paid routing and keyless routing are disabled, and keyless health-data routing is disabled. Do not enable paid or keyless health-data routing without explicitly revisiting policy, privacy, and provider terms.
 
 ### Operational telemetry and caches
 
@@ -170,7 +167,7 @@ The event pipeline is split across focused modules:
 - `context_engine.py` builds user context.
 - `memory_*.py` handles explicit facts, L0-L4 memory levels, knowledge graphs, and diagnostics.
 - `pattern_engine.py`, `weekly_insights.py`, `health_state_engine.py`, `learning_engine.py`, and `longitudinal_health_analysis.py` produce bounded observations and trends.
-- Domain modules cover nutrition, cycle, sleep/recovery, fitness, body systems, medical records, doctor preparation, medications, mental/social wellbeing, and interventions.
+- Domain modules cover nutrition, cycle, sleep, fitness, body systems, medical records and doctor preparation. (The early "batch" analysers for medications, wellbeing, interventions, FHIR, the digital twin and the agent were removed in Phase C: nothing but their own routes and tests used them. A new analyser is wired into a route, `/today` or the chat pipeline in the same change, or it is not added.)
 
 The LLM proposes health events; the backend validates and persists them. User confirmation controls promotion from extracted events to persistent memory. Missing data must be surfaced as a gap, not interpreted as healthy.
 
@@ -240,5 +237,16 @@ npm run build
 ```
 
 The README records the latest backend test count as 111 passed at V3.2 packaging time. Re-run the full suite after API, RLS, or reasoning-module changes. Re-run the frontend build after client changes; do not treat a successful lint as proof that the production build or live Supabase/RLS configuration works.
+
+Dead-code checks (plan rule 12, all three run in `ci.yml` and are gates):
+
+```powershell
+cd frontend; npm run deadcode                    # knip: unused files, exports, types and dependencies (knip.jsonc holds false positives with a reason)
+cd backend;  python -m vulture                   # unused imports, variables and unreachable code (pyproject.toml; false positives in vulture_allow.py)
+cd backend;  python ..\scripts\orphan_modules.py  # a backend module only tests import is dead; ENTRY_POINTS in the script names the started files
+cd backend;  python ..\scripts\route_consumers.py # every route needs a caller in the web app, admin console, Android app, workflows or load test, or a reasoned line in scripts/route_consumers.allow
+```
+
+The command-line tools in `backend/` (`rag_ingest.py`, `rag_bulk_ingest.py`, `rag_nutrient_ingest.py`, `build_lay_synonyms.py`, `eval_retrieval.py`, `rag_links.py`) are started by hand, not imported; they stay beside the modules they use because tests, docs and `DEPLOY.md` run them from `backend/`.
 
 Other useful files: `README.md` (run instructions), `DEPLOY.md` (hosting checklist), `docs/clinical/BUBBLES_CLINICAL_REVIEW_PACKET.md` (every clinical rule awaiting clinician sign-off).

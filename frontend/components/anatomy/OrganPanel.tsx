@@ -40,7 +40,7 @@ export function SafetyNotice({ organ, className = "", titled = false }: { organ:
   );
 }
 
-export function StatusPill({ organ }: { organ: Pick<Organ, "status"> }) {
+function StatusPill({ organ }: { organ: Pick<Organ, "status"> }) {
   const meta = STATUS_META[organ.status];
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-caption font-extrabold ${meta.pill}`}>

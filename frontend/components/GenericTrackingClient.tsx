@@ -7,14 +7,14 @@ import {
   StatGrid, StatSkeleton, Stepper, TextArea, TextField, TrackerHero, TrackerShell, type IconName, type Signal,
 } from "./tracking/kit";
 import { choiceLabels } from "./tracking/choices";
-import { readUnitPreference, saveUnitPreference, toShownUnit, toStoredUnit, type SwitchUnit } from "../app/lib/unit-switch";
+import { readUnitPreference, saveUnitPreference, editBodyToStored, toShownUnit, toStoredUnit, type SwitchUnit } from "../app/lib/unit-switch";
 import {
   byNewest, computeStat, dateLabel, formatNumber, parseRange, present, timeLabel, toNumber, useTracker,
   type Entry, type StatSpec,
 } from "./tracking/data";
 
 /** Serializable field config (tracker pages are server components). Ranges mirror backend/health_logs.py. */
-export interface TrackerField {
+interface TrackerField {
   /** POST body key, also the key in GET entries. */
   id: string;
   label: string;
@@ -161,6 +161,10 @@ function GenericTracker({
     const f = fields.find((x) => x.id === spec.field);
     return f && switched(f) ? { ...spec, unit: "kg" } : spec;
   });
+
+  // The edit form shows kg when kg is chosen, so what it sends is converted back to lbs like a new entry is.
+  const editEntry = (id: string, body: Record<string, string | number>) =>
+    update(id, editBodyToStored(body, fields.filter((f) => f.altUnit).map((f) => f.id), unit));
 
   const openSheet = () => {
     setErrors({});
@@ -325,7 +329,7 @@ function GenericTracker({
       {status === "ready" && entries.length > 0 && <StatGrid signal={signal} stats={shownStats.map((spec) => computeStat(spec, entries))} />}
       <History
         onDelete={remove}
-        onEdit={update}
+        onEdit={editEntry}
         title={historyTitle}
         status={status}
         error={error}

@@ -132,8 +132,7 @@ async function weightFlow(page) {
   const first = (100 + (Date.now() % 3000) / 10).toFixed(1);
   const second = (Number(first) + 10).toFixed(1);
   await page.goto(`${WEB}/weight`, { waitUntil: "load" });
-  // In pounds, the unit the form is stored in. (Editing an entry while kg is selected sends the number as pounds: a known finding,
-  // recorded in docs/renovation-2/BASELINE.md, not hidden here.)
+  // Log and edit in pounds first, then switch to kg and edit again (an edit in kg once saved the number as pounds).
   await page.getByRole("button", { name: "Log weight" }).first().click();
   const number = page.locator("main input[type=number]");
   await number.fill(first);
@@ -146,10 +145,20 @@ async function weightFlow(page) {
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.locator("li", { hasText: `${second} lbs` }).first().waitFor({ timeout: 10000 });
   if (await page.locator("li", { hasText: `${first} lbs` }).count()) throw new Error("the edit left the old value on screen");
-  const edited = page.locator("li", { hasText: `${second} lbs` }).first();
+  await page.getByRole("button", { name: "kg", exact: true }).click();
+  const typedKg = (40 + (Date.now() % 400) / 10).toFixed(1);
+  const shownKg = (Math.round((Number(second) / 2.2046226218) * 10) / 10).toFixed(1);   // the entry saved above, shown in kg
+  const kgRow = page.locator("li", { hasText: `${shownKg} kg` }).first();
+  await kgRow.waitFor({ timeout: 10000 });
+  await kgRow.getByRole("button", { name: "Edit", exact: true }).click();
+  await kgRow.locator("input").first().fill(typedKg);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  const edited = page.locator("li", { hasText: `${typedKg} kg` }).first();
+  await edited.waitFor({ timeout: 10000 });
   await edited.getByRole("button", { name: "Remove", exact: true }).click();
   await edited.getByRole("button", { name: /^yes/i }).click();
-  await page.waitForFunction((text) => !document.body.innerText.includes(text), `${second} lbs`, { timeout: 10000 });
+  await page.waitForFunction((text) => !document.body.innerText.includes(text), `${typedKg} kg`, { timeout: 10000 });
+  await page.getByRole("button", { name: "lbs", exact: true }).click();
 }
 
 async function sendChat(page, message) {

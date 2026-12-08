@@ -11,7 +11,7 @@
  */
 // ponytail: whole-cache invalidation on every write; move to per-resource keys (e.g. SWR) if screens need finer control.
 
-export const API_CACHE_TTL_MS = 20_000;
+const API_CACHE_TTL_MS = 20_000;
 const NEVER_CACHED = ["/chat", "/me/consent", "/consents", "/admin"];
 
 function neverCached(path: string): boolean {

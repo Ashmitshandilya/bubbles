@@ -1,8 +1,8 @@
 // Pure helpers for "How Bubbles understands you" (understanding.test.ts). The server sends plain sentences; nothing here quotes a chat message.
 
-export type Sureness = "Not sure yet" | "Fairly sure" | "Sure";
+type Sureness = "Not sure yet" | "Fairly sure" | "Sure";
 
-export interface Trait {
+interface Trait {
   id: string;
   line: string;
   why: string;

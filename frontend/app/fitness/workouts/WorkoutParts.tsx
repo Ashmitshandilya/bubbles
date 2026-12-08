@@ -132,7 +132,7 @@ export function PlanView({ doc, plan, reload, onRemake }: { doc: WorkoutPlanDoc;
   );
 }
 
-export function StopCard() {
+function StopCard() {
   return (
     <div role="alert" className="rounded-3xl border border-bubbles-urgent bg-tint-urgent p-5">
       <p className="m-0 font-display text-h4 text-ink">Stop for now and get help</p>
