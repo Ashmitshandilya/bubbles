@@ -36,14 +36,19 @@ Entry template:
   - Phase C, a clean-up with rule 12 "no dead code": a scan found 48 of 251 routes with no client, plus stubs and unused
     variables;
   - guidance for build sessions on improvising, and the project's standing instructions;
-  - a new phase order: 0, C, I1, 1, 2 and I2, 3, Q, 4, 5, 6, 7.
+  - section 7, Talk and Orbit. Measured on 2026-12-08: meaning-based matching with the free gte-small model, combined
+    with the word signals, raises the right card first on the Orbit blind set from 35% to 57% with no extra false matches.
+    Also need detection with chips, a moves planner, balance rules, a draft studio, thread memory at no extra model cost,
+    and follow-ups;
+  - section 3.10, how every number, gap and link is shown;
+  - a new phase order: 0, C, I1, 1, O, 2 and I2, 3, Q, 4, 5, 6, 7.
 - Why:   the owner asked for a more intelligent, proactive, correlated system ("the main concern"), quitting support for the male
   section, a cuter UI, and to run the work in their Claude project.
-- Where: `docs/renovation-2/PLAN.md` (sections 3.4, 3.8, 5, 6, 7, 8, 9, 11, 12); the Motion AI Kit:
+- Where: `docs/renovation-2/PLAN.md` (sections 3.4, 3.8 to 3.10, 5 to 7, and 8 to 13); the Motion AI Kit:
   - `.claude/skills/motion*` and `.claude/agents/motion-reviewer.md`, copied from `motion-ai` 14.5.0;
   - `.mcp.json`, Motion's hosted server, no key.
 - Notes: Quit shows in the male menu slot; whether others can turn it on is an open question. Research and sources are in plan
-  section 11. The Motion installer is interactive, so its project install was reproduced by hand with the same files.
+  section 12. The Motion installer is interactive, so its project install was reproduced by hand with the same files.
 
 ### 2026-12-08 · Renovation 2 "Night Scan": direction chosen, plan drafted (plan only, nothing built)
 - What:  the owner chose a dark x-ray / sci-fi look with a cyan accent for the landing and the app (light version in Settings), a "home

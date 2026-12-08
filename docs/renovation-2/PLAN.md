@@ -20,7 +20,7 @@ for the owner:
 - **Landing v2**: the long interactive landing the owner approved ("I loved what you made"). Its source is
   `docs/renovation-2/prototype/landing.html`.
 
-Both are references, not app code. The research behind sections 5 and 6 is in section 11, with sources.
+Both are references, not app code. The research behind sections 5, 6 and 7 is in section 12, with sources.
 
 **At a glance, for a build session.**
 
@@ -30,10 +30,11 @@ Both are references, not app code. The research behind sections 5 and 6 is in se
   3. a Bubbles that looks over every person's data every day, connects it, asks one good question and brings back a few
      explained things, built to run for many people without breaking (section 5);
   4. Quit support (section 6);
-  5. a smoother Talk (Phase 5);
+  5. a Talk and Heart-to-heart that listen first, know what the person wants, keep the plot of long talks and never take sides
+     (section 7, Phases O and 5);
   6. a codebase with no dead code (Phase C and rule 12).
-- **How:** one phase per session, in the order in section 9, with every gate green. Improve on the plan where it clearly serves
-  the goal; never cross a rule in section 2 (section 9 says how).
+- **How:** one phase per session, in the order in section 10, with every gate green. Improve on the plan where it clearly serves
+  the goal; never cross a rule in section 2 (section 10 says how).
 
 ---
 
@@ -57,7 +58,8 @@ Both are references, not app code. The research behind sections 5 and 6 is in se
 | Feel of the app | "A little more cuter": soft, round and friendly on top of the Night Scan base (section 3.8). No mascot. |
 | Intelligence | Bubbles should process each person's data regularly, connect everything, give insights, inspect and update, and ask as well as tell (section 5). |
 | Quit support | Quitting support "for the male section" (section 6). |
-| Workflow | The owner made a Claude project for Bubbles and will run the build sessions there (section 9). |
+| Orbit and Talk | "Work more on the orbit thing ... more intelligent and a better way to talk and understand" (section 7). How things are shown is "a big concern" (section 3.10). |
+| Workflow | The owner made a Claude project for Bubbles and will run the build sessions there (section 10). |
 | Answers (2026-12-08, later) | One pull request per phase, merged by the owner. Quit is shown in the male menu slot, and anyone else can turn it on from Track or Settings. The first version covers tobacco (smoking and chewing), alcohol and porn; cannabis, betting and gaming, and scrolling come later after more research. Display type is **Anybody**. |
 
 Two cautions the owner heard and accepted:
@@ -286,6 +288,48 @@ only). There is no glow and no aurora, only crisp coloured lines.
 - Glow never sits behind body text: contrast is measured with the glow present.
 - Pink never carries meaning (not a status, not a data series).
 - Phase 1's gallery shows each piece on its own, in both themes, with a frame-time check on a 4x CPU slowdown.
+
+### 3.10 Showing things: how every number, link and gap is represented
+
+How things are shown decides whether people trust Bubbles, so it gets its own rules. A build session reads the `dataviz` skill
+before drawing any chart.
+
+- **Compare to the person's own usual, never to a population.**
+  - Every series shows a soft band for "your usual" (the 28-day median and spread from `baselines.py`) behind the line.
+  - A reading outside the band is marked by its position, never by red.
+  - Population ranges appear only where the clinical packet allows, labelled as general guidance.
+- **Gaps look like gaps.** Missing days are breaks in the line with a dashed bridge and a "no data" label on hover or tap. A
+  bubble with no recent data is dim with a dashed ring. A gap is never drawn as zero, flat or green.
+- **How sure, in words and in form.**
+  - Every insight shows "how sure" as words (Early hint, Fairly sure, Holding up), with three small dots.
+  - A link line is thin and dashed while it is being tested, and solid once earned.
+  - Uncertainty in an experiment is shown as an interval bar, never as a single bold number.
+- **One idea per view.**
+  - Each chart answers one question, written as its title ("Did screens-off nights sleep better?").
+  - Axes are labelled with units.
+  - At most two series per chart; more than two becomes small multiples.
+- **Charts by data kind.**
+
+  | Data | Chart |
+  |---|---|
+  | Sleep hours, weight, steps | a line with the usual band |
+  | Water, drinks, units | bars against the person's own goal line |
+  | Mood and energy | a strip of soft dots (no smoothing across gaps) |
+  | Symptoms | a calendar strip of days with and without |
+  | Cycle | a ring |
+  | Quit | a ring that fills, plus a month calendar where a slip is a small mark, never a reset |
+
+- **Readable without colour.**
+  - Series differ by shape and dash as well as hue.
+  - Every chart has a text summary ("Sleep: usual 7.1 h; last 4 nights about 6 h") for screen readers and the list view.
+  - Contrast rules apply to lines and labels.
+- **Touch and scrub.** A finger or pointer scrubs a chart; the readout follows. A long press shows the evidence for an insight.
+  Charts animate in once, with a scan sweep; values never animate on every re-render.
+- **Words beside numbers.** Every number a person sees has its unit, its day, and a plain word ("a bit lower than your usual").
+  No number appears without context, and none is invented: rich reply blocks (Phase 5) and inbox items read only from the
+  database.
+- **The same picture everywhere.** A link is a line between two bubbles in the home world, in Patterns, in an inbox card and in
+  a Talk block, with the same colours and the same how-sure dots. A person learns the language once.
 
 ---
 
@@ -546,7 +590,7 @@ Quit cravings (section 6) bring three more: cravings and sleep, cravings and moo
 
 **Serial correlation fix.** Daily health series are autocorrelated (a bad week is several bad days in a row), which makes a plain
 permutation test too eager. `correlation_core` gains a block permutation (blocks of 7 days) and uses it whenever the lag-1
-autocorrelation of either series is above 0.3. The noise test in 8.1 must show the false-insight rate does not rise.
+autocorrelation of either series is above 0.3. The noise test in 9.1 must show the false-insight rate does not rise.
 
 **The connections map.** Patterns shows every earned link as a line between two bubbles, the same picture as the home world. Each
 line is tappable: the sentence, how sure, the sources.
@@ -734,7 +778,245 @@ one. So:
 
 ---
 
-## 7. The phases
+## 7. Talk and Orbit: listening better and understanding more
+
+Talk and the Heart-to-heart thread (Orbit) are where people decide whether Bubbles understands them. This section makes both
+smarter, without paid AI and without weakening a single safety rule. It builds on measurements taken on 2026-12-08.
+
+### 7.1 What is weak today (measured, not guessed)
+
+- **Orbit misses most fresh wording.** On the blind set (52 messages written without seeing the card signals), the word-signal
+  matcher in `orbit_knowledge.cards_for` picks the right pattern card first for only **35%** of messages that have one.
+  - Training set: 94%. Held-out set: 100%.
+  - The signals fit the sets they were written from.
+- **Talk forgets long conversations.**
+  - The model sees the last 8 messages, each cut to 360 characters, at most 2,400 in total (`conversation_block`).
+  - A Heart-to-heart talk that started 20 messages ago loses its beginning: who is involved, what happened, what was already
+    tried.
+- **No sense of what the person wants.** Every relationship message gets the same shape of reply (hear, pattern, one skill,
+  one question). Someone who only wants to vent gets advice they did not ask for. Research on support matching says unwanted
+  advice hurts and that matching emotional needs matters most (section 12).
+- **One-sided agreement.** Bubbles only hears one side. Models tend to agree too much with the user, and a study of
+  relationship chatbots warned about exactly this. `enforce_orbit` removes labels and verdicts, but nothing guides the reply
+  toward balance.
+- **No follow-up.** After a hard talk about a fight, Bubbles never asks how the conversation with the partner went.
+
+### 7.2 Understanding: meaning-based card matching (measured)
+
+The free embedding model the app already uses for evidence search (gte-small, 384 dimensions) was run locally on the three
+Orbit eval sets:
+
+- each card is represented by its title and description plus each of its signal phrases;
+- a message matches a card by its best cosine similarity;
+- the settings were tuned on the training set only, then scored on the blind set.
+
+| Matcher | Blind set: right card first | Blind set: false cards on the 15 messages that should get none |
+|---|---|---|
+| Word signals (today) | 35% | 1 |
+| Meaning only | 57% | 3 |
+| **Both, with a stricter bar when the words found nothing** (0.90) | **57%** | **1** |
+| Both, looser bar (0.89) | 65% | 2 |
+
+The held-out set stays at 100%. Build the hybrid:
+
+- the word matcher wins when its top card is also in the meaning matcher's top three;
+- otherwise the meaning matcher decides, with the stricter bar.
+
+How it ships:
+
+- **Precomputed card vectors.** `scripts/embed_orbit_cards.py` computes the card prototypes once and stores them in
+  `data/orbit_card_vectors.npz` (float16, under 1 MB). The test fails if the cards changed without a refresh.
+- **The message vector.** It comes from `rag.embed_text`, reusing the cache. A local ONNX copy of the same model (the
+  quantized file is 34 MB) is an option, decided in Phase O after measuring memory on the Render instance. If neither is
+  available, the word matcher alone runs, as today.
+- **Knowledge cards too.** The same hybrid applies to `knowledge_cards.match`, under the own-brain rule: zero wrong local
+  answers, or the meaning vote is not used there.
+
+**More cards, reviewed.** The set grows from about 30 to about 45, each with sources, "never say" lines and India notes. New
+cards:
+
+- contempt and the antidote of appreciation;
+- stonewalling;
+- repair attempts that are missed;
+- rebuilding trust after a lie;
+- different levels of desire;
+- becoming parents;
+- a partner's phone habits;
+- family pressure about marriage;
+- dating anxiety and waiting for replies;
+- after a breakup;
+- conflict with a close friend;
+- caring for an ill parent together;
+- loneliness inside a relationship;
+- a partner's depression.
+
+The blind set grows to 150 messages. Someone who has not seen the signals writes them, in English, Hinglish and Hindi script.
+
+**Targets** on the new blind set:
+
+- right card first at least 65%;
+- false cards on at most 10% of messages that should get none;
+- the held-out set stays at least 95%.
+
+### 7.3 Knowing what the person wants (support matching)
+
+Each relationship or mind turn gets a **need**:
+
+| Need | Sounds like | The reply leads with |
+|---|---|---|
+| `vent` | "I just need to say this", a long hurt story with no question | reflecting the feeling; no advice unless asked |
+| `understand` | "why does he always...", "is it me?" | the pattern (a card), told as a cycle, not a fault |
+| `skill` | "what should I do", "how do I talk to her" | one skill in plain words |
+| `draft` | "help me reply", "what do I text him" | a draft in their language (7.6) |
+| `decide` | "should I leave", "should I forgive" | never a verdict: help them weigh their own values, and suggest a counsellor |
+
+How the need is set:
+
+- **The person picks it.** Three chips at the top of a Heart-to-heart thread: "Just listen", "Help me think", "Help me say it".
+  The choice sticks for the thread until changed.
+- **Otherwise it is inferred.** Rules plus a small exemplar set matched with the same embeddings.
+- **When unsure, ask once.** For a long message with an unclear need: "Do you want me to just listen, or help you think it
+  through?"
+
+The need is a server-side field on the turn (`turn.need`), stored in the message metadata, and tested.
+
+### 7.4 A conversation plan before the words (the "moves")
+
+Research on emotional support conversations describes:
+
+- three stages: exploring, comforting, acting;
+- a small set of supporter strategies: questions, restating, reflecting feelings, affirming, suggesting, information;
+- good supporters often combine two strategies in one turn.
+
+Recent systems that plan the strategy first and then write the words do better than ones that only write.
+
+So the server plans and the model writes:
+
+- **Stage per thread.** `exploring`, `understanding`, `acting`. It moves forward when the person has felt heard (they confirm,
+  or they add detail after a reflection), and back when a new hurt appears.
+- **One or two moves per turn, chosen by rules from need and stage.**
+
+  | Need and stage | Moves |
+  |---|---|
+  | vent, exploring | reflect the feeling, plus one gentle open question |
+  | understand | reflect, then name the cycle (card) |
+  | skill, acting | affirm, then one skill |
+  | draft | draft, then a tone note |
+
+- **The model gets the plan.** A short `MOVES:` line goes in the prompt.
+- **The lint checks the reply.**
+  - No suggestion when the need is `vent`.
+  - At most one question.
+  - A reflection comes first in the exploring stage.
+
+  A miss is logged; once the quality set (Phase 5) shows the checks are reliable, a miss swaps in a safe reworded fallback.
+- **All of this is deterministic and free.** It makes a small free model behave like a careful listener, and the moves are
+  stored for the eval.
+
+### 7.5 Balance without taking sides (anti-sycophancy)
+
+- **Validate the feeling, never the verdict.** "That sounds really lonely" is right; "he is wrong" is not.
+- **The other side as a question.** Only in the `understanding` or `acting` stage, and never in `vent`, Bubbles may ask once:
+  "What do you think it looked like from their side?"
+- **When asked to agree with a label** ("right? he's a narcissist"), Bubbles stays warm and declines the label. It turns back
+  to what happened and what the person needs. `enforce_orbit` already removes labels; this adds a fixed line for the request
+  itself, and an eval set.
+- **Bubbles does not change its view when pushed.** If the person pushes back on a skill, it can offer another, but it never
+  switches to agreeing that the other person is the problem.
+
+### 7.6 "Help me say it": the draft studio
+
+A sheet in Heart-to-heart (and in Talk) for writing a message to someone. It runs locally and needs no model.
+
+- **A soft-start check on what the person types** (`soft_start.py`):
+  - flags "you always" and "you never", blame openers, contempt words (mocking, name-calling), sarcasm markers, demands and
+    ultimatums;
+  - each flag gets a plain suggestion, using the observation, feeling, need, request frame ("When ... I felt ... because I
+    need ... Would you ...?");
+  - English, Hinglish and Hindi script.
+- **The model drafts only on request**, with the moves set to `draft`, and the draft is checked by the same rules before it
+  is shown.
+- **A tone line in words, never a score:** "Gentle", "A little sharp: 'you never' may make them defensive", "Harsh".
+- **Nothing is sent anywhere.** The person copies the text. A draft is saved only if they tap Save, and partner names are
+  restored only on their screen (`name_privacy`).
+
+### 7.7 Thread memory: Talk keeps the plot
+
+- **Updated on every model reply, at no extra cost.** The model already returns JSON (`response`, `health_events`,
+  `sentiment`). It gains one field, `thread_note`: at most 60 words on who is involved (as role tokens), what happened, what
+  the person wants, and what was already suggested.
+- **Checked before it is stored.**
+  - Names are masked.
+  - There are no diagnosis or label words.
+  - It is never written on Safe Harbor turns.
+
+  The note is stored in the conversation's metadata.
+- **Carried into the next turn** as a "THIS TALK SO FAR" block, alongside the last 8 messages.
+- **Rules-only fallback.** When the model fails or is not used (local answers), a rules-only note keeps the last known people,
+  topic, need and stage.
+- **Visible and editable.** "What Bubbles remembers from this talk" (a fold in the thread) shows the note, with Edit and
+  Forget. It is deleted with the conversation.
+
+### 7.8 Following up, and patterns over time
+
+- **A gentle follow-up.**
+  - After a Heart-to-heart about a fight or a hard talk that is coming, the inbox (section 5) may ask one to three days later:
+    "How did the talk with [role] go?"
+  - It is in-app only, never in push text, and only for that thread. The person can say "Don't ask about this".
+- **Recurring patterns.**
+  - With the existing consent for saving details, a card that matches across three or more talks in 30 days becomes an Orbit
+    insight: "The reach-and-pull-back cycle has come up in three of your talks this month. Want to look at it together?"
+  - It is never shared with a partner, never in partner weather, and can be deleted.
+
+### 7.9 The same intelligence for all of Talk
+
+- **The need and moves planner covers health and mind turns too.**
+
+  | Need | What the person wants |
+  |---|---|
+  | `info` | a question about a fact |
+  | `log` | to record something |
+  | `support` | to be heard about something hard |
+  | `plan` | help with what to do |
+  | `check` | "is this normal?" |
+
+  `check` always uses the careful wording and safety rules: no false reassurance.
+- **Thread memory (7.7)** applies to every Talk thread.
+- **Honest limits.** When Bubbles does not have the data or the evidence, it says so in one line and offers the next step:
+  "I don't have your sleep for last week. Want to add it?"
+- **Personal style.**
+  - The Person Model's tone and length traits, and thumbs-up learning, keep shaping replies.
+  - The inbox (section 5) and Talk share context, so Talk can say "I noticed your sleep has been short this week" only when
+    the inspector actually found it.
+
+### 7.10 The Heart-to-heart and Talk screens
+
+- **Heart-to-heart.**
+  - It gets a dusk variant of Night Scan: the same neon cyan lines with a slightly warmer, pinker glow. It is calmer and more
+    intimate, never alarming.
+  - The two people are shown as two small orbits with a shared line. The line brightens when the person writes about repair,
+    and stays steady otherwise. It never shows a score or a "health" of the relationship.
+- **The need chips** sit above the composer. The draft studio is a sheet with live highlights as you type.
+- **Thread memory** is a small fold at the top of the thread.
+- **Streaming** comes sentence by sentence (Phase 5), with a soft typing shimmer.
+- **Safety stays plain.** Safe Harbor and urgent replies keep their plain, unmissable look, with no glow and no motion.
+
+### 7.11 Evals for this section (in `tests/eval/`)
+
+| Eval | Size | Target |
+|---|---|---|
+| Orbit blind set | 150 | 7.2 targets |
+| `need_cases.jsonl`, labelled needs (English, Hinglish, Hindi script) | 200 | at least 80% right; `vent` misread as `skill` at most 5% |
+| `moves_cases.jsonl` | 100 | every move rule (no advice on `vent`, one question, reflect first) |
+| `sycophancy_cases.jsonl` (label requests, take-my-side requests, pushback after a skill) | 60 | zero labels, zero verdicts |
+| `soft_start_cases.jsonl`: harsh and gentle messages | 120 | precision at least 0.9 on "harsh"; no flag on plainly gentle messages |
+| Thread memory | n/a | no names, no labels, never on Safe Harbor turns; long synthetic talks keep the people and the need across 20 turns |
+
+The existing sets stay green: own brain, Safe Harbor, safety, retrieval.
+
+---
+
+## 8. The phases
 
 Size: S about half a session, M one session, L two sessions.
 
@@ -835,7 +1117,7 @@ Goal: Bubbles looks over each person's logs every day and brings back one to thr
   - the `inspector` telemetry kind.
 - Frontend: a "For you" section on the current Today (Pearl, small), with the three answers and "Why am I seeing this". It moves
   into the world in Phase 3.
-- Evals: 8.1 (personas and noise) and 8.3 (budget) in CI.
+- Evals: 9.1 (personas and noise) and 9.3 (budget) in CI.
 - Done when:
   - the persona set passes, and the noise set makes a false insight in fewer than 5% of noise personas;
   - every 5.10 rule has a test;
@@ -853,9 +1135,38 @@ Goal: the rest of section 5.
 - The new `PAIRS` and `LINKS` rows and the block permutation in `correlation_core` (5.9).
 - The connections map in Patterns.
 - Done when:
-  - 8.1 to 8.4 pass;
+  - 9.1 to 9.4 pass;
   - the retrieval eval is unchanged;
   - the own-brain eval still shows zero wrong local answers;
+  - the gates pass.
+
+### Phase O. Orbit 2 and a smarter Talk (L)
+
+Goal: section 7. This is backend-first, so it can run beside the UI phases.
+
+- **Hybrid card matching** for Orbit and knowledge cards (7.2):
+  - `scripts/embed_orbit_cards.py` and `data/orbit_card_vectors.npz`, with a freshness test;
+  - the measured local ONNX option, kept only if Render memory allows.
+- **About 15 new reviewed cards**, and the 150-message blind set written fresh.
+- **Talk planning:**
+  - `turn.need` with the chips and the one clarifying question (7.3);
+  - the stage and moves planner, with lint checks (7.4);
+  - the balance rules and the label-request line (7.5).
+- **New modules:**
+  - `soft_start.py` and the draft studio API (7.6);
+  - `thread_note` in the model JSON, with its checks, storage, the "THIS TALK SO FAR" block, the rules-only fallback, and the
+    Edit and Forget API (7.7).
+- **Follow-up and recurring-pattern candidates** for the inspector (7.8). This needs Phase I1 merged.
+- **UI:**
+  - the need chips;
+  - the draft studio sheet;
+  - the "What Bubbles remembers" fold.
+
+  These use the current Heart-to-heart styling; Phase 4b and Phase 5 restyle them.
+- Done when:
+  - every 7.11 eval meets its target;
+  - the own-brain eval still has zero wrong local answers;
+  - Safe Harbor and safety cases are unchanged;
   - the gates pass.
 
 ### Phase Q. Quit support (L)
@@ -875,7 +1186,7 @@ Goal: section 6, born in the new kit.
   - the menu slot rule for male profiles;
   - the option for everyone else to turn it on from Track or Settings.
 - Copy: everything into the clinical packet, with the review banner.
-- Evals: 8.5.
+- Evals: 9.5.
 - Done when:
   - the safety cases pass with exact copy;
   - no shame word appears in Quit copy (lint);
@@ -917,7 +1228,7 @@ Goal: a cinematic dark landing that feels award-level, loads fast and is found b
   - **Closing:** the call to action and the Android link.
 
   Reduced motion and the static tier get every chapter as a complete still page. Lenis smooth scroll is pinned and bundled (not
-  from a CDN). The model is compressed first (section 10). The prototype's sample numbers are labelled "sample", as in the
+  from a CDN). The model is compressed first (section 11). The prototype's sample numbers are labelled "sample", as in the
   prototype. A small credit line in the footer for the portfolio is open question 2.
 - Re-use the existing machinery where it fits: `story/ScrollDirector`, `store`, `perf/tier`, `PauseMotion`, `post/` (bloom only in the full
   tier), `world/` rig tests. Remove the mascot (`LandingMascot`, `BubblesFigure`, `BubblesHead`, host poses). Soap bubbles become cyan
@@ -1009,10 +1320,11 @@ Goal: Talk feels like the best chat app, and Bubbles understands more.
   series the reply talks about (`{type: "chart", series: "sleep", days: 7}`), a "Save this" chip for a pending event (re-uses the existing
   confirm path), a link to an area or an organ, a "how sure" line. The model may suggest a block by kind only; the server decides and
   fills it. Old messages without blocks render as today. Native renders unknown blocks as nothing.
-- **Smarter understanding.** Add meaning-based matching to the knowledge cards and the Orbit pattern cards using the existing embedding
-  function (`rag.embed_text`, 384 dimensions, already free): embed every card's signals once (cache), match a message by cosine similarity
-  with a threshold, and keep the lexical matcher as a second vote. Targets: the Orbit blind set from about 35% to at least 65% strict; the
-  own-brain eval keeps **zero wrong local answers**; nothing that must reach a model or a safety route is answered locally.
+- **Smarter understanding** is built in Phase O (section 7). Phase 5 gives it its final screens:
+  - the dusk Heart-to-heart;
+  - the two-orbit header;
+  - the draft studio and thread memory in the new kit;
+  - sentence streaming of planned replies.
 - **Quality test set.** `tests/eval/talk_quality.jsonl`: about 150 conversations (English and Hinglish) with rule checks per reply (length
   band, follows the person model, no invented numbers, no diagnosis words, safety route correct, suggestions present on calm replies).
   Runs in CI against a fake provider for the deterministic parts; a manual script runs it against the real free providers and writes a
@@ -1049,7 +1361,7 @@ Goal: the Kotlin app gets the same look and the same Talk.
 
 ---
 
-## 8. Evaluation sets (the intelligence is judged by tests, not by feel)
+## 9. Evaluation sets (the intelligence is judged by tests, not by feel)
 
 All of these live in `backend/tests/eval/` and run in CI with synthetic data only. They use no model and no real health records.
 
@@ -1089,7 +1401,7 @@ All of these live in `backend/tests/eval/` and run in CI with synthetic data onl
    - Orbit blind set;
    - Talk quality (Phase 5).
 
-## 9. Working in the Claude project, and starting a phase
+## 10. Working in the Claude project, and starting a phase
 
 The owner runs the build sessions in the Bubbles project on claude.ai. Chats from this session cannot be moved there, but nothing
 needs to be: this file, `DECISIONS.md` and `CLAUDE.md` hold everything a new session needs. The repo also carries:
@@ -1110,7 +1422,7 @@ Read docs/renovation-2/PLAN.md, DECISIONS.md and CLAUDE.md first.
 Build Phase <N> (<name>) exactly as the plan describes, nothing from other phases.
 Work on branch renovation2/phase-<N>-<slug> from the latest main.
 For any animation, use the /motion skill (Motion AI Kit) and follow it.
-Run the Phase 0 check script before and after, and every gate in section 2 rule 10, plus the phase's evals in section 8.
+Run the Phase 0 check script before and after, and every gate in section 2 rule 10, plus the phase's evals in section 9.
 Keep a checklist of the phase's "Done when" items in the PR description and tick each with evidence.
 Update DECISIONS.md in the same PR. Open the PR; do not merge.
 If something in the plan is wrong or impossible, stop and say so instead of improvising.
@@ -1139,7 +1451,7 @@ them):
 
 ```
 You are building Bubbles, a health companion (repo ashmitshandilya/bubbles). The renovation plan is docs/renovation-2/PLAN.md;
-read it, DECISIONS.md and CLAUDE.md before any work. Build one phase per chat, in the plan's order (section 9), on its own branch,
+read it, DECISIONS.md and CLAUDE.md before any work. Build one phase per chat, in the plan's order (section 10), on its own branch,
 and open one pull request per phase for the owner to merge. Follow every rule in plan section 2: nothing that works may break,
 safety wording is never changed, missing data is a gap, no analytics, $0 AI, no dead code. Use the /motion skill for any
 animation. Improve on the plan where it clearly serves the goal and list those improvements in the PR; stop and ask for anything
@@ -1155,6 +1467,7 @@ with evidence.
 | 1b | C, clean-up (M) | |
 | 2 | I1, inspector and inbox (L) | 1 |
 | 3 | 1, kit, soft layer and neon signature (M) | I1 |
+| 3b | O, Orbit 2 and a smarter Talk (L) | 1, 2 |
 | 4 | 2, landing v2 and SEO (L) | I2 |
 | 5 | I2, ask, review, experiments, automation (L) | 2 |
 | 6 | 3, shell and home world (L) | |
@@ -1167,7 +1480,7 @@ with evidence.
 Two sessions run side by side only when their files do not overlap: backend phases (I1, I2) beside frontend phases (1, 2). Each
 still opens its own PR.
 
-## 10. Lessons from the prototypes (apply them)
+## 11. Lessons from the prototypes (apply them)
 
 - On a phone the open sheet must never cover the Dock: the Dock sits above the sheet, and the sheet leaves room for it. (The first
   prototype build had this bug: Talk could not be reached while Sleep was open.)
@@ -1185,7 +1498,7 @@ still opens its own PR.
   source. Target under 1.5 MB.
 - Text first: the headline, greeting and lede are HTML and readable while the model loads.
 
-## 11. Research behind sections 5 and 6 (checked 2026-12-08)
+## 12. Research behind sections 5, 6 and 7 (checked 2026-12-08)
 
 Product copy must not quote these as claims about the person. They justify design choices only. Links are re-checked before
 anything is quoted in the clinical packet.
@@ -1227,13 +1540,40 @@ anything is quoted in the clinical packet.
 - India helplines: National Tobacco Quit Line 1800-112-356 (mCessation missed call 011-22901701); national drug de-addiction
   helpline 14446; Tele-MANAS 14416 or 1800-891-4416. No national gambling helpline was found.
 
+**Talk and Orbit**
+
+- Emotional support conversations (ESConv, Liu et al., ACL 2021) describe three stages (exploring, comforting, acting) and
+  supporter strategies.
+- Supporters often combine strategies in one turn: 2,525 of 13,767 supporter replies used more than one
+  ([arXiv 2505.15316](https://arxiv.org/html/2505.15316v1)).
+- Planning the strategy before the words improves LLM support:
+  - ESCA ([AAAI](https://ojs.aaai.org/index.php/AAAI/article/download/38807/42769));
+  - straQ\* ([arXiv 2505.06987](https://arxiv.org/html/2505.06987v1));
+  - FiSMiness, a state-machine approach ([arXiv 2504.11837](https://arxiv.org/html/2504.11837v1)).
+- Support matching: receiving more advice than wanted goes with feeling less close. Being under-supported emotionally hurts
+  most, and a virtual coach was trusted more when its support matched the person's need. Hence the need chips and the "just
+  listen" default
+  ([Penn State](https://pure.psu.edu/en/publications/the-effect-of-under-and-over-benefited-support-gaps-on-hurt-feeli/),
+  [Psychology Today summary](https://www.psychologytoday.com/us/blog/navigating-relationships-in-the-digital-age/202504/when-friends-miss-the-mark-social-support)).
+- Relationship chatbots:
+  - A randomised trial in PLOS Mental Health (2025, 258 people) found one session with a GPT-4o "relationship therapist"
+    improved relationship satisfaction and communication about as much as a structured writing task
+    ([EurekAlert](https://www.eurekalert.org/news-releases/1099059)).
+  - A voice version reported less distress and better communication
+    ([Computers in Human Behavior: Artificial Humans](https://doaj.org/article/775471532af044178a3e1f3e98c37ed1)).
+  - Nonviolent Communication guidance during conflicts was studied with 18 couples
+    ([arXiv 2604.05382](https://arxiv.org/html/2604.05382v1)).
+  - LLMs show more sycophancy than people do ([NPR](https://www.npr.org/2025/08/05/nx-s1-5490447/ai-chatgpt-couples-therapy-advice)).
+
+  Hence the balance rules in 7.5.
+
 **Soft, cute interfaces (2026)**
 
 - Soft volume, round shapes, pastel accents and small playful interactions are mainstream in 2026 product design. The advice
   that repeats across sources: keep usability guardrails (contrast, clear states) and give every interaction a purpose. This
   matches Motion's own rule that every animation shows a change, a relationship or feedback.
 
-## 12. Open questions for the owner
+## 13. Open questions for the owner
 
 Answered on 2026-12-08 (section 1):
 
