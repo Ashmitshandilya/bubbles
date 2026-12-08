@@ -290,6 +290,19 @@ Goal: Talk feels like the best chat app, and Bubbles understands more.
   whose later sentence fails a check is replaced by the safe fallback in the `done` event, and the client swaps it in. Providers without
   streaming fall back to today's behaviour. The UI shows a calm typing shimmer, then text arriving smoothly (no character-by-character
   flicker). Tests: no unfiltered text ever reaches the client (fake provider that emits a banned sentence second).
+  Facts checked in the code (2026-12-08) that shape this work:
+  - The model does not return plain text: `bubbles_ai.ask_bubbles` asks for JSON (`response`, then `health_events`, then `sentiment`;
+    Gemini with `response_mime_type="application/json"`, the other providers parsed with `json.loads`). Streaming therefore needs an
+    incremental reader that extracts the `response` string from partial JSON (escapes, unicode, a key that is not first) and hands it on
+    sentence by sentence; `health_events` and `sentiment` are only used once the whole JSON has parsed.
+  - The per-reply checks in `main._chat_respond` (after `ask_bubbles`) are: `name_privacy.unmask`, `normalize_response`,
+    `strip_attribution`, `scrub_doses`, `enforce_orbit` (Orbit route), `lint` (logs only), the URGENT call-to-action line and the
+    contradiction note (both appended at the end). The first five must run per sentence (a role label such as `[PARTNER]` split across
+    chunks is why the server buffers to a sentence end); the appended lines and the autosave notes arrive with `done`.
+  - A provider that fails mid-stream, or a JSON that does not parse at the end, makes the reply degraded: `done` then carries
+    `ai_failed_reply(...)` and the client replaces what it showed. Events from a broken JSON are never saved.
+  - Today `_delta_chunks` already cuts the finished reply after each sentence; keep it for providers without streaming.
+  - Measure before and after: time to first sentence on Slow 4G and the share of replies that were replaced at `done`.
 - **Rich replies.** The reply payload gains `blocks`, built by the server from the database, never from model text: a small chart of a
   series the reply talks about (`{type: "chart", series: "sleep", days: 7}`), a "Save this" chip for a pending event (re-uses the existing
   confirm path), a link to an area or an organ, a "how sure" line. The model may suggest a block by kind only; the server decides and
