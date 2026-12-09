@@ -1581,6 +1581,116 @@ Goal: help people find Bubbles.
   data.
 - **Done when:** the invite and waitlist flows pass the Phase 0 script; Lighthouse SEO 100 on the new pages; the gates pass.
 
+### Phases added on 2026-12-09, later (the parallel wave)
+
+Eight more phases the owner asked for so that more work runs at once. Each one lives in its own files and stays away from the
+phases running at the same time (I2, R, Z, 3, Q, 5, N): it does not restyle screens, does not touch the shell, Today, the inspector
+or the chat route order unless it says so. Each is born in the Night Scan kit and follows every rule in section 2. Decisions the owner
+made for them are written here so the session does not stop for them.
+
+### Phase V. Security and privacy review of everything new (M)
+
+Goal: many phases were built fast and in parallel; check them together before launch.
+- Read every route added in Renovation 2 (I1, O, 2, A, W, B, F, S and any merged since) and prove with a test for each:
+  - it needs a signed-in person (or the admin gate, or the cron secret) and reads only that person's documents;
+  - a request for another person's id, document or care profile gets a 404;
+  - bounded windows, sizes and rate limits;
+  - consent gates (`family_care`, `health_memory_from_chat`, `improve_bubbles`, push) are checked on the server, not only in the UI.
+- Data rights: export and "delete my data" cover every new document kind (`care_*`, `webauthn_cred`, `thread_note`, body clock
+  prefs, wrapped cache, inbox and ledger documents, `learning_state` contributions). A test lists every `doc_store` kind in the code and
+  fails if one is missing from export or delete.
+- Admin responses: no user id, free text or a group under 20 (extend Phase A's test to every admin route).
+- Prompt and name privacy: nothing new sends names, care data or ids to a model.
+- Fix what is found in small diffs with a test each; anything larger goes into the PR as a follow-up with a proposed patch.
+- Done when: the route-by-route table is in the PR, every finding is fixed or written up, the gates pass.
+
+### Phase E. Evidence library for the new phases (M)
+
+Goal: the verified library covers what the new phases talk about.
+- Topics: pregnancy and postpartum danger signs, perimenopause, PCOS, quitting tobacco and alcohol, sleep timing and caffeine, common
+  blood tests explained in plain words, air pollution and health, fasting safely.
+- Only sources already on the allowed list in `rag_sources.py` (WHO, NHS, CDC, NIH/MedlinePlus, ICMR, MoHFW and the like), with their
+  licence noted. The session writes the ingest manifest and runs `rag_ingest.py --dry-run`; the real ingest needs the owner's database
+  keys, so the PR gives the owner one command to run.
+- New retrieval cases in `tests/eval/retrieval_cases.jsonl` (about 30), lay, Hinglish and Hindi phrasings, and new `query_expand`
+  terms where needed; `rag_links` link tags for new pairs (cycle and hot flushes, air and cough).
+- Done when: the dry run is clean, the new cases are written, recall@5 stays 1.00 on the old cases (measured by the owner's run, or by
+  the session if keys are available), the gates pass.
+
+### Phase K. Own Brain: more answers with no model (M)
+
+Goal: more questions answered locally, at $0, with zero wrong answers.
+- Read the gaps the Playbook and thumbs already show, and the plain app questions people ask ("how do I edit a weight", "what does
+  the inbox do", "how is my body clock worked out", "is my lab photo uploaded").
+- For each: a labelled case in `tests/eval/make_own_brain_cases.py` first, then the detector, then the answer from `data_answers.py`,
+  `knowledge_cards.py` or `brain_facts.py`. About 40 new cases, half Hinglish.
+- New cards for the new features (Wrapped, body clock, app lock, family, lab reader, calm), fixed wording, no health advice.
+- It may add detectors to `brain.py` but must not change the order of routes in `chat_pipeline.route_turn` (Phase 5 is working there).
+- Done when: the own-brain eval shows zero wrong local answers and more answered than before (both numbers in the PR), the gates pass.
+
+### Phase X. Air and weather context (M)
+
+Goal: link pollution and heat days with a person's own headaches, cough, sleep and mood.
+- **Owner decision written here:** the backend may call Open-Meteo's free air-quality and weather APIs (`air-quality-api.open-meteo.com`,
+  `api.open-meteo.com`; no key). Calls are made by the server only, by city (the city from setup or Stars lens, rounded coordinates),
+  cached per city per hour, and never carry a user id. The browser CSP does not change.
+- `air_weather.py`: daily PM2.5, AQI (Indian AQI bands described in words), max temperature and humidity per city, as series in
+  `association_loader` (missing is never zero). Pairs in `association_insights.PAIRS`: AQI and headache days, AQI and cough days, heat and
+  sleep, under the same false-discovery correction.
+- Shown on Patterns and in the associations view with "what published sources say" (rag links); a fixed-wording "Air today" line is
+  offered as a `/today` part for Phase 4a to place, not placed on Today in this phase.
+- Done when: the noise personas still show fewer than 5% false links with the new pairs, a test proves no user id leaves the server,
+  the gates pass.
+
+### Phase D. Fasting and festival mode (M)
+
+Goal: people who fast (Navratri, Ramadan, Karva Chauth, Ekadashi, Paryushan, weekly fasts) get tracking that understands it.
+- A person can mark a fast (one day, a range, or a repeating weekly fast) and its type (no food, fruit only, no water till moonrise).
+- `fasting.py`: fast days become a labelled series; pattern and baseline code treats them as their own days, so a fast never looks
+  like a sudden drop or a gap; hydration and meal targets shift to the eating window; reminders move with it.
+- A bundled 2027 calendar of the main fasts (dates checked against two sources each), offered as suggestions, never auto-set.
+- Safety (into the clinical packet): people who logged diabetes medicines, pregnancy or an eating-concern flag see "talk to your doctor
+  before fasting" once; a dry fast plus heat or a fainting symptom shows the existing urgent copy where it applies. No fasting is ever
+  encouraged.
+- Done when: tests for the labelled days, the calendar data test, the safety copy test, screenshots, the gates pass.
+
+### Phase U. Offline logging (M)
+
+Goal: logging works with no signal and syncs when back.
+- A service worker caches the app shell for signed-in routes (never API responses with health data). Logs made offline go into a
+  small IndexedDB queue on the device, shown as "waiting to sync", and are sent in order with their `client_message_id`-style keys when
+  online, so a retry never saves twice.
+- The queue is cleared on sign-out and covered by the privacy veil; it holds at most 200 items and 14 days.
+- Chat stays online-only (safety needs the server); the composer says so when offline.
+- It changes `fetchBubbles` only to add the queue path for log writes; Phase 3 is not affected.
+- Done when: an offline-then-online test in the Phase 0 script, a no-duplicate test, a sign-out-clears test, the gates pass.
+
+### Phase P. Private challenges with friends (M)
+
+Goal: small, kind, private challenges (water, steps, sleep before midnight, a walk) with 2 to 5 friends.
+- **Owner decision written here:** new consent purpose `challenges`, off until the person says yes. Only "done today" or "not yet"
+  is shared, never values, logs or health data. Names are the ones people choose for the challenge.
+- `challenges_api.py`, signed `challenge` documents, invite codes like `partner_sharing` (hashed, single use, expiring). Anyone can leave
+  at once; leaving deletes their marks.
+- No leaderboards, no ranks, no shaming: the challenge shows a shared row of done marks and one kind line. Missed days are not
+  highlighted.
+- A done mark can be ticked by hand or filled from the person's own log (with a tap).
+- `/challenges` in the scan kit, an entry under Me.
+- Done when: tests that no value crosses between people, leave-deletes test, consent test, screenshots, the gates pass.
+
+### Phase T. Reliability: backups, uptime and a status page (M)
+
+Goal: Bubbles stays up and recoverable.
+- **Backups:** a GitHub Action that, when the owner adds `SUPABASE_DB_URL` as a secret, runs a nightly `pg_dump` (schema and data),
+  encrypts it with the owner's public key (`BACKUP_PUBLIC_KEY`, age format) and keeps 14 days as workflow artifacts. Without the
+  secrets it does nothing. A restore guide in `docs/RESTORE.md`, tested once on a throwaway database by the owner.
+- **Uptime:** the keep-awake workflow also checks `/health`, the frontend and the nightly batch, and opens a GitHub issue (one per
+  incident, closed when fixed) when something is down for two checks in a row.
+- **Status page** `/status`: fixed wording, up or down for the app, chat and the nightly look-over, from `/health`. No user data.
+- **Load:** refresh the load test for the new routes (`/me/wrapped`, `/family`, `/me/body-clock`, `/today`) and record p95 on Render's
+  free tier in the PR.
+- Done when: the workflows pass a dry run, the status page renders, the load numbers are in the PR, the gates pass.
+
 ### Phase O. Orbit 2 and a smarter Talk (L)
 
 Goal: section 7. This is backend-first, so it can run beside the UI phases.
@@ -1959,6 +2069,7 @@ with evidence.
 | 5i | S, app lock and passkeys (M) | anything except another auth change |
 | 5j | H, women's health modes (L, after I2) | L, 3 |
 | 5k | N, invite and launch kit (M, after 2) | L, 3 |
+| 5l | V, E, K, X, D, U, P, T (the parallel wave, M each) | each other and the running phases (they stay in their own files) |
 | 6 | 3, shell and home world (L) | |
 | 7 | Q, Quit support (L) | 4a |
 | 7b | G, bubble garden (M, after 3) | Q |
