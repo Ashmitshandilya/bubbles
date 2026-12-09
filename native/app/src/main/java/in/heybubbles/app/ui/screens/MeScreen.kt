@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -47,6 +48,7 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         ScreenTitle("Me", "Your space")
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppearanceCard()
             Row("Reminders", "Gentle nudges on this phone") { page = "reminders" }
             Row("How Bubbles understands you", "What it has noticed, and what to correct") { page = "understanding" }
             Row("Stars lens", "A traditional lens, off until you turn it on") { page = "stars" }
@@ -75,6 +77,38 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
                 "Bubbles ${BuildConfig.VERSION_NAME}",
                 Modifier.padding(top = 8.dp, start = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Dark is the default. The choice is saved on this phone and applies at once. */
+@Composable
+private fun AppearanceCard() {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences(`in`.heybubbles.app.ui.theme.Appearance.PREF_FILE, android.content.Context.MODE_PRIVATE) }
+    val choice = `in`.heybubbles.app.ui.theme.LocalAppearance.current
+    val options = listOf(
+        `in`.heybubbles.app.ui.theme.Appearance.DARK to "Dark",
+        `in`.heybubbles.app.ui.theme.Appearance.LIGHT to "Light",
+        `in`.heybubbles.app.ui.theme.Appearance.DEVICE to "Match my device",
+    )
+    BubbleCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Text("Appearance", style = MaterialTheme.typography.titleMedium)
+            Text("How Bubbles looks on this phone", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.foundation.layout.Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { (value, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = choice.value == value,
+                        onClick = {
+                            choice.value = value
+                            prefs.edit().putString(`in`.heybubbles.app.ui.theme.Appearance.PREF_KEY, value).apply()
+                        },
+                        label = { Text(label) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+            }
         }
     }
 }
