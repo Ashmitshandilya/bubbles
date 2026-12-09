@@ -1,5 +1,7 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.components.Presence
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,7 +59,6 @@ import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.components.BubbleGradient
 import `in`.heybubbles.app.ui.components.CheckRow
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Mascot
 import `in`.heybubbles.app.ui.theme.Bubbles
 
 enum class AuthMode(val tab: String, val action: String) {
@@ -115,7 +116,7 @@ fun LoginScreen(api: Api) {
     ) {
         Spacer(Modifier.height(24.dp))
         // The brand character, not a placeholder shape.
-        Mascot(120.dp, title = "Bubbles the unicorn")
+        Presence()
         Spacer(Modifier.height(20.dp))
         Eyebrow("Welcome")
         Text(if (mode == AuthMode.SignUp) "Nice to meet you!" else "Hey, I'm Bubbles", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)

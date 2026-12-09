@@ -51,6 +51,8 @@ fun dialNumber(raw: String?): String {
     @SerialName("message_id") val messageId: String? = null,
     @SerialName("conversation_id") val conversationId: String? = null,
     @SerialName("consent_ask") val consentAsk: Boolean = false,
+    /** Optional extra cards (chart, save, link, sure). Kept raw so an unknown or odd block can never break the reply. */
+    val blocks: List<kotlinx.serialization.json.JsonElement> = emptyList(),
     val harbor: Harbor? = null,
     /** Up to three quick replies for this message (empty on safety replies). Shown as quiet text buttons under the newest reply. */
     val suggestions: List<String> = emptyList(),

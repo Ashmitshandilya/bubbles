@@ -100,3 +100,9 @@ Open ideas: Room instead of the encrypted JSON queue if offline needs to cover m
 - **How Bubbles understands you** (`UnderstandingScreen.kt`) and the **Stars lens** (`StarsScreen.kt`, `data/Stars.kt`, tested in `StarsLogicTest`) are under Me. The server works out everything; the app checks the form and shows the answer.
 - The notice version (`AuthRules.NOTICE_VERSION`) must match `backend/consent.py` `POLICY_VERSION` (a test compares them).
 
+
+## Phase 7a notes (3.3.0, versionCode 13)
+- Unit tests: `./gradlew testDebugUnitTest` (JDK 21). Pure logic lives in `data/` and is tested there: `LockRules`, `SseParser`, `Appearance`, plus the contrast test in `ContrastTest`.
+- UI tests need an emulator: `./gradlew connectedDebugAndroidTest` (`CrisisHelpTest` covers the crisis block on the lock screen).
+- Release bundle: `./gradlew bundleRelease` with the signing properties present. Never commit keystores or `google-services.json`.
+- Not yet built: screens 6a-6g and the offline queue. Their server routes are not on main; see PHASE7A_PROGRESS.md.

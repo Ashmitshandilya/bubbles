@@ -22,8 +22,8 @@ android {
         applicationId = "in.heybubbles.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "3.2.0"
+        versionCode = 13
+        versionName = "3.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Public values only (same as the website). Override with -PBUBBLES_API_URL=... for a local server.
         buildConfigField("String", "API_URL", "\"${providers.gradleProperty("BUBBLES_API_URL").getOrElse("https://bubbles-dk3v.onrender.com")}\"")
@@ -74,6 +74,8 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
+    implementation("androidx.lifecycle:lifecycle-process:2.9.2")
+    implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("androidx.webkit:webkit:1.12.1")
