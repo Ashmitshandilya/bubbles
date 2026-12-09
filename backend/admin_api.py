@@ -83,6 +83,15 @@ def _keyless_health_pool() -> bool:
     return ai_provider.ALLOW_KEYLESS_AI and ai_provider.ALLOW_KEYLESS_HEALTH_DATA
 
 
+class LearnReview(BaseModel):
+    slug: str = Field(max_length=60)
+    reviewed: bool
+
+
+class WaitlistSend(BaseModel):
+    confirm: bool
+
+
 class PlaybookChange(BaseModel):
     action: str
     guidance_text: str | None = None
@@ -365,6 +374,45 @@ def build_admin_router(database_report: Callable[[], dict[str, Any]], db: Any = 
             code = str(error)
             raise HTTPException(status_code=404 if code == "not_found" else 422, detail={"code": code, "message": "That change is not allowed."}) from error
         ops_telemetry.record("audit", action=f"playbook_{change.action}", target="playbook", new=1, outcome="done", actor=admin_id)
+        return {"status": "success", **result}
+
+    @router.get("/launch")
+    def launch():
+        import launch_kit
+        import learn_pages
+        import notifications
+        return {"status": "success", "generated_at": _now().isoformat(), "waitlist": launch_kit.waitlist_count(db),
+                "play_url_set": bool(os.getenv("PLAY_STORE_URL")), "email_ready": notifications.smtp_configured(),
+                "pages": learn_pages.admin_view(db)}
+
+    @router.post("/launch/learn")
+    def launch_learn(change: LearnReview, admin_id: str = Depends(_admin)):
+        import launch_kit
+        import learn_pages
+        if change.slug in learn_pages.slugs() and change.reviewed and not learn_pages.can_review(db, change.slug):
+            raise HTTPException(status_code=409, detail="Every source of this page must be in the evidence store first.")
+        try:
+            launch_kit.mark_reviewed(db, change.slug, change.reviewed, learn_pages.slugs())
+        except ValueError as error:
+            raise HTTPException(status_code=404, detail="Not Found") from error
+        except Exception as error:  # noqa: BLE001 - the table is not there yet
+            raise HTTPException(status_code=503, detail="Apply the launch kit migration first.") from error
+        ops_telemetry.record("audit", action="learn_reviewed" if change.reviewed else "learn_unreviewed", target="learn", new=1, outcome="done", actor=admin_id)
+        return {"status": "success", "pages": learn_pages.admin_view(db)}
+
+    @router.post("/launch/waitlist/send")
+    def launch_waitlist_send(body: WaitlistSend, admin_id: str = Depends(_admin)):
+        import launch_kit
+        import notifications
+        if not body.confirm:
+            raise HTTPException(status_code=422, detail="Confirm the send.")
+        if not notifications.smtp_configured():
+            raise HTTPException(status_code=409, detail="Email is not set up on the server (SMTP_HOST).")
+        try:
+            result = launch_kit.send_waitlist(db, os.getenv("PLAY_STORE_URL", ""), notifications.send_email)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail="Set PLAY_STORE_URL to the https Google Play page of the app first.") from error
+        ops_telemetry.record("audit", action="waitlist_sent", target="waitlist", new=result["sent"], outcome="done" if not result["failed"] else "error", actor=admin_id)
         return {"status": "success", **result}
 
     @router.post("/cache/clear")

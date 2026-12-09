@@ -8,7 +8,7 @@
 //
 // What it does, in order:
 //   1. Flows (desktop): finish setup, log weight, edit it, remove it, send a chat message, a RED message shows the fixed urgent copy,
-//      a Safe Harbor message opens the help sheet, a consent toggle sticks, the app lock locks and unlocks (virtual fingerprint sensor), sign out. Setup needs a fresh preview API: on one that has
+//      a Safe Harbor message opens the help sheet, a consent toggle sticks, the app lock locks and unlocks (virtual fingerprint sensor), an invite link is made, opened and stopped, the Android waitlist is joined and left, an evidence page shows its sources and stays out of search, sign out. Setup needs a fresh preview API: on one that has
 //      already finished setup the flow is reported as "skipped" and the person is already set up.
 //   2. Routes: every route in app/**/page.tsx at 1440x900 and at a Pixel 7. Each one must load, settle (reach network idle) and make no
 //      console error, page error, failed request or 4xx/5xx API answer. Screenshots go to .renovation-check/ (ignored by git).
@@ -282,6 +282,57 @@ async function lockFlow(page) {
   }
 }
 
+async function inviteFlow(page) {
+  // Phase N: make a personal link in Me, open it (the page says a friend invited you), open a link that does not work, and see that nobody has joined.
+  await page.goto(`${WEB}/profile`, { waitUntil: "load" });
+  const make = page.getByRole("button", { name: /Make (my|a new) link/ });
+  await make.waitFor({ timeout: 15000 });
+  await make.click();
+  const field = page.getByLabel("Your invite link");
+  await field.waitFor({ timeout: 10000 });
+  const link = await field.inputValue();
+  if (!/\/i\/[a-z0-9]{10}$/.test(link)) throw new Error(`the invite link looks wrong: ${link}`);
+  await page.goto(`${WEB}${new URL(link).pathname}`, { waitUntil: "load" });
+  await page.getByRole("heading", { name: "A friend invited you." }).waitFor({ timeout: 10000 });
+  await page.getByRole("link", { name: "Start with Bubbles" }).first().waitFor({ timeout: 5000 });
+  await page.goto(`${WEB}/i/aaaaaaaaaa`, { waitUntil: "load" });
+  await page.getByRole("heading", { name: "This link is no longer active." }).waitFor({ timeout: 10000 });
+  await page.goto(`${WEB}/profile`, { waitUntil: "load" });
+  await page.getByText("No one has joined from your link yet.").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "Stop this link" }).click();
+  await page.getByRole("button", { name: "Make my link" }).waitFor({ timeout: 10000 });
+}
+
+async function waitlistFlow(page) {
+  // Phase N: join the Android waitlist with a ticked consent box, then remove the address again.
+  await page.goto(`${WEB}/android`, { waitUntil: "load" });
+  await page.getByLabel("Email", { exact: true }).fill("riya@example.com");
+  await page.getByRole("button", { name: "Tell me", exact: true }).click();
+  await page.getByText("That does not look like an email address, or the box is not ticked.").waitFor({ timeout: 5000 });   // the box must be ticked
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Tell me", exact: true }).click();
+  await page.getByText("We will email you once, when the app is on Google Play.").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "Already on the list? Remove my address" }).click();
+  await page.getByLabel("Email", { exact: true }).fill("riya@example.com");
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByText("Your address is removed.").waitFor({ timeout: 10000 });
+}
+
+async function learnFlow(page) {
+  // Phase N: an evidence page shows its facts, the not-a-diagnosis line and its sources; while the site is closed to search every page says noindex (the open-and-reviewed rule is pinned by app/learn/topics.test.ts).
+  await page.goto(`${WEB}/learn/sleep`, { waitUntil: "load" });
+  await page.getByRole("heading", { name: "Sources" }).waitFor({ timeout: 10000 });
+  const note = await page.locator("main").innerText();
+  if (!note.includes("It is not a diagnosis and not advice for you")) throw new Error("the evidence page lost its not-a-diagnosis line");
+  const robots = async (path) => {
+    await page.goto(`${WEB}${path}`, { waitUntil: "load" });
+    return (await page.locator('meta[name="robots"]').first().getAttribute("content")) || "";
+  };
+  if (!/noindex/.test(await robots("/learn/sleep"))) throw new Error("an evidence page is open to search while the site is closed");
+  if (!/noindex/.test(await robots("/learn/tsh-test"))) throw new Error("an unreviewed evidence page is open to search");
+  if (!/noindex/.test(await robots("/i/aaaaaaaaaa"))) throw new Error("an invite page is open to search");
+}
+
 async function signOutFlow(page) {
   await page.goto(`${WEB}/settings`, { waitUntil: "load" });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
@@ -296,6 +347,9 @@ const FLOWS = [
   ["harbor", "a Safe Harbor message shows the help sheet", harborFlow],
   ["consent", "a consent toggle sticks", consentFlow],
   ["lock", "turn on the app lock, lock, unlock, turn it off", lockFlow],
+  ["invite", "make an invite link, open it, open a dead one, stop it", inviteFlow],
+  ["waitlist", "join and leave the Android waitlist", waitlistFlow],
+  ["learn", "an evidence page shows its sources and stays out of search", learnFlow],
   ["signout", "sign out", signOutFlow],
 ];
 

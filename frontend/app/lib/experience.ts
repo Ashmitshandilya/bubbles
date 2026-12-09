@@ -79,7 +79,7 @@ export function gateApplies(pathname: string): boolean {
 /** Pages that have no signed-in app behind them (landing, sign-in, legal, share links) get no providers. */
 export function needsProviders(pathname: string): boolean {
   if (pathname === "/" || pathname === "") return false;
-  return !["/login", "/callback", "/password", "/terms", "/privacy", "/android", "/partner/", "/cycle/partner/"].some(
+  return !["/login", "/callback", "/password", "/terms", "/privacy", "/android", "/i/", "/learn", "/partner/", "/cycle/partner/"].some(
     (p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`),
   );
 }

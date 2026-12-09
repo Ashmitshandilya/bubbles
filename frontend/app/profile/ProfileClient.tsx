@@ -21,6 +21,7 @@ import {
 import { formatWhen, parseWhen } from "../lib/dates";
 import { countLabel, memoryItems, type MemoryItem, type MemoryRow } from "./memory";
 import { useWrappedOpen } from "../wrapped/useWrappedOpen";
+import { InviteSection } from "../../components/invite/InviteSection";
 
 interface Profile {
   display_name?: string | null;
@@ -190,6 +191,8 @@ function Me() {
           <SignOutButton />
         </div>
       </header>
+
+      <InviteSection />
 
       <section aria-labelledby="details-title" className={`${SECTION}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">

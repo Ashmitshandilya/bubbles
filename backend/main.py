@@ -51,6 +51,7 @@ from wrapped import build_router as build_wrapped_router
 from app_lock_api import build_router as build_app_lock_router
 from inbox_api import build_router as build_inbox_router, build_cron_router as build_inspect_cron_router
 from body_clock_api import build_router as build_body_clock_router
+from launch_api import build_router as build_launch_router
 from family_api import build_router as build_family_router
 from orbit import build_router as build_orbit_router
 from thread_api import build_router as build_thread_router
@@ -264,7 +265,7 @@ def _emit_api_event(method: str, route: str, status: int, latency: float) -> Non
 
 
 # Coarse protection for the Whole-Health OS routes: a request-size cap and a per-user request budget (the chat has its own limiter).
-_GUARDED_PREFIXES = ("/onboarding", "/experience", "/orbit", "/fitness", "/wellness", "/cycle", "/notifications", "/import", "/me/", "/profile/body", "/partner", "/chat/feedback", "/consents")
+_GUARDED_PREFIXES = ("/onboarding", "/experience", "/orbit", "/fitness", "/wellness", "/cycle", "/notifications", "/import", "/me/", "/profile/body", "/partner", "/chat/feedback", "/consents", "/invite/", "/waitlist/", "/learn/")
 _MAX_BODY_BYTES = 1_500_000
 _route_limiter = RateLimiter(limit=240, window=60.0)
 _public_limiter = RateLimiter(limit=30, window=60.0)    # the unauthenticated partner link: slows token guessing
@@ -316,7 +317,7 @@ def _guard_request(request):
     if size > _MAX_BODY_BYTES:
         return JSONResponse(status_code=413, content={"detail": "That request is too large.", "code": "too_large"})
     auth = request.headers.get("authorization")
-    public = path.startswith(("/cycle/partner/", "/partner/"))
+    public = path.startswith(("/cycle/partner/", "/partner/", "/invite/", "/waitlist/", "/learn/"))
     key = ("ip:" + client_ip(request)) if (public or not auth) else "t:" + auth[-32:]
     if not (_public_limiter if public else _route_limiter).allow(key):
         return JSONResponse(status_code=429, content={"detail": "You're going a little fast. Please wait a moment and try again.", "code": "rate_limited"}, headers={"Retry-After": "30"})
@@ -495,6 +496,7 @@ app.include_router(build_understanding_router(get_authenticated_user, supabase))
 app.include_router(build_prediction_router(get_authenticated_user, supabase))   # GET /me/predictions: Bubbles scores its own guesses against your logs
 app.include_router(build_wrapped_router(get_authenticated_user, supabase))   # GET /me/wrapped: "your year with Bubbles", open 15 December to 31 January
 app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET /me/inbox, POST /me/inbox/{id}, PUT /me/inbox/prefs: "For you"
+app.include_router(build_launch_router(get_authenticated_user, supabase, client_ip))   # /invite, /waitlist/android, /learn/reviewed (public) and /me/invite*: the launch kit
 app.include_router(build_body_clock_router(get_authenticated_user, supabase))   # GET /me/body-clock, PUT /me/body-clock/prefs: your chronotype and best hours, from your own sleep logs
 app.include_router(build_app_lock_router(get_authenticated_user, supabase))   # /me/app-lock/*: unlock Bubbles on this device with its fingerprint, face or PIN
 app.include_router(build_family_router(get_authenticated_user, supabase))   # /family/*: a separate record for a parent, behind its own yes (family_care)
