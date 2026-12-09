@@ -39,19 +39,19 @@ describe("the menu follows the person's body", () => {
   });
 
   it("a female body gets everything", () => {
-    expect(ids(filterSections(SECTIONS, female))).toEqual(ids(SECTIONS));
+    expect(ids(filterSections(SECTIONS, female))).toEqual(ids(SECTIONS).filter((id) => id !== "quit"));   // Quit is in the menu only when the server says so
   });
 
   it("a switched-off body map removes only the Body map tab", () => {
     const patterns = (list: ReturnType<typeof filterSections<(typeof SECTIONS)[number]>>) => list.find((s) => s.id === "patterns")!;
     expect(patterns(filterSections(SECTIONS, trans)).tabs?.map((t) => t.href)).not.toContain("/body");
     expect(patterns(filterSections(SECTIONS, trans)).tabs?.map((t) => t.href)).toContain("/insights");
-    expect(ids(filterSections(SECTIONS, trans))).toEqual(ids(SECTIONS));
+    expect(ids(filterSections(SECTIONS, trans))).toEqual(ids(SECTIONS).filter((id) => id !== "quit"));   // Quit is in the menu only when the server says so
     expect(patterns(filterSections(SECTIONS, female)).tabs?.map((t) => t.href)).toContain("/body");
   });
 
   it("with no profile yet nothing is hidden", () => {
-    expect(filterSections(SECTIONS, null)).toEqual([...SECTIONS]);
+    expect(filterSections(SECTIONS, null)).toEqual(SECTIONS.filter((s) => s.id !== "quit"));
   });
 });
 
@@ -82,7 +82,27 @@ describe("the setup gate", () => {
 describe("needsProviders", () => {
   it("skips public pages and share links, covers the app", async () => {
     const { needsProviders } = await import("./experience");
-    for (const p of ["/", "/login", "/terms", "/partner/abc", "/cycle/partner/abc"]) expect(needsProviders(p)).toBe(false);
+    for (const p of ["/", "/login", "/terms", "/partner/abc", "/cycle/partner/abc", "/i/abcdefghjk", "/learn", "/learn/sleep"]) expect(needsProviders(p)).toBe(false);
     for (const p of ["/dashboard", "/partner", "/privacy-choices", "/onboarding", "/fitness/diet"]) expect(needsProviders(p)).toBe(true);
+  });
+});
+
+describe("Quit in the menu (Phase Q)", () => {
+  const sections = [{ id: "cycle", label: "Cycle" }, { id: "quit", label: "Quit" }, { id: "track", label: "Track", tabs: [{ label: "Sleep", href: "/sleep" }] }];
+  const withQuit = (quit: unknown) => readExperience({ body_map: { visible: true, anatomy: "male" }, sections: { hidden: ["cycle"] }, cycle: { visible: false }, quit })!;
+  it("is never in the menu before the server says so", () => {
+    expect(filterSections(sections, null).map((s) => s.id)).toEqual(["cycle", "track"]);
+    expect(filterSections(sections, readExperience({}))!.map((s) => s.id)).toEqual(["cycle", "track"]);
+  });
+  it("takes Cycle's slot for a male profile and carries the name the person chose", () => {
+    const got = filterSections(sections, withQuit({ shown: true, name: "Habits" }));
+    expect(got.map((s) => s.id)).toEqual(["quit", "track"]);
+    expect(got[0].label).toBe("Habits");
+    expect(got[1].tabs?.some((t) => t.href === "/quit")).toBe(false);
+  });
+  it("gives everyone else a Quit tab under Track to turn it on", () => {
+    const got = filterSections(sections, withQuit({ shown: false, name: "Quit" }));
+    expect(got.map((s) => s.id)).toEqual(["track"]);
+    expect(got[0].tabs?.map((t) => t.href)).toEqual(["/sleep", "/quit"]);
   });
 });

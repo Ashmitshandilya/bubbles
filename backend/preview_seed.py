@@ -60,6 +60,17 @@ def seed(app, db, user_id: str) -> dict:
         if rng.random() < 0.12:
             post("/health/symptoms", {"date": iso, "symptom": "Headache", "severity": rng.randint(2, 5)}, "symptoms")
 
+    # a chosen bedtime, and calm time on about half the evenings (longer sleep the morning after, so the engine has something true to find)
+    post("/wellness/sleep/goal", {"hours": 8, "bedtime": "23:00"}, "sleep_goal")
+    import doc_store
+    for i in range(DAYS, 1, -1):
+        if rng.random() < 0.5:
+            night = today - timedelta(days=i)
+            doc_store.put(db, user_id, "calm_session", f"seed{i:03d}abcdef", {"kind": rng.choice(["paced", "box", "winddown", "rain"]), "minutes": rng.choice([3, 5, 10, 20]),
+                                                                             "date": night.isoformat(), "night": night.isoformat(),
+                                                                             "mood_before": rng.choice([2, 3, 3, 4]), "mood_after": rng.choice([3, 4, 4, 5])})
+    counts["calm_sessions"] = len(doc_store.list_docs(db, user_id, "calm_session", 400))
+
     # long screen days with tired eyes, so the eyes show a status on the body map
     for i in (1, 2, 4, 6):
         post("/health/eyes", {"date": (today - timedelta(days=i)).isoformat(), "screen_hours": 8, "comfort": 2, "symptoms": ["dry", "strained"]}, "eyes")
@@ -93,6 +104,8 @@ def seed(app, db, user_id: str) -> dict:
     if client.post("/onboarding/complete", headers=H).status_code < 300:
         counts["onboarding"] = 1
     counts.update(seed_family(client, today, rng))
+    counts.update(seed_quit(client, today))
+    counts.update(seed_launch(db))
     return counts
 
 
@@ -128,6 +141,33 @@ def seed_family(client: TestClient, today, rng: random.Random) -> dict:
     for name, dose, times in (("Amlodipine", "1 tablet", ["08:00"]), ("Metformin", "1 tablet", ["08:30", "20:30"])):
         client.post(f"/family/people/{pid}/medicines", json={"name": name, "dose_label": dose, "times": times}, headers=H)
     return {"family_entries": n}
+
+
+def seed_quit(client: TestClient, today) -> dict:
+    """A made-up tobacco plan with a week of check-ins (a slip, a gap and an urge), so /quit has something to show. Synthetic."""
+    hash_ = next(p["text_hash"] for p in client.get("/consents", headers=H).json()["purposes"] if p["id"] == "quit_support")
+    if client.put("/consents/quit_support", json={"granted": True, "source": "settings", "text_hash": hash_}, headers=H).status_code >= 300:
+        return {}
+    made = client.put("/quit/plans/tobacco", headers=H, json={"goal": "quit", "forms": ["smoking"], "reasons": ["More breath for the stairs", "My family"],
+                                                              "if_then": [{"when": "I finish lunch", "then": "I walk for five minutes"}], "daily_spend": 120})
+    if made.status_code >= 300:
+        return {}
+    n = 0
+    for back, status in ((6, "on_track"), (5, "on_track"), (4, "on_track"), (3, "urge"), (2, "slip"), (0, "on_track")):   # day 1 is left unchecked: a gap
+        n += client.post("/quit/checkin", json={"habit": "tobacco", "status": status, "date": (today - timedelta(days=back)).isoformat()}, headers=H).status_code < 300
+    client.post("/quit/urges", json={"habit": "tobacco", "intensity": 7, "trigger": "after_meal", "helped": "breathing"}, headers=H)
+    return {"quit_checkins": n}
+def seed_launch(db) -> dict:
+    """DEV ONLY. The evidence store holds every cited source except the last page's, and the first three pages are marked reviewed, so the admin Launch tab and
+    the open and hidden states of /learn can be seen."""
+    import learn_pages
+    pages = learn_pages.pages()
+    for page in pages[:-1]:
+        for url in page["urls"]:
+            db.table("rag_documents").insert({"source_url": url, "scope": "global", "title": page["title"]}).execute()
+    for page in pages[:3]:
+        db.table("bubbles_learn_review").insert({"slug": page["slug"], "reviewed": True}).execute()
+    return {"learn_reviewed": 3}
 
 
 def seed_crowd(db, people: int = 140) -> dict:

@@ -573,7 +573,8 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
     @router.delete("/community/blocks")
     @_safe
     def unblock_all(authorization: str | None = Header(default=None)):
-        db.table("community_blocks").delete().eq("user_id", uid_of(authorization)).execute()
+        uid = uid_of(authorization)   # authenticate before the database is touched
+        db.table("community_blocks").delete().eq("user_id", uid).execute()
         return {"status": "success"}
 
     @router.delete("/community/me")

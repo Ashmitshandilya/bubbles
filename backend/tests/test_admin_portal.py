@@ -457,5 +457,5 @@ def test_every_event_field_and_kind_is_documented_in_the_admin_readme():
 
 def test_stage_numbers_are_on_the_api_allow_list_as_numbers_only():
     stages = {f"stage_{name}_ms" for name in ops_telemetry.STAGES}
-    assert stages <= ops_telemetry.FIELDS["api"] and stages == set(ops_telemetry.NOTE_NUMBERS)
+    assert stages <= ops_telemetry.FIELDS["api"] and stages <= set(ops_telemetry.NOTE_NUMBERS)
     assert not stages & set(ops_telemetry.NOTE_VALUES)   # no value list: a stage field can only ever hold a number

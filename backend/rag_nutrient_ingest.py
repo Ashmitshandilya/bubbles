@@ -7,6 +7,7 @@ DRY RUN BY DEFAULT: prints the plan and writes nothing. Nothing is fetched unles
     python rag_nutrient_ingest.py --apply                  # fetch and ingest (needs backend/.env with the service key)
     python rag_nutrient_ingest.py --apply --from-dir pages # use <dir>/<id>.txt where present (saved by hand), fetch the rest
     python rag_nutrient_ingest.py --apply --only ferritin,tsh
+    python rag_nutrient_ingest.py --manifest rag_evidence_manifest.json   # the evidence reading list (batch:evidence-v1)
 
 Safe to repeat: ingest_document() skips text it already stored (content hash). Every document passes rag_sources.validate_source(),
 carries its topic tags (nutrient:<x>, link:<a>-<b>, policy:<key>, batch:nutrients-v1) and is global (no user data). To undo a batch,
@@ -39,9 +40,15 @@ def load_manifest(path: Path = MANIFEST) -> dict[str, Any]:
 
 
 def validate(manifest: dict[str, Any]) -> list[str]:
-    """Problems with the manifest (empty list = fine). Pure: no network, no database."""
+    """Problems with the manifest (empty list = fine). Pure: no network, no database.
+
+    A manifest may name its own batch tag ("batch") and the tag every entry must carry ("required_tag_prefix", null for none).
+    Both default to the nutrient reading list's values.
+    """
     import rag
     import rag_links
+    batch_tag = manifest.get("batch", BATCH_TAG) if isinstance(manifest, dict) else BATCH_TAG
+    required_prefix = manifest.get("required_tag_prefix", "nutrient:") if isinstance(manifest, dict) else "nutrient:"
     problems: list[str] = []
     seen_ids: set[str] = set()
     seen_urls: set[str] = set()
@@ -71,8 +78,8 @@ def validate(manifest: dict[str, Any]) -> list[str]:
         tags = e.get("topic_tags") if isinstance(e.get("topic_tags"), list) else []
         if not tags:
             problems.append(f"{eid}: topic_tags must be a non-empty list")
-        if BATCH_TAG not in tags:
-            problems.append(f"{eid}: missing {BATCH_TAG}")
+        if batch_tag not in tags:
+            problems.append(f"{eid}: missing {batch_tag}")
         for t in tags:
             if not isinstance(t, str) or not _TAG.match(t):
                 problems.append(f"{eid}: odd tag {t!r}")
@@ -81,8 +88,8 @@ def validate(manifest: dict[str, Any]) -> list[str]:
                 problems.append(f"{eid}: unknown link tag {t}")
             if t.startswith("policy:") and t[7:] not in rag.POLICY_NOTES:
                 problems.append(f"{eid}: unknown policy {t}")
-        if not any(t.startswith("nutrient:") for t in map(str, tags)):
-            problems.append(f"{eid}: no nutrient: tag")
+        if required_prefix and not any(str(t).startswith(required_prefix) for t in tags):
+            problems.append(f"{eid}: no {required_prefix} tag")
         if not any(str(e.get("title")).startswith(p) for p in sum(rag_links.LINK_DOCS.values(), [])) and any(str(t).startswith("link:") for t in tags):
             problems.append(f"{eid}: title does not start with any LINK_DOCS prefix, so rag_links.py --apply would not tag it by title")
     return problems
@@ -163,9 +170,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--check-urls", action="store_true", help="fetch each page and report status and size (dry run only)")
     ap.add_argument("--from-dir", type=Path, help="folder with <id>.txt files saved by hand")
     ap.add_argument("--only", default="", help="comma-separated ids")
+    ap.add_argument("--manifest", type=Path, default=MANIFEST, help="reading list to load (default: the nutrient list)")
     a = ap.parse_args(argv)
 
-    manifest = load_manifest()
+    manifest = load_manifest(a.manifest)
     problems = validate(manifest)
     if problems:
         print("MANIFEST PROBLEMS:")

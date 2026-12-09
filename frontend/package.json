@@ -10,7 +10,8 @@
     "e2e:refetch": "node scripts/e2e-refetch-guard.mjs",
     "check:renovation": "node scripts/renovation-check.mjs",
     "android:release": "node scripts/build-android.mjs",
-    "deadcode": "knip"
+    "deadcode": "knip",
+    "postinstall": "node scripts/copy-reader-assets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
@@ -24,14 +25,18 @@
     "@react-three/fiber": "^9.8.2",
     "@supabase/supabase-js": "^2.117.3",
     "@tailwindcss/postcss": "^4.3.3",
+    "@tesseract.js-data/eng": "1.0.0",
     "motion": "15.0.2",
     "next": "15.5.27",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tesseract.js": "7.0.0",
     "three": "^0.186.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
+    "@napi-rs/canvas": "1.2.1",
     "@types/node": "22.20.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "^19",

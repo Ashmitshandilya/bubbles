@@ -2,10 +2,14 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["scripts/*.mjs", "app/**/*.test.{ts,tsx}", "components/**/*.test.{ts,tsx}", "lib/**/*.test.{ts,tsx}"],
+  "ignore": [
+    "public/sw.js"                           // the offline shell worker: the browser fetches it at /sw.js (registered by string in app/lib/offline-shell.ts)
+  ],
   "ignoreDependencies": [
     "tailwindcss",                           // pulled in by `@import "tailwindcss"` in app/globals.css, installed beside @tailwindcss/postcss
     "@typescript-eslint/eslint-plugin",      // loaded by eslint-config-next through .eslintrc.js
     "@rushstack/eslint-patch",               // same: .eslintrc.js requires it
-    "sharp"                                  // scripts/android-assets.mjs uses the copy Next installs; it is only run by hand to redraw icons
+    "sharp",                                 // scripts/android-assets.mjs uses the copy Next installs; it is only run by hand to redraw icons
+    "@tesseract.js-data/eng"                 // its language file is copied by path in scripts/copy-reader-assets.mjs and read by the photo eval, never imported
   ]
 }

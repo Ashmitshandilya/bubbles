@@ -46,6 +46,8 @@ AI_RETRY_BACKOFF_MS = max(0, min(int(os.getenv("AI_RETRY_BACKOFF_MS", "250")), 2
 AI_REPLY_BUDGET = max(5.0, min(float(os.getenv("AI_REPLY_BUDGET_S", "50")), 90.0))
 _MIN_CALL_SECONDS = 3.0
 _deadline: ContextVar[float | None] = ContextVar("bubbles_ai_deadline", default=None)
+#: The live reply stream of the current chat turn (reply_stream.ReplyStream), or None. Providers that can stream feed it raw model output as it arrives.
+reply_stream: ContextVar[Any] = ContextVar("bubbles_reply_stream", default=None)
 
 
 @dataclass
@@ -156,6 +158,58 @@ def _require_key(env_name: str) -> str:
     return value
 
 
+def _stream_openai_compatible(provider: str, url: str, api_key: str, model: str, payload: dict[str, Any], live: Any) -> ProviderResult:
+    """One streamed attempt (server-sent events, ``delta.content`` only): every piece goes to the live stream as it arrives, the whole answer is returned as
+    usual. No retries here: a failure before any text moves on to the next provider; after text was sent nothing else may start (StreamCommitted)."""
+    live.begin()
+    body = {**payload, "stream": True}
+    try:
+        response = _SESSION.post(url, headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, json=body,
+                                 timeout=call_timeout(), stream=True)
+    except requests.exceptions.RequestException as error:
+        raise ProviderError(f"{provider}: {type(error).__name__}") from error
+    try:
+        if response.status_code == 400 and any(k in body for k in ("response_format", "reasoning_effort")):
+            response.close()
+            for key in ("response_format", "reasoning_effort"):
+                body.pop(key, None)
+            response = _SESSION.post(url, headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, json=body,
+                                     timeout=call_timeout(), stream=True)
+        if response.status_code >= 400:
+            raise ProviderError(f"{provider}: HTTP {response.status_code}: {response.text[:300]}")
+        parts: list[str] = []
+        usage: dict[str, Any] | None = None
+        for raw in response.iter_lines(decode_unicode=True):
+            if not raw or not raw.startswith("data:"):
+                continue
+            data = raw[5:].strip()
+            if data == "[DONE]":
+                break
+            try:
+                event = json.loads(data)
+            except ValueError:
+                continue
+            if isinstance(event.get("usage"), dict):
+                usage = event["usage"]
+            for choice in event.get("choices") or []:
+                piece = (choice.get("delta") or {}).get("content")
+                if isinstance(piece, str) and piece:
+                    parts.append(piece)
+                    live.feed(piece)
+    except requests.exceptions.RequestException as error:
+        raise ProviderError(f"{provider}: stream broke ({type(error).__name__})") from error
+    finally:
+        response.close()
+    content = "".join(parts).strip()
+    if not content:
+        raise ProviderError(f"{provider}: empty model response.")
+    normalized: dict[str, int] = {}
+    if usage:
+        normalized = {"input_tokens": int(usage.get("prompt_tokens", 0) or 0), "output_tokens": int(usage.get("completion_tokens", 0) or 0),
+                      "total_tokens": int(usage.get("total_tokens", 0) or 0), "cached_tokens": 0}
+    return ProviderResult(provider=provider, model=model, content=content, usage=normalized)
+
+
 def _post_openai_compatible(
     provider: str,
     url: str,
@@ -200,6 +254,10 @@ def _post_openai_compatible(
     if provider in {"Groq", "Mistral"}:
         extras["response_format"] = {"type": "json_object"}
     payload.update(extras)
+
+    live = reply_stream.get()
+    if live is not None and live.active:
+        return _stream_openai_compatible(provider, url, api_key, model, payload, live)
 
     last_error: Exception | None = None
     response = None

@@ -223,9 +223,14 @@ export function WinddownPanel({ overview }: { overview: SleepOverview }) {
         )}
       </QueryView>
       {error && <ErrorNotice message={error} />}
-      <Link href="/settings" className={`${BTN_SECONDARY} no-underline`}>
-        Reminder settings
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/calm?routine=winddown" className={`${BTN_PRIMARY} no-underline`}>
+          Start a wind-down
+        </Link>
+        <Link href="/settings" className={`${BTN_SECONDARY} no-underline`}>
+          Reminder settings
+        </Link>
+      </div>
     </Panel>
   );
 }

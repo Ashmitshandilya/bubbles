@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useApi } from "../../../components/Providers";
 import { InlineNote, Section } from "../../../components/pearl";
-import { afterNote, canAct, merged, readItem, type InboxAction, type InboxItem } from "./inbox";
+import { afterNote, canAct, merged, noteText, readItem, type InboxAction, type InboxItem, type VisitNote } from "./inbox";
 
 const ACTIONS: ReadonlyArray<{ action: InboxAction; label: string }> = [
   { action: "useful", label: "Useful" },
@@ -33,6 +33,32 @@ function Why({ item }: { item: InboxItem }) {
           ))}
         </p>
       )}
+    </details>
+  );
+}
+
+/** The drafted note for a visit: read here, copied on a tap. Nothing is sent anywhere. If the browser will not copy, the text is shown selected so it can be copied by hand. */
+function VisitNoteBlock({ note }: { note: VisitNote }) {
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(noteText(note));
+      setState("copied");
+    } catch {
+      setState("manual");
+    }
+  }
+  return (
+    <details>
+      <summary className="pearl-link" style={{ display: "inline-flex", alignItems: "center" }}>{note.title}</summary>
+      <ul className="pearl-note" style={{ paddingLeft: 18 }} data-private>
+        {note.lines.map((line) => <li key={line}>{line}</li>)}
+      </ul>
+      <p className="pearl-note" style={{ marginTop: 4 }}>This note is only on your screen. Nothing is sent to anyone.</p>
+      <div className="pearl-chips">
+        <button type="button" className="pearl-chip" onClick={() => void copy()}>{state === "copied" ? "Copied" : "Copy note"}</button>
+      </div>
+      {state === "manual" && <textarea className="pearl-field" readOnly rows={Math.min(note.lines.length + 2, 8)} value={noteText(note)} aria-label="Your note, to copy by hand" onFocus={(e) => e.currentTarget.select()} />}
     </details>
   );
 }
@@ -83,6 +109,7 @@ export function ForYou({ items }: { items: InboxItem[] }) {
                 )}
               </div>
             )}
+            {item.draft && <VisitNoteBlock note={item.draft} />}
             {note && <InlineNote>{note}</InlineNote>}
             {problem[item.id] && <p className="pearl-error" role="alert">{problem[item.id]}</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 6 }}>

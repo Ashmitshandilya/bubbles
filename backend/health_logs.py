@@ -32,6 +32,7 @@ from starlette.concurrency import run_in_threadpool
 from concurrent.futures import ThreadPoolExecutor
 
 from db_access import is_permission_denied
+import doc_store
 from event_filters import DEAD_STATUSES, parse_moment, provenance
 import ttl_cache
 from ttl_cache import TTLCache
@@ -280,11 +281,23 @@ def _lab_row(b: dict) -> dict:
     rng = _text(b, "reference_range", 50)
     if rng:
         match = re.fullmatch(r"\s*(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)\s*", rng)
+        one_sided = re.fullmatch(r"\s*([<>])=?\s*(\d+(?:\.\d+)?)\s*", rng.replace("≤", "<").replace("≥", ">"))   # "<5.7" and ">40" as labs print them
         if match and all(abs(float(g)) <= MAX_LAB_VALUE for g in (match[1], match[2])):
             row["reference_min"], row["reference_max"] = float(match[1]), float(match[2])
+        elif one_sided and float(one_sided[2]) <= MAX_LAB_VALUE:
+            row["reference_max" if one_sided[1] == "<" else "reference_min"] = float(one_sided[2])
         else:
             row["notes"] = " | ".join(p for p in (row["notes"], f"Reference: {rng}") if p)
     return row
+
+
+def _range_text(low: Any, high: Any) -> str | None:
+    """The printed range of a stored result: "4-6", or "<5.7" / ">40" when the lab printed only one end; None when it printed none."""
+    if low is not None and high is not None:
+        return f"{low:g}-{high:g}"
+    if high is not None:
+        return f"<{high:g}"
+    return f">{low:g}" if low is not None else None
 
 
 def _report_row(b: dict) -> dict:
@@ -311,7 +324,8 @@ DOMAINS: dict[str, dict[str, Any]] = {
     "symptoms": dict(table="symptoms", date="started_at", windowed=True, to_row=_symptom_row,
                      to_entry=lambda r: {"symptom": r.get("symptom_name"), "severity": r.get("severity"), "notes": r.get("notes")}),
     "activity": dict(table="activity_logs", date="activity_date", windowed=True, to_row=_activity_row,
-                     to_entry=lambda r: {"type": r.get("activity_type"), "duration": r.get("duration_minutes"), "intensity": r.get("intensity"), "notes": r.get("notes")}),
+                     to_entry=lambda r: {"type": r.get("activity_type"), "duration": r.get("duration_minutes"), "intensity": r.get("intensity"), "notes": r.get("notes"),
+                                        **({"steps": r["steps"]} if r.get("steps") is not None else {})}),
     "cycle": dict(table="menstrual_cycles", date="start_date", windowed=True, to_row=_cycle_row,
                   # symptoms defaults to a JSON array in the live table; only our own dict rows carry a phase.
                   to_entry=lambda r: {"phase": r["symptoms"].get("phase", "period") if isinstance(r.get("symptoms"), dict) else "period", "notes": r.get("flow_notes")}),
@@ -338,7 +352,7 @@ DOMAINS: dict[str, dict[str, Any]] = {
                       to_entry=lambda r: {"allergen": r.get("allergen"), "reaction_type": r.get("reaction"), "severity": r.get("severity"), "notes": r.get("notes")}),
     "labs": dict(table="lab_results", date="tested_at", windowed=False, to_row=_lab_row,
                  to_entry=lambda r: {"test_name": r.get("test_name"), "value": r.get("value"), "unit": r.get("unit"),
-                                     "reference_range": f"{r['reference_min']:g}-{r['reference_max']:g}" if r.get("reference_min") is not None and r.get("reference_max") is not None else None,
+                                     "reference_range": _range_text(r.get("reference_min"), r.get("reference_max")),
                                      "notes": r.get("notes")}),
     "reports": dict(table="medical_reports", date="report_date", windowed=False, to_row=_report_row,
                     to_entry=lambda r: {"title": r.get("report_name"), "report_type": r.get("report_type"),
@@ -784,6 +798,13 @@ def latest_values(db: Any, uid: str, slugs: tuple[str, ...] = ("weight", "sleep"
 NOTE_FIELDS = ("notes", "description", "reason", "findings")
 
 
+CLIENT_KEY_HEADER = "X-Bubbles-Client-Key"
+RECEIPT_KIND = "log_receipt"
+CLIENT_KEY = re.compile(r"[A-Za-z0-9_-]{8,64}")
+# How long a saved answer is kept for replays. The phone's offline queue drops anything older than 14 days, so this is longer.
+RECEIPT_DAYS = 30
+
+
 def _screen_free_text(body: dict) -> dict | None:
     return (safety_gate(*(body.get(k) for k in NOTE_FIELDS))
             or safety_gate(body.get("symptom"), crisis_only=True))
@@ -791,6 +812,21 @@ def _screen_free_text(body: dict) -> dict | None:
 
 def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
     router = APIRouter()
+
+    def _receipt_read(uid: str, slug: str, client_key: str) -> dict | None:
+        """The answer of an earlier save with this key, while its receipt is younger than RECEIPT_DAYS."""
+        receipt = doc_store.get(db, uid, RECEIPT_KIND, f"{slug}:{client_key}")
+        if not receipt:
+            return None
+        saved_at = parse_moment(receipt.get("at"))
+        if saved_at is None or datetime.now(timezone.utc) - saved_at > timedelta(days=RECEIPT_DAYS):
+            return None
+        return receipt.get("result")
+
+    def _receipt_write(uid: str, slug: str, client_key: str, result: dict) -> None:
+        # Only the answer the app already shows the person is kept (no extra fields), signed like every other doc.
+        doc_store.put(db, uid, RECEIPT_KIND, f"{slug}:{client_key}",
+                      {"at": datetime.now(timezone.utc).isoformat(), "result": result})
 
     def _summary(uid: str, last_only: bool = False) -> dict:
         refused: list[str] = []
@@ -871,7 +907,19 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
         blocked = await run_in_threadpool(_screen_free_text, body)
         if blocked:
             return JSONResponse(blocked)
-        return await run_in_threadpool(_save, slug, domain, uid, body)
+        # A log sent from the offline queue carries a key chosen on the phone: a replay of a save that already went through
+        # (the answer was lost, or the phone retried) returns the first answer and saves nothing twice.
+        client_key = request.headers.get(CLIENT_KEY_HEADER)
+        if client_key is not None and not CLIENT_KEY.fullmatch(client_key):
+            raise HTTPException(status_code=422, detail="Client key is not valid")
+        if client_key:
+            prior = await run_in_threadpool(_receipt_read, uid, slug, client_key)
+            if prior is not None:
+                return prior
+        result = await run_in_threadpool(_save, slug, domain, uid, body)
+        if client_key and isinstance(result, dict) and result.get("status") == "success":
+            await run_in_threadpool(_receipt_write, uid, slug, client_key, result)
+        return result
 
     @router.put("/health/{slug}/{entry_id}")
     async def update_entry_route(slug: str, entry_id: str, request: Request, authorization: str | None = Header(default=None)):

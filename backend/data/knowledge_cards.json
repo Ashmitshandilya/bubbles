@@ -1,5 +1,5 @@
 {
- "_note": "General self-care and lifestyle guidance for common, low-risk questions. No doses, no diagnoses, no medicine advice. Written plainly and checked for what a careful clinician would not object to; every card names when to see a clinician. These are listed in docs/clinical/BUBBLES_CLINICAL_REVIEW_PACKET.md (own-brain cards) as awaiting clinician sign-off.",
+ "_note": "General self-care and lifestyle guidance for common, low-risk questions. No doses, no diagnoses, no medicine advice. Written plainly and checked for what a careful clinician would not object to; every card names when to see a clinician. These are listed in docs/clinical/BUBBLES_CLINICAL_REVIEW_PACKET.md (own-brain cards) as awaiting clinician sign-off. Cards with kind \"app\" explain how Bubbles' own screens work; they are not health advice and need no clinician sign-off.",
  "cards": [
   {
    "id": "sleep_cant_sleep",
@@ -1880,6 +1880,216 @@
    ],
    "clinician": "If you feel low most days for weeks, a professional can help.",
    "followup": "Want to start a three good things habit tonight?"
+  },
+  {
+   "id": "app_edit_weight",
+   "kind": "app",
+   "title": "Editing a weigh-in",
+   "concepts": [],
+   "triggers": [
+    "galat weight",
+    "edit a weight",
+    "edit my weight",
+    "weight badalna",
+    "change a weight",
+    "delete a weight",
+    "change my weight",
+    "delete my weight",
+    "remove my weight",
+    "remove a weigh-in",
+    "weight kaise edit",
+    "fix a wrong weight",
+    "weight entry delete",
+    "weight kaise badlun"
+   ],
+   "answer": "Each weigh-in has its own row on the Weight page, under Track. You can change or remove any one of them from there.",
+   "tips": [
+    "Open Weight from Track.",
+    "Tap Edit this entry on the weigh-in you want to change, make the change, and save.",
+    "To remove one, tap Remove and confirm. Only that weigh-in goes; the others stay."
+   ],
+   "followup": "Want to add a new weigh-in now?"
+  },
+  {
+   "id": "app_for_you",
+   "kind": "app",
+   "title": "The For you section",
+   "concepts": [],
+   "triggers": [
+    "for you part",
+    "for you shows",
+    "for you kya hai",
+    "for you section",
+    "inbox kya karta",
+    "what the for you",
+    "what is the inbox",
+    "what is the for you",
+    "for you mein kya aata",
+    "what does for you show",
+    "what does the inbox do"
+   ],
+   "answer": "For you is a short list on Today. Once a day Bubbles looks over your own logs and writes up to three short notes. Each note says what it is based on, and a gap means something is not logged yet, not that you are fine.",
+   "tips": [
+    "Tap Useful if a note helped, or Later to see it another day.",
+    "Tap Fewer like this if a kind of note does not help. Saying it twice stops that kind of note for that area.",
+    "Settings has a switch for the daily look if you would rather it did not run."
+   ]
+  },
+  {
+   "id": "app_daily_look_off",
+   "kind": "app",
+   "title": "Turning off the daily look",
+   "concepts": [],
+   "triggers": [
+    "daily look band",
+    "inbox band karna",
+    "stop the for you",
+    "for you notes band",
+    "stop the daily look",
+    "daily look band karu",
+    "turn off the for you",
+    "switch off the for you",
+    "turn off the daily look",
+    "switch off for you notes",
+    "switch off the daily look",
+    "stop bubbles looking at my logs"
+   ],
+   "answer": "Settings has a switch called Let Bubbles look over my logs each day. Turn it off and Bubbles stops writing new For you notes. Your logs are not changed.",
+   "tips": [
+    "Open Settings and find the row Let Bubbles look over my logs each day.",
+    "Turn the switch off. You can turn it on again at any time."
+   ]
+  },
+  {
+   "id": "app_body_clock",
+   "kind": "app",
+   "title": "Your body clock",
+   "concepts": [],
+   "triggers": [
+    "what is my body clock",
+    "what is body clock",
+    "how does the body clock work",
+    "how is my body clock worked out",
+    "how is body clock calculated",
+    "body clock kya hai",
+    "body clock kaise nikalte",
+    "body clock kaise banta"
+   ],
+   "answer": "Your body clock is worked out from the bedtimes and wake times you log. It looks at the middle of your sleep on free days and on work days, and shows what that means in words.",
+   "tips": [
+    "Free days are weekends unless you choose other days.",
+    "The usual middle is a median, so one late night does not move it much.",
+    "It is never a score and never a diagnosis. The more nights you log, the steadier it gets."
+   ]
+  },
+  {
+   "id": "app_app_lock",
+   "kind": "app",
+   "title": "App lock",
+   "concepts": [],
+   "triggers": [
+    "how do i turn on app lock",
+    "how to turn on app lock",
+    "how does app lock work",
+    "what is app lock",
+    "lock bubbles with my fingerprint",
+    "app lock kaise on",
+    "app lock kya hai",
+    "fingerprint lock kaise"
+   ],
+   "answer": "App lock asks for this device's own fingerprint, face or PIN before Bubbles opens. It is a screen lock for this device, not encryption.",
+   "tips": [
+    "Turn it on in Settings with the App lock switch.",
+    "Choose how long the app may be out of sight before it asks again.",
+    "Bubbles never sees your fingerprint or face. They stay on your phone or laptop."
+   ]
+  },
+  {
+   "id": "app_caring_for_parent",
+   "kind": "app",
+   "title": "Caring for a parent",
+   "concepts": [],
+   "triggers": [
+    "what is caring for a parent",
+    "how does caring for a parent work",
+    "caring for a parent page",
+    "caring for a parent kya hai",
+    "parents ka dhyan kaise",
+    "what does caring for a parent do"
+   ],
+   "answer": "Caring for a parent is a separate record for up to two adults you look after. It holds their readings, their medicines and the questions for their next visit, apart from your own data.",
+   "tips": [
+    "Open it from Me, then Caring for a parent.",
+    "Each person has their own panel, with the name or role you give them.",
+    "Their readings are a record you keep for them. Your own logs stay as they are."
+   ]
+  },
+  {
+   "id": "app_wrapped",
+   "kind": "app",
+   "title": "Bubbles Wrapped",
+   "concepts": [],
+   "triggers": [
+    "open wrapped",
+    "find my wrapped",
+    "what is wrapped",
+    "wrapped kya hai",
+    "where is wrapped",
+    "wrapped kab khulega",
+    "wrapped kahan milega",
+    "when does wrapped open",
+    "what is bubbles wrapped",
+    "where do i find wrapped"
+   ],
+   "answer": "Bubbles Wrapped is a short look back at your year with Bubbles. It is made from your own dates and counts, and it is never sent to a model.",
+   "tips": [
+    "It opens on 15 December and stays open until 31 January.",
+    "You can find it from the line on Today or from Me.",
+    "A card with too little data is left out. It is never filled in with a guess."
+   ]
+  },
+  {
+   "id": "app_lab_results",
+   "kind": "app",
+   "title": "Lab results",
+   "concepts": [],
+   "triggers": [
+    "how do i add a lab result",
+    "how do i log a lab result",
+    "how do i add lab results",
+    "add a lab result",
+    "log a lab result",
+    "lab result kaise add",
+    "lab result kaise daal",
+    "lab result kaise daalun"
+   ],
+   "answer": "Lab results is where you keep test numbers over time. Bubbles can then show the trend and bring the right numbers to your next visit.",
+   "tips": [
+    "Tap Add result, then enter the test name, the value, the unit and the date of the test.",
+    "The reference range and notes are optional.",
+    "Bubbles shows the numbers you type. It does not read a report for you."
+   ]
+  },
+  {
+   "id": "app_understanding",
+   "kind": "app",
+   "title": "What Bubbles has learned",
+   "concepts": [],
+   "triggers": [
+    "what is understanding",
+    "what is the understanding page",
+    "how does bubbles learn about me",
+    "how does bubbles learn",
+    "how does bubbles learn what i need",
+    "understanding kya hai",
+    "bubbles mujhe kaise samajhta"
+   ],
+   "answer": "The Understanding page shows what Bubbles has learned about you. Each item has the evidence behind it and how sure Bubbles is.",
+   "tips": [
+    "Open Me, then Understanding.",
+    "A guess is not used unless there is enough of your own evidence behind it.",
+    "You can change or delete what is there."
+   ]
   }
  ]
 }

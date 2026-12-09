@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterNote, canAct, isShown, merged, readInbox, readItem, withoutLede } from "./inbox";
+import { afterNote, canAct, isShown, merged, noteText, readInbox, readItem, withoutLede } from "./inbox";
 
 const raw = (over: Record<string, unknown> = {}) => ({
   id: "2026-12-08:ab12", kind: "insight", area: "sleep", text: "Your sleep has been shorter than your usual on 3 of your last 4 logged nights.",
@@ -66,5 +66,21 @@ describe("a card the lede already says", () => {
   it("stays when the lede says something else, or there is no lede", () => {
     expect(withoutLede([card], "Good evening.")).toEqual([card]);
     expect(withoutLede([card], null)).toEqual([card]);
+  });
+});
+
+describe("the drafted note for a visit", () => {
+  const note = { title: "A note for your visit about headache", lines: ["What: headache.", "How often: on 5 of the last 30 days.", "What helped: Bubbles has not recorded anything. Add what you tried before the visit."] };
+
+  it("reads a note with its lines and leaves it out when it is not whole", () => {
+    expect(readItem(raw({ kind: "care", draft: note }))!.draft).toEqual(note);
+    expect(readItem(raw())!.draft).toBeNull();
+    expect(readItem(raw({ draft: { title: "T", lines: [] } }))!.draft).toBeNull();
+    expect(readItem(raw({ draft: { title: "", lines: ["x"] } }))!.draft).toBeNull();
+    expect(readItem(raw({ draft: { title: "T", lines: ["ok", 3, " "] } }))!.draft).toEqual({ title: "T", lines: ["ok"] });
+  });
+
+  it("copies as the title, a blank line and one line each", () => {
+    expect(noteText(note)).toBe(`${note.title}\n\n${note.lines.join("\n")}`);
   });
 });
