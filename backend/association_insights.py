@@ -93,12 +93,17 @@ PAIRS: list[tuple[str, str, int, str, str, str]] = [
     ("sleep_hours", "craving", 1, "After longer sleep, you tended to log more urges the next day", "After longer sleep, you tended to log fewer urges the next day", "Only days you checked in on Quit are compared."),
     ("mood", "craving", 1, "On days your mood was higher, you tended to log more urges the next day", "On days your mood was higher, you tended to log fewer urges the next day", "Only days you checked in on Quit are compared."),
     ("alcohol_units", "craving", 1, "After days you drank more, you tended to log more urges the next day", "After days you drank more, you tended to log fewer urges the next day", "Only days you checked in on Quit and logged units are compared."),
+    # Phase I2 (plan 5.9). Cycle phase with sleep and with mood was already here (luteal -> sleep_quality, luteal -> mood).
+    ("caffeine_drinks", "sleep_hours", 1, "After days you logged more tea or coffee, you tended to sleep longer", "After days you logged more tea or coffee, you tended to sleep less", "Only tea and coffee you logged are counted, on days you logged a drink; caffeine in other things is not."),
+    ("alcohol_drinks", "sleep_quality", 1, "After days you logged alcohol, your next sleep rating tended to be better", "After days you logged alcohol, your next sleep rating tended to be worse", "Only drinks you logged are counted, on days you logged a drink."),
+    ("alcohol_drinks", "mood", 1, "After days you logged alcohol, your logged mood tended to be higher the next day", "After days you logged alcohol, your logged mood tended to be lower the next day", "Only drinks you logged are counted, on days you logged a drink."),
+    ("steps", "mood", 0, "On days you logged more steps, your logged mood tended to be higher", "On days you logged more steps, your logged mood tended to be lower", "Only steps you logged are counted, and only on days you logged them."),
 ]
 #: Series that are never put into a prompt: ``chat_lines`` skips any link that names one.
 PRIVATE_SERIES = frozenset({"craving", "alcohol_units"})
 TOPIC = {"sleep_hours": "sleep", "sleep_quality": "sleep ratings", "mood": "mood", "activity_minutes": "activity", "hydration_ml": "drinks",
          "symptom_severity": "symptoms", "calories": "meals", "resting_hr": "heart rate", "luteal": "cycle phase",
-         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments", "craving": "urges", "alcohol_units": "alcohol units"}
+         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments", "craving": "urges", "alcohol_units": "alcohol units", "caffeine_drinks": "tea and coffee", "alcohol_drinks": "alcohol", "steps": "steps"}
 _LOG_MORE = "Log {x} and {y} on the same days to check this link (you have {n} of the {need} days needed)."
 
 

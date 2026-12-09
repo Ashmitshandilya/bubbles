@@ -1,7 +1,7 @@
 """Honest association analysis for personal health logs. Pure Python, deterministic, no database.
 
 What it does: pairs two logged series by date (missing is never zero), measures a rank correlation (Spearman) with an
-effect size and a permutation p-value, corrects for many comparisons (Benjamini-Hochberg), and only calls something a
+effect size and a permutation p-value (in runs of days when the logs drift from one day to the next), corrects for many comparisons (Benjamini-Hochberg), and only calls something a
 "candidate_association" when there is enough data, a meaningful effect and q below the threshold. A "repeated_pattern"
 additionally needs the same direction in both chronological halves. Everything else is reported as
 insufficient_data / no_pattern. It never states causation.
@@ -22,6 +22,9 @@ Q_MAX = 0.10            # false-discovery rate across the batch of comparisons e
 MIN_HALF = 6            # pairs needed in each half to check that the pattern repeats
 HALF_EFFECT = 0.20      # |rho| needed in each half, same sign as overall
 PERMUTATIONS = 2000
+BLOCK_DAYS = 7          # days kept together when the logs of one day tend to follow the day before (a bad week is several bad days in a row)
+BLOCK_ABOVE = 0.30      # lag-1 autocorrelation of either series above this switches the permutation test to blocks
+MIN_AUTOCORR = 10       # logged days needed before an autocorrelation means anything
 EARLY_STOP = 200        # after this many shuffles a pair that already looks null (p > ~0.5) is not shuffled further
 VERSION = "1.0"
 NOT_CAUSAL = "An association in your own logs; it does not show that one thing causes the other."
@@ -40,6 +43,7 @@ class Finding:
     reason: str = ""
     limitations: list[str] = field(default_factory=list)
     version: str = VERSION
+    blocks: bool = False            # the p-value came from the block permutation (the series wander from day to day)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -74,13 +78,41 @@ def spearman(x: list[float], y: list[float]) -> float | None:
     return _pearson(_ranks(x), _ranks(y))
 
 
-def perm_p(x: list[float], y: list[float], rho: float, seed: int = 20261009) -> float:
-    """Two-sided permutation p-value (deterministic)."""
+def autocorr(values: list[float]) -> float:
+    """How strongly one logged day follows the one before it (lag-1 autocorrelation, -1 to 1; 0 when there are too few days or no variation)."""
+    if len(values) < MIN_AUTOCORR:
+        return 0.0
+    r = _pearson(values[:-1], values[1:])
+    return 0.0 if r is None else r
+
+
+def wanders(x: list[float], y: list[float]) -> bool:
+    """True when either series is autocorrelated enough that shuffling single days would make a chance link look too clear."""
+    return max(autocorr(x), autocorr(y)) > BLOCK_ABOVE
+
+
+def _block_shuffle(values: list[float], rng: random.Random, block: int) -> list[float]:
+    """A permutation that keeps runs of ``block`` consecutive days together: rotate to a random start, then shuffle the blocks."""
+    n = len(values)
+    k = rng.randrange(n)
+    rotated = values[k:] + values[:k]
+    blocks = [rotated[i:i + block] for i in range(0, n, block)]
+    rng.shuffle(blocks)
+    return [v for b in blocks for v in b]
+
+
+def perm_p(x: list[float], y: list[float], rho: float, seed: int = 20261009, block: int = 0) -> float:
+    """Two-sided permutation p-value (deterministic). With ``block`` > 0 the days of ``y`` are moved in runs of that length, which keeps the way
+    one day follows the next and so does not overstate a link between two series that each drift (plan 5.9)."""
     rng = random.Random(seed)
     rx, ry = _ranks(x), _ranks(y)
+    original = list(ry)
     hits = 0
     for i in range(PERMUTATIONS):
-        rng.shuffle(ry)
+        if block:
+            ry = _block_shuffle(original, rng, block)   # always from the real order, so the runs it keeps are the real runs
+        else:
+            rng.shuffle(ry)
         r = _pearson(rx, ry)
         if r is not None and abs(r) >= abs(rho) - 1e-12:
             hits += 1
@@ -134,7 +166,8 @@ def assess_pairs(label: str, pairs: list[tuple[float, float]]) -> Finding:
     rho = spearman(x, y)
     if rho is None:
         return Finding(label, "insufficient_data", n, reason="one of the series did not vary, so no relationship can be measured")
-    f = Finding(label, "no_pattern", n, round(rho, 3), round(perm_p(x, y, rho), 4), limitations=[NOT_CAUSAL, CONFOUNDERS])
+    blocks = wanders(x, y)
+    f = Finding(label, "no_pattern", n, round(rho, 3), round(perm_p(x, y, rho, block=BLOCK_DAYS if blocks else 0), 4), limitations=[NOT_CAUSAL, CONFOUNDERS], blocks=blocks)
     h = n // 2
     if h >= MIN_HALF and n - h >= MIN_HALF:
         r1, r2 = spearman(x[:h], y[:h]), spearman(x[h:], y[h:])

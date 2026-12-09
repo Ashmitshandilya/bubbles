@@ -17,6 +17,12 @@ interface InboxSource {
   url?: string;
 }
 
+/** A drafted note for a doctor's visit, from the person's own symptom log (a care card only). Plain lines; nothing is sent anywhere. */
+export interface VisitNote {
+  title: string;
+  lines: string[];
+}
+
 export interface InboxItem {
   id: string;
   kind: string;
@@ -27,6 +33,7 @@ export interface InboxItem {
   options: InboxOption[];
   answer: string | null;
   reply: string | null;
+  draft: VisitNote | null;
 }
 
 export interface Inbox {
@@ -55,6 +62,15 @@ function readSource(raw: unknown): InboxSource | null {
   return { title: text(s.title), name: text(s.name) || undefined, url: /^https:\/\//.test(url) ? url : undefined };
 }
 
+function readDraft(raw: unknown): VisitNote | null {
+  const d = record(raw);
+  const lines = (Array.isArray(d?.lines) ? d!.lines : []).filter((l): l is string => typeof l === "string" && l.trim() !== "");
+  return d && text(d.title) && lines.length > 0 ? { title: text(d.title), lines } : null;
+}
+
+/** The note as one block of text for the clipboard: the title, then one line each. */
+export const noteText = (note: VisitNote): string => [note.title, "", ...note.lines].join("\n");
+
 export function readItem(raw: unknown): InboxItem | null {
   const item = record(raw);
   const why = record(item?.why);
@@ -75,6 +91,7 @@ export function readItem(raw: unknown): InboxItem | null {
     options: options.map(readOption).filter((o): o is InboxOption => o !== null),
     answer: text(item.answer) || null,
     reply: text(item.reply) || null,
+    draft: readDraft(item.draft),
   };
 }
 

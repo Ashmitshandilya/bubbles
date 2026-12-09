@@ -25,6 +25,15 @@ _ROWS: list[tuple[str, str, str | None, str, str]] = [
     ("care.symptom", "care", "symptoms", "The Today inbox, always first", "A symptom that keeps coming back (points to the care page)"),
     ("follow", "question", "symptoms", "The Today inbox", "A follow-up on something you mentioned in a chat"),
     ("milestone.first_week", "milestone", None, "The Today inbox, once", "A first week of logging"),
+    # Phase I2 (ask, review, experiments, automation)
+    ("guess", "question", "mind", "The Today inbox", "One more logged day would let Bubbles judge one of its own guesses"),
+    ("context", "question", "mind", "The Today inbox", "Was yesterday a busier day than usual (kept as a note about that day)"),
+    ("experiment.propose", "nudge", None, "The Today inbox", "An offer to try a small test on yourself"),
+    ("experiment.step", "nudge", None, "The Today inbox", "The day's step of a running test"),
+    ("milestone.experiment", "milestone", None, "The Today inbox, once", "A small test has finished"),
+    ("review", "review", None, "The Today inbox", "Your weekly review or monthly letter is ready"),
+    ("reminder.water", "question", "water", "The Today inbox", "Water reminders went unopened: keep them coming?"),
+    ("reminder.winddown", "question", "sleep", "The Today inbox", "Wind-down reminders went unopened: keep them coming?"),
 ]
 SAFETY_NET_KIND = "care"
 KEYS: dict[str, dict[str, Any]] = {k: {"key": k, "kind": kind, "area": area, "where": where, "label": label, "pausable": kind != SAFETY_NET_KIND}
@@ -45,6 +54,18 @@ def key_of(ref: str) -> str:
         return "care.symptom"
     if head == "follow":
         return "follow"
+    if head == "test":
+        return "guess"                                  # test:<x>-><y>:<day>
+    if head == "context":
+        return "context"                                # context:<day>
+    if head == "exp":
+        return "experiment.step"                        # exp:<id>:<day>
+    if head == "experiment":
+        return "experiment.propose"                     # experiment:propose:<cat>
+    if head == "review":
+        return "review"                                 # review:<id>
+    if head == "milestone" and rest.startswith("exp:"):
+        return "milestone.experiment"
     return f"{head}.{rest}".rstrip(".") if rest else head
 
 
