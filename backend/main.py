@@ -1617,7 +1617,8 @@ def today_bundle(authorization: str | None = Header(default=None), days: int = Q
     lede = today_brief.pick(uid=uid, day=datetime.now(timezone.utc).date().isoformat(), association=lines[0] if lines else None, orbit_waiting=waiting,
                            learned=((learned or {}).get("today") or [None])[0])
     return {"status": "success", "lede": lede, "trackers": trackers, "visits": visits, "brief": brief, "weekly": weekly,
-            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox}
+            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox,
+            "notice": admin_settings.banner()}   # the maintenance notice chosen in the admin console (fixed wording), or null
 
 
 app.include_router(build_insights_router(get_authenticated_user, supabase))   # GET /insights/{id}; after /insights/weekly so that path wins

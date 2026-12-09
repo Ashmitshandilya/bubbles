@@ -81,10 +81,21 @@ def sanitise(kind: str, title: Any = None, body: Any = None) -> tuple[str, str]:
 
 # --- settings ------------------------------------------------------------------------------------------------------------
 
+def _default_choice(key: str, fallback: Any) -> Any:
+    """The starting value an administrator may have changed (Settings, Notifications). It never overrides what a person saved."""
+    import admin_settings
+    try:
+        value = admin_settings.get(key)
+        return fallback if value is None else value
+    except Exception:  # noqa: BLE001
+        return fallback
+
+
 def default_settings() -> dict[str, Any]:
     return {"channels": {"in_app": True, "email": False, "push": False},
-            "quiet_hours": {"enabled": True, "start": K.NOTIFY_QUIET_HOURS_DEFAULT[0], "end": K.NOTIFY_QUIET_HOURS_DEFAULT[1]},
-            "daily_cap": K.NOTIFY_DAILY_CAP_DEFAULT, "types": {t: True for t in SETTING_TYPES}, "tz_offset_minutes": 0}
+            "quiet_hours": {"enabled": True, "start": _default_choice("quiet_hours_start", K.NOTIFY_QUIET_HOURS_DEFAULT[0]),
+                            "end": _default_choice("quiet_hours_end", K.NOTIFY_QUIET_HOURS_DEFAULT[1])},
+            "daily_cap": _default_choice("push_daily_cap_default", K.NOTIFY_DAILY_CAP_DEFAULT), "types": {t: True for t in SETTING_TYPES}, "tz_offset_minutes": 0}
 
 
 def smtp_configured() -> bool:
