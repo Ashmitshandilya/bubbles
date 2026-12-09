@@ -13,6 +13,8 @@ export interface Experience {
   care: { id: string; title: string; why: string; source: string }[];
   trackers: { tracker: string; why: string }[];
   hideNumbers: boolean;
+  /** Quit support in the menu: a male profile by default, anyone else once they turn it on; `name` is what the person calls it. */
+  quit: { shown: boolean; name: "Quit" | "Habits" };
 }
 
 const rec = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
@@ -51,21 +53,28 @@ export function readExperience(raw: unknown): Experience | null {
       return r && typeof r.tracker === "string" ? [{ tracker: r.tracker, why: str(r.why) }] : [];
     }),
     hideNumbers: fitness?.hide_numbers === true,
+    quit: { shown: rec(e.quit)?.shown === true, name: rec(e.quit)?.name === "Habits" ? "Habits" : "Quit" },
   };
 }
 
 type Tab = { label: string; href: string };
-type Sec = { id: string; tabs?: readonly Tab[] };
+type Sec = { id: string; label?: string; tabs?: readonly Tab[] };
 
 /**
  * The menu for this person: a section they should not see (Cycle for a male body) is left out, and the Body map tab is left out
  * when their body map is switched off. With no experience yet, nothing is hidden.
  */
 export function filterSections<S extends Sec>(sections: readonly S[], experience: Experience | null): S[] {
-  if (!experience) return [...sections];
+  if (!experience) return sections.filter((s) => s.id !== "quit");   // Quit is never in the menu until the server says so
+  const quit = experience.quit;
   return sections
-    .filter((s) => !experience.hiddenSections.includes(s.id))
-    .map((s) => (s.tabs ? { ...s, tabs: s.tabs.filter((t) => experience.bodyMap.visible || t.href !== "/body") } : s));
+    .filter((s) => !experience.hiddenSections.includes(s.id) && (s.id !== "quit" || quit.shown))
+    .map((s) => {
+      const named = s.id === "quit" && s.label !== undefined ? { ...s, label: quit.name } : s;
+      // Track gets a Quit tab for anyone who does not have Quit in the menu: the way to turn it on (it is never hidden from the person who wants it)
+      if (s.id === "track" && s.tabs && !quit.shown && !s.tabs.some((t) => t.href === "/quit")) return { ...named, tabs: [...s.tabs, { label: quit.name, href: "/quit" }].filter((t) => experience.bodyMap.visible || t.href !== "/body") };
+      return named.tabs ? { ...named, tabs: named.tabs.filter((t) => experience.bodyMap.visible || t.href !== "/body") } : named;
+    });
 }
 
 /** Paths that never wait for or are redirected by the setup gate. /dev holds the design galleries, which only exist when the preview flag is set at build time. */

@@ -144,6 +144,11 @@ def load_series(db: Any, uid: str, days: int = 90, tz_offset_minutes: int | None
     except Exception:  # noqa: BLE001
         pass
     out.update(_orbit_series(db, uid, today, days))
+    try:   # Quit support (only with the person's yes): urges per day and alcohol units, on days they checked in
+        import quit as quit_support
+        out.update(quit_support.daily_series(db, uid, today, days))
+    except Exception:  # noqa: BLE001
+        pass
     return {k: v for k, v in out.items() if v}
 
 

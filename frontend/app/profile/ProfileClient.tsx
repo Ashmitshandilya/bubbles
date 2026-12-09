@@ -181,6 +181,9 @@ function Me() {
           <Link href="/profile/stars" className={`${BTN_SECONDARY} no-underline`}>
             Stars lens
           </Link>
+          <Link href="/quit" className={`${BTN_SECONDARY} no-underline`}>
+            {experience?.quit.name ?? "Quit"} support
+          </Link>
           <Link href="/family" className={`${BTN_SECONDARY} no-underline`}>
             Caring for a parent
           </Link>

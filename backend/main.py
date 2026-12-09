@@ -52,6 +52,7 @@ from app_lock_api import build_router as build_app_lock_router
 from inbox_api import build_router as build_inbox_router, build_cron_router as build_inspect_cron_router
 from body_clock_api import build_router as build_body_clock_router
 from family_api import build_router as build_family_router
+from quit_api import build_router as build_quit_router
 from orbit import build_router as build_orbit_router
 from thread_api import build_router as build_thread_router
 import doc_store
@@ -498,6 +499,7 @@ app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET
 app.include_router(build_body_clock_router(get_authenticated_user, supabase))   # GET /me/body-clock, PUT /me/body-clock/prefs: your chronotype and best hours, from your own sleep logs
 app.include_router(build_app_lock_router(get_authenticated_user, supabase))   # /me/app-lock/*: unlock Bubbles on this device with its fingerprint, face or PIN
 app.include_router(build_family_router(get_authenticated_user, supabase))   # /family/*: a separate record for a parent, behind its own yes (family_care)
+app.include_router(build_quit_router(get_authenticated_user, supabase, lambda uid: doc_store.get(supabase, uid, "experience", "main")))   # /quit/*: a private plan to cut down or stop (tobacco, alcohol, porn), behind its own yes (quit_support)
 app.include_router(build_thread_router(get_authenticated_user, supabase))   # /me/talk/{id}: what Bubbles remembers from one talk (read, edit, forget)
 app.include_router(build_orbit_router(get_authenticated_user, supabase))   # /orbit/*: relationship support, shared rituals, partner weather
 app.include_router(build_consent_router(get_authenticated_user, supabase))
@@ -652,7 +654,7 @@ _chat_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_CHAT_RATE_LIMIT", "30")
 # the person's own context is waited for longer and logged, never dropped quietly.
 RAG_BUDGET_S = max(0.5, float(os.getenv("CHAT_RAG_BUDGET_S", "2.0")))
 CONTEXT_BUDGET_S = max(2.0, float(os.getenv("CHAT_CONTEXT_BUDGET_S", "8.0")))
-_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"} | {"safe_harbor", "orbit_redirect", "own_data", "knowledge", "companion"}
+_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"} | {"safe_harbor", "orbit_redirect", "own_data", "knowledge", "companion", "quit"}
 
 
 def _debug_trace_enabled() -> bool:
@@ -774,7 +776,7 @@ def _chat_prepare(user, user_id: str, request: ChatRequest) -> _ChatState:
     state.need_hint = request.need
     turn = analyze_turn(user_message, history, harbor_ctx=state.harbor_ctx, mode=request.mode)
     turn.country = ident.get("country")
-    if turn.brain and brain_stats.deferred(supabase, user_id, turn.brain["key"]):
+    if turn.brain and turn.route != "quit" and brain_stats.deferred(supabase, user_id, turn.brain["key"]):
         turn.route, turn.brain = "ai", None   # this kind of local answer keeps missing for this person: the model handles it for them (learned from their thumbs)
     state.turn = turn
     state.name = first_name(user)
@@ -890,7 +892,7 @@ def _playbook_block(user_message: str, turn: Any) -> str:
         return ""
 
 
-_LEARNING_ROUTES = frozenset({"ai", "orbit", "small_talk", "daily_log", "recall", "remembered", "own_data", "knowledge", "companion"})
+_LEARNING_ROUTES = frozenset({"ai", "orbit", "small_talk", "daily_log", "recall", "remembered", "own_data", "knowledge", "companion"})   # not "quit": it is never handed to a model
 
 
 def _after_turn(conversation_id: str, user_id: str, route: str, state_name: str, event_count: int, timings: dict) -> None:

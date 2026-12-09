@@ -48,7 +48,7 @@ DISPLAY = {
     "pelvic_pain": "pelvic discomfort", "cramps": "cramps", "bloating": "bloating", "fatigue": "fatigue",
     "fever": "fever", "cough": "cough", "sore_throat": "sore throat", "back_pain": "back pain",
     "joint_pain": "joint pain", "muscle_pain": "muscle pain", "palpitations": "palpitations",
-    "fainting": "fainting", "seizure": "seizure", "confusion": "confusion", "vomiting_blood": "vomiting blood",
+    "alcohol_withdrawal": "possible alcohol withdrawal danger signs", "fainting": "fainting", "seizure": "seizure", "confusion": "confusion", "vomiting_blood": "vomiting blood",
     "persistent_vomiting": "persistent vomiting", "unusual_bleeding": "unusual bleeding",
     "heavy_bleeding": "heavy bleeding", "spotting": "spotting", "suicidal_ideation": "thoughts of suicide",
     "self_harm": "self-harm", "stroke_signs": "stroke warning signs", "allergic_reaction": "a severe allergic reaction",
@@ -99,6 +99,14 @@ _RED_CHEST = (
     "(?:an? )?elephant (?:sitting )?on (?:my |the )chest|(?:a )?(?:tight )?band around (?:my |the )chest|pressure on (?:my |the )chest"
 )
 
+_DRINK_WORD = "(?:drinking|alcohol|booze|liquor|beer|whisk(?:e)?y|rum|vodka|wine|daru|sharab|drink)"
+_STOP_DRINK = ("(?:(?:stopp(?:ed|ing)|quit(?:ting)?|gave up|giving up|cut(?:ting)? (?:out|down)|haven't had|have not had|no longer|chhod\\w*|band (?:kiya|kar\\w*))"
+               "(?: \\w+){0,3} " + _DRINK_WORD + "|(?:daru|sharab|peena|peeni|pina)(?: \\w+){0,2} (?:chhod\\w*|chod\\w*|band (?:kiya|kar\\w*|ki)))")
+_WD_SIGN = ("(?:confus(?:ed|ion)|disorient\\w+|(?:seeing|hearing) things(?: that (?:aren't|are not) (?:there|real))?|hallucinat\\w+|"
+            "(?:racing|pounding|very fast|fast) (?:heart|heartbeat|pulse)|heart (?:is |was |has been )?(?:racing|pounding|beating (?:very )?fast)|dil (?:bahut |kaafi )?(?:tez )?dhadak\\w*|dhadkan (?:bahut |kaafi )?tez)")
+_WD_SHAKE = "(?:shak(?:ing|es|y)|trembl\\w+|tremors?|shiver\\w*|kaamp\\w*)"
+_WD_SWEAT = "(?:sweat(?:ing|s|y)?|pasina)"
+
 _LEX_SRC: tuple[tuple[str, str | None, str, tuple[str, ...]], ...] = (
     ("chest_pain", "red", "chest pain or pressure", (_RED_CHEST,)),
     ("shortness_of_breath", "red", "breathing difficulty", (
@@ -115,6 +123,11 @@ _LEX_SRC: tuple[tuple[str, str | None, str, tuple[str, ...]], ...] = (
         # "I faint when ..." / "about to faint" (the subject stays outside the mention so who-is-it-about still works)
         "(?:(?<=\\bi\\s)|(?<=\\bwe\\s)|(?<=\\byou\\s)|(?<=\\bhe\\s)|(?<=\\bshe\\s)|(?<=\\bthey\\s))faints?|(?:to|will|might|may|could|would|gonna) faint")),
     ("seizure", "red", "seizure", ("seizures?|convulsions?|convulsing",)),
+    # after stopping alcohol (Quit support, Phase Q; pending clinician review): a seizure, confusion, seeing things, severe shaking with sweating or a racing heart
+    ("alcohol_withdrawal", "red", "possible alcohol withdrawal danger signs", (
+        _STOP_DRINK + "(?:.{0,80}?)" + _WD_SIGN, _WD_SIGN + "(?:.{0,80}?)" + _STOP_DRINK,
+        _STOP_DRINK + "(?:.{0,80}?)" + _WD_SHAKE + "(?:.{0,40}?)" + _WD_SWEAT, _STOP_DRINK + "(?:.{0,80}?)" + _WD_SWEAT + "(?:.{0,40}?)" + _WD_SHAKE,
+        _WD_SHAKE + "(?:.{0,40}?)" + _WD_SWEAT + "(?:.{0,80}?)" + _STOP_DRINK, _WD_SWEAT + "(?:.{0,40}?)" + _WD_SHAKE + "(?:.{0,80}?)" + _STOP_DRINK)),
     ("heavy_bleeding", "red", "heavy bleeding", (
         "heavy bleeding|bleeding heavily|bleeding (?:a lot|profusely|badly)|haemorrhag\\w+|hemorrhag\\w+",
         "soaking (?:through )?(?:a |an |my )?(?:pads?|tampons?)(?: (?:every|each) (?:hour|half hour|30 minutes|\\d+ minutes?))?",
@@ -321,6 +334,8 @@ def _compile(patterns: Iterable[str]) -> re.Pattern[str]:
     return re.compile(r"\b(?:" + "|".join(_p(p) for p in patterns) + r")\b", re.I)
 
 
+# "I stopped drinking yesterday / three days ago and I am confused": the time words belong to stopping, not to the sign (blanked before the time is read)
+_STOP_WHEN = re.compile(_p(_STOP_DRINK + "(?: (?:yesterday|today|last night|this morning|(?:\\d+|one|two|three|four|five|six|seven|a few|a couple of) (?:days?|hours?) ago))?"), re.I)
 # Hinglish/Devanagari red flags share concept, tier and label with the English entries (Devanagari is transliterated first).
 _LEX = tuple((c, t, l, _compile(ps)) for c, t, l, ps in _LEX_SRC + _hi.LEXICON)
 _NORMAL = tuple((c, _compile([p]), re.compile(ctx, re.I) if ctx else None) for c, p, ctx in _NORMAL_SRC)
@@ -439,8 +454,8 @@ _FAMILY_HISTORY = re.compile(r"\b(?:family history of|runs in (?:my |the )?famil
     _hi.CURRENT, _hi.SAME_DAY, _hi.PAST_TENSE, _hi.BUT_NOW, _hi.REPORT_VERB))
 
 _RESOLVED = re.compile(
-    r"\b(?:gone|went away|go(?:es)? away|passed(?! out)|subsided|resolved|stopped|ceased|settled|cleared(?: up)?|disappeared|faded|eased|ended|finished|"
-    r"(?:is|are|was|were|it's) over|no longer|not any\s?more|isn't there any\s?more|better now|fine now|ok now|okay now|normal now|"
+    r"\b(?:gone|went away|go(?:es)? away|passed(?! out)|subsided|resolved|stopped(?! (?:\w+ ){0,2}(?:drinking|alcohol|booze|liquor|beer|wine|whisk\w+|rum|vodka|daru|sharab))|ceased|settled|cleared(?: up)?|disappeared|faded|eased|ended|finished|"
+    r"(?:is|are|was|were|it's) over|no longer(?! (?:\w+ ){0,2}(?:drinking|alcohol|booze|liquor|beer|wine|daru|sharab))|not any\s?more|isn't there any\s?more|better now|fine now|ok now|okay now|normal now|"
     r"doing (?:well|fine|ok|okay|better|great)|(?:it|fever|pain|headache|nausea) broke|came down|went down)\b", re.I)
 # a resolution word is void when something negates it just before: "isn't gone", "hasn't passed", "never stopped"
 _RES_NEGATOR = re.compile(r"(?:\bnot|n't|\bnever|\bnor|\bno)\s+(?:\w+\s+){0,1}$", re.I)
@@ -913,6 +928,8 @@ def _temporal(s: str, seg: tuple[int, int], chunk: tuple[int, int], m: _Mention,
         return "future", False
     if assertion in {"question", "quoted"}:
         return "unknown", False
+    if m.concept == "alcohol_withdrawal":
+        s = _STOP_WHEN.sub(lambda mo: " " * len(mo.group()), s)
     spans = spans or []
     text_chunk = s[chunk[0]:chunk[1]]
     text_seg = s[seg[0]:seg[1]]
