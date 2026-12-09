@@ -98,6 +98,8 @@ data class Msg(
     val suggestions: List<String> = emptyList(),
     /** Things Bubbles picked up that still wait for the person's Save or Skip. */
     val asking: List<ChatEvent> = emptyList(),
+    /** Extra cards from the server reply; only link, sure and save are drawn, anything else shows nothing. */
+    val blocks: List<kotlinx.serialization.json.JsonElement> = emptyList(),
 )
 
 /** The screen hides itself from screenshots and the recent-apps preview while a Safe Harbor reply is in the conversation. */
@@ -136,15 +138,26 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
         if (clean.isEmpty() || _state.value.sending) return
         lastUserText = clean
         if (!again) _state.update { it.copy(msgs = it.msgs + Msg(UUID.randomUUID().toString(), true, clean)) }
-        _state.update { it.copy(sending = true, notice = null) }
+        // The reply bubble starts empty and fills as pieces arrive; the finished reply then takes its place.
+        val streamId = UUID.randomUUID().toString()
+        _state.update { it.copy(sending = true, notice = null, msgs = it.msgs + Msg(streamId, false, "")) }
         viewModelScope.launch {
             try {
-                val r = api.chat(clean, UUID.randomUUID().toString(), conversationId, mode.takeIf { it == "orbit" })
+                val s = api.chatStream(clean, UUID.randomUUID().toString(), conversationId, mode.takeIf { it == "orbit" }) { piece ->
+                    _state.update { st -> st.copy(msgs = st.msgs.map { if (it.id == streamId) it.copy(text = it.text + piece) else it }) }
+                }
+                val r = s.reply
                 conversationId = r.conversationId ?: conversationId
                 val urgent = r.safety.level == "RED" || r.kind == "emergency"
-                _state.update { it.copy(sending = false, msgs = it.msgs + Msg(r.messageId ?: UUID.randomUUID().toString(), false, r.response, urgent, r.consentAsk, harbor = r.harbor?.shown(), suggestions = r.suggestions.filter { it.isNotBlank() && it != "Open in Heart-to-heart" }.take(3), asking = r.healthEvents.filter { it.status == "pending" && it.id != null })) }
+                val streamed = _state.value.msgs.firstOrNull { it.id == streamId }?.text.orEmpty()
+                val final = Msg(
+                    r.messageId ?: streamId, false, if (s.replace) r.response else streamed.ifBlank { r.response }, urgent, r.consentAsk,
+                    harbor = r.harbor?.shown(), suggestions = r.suggestions.filter { it.isNotBlank() && it != "Open in Heart-to-heart" }.take(3),
+                    asking = r.healthEvents.filter { it.status == "pending" && it.id != null }, blocks = r.blocks,
+                )
+                _state.update { st -> st.copy(sending = false, msgs = st.msgs.map { if (it.id == streamId) final else it }) }
             } catch (e: Exception) {
-                _state.update { it.copy(sending = false, notice = e.friendly()) }
+                _state.update { it.copy(sending = false, notice = e.friendly(), msgs = it.msgs.filterNot { m -> m.id == streamId }) }
             }
         }
     }
@@ -319,6 +332,27 @@ private fun Bubble(m: Msg) {
                 .semantics { contentDescription = (if (mine) "You said: " else if (m.urgent) "Urgent, Bubbles said: " else "Bubbles said: ") + m.text },
             style = MaterialTheme.typography.bodyLarge, color = ink,
         )
+    }
+    m.blocks.forEach { ReplyBlock(it) }
+}
+
+/** A card from the server reply. Only link, sure and save are drawn; chart and unknown types show nothing. */
+@Composable
+private fun ReplyBlock(block: kotlinx.serialization.json.JsonElement) {
+    val obj = block as? kotlinx.serialization.json.JsonObject ?: return
+    val text = (obj["text"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    when ((obj["type"] as? kotlinx.serialization.json.JsonPrimitive)?.content) {
+        "sure", "save" -> if (text.isNotBlank()) Text(text, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        "link" -> {
+            val url = (obj["url"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+            if (url != null && url.startsWith("https://")) {
+                androidx.compose.material3.TextButton(
+                    onClick = { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(text.ifBlank { "Open link" }) }
+            }
+        }
     }
 }
 

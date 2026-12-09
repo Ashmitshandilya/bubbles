@@ -23,6 +23,9 @@ import java.util.concurrent.TimeUnit
 
 class ApiError(val code: Int, message: String) : IOException(message)
 
+/** A finished reply from the stream. [replace] means the final text should replace what was streamed. */
+data class Streamed(val reply: ChatReply, val replace: Boolean)
+
 /** Plain-language reasons the UI can show; never raw server text or stack traces. */
 fun Throwable.friendly(): String = when {
     this is ApiError && code == 401 -> message ?: "Please sign in again."
@@ -171,6 +174,44 @@ class Api(private val session: Session) {
     /** [mode] is "orbit" for a Heart-to-heart thread (its own voice and rules on the server); null for ordinary Talk. */
     suspend fun chat(message: String, messageId: String, conversationId: String?, mode: String? = null): ChatReply =
         json.decodeFromString(send("POST", "/chat", json.encodeToString(ChatBody.serializer(), ChatBody(message, messageId, conversationId, mode))))
+
+    /**
+     * Streams a reply from POST /chat/stream. [onDelta] gets each piece as it arrives. The finished reply comes back with
+     * whether its text should replace what was streamed. Any failure falls back to the plain POST /chat.
+     */
+    suspend fun chatStream(message: String, messageId: String, conversationId: String?, mode: String?, onDelta: (String) -> Unit): Streamed =
+        withContext(Dispatchers.IO) {
+            try {
+                streamReply(message, messageId, conversationId, mode, onDelta)
+            } catch (_: Exception) {
+                Streamed(chat(message, messageId, conversationId, mode), replace = true)
+            }
+        }
+
+    private fun streamReply(message: String, messageId: String, conversationId: String?, mode: String?, onDelta: (String) -> Unit): Streamed {
+        val body = json.encodeToString(ChatBody.serializer(), ChatBody(message, messageId, conversationId, mode))
+        val req = Request.Builder().url(BuildConfig.API_URL + "/chat/stream")
+            .header("Authorization", "Bearer ${session.access.orEmpty()}").header("Accept", "text/event-stream")
+            .post(body.toRequestBody(jsonType)).build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw ApiError(resp.code, detail(resp.body?.string().orEmpty()))
+            val reader = resp.body?.byteStream()?.bufferedReader() ?: throw IOException("empty stream")
+            val parser = SseParser()
+            while (true) {
+                val line = reader.readLine() ?: break
+                val ev = parser.feed(line) ?: continue
+                when (ev.event) {
+                    "delta" -> onDelta(json.parseToJsonElement(ev.data).jsonObject["text"]?.jsonPrimitive?.contentOrNull.orEmpty())
+                    "done" -> {
+                        val replace = (json.parseToJsonElement(ev.data).jsonObject["replace"] as? JsonPrimitive)?.booleanOrNull == true
+                        return Streamed(json.decodeFromString(ChatReply.serializer(), ev.data), replace)
+                    }
+                    "error" -> throw ApiError(0, detail(ev.data))
+                }
+            }
+            throw IOException("stream ended before done")
+        }
+    }
 
     /** Save (true) or skip (false) the things Bubbles asked about in chat. */
     suspend fun confirmEvents(ids: List<String>, confirmed: Boolean) {
