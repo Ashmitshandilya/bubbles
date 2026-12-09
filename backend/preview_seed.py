@@ -89,3 +89,41 @@ def seed(app, db, user_id: str) -> dict:
     if client.post("/onboarding/complete", headers=H).status_code < 300:
         counts["onboarding"] = 1
     return counts
+
+
+def seed_crowd(db, people: int = 140) -> dict:
+    """DEV ONLY. A synthetic crowd for the admin Insights preview: accounts that exist only as numbered ids with a daily-look preferences document, three items in
+    different states and a ledger each, plus a week of nightly batches and canary results as technical events. No real person, no words, no health data."""
+    import doc_store
+    import inbox_rank as rank
+    import inspector
+    import ops_telemetry
+
+    rng = random.Random(11)
+    today = datetime.now(timezone.utc).date()
+    for i in range(people):
+        uid = f"00000000-0000-4000-8000-{i + 1000:012d}"
+        day = today.isoformat()
+        sent = [(today - timedelta(days=k)).isoformat() for k in range(14) if rng.random() < 0.35]
+        prefs = {**rank.default_prefs(), "enabled": rng.random() > 0.12, "last_open": day, "pushes": sent, "opens": [{"d": d, "m": 600} for d in sent if rng.random() < 0.55]}
+        doc_store.put(db, uid, inspector.PREFS, "me", prefs)
+        for ref, kind, area in (("link:sleep_hours->mood", "insight", "sleep"), ("gap:mood", "question", "mind"), ("care:symptom:headache", "care", "body")):
+            if rng.random() < 0.15:
+                continue
+            status = rng.choices(["useful", "answered", "later", "fewer", "new"], [5, 3, 2, 1, 4])[0]
+            if kind == "care":
+                status = "new"
+            iid = inspector.item_id(day, ref)
+            doc_store.put(db, uid, inspector.ITEM, iid, {"id": iid, "day": day, "ref": ref, "kind": kind, "area": area, "text": "synthetic", "why": {}, "status": status})
+        doc_store.put(db, uid, "prediction_ledger", "main", {"stats": {"sleep_hours->mood": {"hit": rng.randint(3, 9), "miss": rng.randint(1, 4)},
+                                                                       "activity_minutes->sleep_hours": {"hit": rng.randint(2, 7), "miss": rng.randint(1, 5)}}, "entries": []})
+    now = datetime.now(timezone.utc)
+    for k in range(7, 0, -1):
+        at = (now - timedelta(days=k, hours=2)).isoformat()
+        seq = 10_000 + k * 2
+        batch = {"event": "batch", "people": people, "inspected": people - rng.randint(0, 2), "skipped": rng.randint(0, 6), "failed": rng.randint(0, 2), "items": people * 2 + rng.randint(-8, 8),
+                 "pushed": rng.randint(20, 45), "duration_ms": rng.randint(40_000, 90_000)}
+        ops_telemetry._ring.append({"seq": seq, "at": at, "kind": "inspector", "request_id": None, "data": batch})
+        ops_telemetry._ring.append({"seq": seq + 1, "at": at, "kind": "inspector", "request_id": None,
+                                    "data": {"event": "canary", "canary_people": 200, "canary_false": rng.randint(1, 8)}})
+    return {"crowd": people}

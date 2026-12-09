@@ -1240,6 +1240,117 @@ Goal: the rest of section 5.
   - the own-brain eval still shows zero wrong local answers;
   - the gates pass.
 
+### Phase L. Learning from use: Bubbles gets smarter the more it is used (L, backend first)
+
+Goal (owner, 2026-12-09): "the system makes itself more intelligent as people use it." Two layers, both deterministic, $0 and
+measured. Nothing learned ever touches `safety_engine`, Safe Harbor, RED copy, clinical wording, consent text or the `$0 AI` flags.
+
+**Layer 1: per person.** Stored only in that person's own signed documents. Deleted with their data. It never changes anyone else's
+Bubbles.
+
+- **Personal words** (`personal_lexicon.py`). When a person confirms an event that came from their own word ("acidity", "BP low",
+  "neend nahi aayi"), the mapping is kept. Later messages from that person are read with it, by `paragraph_extras` and by
+  `query_expand` for their retrieval. A mapping needs two confirmations, and one "that's wrong" removes it.
+- **Rhythm** (`rhythm.py`). The usual hour for each kind of log, the usual values and the usual weekday pattern. These give:
+  - pre-filled quick logs (yesterday's bedtime, the usual glass count) that are clearly marked as suggestions;
+  - the reminder and question timing for I2's adaptive reminders (5.7);
+  - the "repeat yesterday" button.
+  A suggestion is never saved without a tap.
+- **Talk style** (via the Person Model). Thumbs reasons ("too long", "too generic", "not what I asked"), replies the person cut short,
+  and their language mix (English, Hinglish, Hindi) become traits with evidence. The existing rule decides when a trait may shape a
+  prompt: confidence 0.6 or more and at least 1.0 of non-prior evidence. The understanding page shows each trait with "why" and
+  "forget this".
+- **Questions.** A question skipped twice is not asked again for 30 days. A kind of question that is always answered moves up (the I2
+  chooser reads this).
+- **Own Brain** already learns from thumbs per person. Phase L adds its numbers to the understanding page.
+
+**Layer 2: across people.** Counts only: no text, no ids. Each count covers at least 20 people, and smaller groups are suppressed.
+Everything is recomputed nightly from current data, so a deleted account or a withdrawn consent drops out by the next run. All of it
+lives in one signed `learning_state` document.
+
+- **Population priors for the inbox.** The nightly batch pools useful, not-now and fewer counts per item kind and area into a prior
+  (a hierarchical Beta). A new person starts from what most people found useful instead of a flat prior, and their own answers take
+  over after a few items.
+- **Link priors.** The `prediction_ledger` hit rate for each `LINKS` row is pooled across people:
+  - a link that holds for many people is tested earlier for a new person;
+  - one that fails for most is flagged to the owner.
+  This changes priority only. A person's link is still earned only by their own 65% of 6 or more.
+- **Provider weights.** Thumbs per route, per free provider, over 14 days. The best-rated provider for a route moves first, within the
+  existing free allowlist; paid and keyless providers stay off.
+- **Gaps queue.** Questions Own Brain or retrieval could not answer well are counted by topic. Only replies already shared through the
+  `improve_bubbles` consent (the Playbook path) are used. The result is a to-do list for the owner: a knowledge card to write, or
+  documents to ingest.
+- **Guard on every global change** (`learning_guard.py`). A learned global value is a **proposal**, never live at once:
+  1. it is replayed in shadow on the eval sets of section 9;
+  2. it must not lower any eval number;
+  3. the owner approves it in the admin Learning tab (Phase A);
+  4. it goes live for 10% of people, then everyone;
+  5. it rolls back automatically if the live useful rate or the ledger accuracy drops by more than 5 points in 7 days.
+
+**Evals (9.7) and done when:**
+- 9.7 passes. Simulated people with hidden preferences get a useful rate after 30 days that is clearly above the no-learning baseline.
+- A test proves that person A's data changes person B's output only through a count of 20 or more.
+- Deleting a person removes their contribution on the next nightly run (test).
+- All earlier evals stay green, and the gates pass.
+
+### Phase A. The admin control room (L)
+
+Goal (owner, 2026-12-09): a more advanced admin where the owner can check how the intelligence is doing, go through insights and run
+the app's settings safely. Its own light header stays. The gate is unchanged: fresh sign-in, `aal2`, `BUBBLES_ADMIN_USER_IDS`, and a
+404 for everyone else.
+
+**Privacy rule for the whole admin:** numbers about groups of at least 20 people, never one person's health data, user id or words.
+The one exception is a reply a person explicitly sent to the team through `improve_bubbles` (Playbook), shown de-identified as today.
+
+New and changed tabs:
+
+- **Insights.** The inspector's health:
+  - runs, people looked at, skipped and failed, duration, circuit-breaker trips;
+  - inbox outcomes by kind and area (useful, not now, fewer), each with an interval, never a bare percentage;
+  - push sent and opened rates, and the opt-out rate;
+  - the ledger's accuracy per link;
+  - the **false-insight canary**: every night the inspector runs on 200 synthetic noise people inside production code, and the tab shows
+    the false rate with an alert above 5%.
+- **Insight lab.** Pick a synthetic persona from the eval sets (section 9) and see exactly what Bubbles would say:
+  - the inbox items, the Today lede, the chosen question and the links in the world;
+  - with current settings and with proposed ones, side by side;
+  - read-only and synthetic only, so the owner can check wording and logic without anyone's data.
+- **Wording.** Every fixed wording key (inspector, inbox, review, quit, nudges) with its live useful rate. The owner can pause a kind
+  or one wording key (a kill switch, audited) and see where it is used. Text itself is changed only in code, through a PR, because the
+  copy rules and clinical review apply.
+- **Learning** (Phase L). The proposals queue: each proposal shows its evidence, shadow eval results and a 10% rollout preview, with
+  approve, reject and roll back. Also the gaps queue, and the population priors as a readable table.
+- **Settings 2.** Settings are grouped (Intelligence, Notifications, Chat, Caches, Maintenance). Each one is typed and bounded, with
+  a description of what it changes and a preview of the effect where possible ("this would have sent 12% fewer pushes last week").
+  Every change records who, when, the old and new value and a reason; rollback is one click; a feature flag can roll out by
+  percentage. New settings:
+  - inspector on or off and its batch size;
+  - the daily push budget and default quiet hours;
+  - the number of inbox items;
+  - the link gate, only between the current value and stricter;
+  - cache lifetimes;
+  - a maintenance banner chosen from fixed wording;
+  - feature flags for phases that ship dark.
+
+  Never in admin: the `$0 AI` flags, safety and Safe Harbor copy, clinical rules, consent wording, secrets.
+- **Owner to-do.** One list of things only the owner can do, checked live:
+  - migrations in `supabase/migrations/` that are not in `bubbles_schema_migrations`;
+  - environment variables that are missing (names only, never values);
+  - cron secret set yes or no;
+  - the last nightly batch and keep-awake run;
+  - the open gaps-queue items.
+- **Alerts.** Rules for error rate, provider failures, inspector failures, the canary, and the database or Render being down. They
+  show at the top of every tab and, if the owner turns it on, as a push to the owner's own phone (existing FCM, fixed wording).
+- The admin works well on a phone: tabs scroll, charts are readable at 390 px, and every number has its unit and time range.
+
+**Done when:**
+- every new endpoint is behind `_admin_gate`, with a test that a non-admin gets the same 404;
+- a test proves no response carries a user id, free text or a group under 20;
+- settings bounds are enforced on the server (test);
+- rollback restores the old value (test);
+- the canary runs in the nightly batch;
+- the gates pass, with screenshots on desktop and phone (synthetic data).
+
 ### Phase O. Orbit 2 and a smarter Talk (L)
 
 Goal: section 7. This is backend-first, so it can run beside the UI phases.
@@ -1509,6 +1620,14 @@ All of these live in `backend/tests/eval/` and run in CI with synthetic data onl
    - retrieval (recall@5 1.00);
    - Orbit blind set;
    - Talk quality (Phase 5).
+7. **Learning from use** (`learning_sim.py`, Phase L). 300 simulated people, each with hidden preferences (kinds they find useful,
+   a logging rhythm, personal words, a reply length they like), run for 60 days:
+   - **Lift:** with learning, the useful rate at day 30 is above the no-learning run by a clear margin (both runs reported in the PR);
+     their personal words are understood after two confirmations; reminder timing lands within an hour of their rhythm.
+   - **No leakage:** person A's logs change person B's output only through a pooled count of 20 or more (checked by removing A and
+     comparing B).
+   - **Forgetting:** a deleted person's contribution is gone after the next nightly recompute.
+   - **Guard:** a deliberately bad proposal (a prior that favours dismissed kinds) is caught by the shadow evals and never goes live.
 
 ## 10. Working in the Claude project, and starting a phase
 
@@ -1578,7 +1697,9 @@ with evidence.
 | 3 | 1, kit, soft layer and neon signature (M) | I1 |
 | 3b | O, Orbit 2 and a smarter Talk (L) | 1, 2 |
 | 4 | 2, landing v2 and SEO (L) | I2 |
-| 5 | I2, ask, review, experiments, automation (L) | 2 |
+| 5 | I2, ask, review, experiments, automation (L) | 2, O, A |
+| 5b | A, admin control room (L) | O, 2, I2 (it only touches `app/admin` and `admin_*.py`) |
+| 5c | L, learning from use (L, after I2 and A are merged) | 3 |
 | 6 | 3, shell and home world (L) | |
 | 7 | Q, Quit support (L) | 4a |
 | 8 | 4a and 4b, every area (L x 2) | |
@@ -1586,8 +1707,9 @@ with evidence.
 | 10 | 6, launch (M) | |
 | 11 | 7, Android (L, owner's computer) | |
 
-Two sessions run side by side only when their files do not overlap: backend phases (I1, I2) beside frontend phases (1, 2). Each
-still opens its own PR.
+Two sessions run side by side only when their files do not overlap: backend phases (I1, I2) beside frontend phases (1, 2), and
+the admin (A) beside anything else. Each still opens its own PR. A phase that needs another phase starts from a main that already
+has it merged.
 
 ## 11. Lessons from the prototypes (apply them)
 
