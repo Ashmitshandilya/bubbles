@@ -1,0 +1,69 @@
+/* Bubbles Wrapped: a full-screen story in the Night Scan kit. Colours, radii and motion come only from the tokens (app/tokens.css) and the kit (components/scan/scan.css).
+   Only transform and opacity move. Pause motion and reduced motion settle everything (the kit's rules plus the ones at the bottom). */
+
+.wr-page { min-height: 100dvh; }
+.wr-shell { position: relative; display: flex; flex-direction: column; min-height: 100dvh; max-width: 40rem; margin: 0 auto; padding: max(0.75rem, env(safe-area-inset-top)) 1rem max(0.75rem, env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .wr-shell { max-width: 46rem; } }
+
+/* ---- the top: one bar per screen, and the controls ---- */
+.wr-top { display: grid; gap: 0.6rem; }
+.wr-bars { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.wr-bars li { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--scan-line-strong); overflow: hidden; }
+.wr-fill { position: absolute; inset: 0; border-radius: 2px; background: var(--scan-accent); transform: scaleX(0); transform-origin: left center; }
+.wr-bars li[data-state="done"] .wr-fill, .wr-bars li[data-state="current"] .wr-fill { transform: scaleX(1); }
+.wr-bars li[data-state="current"] .wr-fill[data-playing] { animation: wr-fill var(--wr-ms, 7000ms) linear forwards; }
+@keyframes wr-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wr-controls { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.wr-controls .sc-chapter { margin: 0; }
+.wr-ctl { display: flex; gap: 0.4rem; }
+
+/* ---- the stage ---- */
+.wr-stage { position: relative; flex: 1; display: grid; grid-template-rows: 1fr; align-items: stretch; min-height: 26rem; touch-action: pan-y; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.wr-stage:focus-visible { outline: 2px solid var(--scan-accent); outline-offset: 2px; border-radius: var(--scan-r-panel); }
+.wr-screen { grid-area: 1 / 1; position: relative; display: grid; gap: 1.1rem; align-content: center; padding: 1.5rem 0.5rem; }
+.wr-screen > * { position: relative; z-index: 1; }
+.wr-hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1em 0.18em; font-size: clamp(4.4rem, 22vw, 8.6rem); line-height: 0.95; }
+.wr-hero--words { font-size: clamp(2.6rem, 13vw, 5.2rem); line-height: 1.02; }
+.wr-hero--title { display: block; font-size: clamp(2.4rem, 11.5vw, 4.8rem); line-height: 1.04; }
+.wr-unit { font-family: var(--font-figtree), system-ui, sans-serif; font-size: clamp(1.05rem, 4vw, 1.5rem); font-weight: 650; letter-spacing: 0; color: var(--scan-muted); text-shadow: none; }
+.wr-line { max-width: 28rem; font-size: clamp(1.1rem, 4.2vw, 1.4rem); line-height: 1.45; color: var(--scan-ink); }
+.wr-intro-line { max-width: 28rem; font-size: 1.05rem; line-height: 1.5; color: var(--scan-muted); }
+.wr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem 1.5rem; margin: 0.4rem 0 0; padding: 1rem 0 0; border-top: 1px solid var(--scan-line); }
+.wr-stats > div { display: grid; gap: 0.25rem; }
+.wr-stats dt { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--scan-muted); font-weight: 600; }
+.wr-stats dd { margin: 0; font-family: var(--font-anybody), "Arial Narrow", sans-serif; font-weight: 700; font-size: clamp(1.5rem, 6vw, 2.1rem); letter-spacing: -0.02em; color: var(--scan-ink); }
+.wr-stats dd small { font-family: var(--font-figtree), system-ui, sans-serif; font-size: 0.9rem; font-weight: 600; letter-spacing: 0; color: var(--scan-muted); margin-left: 0.35rem; }
+.wr-items { display: grid; gap: 0.75rem; margin: 0.2rem 0 0; padding: 0; list-style: none; }
+.wr-items li { padding: 0.75rem 0 0; border-top: 1px solid var(--scan-line); font-size: 1.05rem; line-height: 1.45; }
+.wr-note { max-width: 28rem; font-size: 0.85rem; line-height: 1.45; color: var(--scan-muted); }
+
+/* ---- the soap bubbles that rise in behind a screen: soft volume, a rim in the screen's signal colour, a pastel fringe ---- */
+.wr-bubbles { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.wr-bubble { position: absolute; border-radius: 50%; border: 1.5px solid var(--sig, var(--scan-accent));
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--scan-hi) 55%, transparent), color-mix(in srgb, var(--sig, var(--scan-accent)) 26%, transparent) 38%, color-mix(in srgb, var(--sig, var(--scan-accent)) 8%, transparent) 100%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--sig, var(--scan-accent)) 45%, transparent), -2px -1px 4px color-mix(in srgb, var(--scan-pink) 40%, transparent), 0 10px 14px -6px color-mix(in srgb, var(--sig, var(--scan-accent)) 30%, transparent); }
+[data-theme="scan-day"] .wr-bubble, :root[data-appearance="light"] [data-theme="scan-auto"] .wr-bubble { box-shadow: 0 8px 10px -6px color-mix(in srgb, var(--sig, var(--scan-accent)) 35%, transparent); }
+
+/* ---- the bottom: back, next, and the list ---- */
+.wr-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.5rem; }
+.wr-nav-btns { display: flex; gap: 0.5rem; }
+
+/* ---- the finale ---- */
+.wr-finale { display: grid; gap: 0.8rem; }
+.wr-card-preview { width: min(7.5rem, 30vw); aspect-ratio: 9 / 16; border-radius: var(--scan-r-panel); border: 1px solid var(--scan-line-strong); object-fit: cover; box-shadow: var(--scan-shade); background: var(--scan-surface); }
+.wr-finale-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem; }
+.wr-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.wr-status { min-height: 1.4rem; font-size: 0.9rem; color: var(--scan-muted); }
+
+/* ---- the list view: the same words, one after another, no motion and no timer ---- */
+.wr-list { display: grid; gap: 0; padding: 1rem 0 3rem; }
+.wr-list > section { padding: 2rem 0.25rem; border-top: 1px solid var(--scan-line); }
+.wr-list > section:first-child { border-top: 0; }
+.wr-list .wr-screen { padding: 0; }
+.wr-list .wr-bubbles { display: none; }
+
+/* ---- a plain state (closed, not enough yet, waiting, unavailable) ---- */
+.wr-state { display: grid; gap: 1rem; align-content: center; justify-items: start; flex: 1; padding: 2rem 0.5rem; }
+
+html[data-paused] .wr-fill, html[data-paused] .wr-bubble { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .wr-fill { animation: none !important; } }

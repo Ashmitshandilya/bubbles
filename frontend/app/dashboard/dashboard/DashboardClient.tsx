@@ -18,6 +18,7 @@ import { InsightSheetProvider } from "../../insights/InsightDetailSheet";
 import { ForYou } from "./ForYou";
 import { withoutLede, type Inbox } from "./inbox";
 import { LastUpdatedCard } from "./LastUpdatedCard";
+import { WrappedLine } from "./WrappedLine";
 import { pickLastUpdate } from "../../lib/data-sync";
 import { buildWeekRecap } from "./recap";
 import { TODAY_PATH, bubbleSignals, readBundle } from "./bundle";
@@ -261,6 +262,8 @@ export function DashboardClient() {
             {checked ? <InlineNote>{checked}</InlineNote> : null}
 
             {inbox?.enabled && withoutLede(inbox.items, lede).length > 0 && <ForYou key={inbox.items.map((i) => i.id).join("|")} items={withoutLede(inbox.items, lede)} />}
+
+            <WrappedLine />
 
             <Section label="Today's signals">
               <LivingBubbles signals={bubbles} onOpen={(id) => router.push(SIGNAL_META[id as SignalSlug].href)} />
