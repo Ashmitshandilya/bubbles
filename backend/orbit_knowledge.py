@@ -175,7 +175,10 @@ def _user_texts(history: list[dict[str, Any]] | None, n: int = 2) -> list[list[s
 
 def cards_for(text: Any, history: list[dict[str, Any]] | None = None, limit: int = 2, loose: bool = False) -> list[dict[str, Any]]:
     """The best cards for what the person just wrote, at most ``limit``. A card needs at least one signal in the new message itself; earlier messages
-    in the conversation only add a little weight, so a card never comes from old talk alone. Ties go to stronger evidence, then to the card id."""
+    in the conversation only add a little weight, so a card never comes from old talk alone. Ties go to stronger evidence, then to the card id.
+
+    ``loose`` is for talk that is already about a relationship, where a stray card does little harm: the word signals are read loosely and the
+    meaning matcher (``orbit_match``) is added, so a message in fresh wording can still find its card. Without it, only strict signal matches count."""
     current = stems(normalize(text))
     if not current:
         return []
@@ -188,7 +191,15 @@ def cards_for(text: Any, history: list[dict[str, Any]] | None = None, limit: int
         score = now + HISTORY_WEIGHT * min(1, sum(_hits(card, e) for e in earlier))
         scored.append((-score, -EVIDENCE_RANK.get(card["evidence"], 0), card["id"], card))
     scored.sort(key=lambda row: row[:3])
-    return [row[3] for row in scored[: max(0, limit)]]
+    words = [row[3] for row in scored]
+    if not loose:
+        return words[: max(0, limit)]
+    import orbit_match
+    hits = {row[3]["id"]: _hits(row[3], current, True) for row in scored}
+    by_meaning = [by_id(card_id) for card_id, _ in orbit_match.rank(text, hits, limit)]
+    if by_meaning:
+        return [c for c in by_meaning if c][: max(0, limit)]
+    return [c for c in words if _hits(c, current)][: max(0, limit)]   # the meaning matcher found nothing: only a strict word match still counts
 
 
 def prompt_block(selected: list[dict[str, Any]], country: Any = None) -> str:
