@@ -12,7 +12,16 @@ describe("content security policy", () => {
     expect(csp).toContain("base-uri 'self'");
     expect(csp).toContain("form-action 'self'");
     expect(csp).toContain("upgrade-insecure-requests");
-    expect(csp).not.toContain("unsafe-eval");
+    // WebAssembly may start (the lab report reader's own text reader), but eval() and new Function() stay closed
+    expect(csp).not.toMatch(/(?<!wasm-)unsafe-eval/);
+    expect(csp).toContain("script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'");
+  });
+
+  it("allows scripts, workers and wasm only from this site (the lab report reader is self-hosted)", () => {
+    const csp = contentSecurityPolicy();
+    const script = csp.split("; ").find((d) => d.startsWith("script-src")) ?? "";
+    expect(script).not.toMatch(/https?:/);
+    expect(csp).toContain("worker-src 'self' blob:");
   });
 
   it("lets the browser talk only to the API and the sign-in service", () => {

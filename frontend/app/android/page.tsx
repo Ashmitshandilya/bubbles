@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { isNativeApp } from "../../lib/native";
 import { publicRobots } from "../../lib/seo";
+import { Waitlist } from "./Waitlist";
 // Written by scripts/build-android.mjs next to the signed APK, so this page always describes the file it serves.
 import release from "../../public/android/latest.json";
 
@@ -45,6 +46,13 @@ export default function AndroidPage() {
         </header>
 
         {isNativeApp ? <InApp /> : release.published ? <Published /> : <NotPublished />}
+
+        {!isNativeApp && (
+          <Section title="Waiting for Google Play?">
+            <p className="m-0">If you would rather get Bubbles from Google Play, leave your email and we will tell you once, when it is there.</p>
+            <Waitlist />
+          </Section>
+        )}
 
         {!isNativeApp && (
           <Section title="On an iPhone?">

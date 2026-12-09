@@ -1,5 +1,6 @@
 "use client";
 
+import { LabTrends } from "../labs/LabTrends";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { PulseMark } from "../../components/scan/PulseMark";
@@ -485,6 +486,12 @@ function DoctorPrep() {
             <ErrorCard title="Record counts didn't load" message={medicalQuery.message} onRetry={reloadMedical} inset />
           )}
         </Fold>
+
+        {labEntries && labEntries.length > 0 && (
+          <Fold title="Lab results over time" hint="the range your lab printed">
+            <LabTrends entries={labEntries} />
+          </Fold>
+        )}
 
         <Fold title="Your recent timeline" hint={visit ? plural(eventCount, "log") : undefined}>
           {frequent.length > 0 && <p className="mt-1 text-body-sm text-muted">Most often: {frequent.map(([type, n]) => `${humanize(type)} (${n})`).join(", ")}</p>}

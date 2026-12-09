@@ -15,6 +15,7 @@ export const TABS = [
   { id: "logs", label: "Logs" },
   { id: "moderation", label: "Moderation" },
   { id: "playbook", label: "Playbook" },
+  { id: "launch", label: "Launch" },
   { id: "settings", label: "Settings" },
   { id: "todo", label: "Owner to-do" },
 ] as const;
@@ -258,4 +259,9 @@ function settingSentence(key: string, from: unknown, to: unknown, reason = ""): 
 /** Gives a new live page: newest first, at most `cap` rows. */
 export function mergeLive(current: OpsEvent[], incoming: OpsEvent[], cap = 200): OpsEvent[] {
   return [...[...incoming].reverse(), ...current].slice(0, cap);
+}
+
+/** What the owner is told about one source: never "ok" for a source the store could not be asked about. */
+export function storeWord(value: boolean | null): string {
+  return value === true ? "in the store" : value === false ? "not in the store" : "store not reachable";
 }

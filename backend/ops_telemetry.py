@@ -39,7 +39,9 @@ MAX_TEXT = 120             # any string in an event is cut to this: a row always
 FIELDS: dict[str, frozenset[str]] = {
     "api": frozenset({"method", "route", "status", "latency_ms", "route_kind", "safety_level", "ai_called",
                       # chat only: where the time went, in milliseconds (numbers only; see STAGES)
-                      "stage_pre_ms", "stage_ctx_ms", "stage_rag_ms", "stage_ai_ms", "stage_post_ms"}),
+                      "stage_pre_ms", "stage_ctx_ms", "stage_rag_ms", "stage_ai_ms", "stage_post_ms",
+                      # chat stream only: time to the first sentence, and whether the finished reply replaced what was streamed (Phase 5)
+                      "stream_first_ms", "stream_replaced"}),
     "ai_attempt": frozenset({"provider", "model", "position", "outcome", "error_category", "latency_ms",
                              "input_tokens", "output_tokens", "total_tokens", "cached_tokens"}),
     "ai_reply": frozenset({"provider", "model", "outcome", "attempts", "fallback_used", "total_ms"}),
@@ -119,6 +121,7 @@ NOTE_VALUES: dict[str, frozenset] = {
                              "small_talk", "safety_followup", "recall", "remembered", "own_data", "knowledge", "companion", "consent_needed", "empty"}),
     "safety_level": frozenset({"GREEN", "AMBER", "RED"}),
     "ai_called": frozenset({True, False}),
+    "stream_replaced": frozenset({True, False}),
 }
 
 
@@ -139,7 +142,7 @@ NEW_KINDS = frozenset({"funnel", "client", "inspector"})
 # (saving). ctx and rag run side by side, so their sum can exceed the request's own time. Numbers only, a fixed set of names.
 STAGES = ("pre", "ctx", "rag", "ai", "post")
 STAGE_FIELDS = tuple(f"stage_{name}_ms" for name in STAGES)
-NOTE_NUMBERS = frozenset(STAGE_FIELDS)
+NOTE_NUMBERS = frozenset(STAGE_FIELDS) | {"stream_first_ms"}   # stream_first_ms: time to the first checked sentence (chat stream only)
 _MAX_STAGE_MS = 600_000.0
 
 

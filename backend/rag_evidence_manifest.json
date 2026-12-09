@@ -1,0 +1,219 @@
+{
+  "version": "evidence-v1",
+  "batch": "batch:evidence-v1",
+  "required_tag_prefix": null,
+  "checked": "2026-12-09",
+  "note": "Reading list for the new Renovation 2 phases. Every source is already on rag_sources.json. Titles start with the LINK_DOCS prefixes in rag_links.py so tag_documents() can tag them. Page text is fetched at ingest time (fetch: auto), never written by hand here. The URLs were not fetched in the session that wrote this file (the build container could not reach these hosts), so `--check-urls` is the first real test.",
+  "entries": [
+    {
+      "id": "who_air_outdoor",
+      "title": "Outdoor air pollution and health: a plain fact sheet",
+      "source_name": "World Health Organization",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health",
+      "evidence_level": "reference",
+      "country": "GLOBAL",
+      "document_type": "fact_sheet",
+      "topic_tags": ["air", "cough", "headache", "pollution", "link:air-cough", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "who_air_household",
+      "title": "Household air pollution and health: a plain fact sheet",
+      "source_name": "World Health Organization",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/household-air-pollution-and-health",
+      "evidence_level": "reference",
+      "country": "GLOBAL",
+      "document_type": "fact_sheet",
+      "topic_tags": ["air", "cough", "pollution", "link:air-cough", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_menopause_symptoms",
+      "title": "Menopause and perimenopause symptoms: hot flushes, sleep and mood",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/conditions/menopause/symptoms/",
+      "evidence_level": "reference",
+      "country": "UK",
+      "document_type": "condition_overview",
+      "topic_tags": ["cycle", "hot-flushes", "sleep", "link:cycle-hotflush", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_menopause_overview",
+      "title": "Perimenopause and menopause: an overview",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/conditions/menopause/",
+      "evidence_level": "reference",
+      "country": "UK",
+      "document_type": "condition_overview",
+      "topic_tags": ["cycle", "hot-flushes", "link:cycle-hotflush", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_pcos",
+      "title": "Polycystic ovary syndrome (PCOS): symptoms and what helps",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/conditions/polycystic-ovary-syndrome-pcos/",
+      "evidence_level": "reference",
+      "country": "UK",
+      "document_type": "condition_overview",
+      "topic_tags": ["cycle", "pcos", "link:cycle-hormones", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_pregnancy_warning_signs",
+      "title": "Pregnancy warning signs: when to get help straight away",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/conditions/pregnancy-and-baby/warning-signs-pregnancy/",
+      "evidence_level": "guideline",
+      "country": "UK",
+      "document_type": "warning_signs",
+      "topic_tags": ["pregnancy", "danger-signs", "policy:surface_urgent_warning_first", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "who_maternal_mortality",
+      "title": "Maternal mortality after childbirth: a plain fact sheet",
+      "source_name": "World Health Organization",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/maternal-mortality",
+      "evidence_level": "reference",
+      "country": "GLOBAL",
+      "document_type": "fact_sheet",
+      "topic_tags": ["pregnancy", "postpartum", "danger-signs", "policy:surface_urgent_warning_first", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_postnatal_depression",
+      "title": "Postnatal depression: symptoms and where to get help",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/conditions/postnatal-depression/",
+      "evidence_level": "reference",
+      "country": "UK",
+      "document_type": "condition_overview",
+      "topic_tags": ["pregnancy", "postpartum", "mood", "policy:surface_urgent_warning_first", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_caffeine",
+      "title": "Caffeine and sleep: how much is too much",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/conditions/caffeine/",
+      "evidence_level": "reference",
+      "country": "UK",
+      "document_type": "condition_overview",
+      "topic_tags": ["food", "sleep", "caffeine", "link:food-sleep", "policy:qualify_by_population", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_insomnia",
+      "title": "Insomnia: sleep habits and when to see a GP",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/conditions/insomnia/",
+      "evidence_level": "reference",
+      "country": "UK",
+      "document_type": "condition_overview",
+      "topic_tags": ["sleep", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_quit_smoking",
+      "title": "Quitting smoking: how it helps and where to get support",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/better-health/quit-smoking/",
+      "evidence_level": "guideline",
+      "country": "UK",
+      "document_type": "self_help",
+      "topic_tags": ["tobacco", "smoking", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "who_tobacco",
+      "title": "Tobacco: a plain fact sheet",
+      "source_name": "World Health Organization",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/tobacco",
+      "evidence_level": "reference",
+      "country": "GLOBAL",
+      "document_type": "fact_sheet",
+      "topic_tags": ["tobacco", "smoking", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_alcohol",
+      "title": "Alcohol: units, risks and cutting down",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/live-well/alcohol-advice/",
+      "evidence_level": "guideline",
+      "country": "UK",
+      "document_type": "self_help",
+      "topic_tags": ["alcohol", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "who_alcohol",
+      "title": "Alcohol: a plain fact sheet",
+      "source_name": "World Health Organization",
+      "source_url": "https://www.who.int/news-room/fact-sheets/detail/alcohol",
+      "evidence_level": "reference",
+      "country": "GLOBAL",
+      "document_type": "fact_sheet",
+      "topic_tags": ["alcohol", "policy:education_only_refer_clinician", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "lab_cholesterol",
+      "title": "Cholesterol test: what it measures and why it is done",
+      "source_name": "MedlinePlus (US National Library of Medicine)",
+      "source_url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+      "evidence_level": "reference",
+      "country": "US",
+      "document_type": "lab_test_overview",
+      "topic_tags": ["lipids", "labs", "policy:no_diagnosis_explain_ranges", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "lab_creatinine",
+      "title": "Creatinine test: what it measures and why it is done",
+      "source_name": "MedlinePlus (US National Library of Medicine)",
+      "source_url": "https://medlineplus.gov/lab-tests/creatinine-test/",
+      "evidence_level": "reference",
+      "country": "US",
+      "document_type": "lab_test_overview",
+      "topic_tags": ["labs", "kidney", "policy:no_diagnosis_explain_ranges", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "lab_liver_function",
+      "title": "Liver function tests: what they measure and why they are done",
+      "source_name": "MedlinePlus (US National Library of Medicine)",
+      "source_url": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+      "evidence_level": "reference",
+      "country": "US",
+      "document_type": "lab_test_overview",
+      "topic_tags": ["labs", "liver", "policy:no_diagnosis_explain_ranges", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "lab_blood_glucose",
+      "title": "Blood glucose test: what it measures and why it is done",
+      "source_name": "MedlinePlus (US National Library of Medicine)",
+      "source_url": "https://medlineplus.gov/lab-tests/blood-glucose-test/",
+      "evidence_level": "reference",
+      "country": "US",
+      "document_type": "lab_test_overview",
+      "topic_tags": ["labs", "fasting", "sugar", "policy:no_diagnosis_explain_ranges", "batch:evidence-v1"],
+      "fetch": "auto"
+    },
+    {
+      "id": "nhs_healthy_eating_fasting",
+      "title": "Eating well: meal timing and fasting safety",
+      "source_name": "NHS (England)",
+      "source_url": "https://www.nhs.uk/live-well/eat-well/",
+      "evidence_level": "guideline",
+      "country": "UK",
+      "document_type": "self_help",
+      "topic_tags": ["fasting", "food", "policy:qualify_by_population", "batch:evidence-v1"],
+      "fetch": "auto"
+    }
+  ],
+  "deferred": []
+}

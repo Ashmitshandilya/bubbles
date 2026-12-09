@@ -1,0 +1,39 @@
+/* The lab report reader's sheet and trend panel. Colours, radii and type come only from the Night Scan tokens. */
+.lr-intro { color: var(--scan-muted); font-size: 0.95rem; line-height: 1.5; margin: 0.25rem 0 1rem; }
+.lr-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.lr-note { color: var(--scan-muted); font-size: 0.85rem; margin-top: 0.75rem; }
+.lr-bar { width: 100%; height: 8px; border-radius: 999px; appearance: none; border: 0; background: var(--scan-line); overflow: hidden; }
+.lr-bar::-webkit-progress-bar { background: var(--scan-line); }
+.lr-bar::-webkit-progress-value { background: var(--scan-accent); }
+.lr-bar::-moz-progress-bar { background: var(--scan-accent); }
+.lr-meta { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; }
+.lr-field { display: grid; gap: 0.25rem; font-size: 0.8rem; color: var(--scan-muted); }
+.lr-input { min-height: 44px; border-radius: 12px; border: 1px solid var(--scan-line-strong); background: transparent; color: var(--scan-ink); padding: 0 0.75rem; font: inherit; font-size: 1rem; width: 100%; }
+.lr-input:focus-visible { outline: 2px solid var(--scan-accent); outline-offset: 2px; }
+.lr-list { list-style: none; margin: 0; padding: 0; }
+.lr-row { display: grid; gap: 0.5rem; padding: 1rem 0; border-top: 1px solid var(--scan-line); }
+.lr-head { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; }
+.lr-head input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--scan-accent); flex: none; }
+.lr-name { font-weight: 650; overflow-wrap: anywhere; }
+.lr-group { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--scan-muted); }
+.lr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.lr-range { color: var(--scan-muted); font-size: 0.85rem; }
+.lr-ask { font-size: 0.9rem; color: var(--scan-ink); border-left: 2px solid var(--scan-pink); padding-left: 0.6rem; }
+.lr-saved { font-size: 0.85rem; color: var(--scan-muted); }
+.lr-inline { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lr-foot { position: sticky; bottom: -1.5rem; display: grid; gap: 0.5rem; padding: 0.75rem 0 1.5rem; margin-bottom: -1.5rem;   /* reaches the sheet's bottom edge, over the body's own bottom padding */
+  background: var(--scan-surface); border-top: 1px solid var(--scan-line); margin-top: 0.5rem; }
+
+/* trends */
+.lr-trends { border-radius: 24px; padding: 1.25rem; }
+.lr-trends h2 { font-size: 1.15rem; font-weight: 650; }
+.lr-trend { display: grid; gap: 0.35rem; padding: 0.75rem 0; border-top: 1px solid var(--scan-line); margin: 0; }
+.lr-trend svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.lr-trend-title { display: flex; justify-content: space-between; gap: 0.5rem; font-weight: 650; }
+.lr-trend-unit { color: var(--scan-muted); font-weight: 450; }
+.lr-trend-read { min-height: 2.6rem; font-size: 0.9rem; color: var(--scan-muted); }
+.lr-trend-read b { color: var(--scan-ink); font-weight: 650; }
+.lr-legend { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--scan-muted); }
+.lr-legend i { width: 18px; height: 10px; border-radius: 3px; background: var(--scan-accent); opacity: 0.16; display: inline-block; }
+
+@media print { .lr-trends { display: none; } }

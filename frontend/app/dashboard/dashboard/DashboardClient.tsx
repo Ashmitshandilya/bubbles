@@ -27,6 +27,8 @@ import { type Nudge } from "../../lib/nutrients";
 import { InsightSheetProvider } from "../../insights/InsightDetailSheet";
 import { ForYou } from "./ForYou";
 import { withoutLede, type Inbox } from "./inbox";
+import { Shortcuts } from "./Shortcuts";
+import type { Shortcut } from "./shortcuts";
 import { LastUpdatedCard } from "./LastUpdatedCard";
 import { WrappedLine } from "./WrappedLine";
 import { pickLastUpdate } from "../../lib/data-sync";
@@ -48,7 +50,7 @@ const WeekRecapCard = dynamic(() => import("./WeekRecapCard").then((m) => m.Week
 const FirstRunTour = dynamic(() => import("../../onboarding/FirstRunTour").then((m) => m.FirstRunTour), { ssr: false });
 
 
-const PANEL_IDS = ["foryou", "wrapped", "worth", "coming", "patterns", "week", "clock", "whole", "chat", "nudges", "last"] as const;
+const PANEL_IDS = ["shortcuts", "foryou", "wrapped", "worth", "coming", "patterns", "week", "clock", "whole", "chat", "nudges", "last"] as const;
 const DAILY = ["sleep", "mood", "activity", "hydration", "nutrition"] as const;
 const TILE_ORDER: SignalSlug[] = ["cycle", "sleep", "mood", "activity", "hydration", "nutrition"];
 // Today is one call (GET /today) that reads everything side by side on the server, and some of it scans a few weeks of events. A slow answer is not an
@@ -105,7 +107,9 @@ export function DashboardClient() {
   const [checked, setChecked] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [inbox, setInbox] = useState<Inbox | null>(null);
+  const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [orbitQuestion, setOrbitQuestion] = useState<{ text?: string; answered?: boolean } | null>(null);
+  const [windDown, setWindDown] = useState<Bundle["calm"] | null>(null);
   const [serverLastUpdate, setServerLastUpdate] = useState<string | null>(null);
   const seenVersion = useRef(dataVersion);
   const restored = useRef(false);
@@ -135,7 +139,7 @@ export function DashboardClient() {
       if (earlier.brief) setBrief({ status: "ready", data: earlier.brief });
       if (earlier.weekly) setWeekly({ status: "ready", data: earlier.weekly });
       if (earlier.livingMap) setLivingMap({ status: "ready", data: earlier.livingMap });
-      setNudges(earlier.nudges); setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setNotice(earlier.notice ?? null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null);
+      setNudges(earlier.nudges); setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setNotice(earlier.notice ?? null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null); setShortcuts(earlier.shortcuts); setWindDown(earlier.calm ?? null);
     }
     const get = async <T,>(path: string, init?: RequestInit): Promise<T> => {
       const response = await fetchRef.current(path, init, TODAY_LIMITS);
@@ -162,7 +166,7 @@ export function DashboardClient() {
     settle(part((b) => b.weekly), setWeekly);
     settle(part((b) => b.livingMap), setLivingMap);
     bundle.then(
-      (b) => { if (alive) { setNudges(b.nudges); setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setNotice(b.notice ?? null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); } },
+      (b) => { if (alive) { setNudges(b.nudges); setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setNotice(b.notice ?? null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); setShortcuts(b.shortcuts); setWindDown(b.calm ?? null); } },
       () => { /* every part above shows its own error; the greeting and lede fall back to neutral */ },
     );
     get<{ last_update?: string | null; summary?: { last_update?: string } }>("/health/summary?last_only=true").then(
@@ -257,6 +261,7 @@ export function DashboardClient() {
 
   // The quiet panels (plan section 4): everything Today used to stack on one page, one tap from the world. Their contents load when opened.
   const panelDefs: PanelDef[] = [
+    ...(shortcuts.length > 0 ? [{ id: "shortcuts", label: "Saves you a tap", hint: String(shortcuts.length) }] : []),
     ...(feed.length > 0 ? [{ id: "foryou", label: "For you", hint: String(feed.length) }] : []),
     ...(wrapped && !wrapped.seen ? [{ id: "wrapped", label: `Wrapped ${wrapped.year}` }] : []),
     { id: "worth", label: "Worth a look", hint: items.length ? String(Math.min(3, items.length)) : undefined },
@@ -275,12 +280,14 @@ export function DashboardClient() {
 
   const panelBody = (id: string): ReactNode => {
     switch (id) {
+      case "shortcuts": return <Shortcuts items={shortcuts} />;
       case "foryou": return <ForYou key={feed.map((i) => i.id).join("|")} items={feed} />;
       case "wrapped": return <WrappedLine />;
       case "worth": return (
         <>
           <WorthALook items={items} onAddWater={waterLog.add} waterBusy={waterLog.busy} />
           <Rows>
+            {windDown && <Row label={windDown.label} value={windDown.value} href={windDown.href} />}
             {nextUp && <Row label="Coming up" value={`${nextUp.label}, ${nextUp.value}`} href={nextUp.href} />}
             <Row label="Orbit" value={orbitQuestion?.answered === false ? "Today's question is waiting" : undefined} href="/orbit" />
           </Rows>

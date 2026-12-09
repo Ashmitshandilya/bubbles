@@ -1,0 +1,74 @@
+/* Quit: forms, rows, the ring, the month and the urge wave. Colours and radii come only from the scan tokens. */
+
+.qt { display: grid; gap: 0; }
+.qt :where(h2, h3) { margin: 0; }
+.qt-h { font-family: var(--font-anybody), "Arial Narrow", sans-serif; font-variation-settings: "wdth" 100; font-weight: 700; font-size: 1.3rem; letter-spacing: -0.01em; }
+.qt-h3 { font-size: 0.95rem; font-weight: 650; margin-top: 1rem; }
+.qt-sub { color: var(--scan-muted); font-size: 0.92rem; line-height: 1.5; margin: 0.35rem 0 0; }
+.qt-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.qt-people { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding: 0.5rem 0 0.25rem; }
+.qt-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.qt-back { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; color: var(--scan-muted); text-decoration: none; font-weight: 600; }
+.qt-back:hover { color: var(--scan-accent); }
+.qt-mini { min-height: 44px; padding: 0 1rem; }
+.qt-banner { color: var(--scan-muted); font-size: 0.85rem; margin: 0.5rem 0 0; }
+.qt-kind, .qt-note { margin: 0.75rem 0 0; padding: 0.8rem 1rem; border-radius: 14px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); line-height: 1.5; }
+.qt-note { border-left: 6px solid var(--scan-watch); }
+.qt-do { font-size: 1.05rem; font-weight: 650; margin: 0; line-height: 1.4; }
+.qt-kindbox { margin-top: 1rem; padding: 1rem 1.1rem; border-radius: 18px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); }
+.qt-gapline { display: flex; align-items: center; gap: 0.6rem; color: var(--scan-muted); margin: 0.75rem 0 0; }
+.qt-gapline::before { content: ""; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px dashed var(--scan-gap); flex: none; }
+.qt-error { color: var(--scan-urgent); font-weight: 600; margin: 0.6rem 0 0; }
+.qt-error::before { content: "! "; font-weight: 800; }
+.qt-when { font-size: 0.8rem; color: var(--scan-muted); }
+
+/* the safety answer: a shape and words as well as colour */
+.qt-alert { margin: 1rem 0 0; padding: 1rem 1.1rem; border-radius: 18px; border: 1px solid var(--scan-urgent); border-left-width: 6px; background: color-mix(in srgb, var(--scan-urgent) 10%, var(--scan-surface)); }
+.qt-alert[data-level="soon"] { border-color: var(--scan-watch); background: color-mix(in srgb, var(--scan-watch) 9%, var(--scan-surface)); }
+.qt-alert h3 { font-size: 1.05rem; font-weight: 750; }
+.qt-alert p { margin: 0.5rem 0 0; line-height: 1.5; }
+
+/* forms */
+.qt-form { display: grid; gap: 1rem; padding-top: 0.25rem; }
+.qt-field { display: grid; gap: 0.35rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.qt-field > span, .qt-field > legend { font-size: 0.85rem; font-weight: 650; color: var(--scan-ink); }
+.qt-field small { color: var(--scan-muted); font-size: 0.8rem; }
+.qt-input { width: 100%; min-height: 48px; padding: 0.6rem 0.9rem; border-radius: 14px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); color: var(--scan-ink); font: inherit; }
+.qt-input::placeholder { color: var(--scan-muted); }
+.qt-input:focus-visible { outline: 2px solid var(--scan-accent); outline-offset: 2px; }
+.qt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.qt-check { display: flex; gap: 0.75rem; align-items: center; padding: 0.75rem 0.9rem; border-radius: 14px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); cursor: pointer; }
+.qt-check input { width: 22px; height: 22px; flex: none; accent-color: var(--scan-accent); }
+.qt-logbox { display: grid; gap: 1rem; border-top: 1px solid var(--scan-line); padding-top: 1rem; }
+input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--scan-accent); }
+
+/* rows: a hairline between, no boxes */
+.qt-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.qt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.75rem 0; border-bottom: 1px solid var(--scan-line); }
+.qt-row:last-child { border-bottom: 0; }
+.qt-row-main { min-width: 0; flex: 1 1 14rem; }
+.qt-bul { margin: 0.4rem 0 0; padding-left: 1.2rem; line-height: 1.6; }
+
+/* the ring and the numbers beside it */
+.qt-top { display: flex; flex-wrap: wrap; gap: 1.5rem 2rem; align-items: center; margin-top: 0.5rem; }
+.qt-ring { margin: 0; display: grid; justify-items: center; gap: 0.4rem; }
+.qt-ring figcaption { color: var(--scan-muted); font-size: 0.85rem; max-width: 9rem; text-align: center; }
+.qt-readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1.25rem 1.5rem; flex: 1 1 14rem; }
+.qt-readouts .sc-readout-value { font-size: clamp(1.5rem, 4vw, 2rem); }
+
+/* the month: a filled dot is on track, a small ring is a slip, a dashed ring is a gap */
+.qt-cal { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+.qt-day { display: grid; justify-items: center; gap: 0.2rem; min-height: 44px; padding: 0.2rem 0; font-size: 0.8rem; color: var(--scan-muted); }
+.qt-day i { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px dashed var(--scan-gap); }
+.qt-day[data-state="on_track"] i { background: var(--scan-accent); border: 2px solid var(--scan-accent); }
+.qt-day[data-state="urge"] i { background: color-mix(in srgb, var(--scan-accent) 45%, transparent); border: 2px solid var(--scan-accent); }
+.qt-day[data-state="slip"] i { width: 0.5rem; height: 0.5rem; margin: 0.15rem; background: transparent; border: 2px solid var(--scan-watch); }
+
+/* the urge wave: transform only; still when motion is reduced or paused */
+.qt-timer { display: grid; justify-items: center; gap: 0.5rem; }
+.qt-wave { position: relative; width: 100%; height: 9rem; border-radius: 22px; overflow: hidden; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); }
+.qt-wave-fill { position: absolute; inset: 0; background: linear-gradient(180deg, var(--scan-accent), var(--scan-blue)); opacity: 0.55; transform-origin: bottom; }
+.qt-clock { font-size: 2rem; font-weight: 700; margin: 0.25rem 0 0; font-variant-numeric: tabular-nums; }
+.qt-timer .qt-sub { text-align: center; max-width: 28rem; }
+
+@media (max-width: 480px) { .qt-pair { grid-template-columns: 1fr; } }

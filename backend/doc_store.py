@@ -213,6 +213,8 @@ def delete_everything(db: Any, uid: str, keep: tuple[str, ...] = SAFETY_HOLD_KIN
     keep = tuple(keep) + TRAIL_KINDS
     try:
         failed = _forget_community(db, uid)
+        import launch_kit
+        launch_kit.forget_person(db, uid)   # the person's invite links, what was counted on them, and the one count that was theirs
         consent.on_data_deleted(db, uid)   # withdraws what was granted and unlinks the ledger rows from the person
         rows = (db.table(TABLE).select("id,title").eq("user_id", uid).eq("event_type", EVENT_TYPE).limit(20000).execute().data or [])
         ids = [r["id"] for r in rows if str(r.get("title") or "").split(":", 1)[0] not in keep]

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { chartSummary, sparkSegments, type ReplyBlock } from "./blocks";
 import { groupByMode } from "./history";
 import { Fragment, useEffect, useId, useRef } from "react";
 import { PulseMark } from "../../components/scan/PulseMark";
@@ -47,6 +49,8 @@ export interface ChatMessage {
   confidence?: string | null;
   suggestions?: string[];
   healthEvents?: ExtractedHealthEvent[];
+  /** Rich blocks the server built for this reply (chart, save chip, link, how sure). Old messages have none. */
+  blocks?: ReplyBlock[];
   /** This reply is the question about using an outside AI model: the answer is waiting for a yes. */
   consentRequired?: boolean;
   /** A Safe Harbor reply (someone close to the person hurts or frightens them): drawn as plain text with its own help button and choices. */
@@ -495,6 +499,53 @@ function ReplyFeedback({
 }
 
 /** One Bubbles reply: safety banner, the answer, sources, and the save-to-record card. */
+/** The small things under a reply. Each is a plain list item; a chart has a text summary for screen readers, never colour alone. */
+function ReplyBlocks({ blocks, onSave }: { blocks: ReplyBlock[]; onSave: (eventId: string) => void }) {
+  return (
+    <ul aria-label="About this reply" className="m-0 flex list-none flex-col gap-2 p-0">
+      {blocks.map((b, i) => {
+        if (b.type === "chart") {
+          const segments = sparkSegments(b);
+          return (
+            <li key={i} className="rounded-2xl border border-line bg-surface px-4 py-3">
+              <p className="m-0 text-body-sm font-extrabold text-ink">{b.label} · last {b.days} days</p>
+              <svg viewBox="0 0 100 40" role="img" aria-label={chartSummary(b)} className="mt-2 h-12 w-full overflow-visible">
+                {segments.map((seg, j) => (
+                  <polyline key={j} points={seg.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="text-bubbles-grape" />
+                ))}
+              </svg>
+              <p className="m-0 text-chip text-ink-soft">{b.logged} of {b.days} days logged. Gaps are days with nothing logged.</p>
+            </li>
+          );
+        }
+        if (b.type === "save") {
+          return (
+            <li key={i}>
+              <button type="button" onClick={() => onSave(b.eventId)} className="bubbles-press min-h-[44px] rounded-full border border-bubbles-pink-ink px-4 text-body-sm font-extrabold text-bubbles-pink-ink">
+                Save this: {b.label}
+              </button>
+            </li>
+          );
+        }
+        if (b.type === "link") {
+          return (
+            <li key={i}>
+              <Link href={b.href} className="inline-flex min-h-[44px] items-center text-body-sm font-extrabold text-bubbles-grape-deep underline-offset-4 hover:underline">
+                {b.label}
+              </Link>
+            </li>
+          );
+        }
+        return (
+          <li key={i} className="text-chip text-ink-soft">
+            {b.text}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function BubblesReply({
   message,
   decisions,
@@ -626,6 +677,7 @@ export function BubblesReply({
         <MessageBody content={message.content} />
         <EvidenceRow evidence={message.evidence ?? []} confidence={message.confidence} />
       </div>
+      {message.blocks && message.blocks.length > 0 && <ReplyBlocks blocks={message.blocks} onSave={(id) => onDecide([id], true)} />}
       {message.healthEvents && message.healthEvents.length > 0 && (
         <EventCard events={message.healthEvents} decisions={decisions} error={eventError} onDecide={onDecide} />
       )}

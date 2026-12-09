@@ -2,7 +2,9 @@
 
 Pure. A card answers only when the message clearly asks for it, carries nothing that needs care (no doses or medicines, no severe or long-lasting
 symptoms, no pregnancy, babies or injuries) and does not match two different topics equally. Anything else is left to the model with consent, as before.
-Every card says when to see a clinician; none gives a dose or a diagnosis. The cards await clinician sign-off (docs/clinical packet).
+Every health card says when to see a clinician; none gives a dose or a diagnosis. The cards await clinician sign-off (docs/clinical packet).
+A card with ``"kind": "app"`` explains how one of Bubbles' own screens works (Weight, For you, body clock, app lock...). It is fixed text, names no
+medicine or condition, and is not a health card, so it carries no clinician line.
 """
 from __future__ import annotations
 
@@ -36,6 +38,10 @@ _OTHER_PERSON = re.compile(r"\b(?:my\s+(?:mother|mom|mum|father|dad|friend|broth
 _ABOUT_THEIR_DAYS = re.compile(r"\b(?:today|yesterday|last\s+night|this\s+(?:week|month)|last\s+(?:week|month)|aaj|kal\s+raat|is\s+hafte|pichle\s+hafte)\b", re.I)
 
 
+# "on Today" / "the Today" with a capital T is the name of the app's home screen, not the person's day
+_SCREEN_TODAY = re.compile(r"\b(?:on|the|from)\s+Today\b")
+
+
 def _norm(text: str) -> str:
     t = str(text or "").lower().replace("’", "'")
     t = re.sub(r"can't", "cant", t)
@@ -64,7 +70,7 @@ def _score(text: str, card: dict[str, Any]) -> int:
 def match(text: str, active_concepts: Iterable[str] = ()) -> dict[str, Any] | None:
     """The one card that answers this message, or None (leave it to the model)."""
     t = _norm(text)
-    if not t or len(t) > 200 or _NEEDS_CARE.search(t) or _OTHER_PERSON.search(t) or _ABOUT_THEIR_DAYS.search(t):
+    if not t or len(t) > 200 or _NEEDS_CARE.search(t) or _OTHER_PERSON.search(t) or _ABOUT_THEIR_DAYS.search(_SCREEN_TODAY.sub(" ", str(text or ""))):
         return None
     scored = sorted(((_score(t, c), c) for c in cards()), key=lambda sc: -sc[0])
     top_score, top = scored[0]
@@ -102,7 +108,7 @@ def reply(card: dict[str, Any], *, name: str | None = None, language: str = "en"
         parts.append("\n".join(f"- {t}" for t in tips))
     if card.get("clinician"):
         parts.append(card["clinician"])
-    else:
+    elif card.get("kind") != "app":   # an app card explains how a feature works: no health disclaimer is needed
         parts.append("This is general guidance, not a diagnosis.")
     if card.get("followup") and length != "short":
         parts.append(card["followup"])

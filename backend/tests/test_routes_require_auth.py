@@ -7,8 +7,21 @@ from fastapi import FastAPI, HTTPException
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
+import app_lock_api
+import body_clock_api
+import chat_feedback
+import community_api
+import consent_api
 import cycle_api
 import data_rights
+import family_api
+import inbox_api
+import onboarding_api
+import orbit
+import prediction_api
+import thread_api
+import understanding_api
+import wrapped
 import fitness_api
 import health_event_confirm
 import health_logs
@@ -34,7 +47,10 @@ def refuse(_authorization=None):
 
 BUILDERS = [health_logs.build_router, fitness_api.build_router, data_rights.build_router, wellness_api.build_router,
             import_api.build_router, cycle_api.build_router, partner_sharing.build_router, health_event_confirm.build_router,
-            insights_api.build_router]
+            insights_api.build_router, app_lock_api.build_router, body_clock_api.build_router, chat_feedback.build_router,
+            community_api.build_router, consent_api.build_router, family_api.build_router, inbox_api.build_router,
+            onboarding_api.build_router, orbit.build_router, prediction_api.build_router, thread_api.build_router,
+            understanding_api.build_router, wrapped.build_router]
 
 
 def find_leaks(router):
