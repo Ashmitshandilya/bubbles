@@ -26,6 +26,12 @@ describe("readBundle", () => {
     expect(readBundle({ notice: null }).notice).toBeUndefined();
   });
 
+  it("shows the wind-down row only when the server sent a bedtime it knows", () => {
+    expect(readBundle({ calm: { bedtime: "23:00", winddown: "22:15", basis: "your usual bedtime" } }).calm).toEqual({ label: "Wind down", value: "Your usual bedtime is 23:00", href: "/calm?routine=winddown" });
+    expect(readBundle({ calm: null }).calm).toBeUndefined();
+    expect(readBundle({}).calm).toBeUndefined();
+  });
+
   it("reads the profile in either shape", () => {
     expect(readBundle({ profile: { profile: { display_name: "Riya" } } }).profile?.display_name).toBe("Riya");
   });

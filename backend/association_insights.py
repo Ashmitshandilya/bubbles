@@ -98,12 +98,13 @@ PAIRS: list[tuple[str, str, int, str, str, str]] = [
     ("alcohol_drinks", "sleep_quality", 1, "After days you logged alcohol, your next sleep rating tended to be better", "After days you logged alcohol, your next sleep rating tended to be worse", "Only drinks you logged are counted, on days you logged a drink."),
     ("alcohol_drinks", "mood", 1, "After days you logged alcohol, your logged mood tended to be higher the next day", "After days you logged alcohol, your logged mood tended to be lower the next day", "Only drinks you logged are counted, on days you logged a drink."),
     ("steps", "mood", 0, "On days you logged more steps, your logged mood tended to be higher", "On days you logged more steps, your logged mood tended to be lower", "Only steps you logged are counted, and only on days you logged them."),
+    ("calm_minutes", "sleep_hours", 1, "After evenings with more calm time, you tended to sleep longer", "After evenings with more calm time, you tended to sleep less", "Calm time is the breathing, wind-down and sounds you did on Bubbles from 5 pm; an evening without any counts as none."),
 ]
 #: Series that are never put into a prompt: ``chat_lines`` skips any link that names one.
 PRIVATE_SERIES = frozenset({"craving", "alcohol_units"})
 TOPIC = {"sleep_hours": "sleep", "sleep_quality": "sleep ratings", "mood": "mood", "activity_minutes": "activity", "hydration_ml": "drinks",
          "symptom_severity": "symptoms", "calories": "meals", "resting_hr": "heart rate", "luteal": "cycle phase",
-         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments", "craving": "urges", "alcohol_units": "alcohol units", "caffeine_drinks": "tea and coffee", "alcohol_drinks": "alcohol", "steps": "steps"}
+         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments", "craving": "urges", "alcohol_units": "alcohol units", "caffeine_drinks": "tea and coffee", "alcohol_drinks": "alcohol", "steps": "steps", "calm_minutes": "calm time"}
 _LOG_MORE = "Log {x} and {y} on the same days to check this link (you have {n} of the {need} days needed)."
 
 

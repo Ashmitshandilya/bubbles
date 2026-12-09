@@ -124,13 +124,29 @@ def _orbit_series(db: Any, uid: str, today: date, days: int) -> dict[str, dict[d
     return {"orbit_tension": {d: 1.0 if d in tension else 0.0 for d in span}, "orbit_connection": {d: 1.0 if d in connection else 0.0 for d in span}}
 
 
+def _calm_series(db: Any, uid: str, now_local: datetime, days: int) -> dict[str, dict[date, float | None]]:
+    """Evening minutes of calm time (breathing, wind-down, sounds) per night, from the day of the first session. A night without one is 0: before the first
+    session nothing is known, so nothing is compared. Tonight is left out until 21:00, so a guess is never made about an evening that has not happened."""
+    import calm_api
+    try:
+        per = calm_api.minutes_by_night(db, uid)
+    except Exception:  # noqa: BLE001 - unreadable: no calm series, the other links still work
+        return {}
+    if not per:
+        return {}
+    today = now_local.date()
+    last = today if now_local.hour >= 21 else today - timedelta(days=1)
+    start = max(min(per), today - timedelta(days=days))
+    return {"calm_minutes": {start + timedelta(days=i): per.get(start + timedelta(days=i), 0.0) for i in range((last - start).days + 1)}}
+
+
 def local_today(tz_offset_minutes: int | None = None) -> date:
     off = W.tz_offset(tz_offset_minutes) if tz_offset_minutes is not None else (W.request_tz() or 0)
     return W.local_now(datetime.now(timezone.utc), off).date()
 
 
 def load_some(db: Any, uid: str, names: set[str], days: int = 60, tz_offset_minutes: int | None = None) -> tuple[dict[str, dict[date, float | None]], date]:
-    """Only the named daily series (sleep_hours, mood, hydration_ml, activity_minutes, caffeine_drinks, steps, screen_hours), read side by side, and the person's local today. For a chat
+    """Only the named daily series (sleep_hours, mood, hydration_ml, activity_minutes, caffeine_drinks, steps, screen_hours, calm_minutes), read side by side, and the person's local today. For a chat
     question about one thing: it should not wait for a dozen reads it does not need. A series that cannot be read is simply absent."""
     from parallel import together
     off = W.tz_offset(tz_offset_minutes) if tz_offset_minutes is not None else (W.request_tz() or 0)
@@ -148,7 +164,8 @@ def load_some(db: Any, uid: str, names: set[str], days: int = 60, tz_offset_minu
             "screen_hours": lambda: {"screen_hours": _daily(db, uid, "eyes", days, off, "screen_hours", "max")},
             "hydration_ml": lambda: {"hydration_ml": _daily(db, uid, "hydration", days, off, "volume", "sum")},
             "caffeine_drinks": lambda: {"caffeine_drinks": _drink_counts(db, uid, days, off, CAFFEINE)},
-            "steps": lambda: {"steps": _daily(db, uid, "activity", days, off, "steps", "sum")}}
+            "steps": lambda: {"steps": _daily(db, uid, "activity", days, off, "steps", "sum")},
+            "calm_minutes": lambda: _calm_series(db, uid, W.local_now(datetime.now(timezone.utc), off), days)}
 
     def safe(job):
         def run():
@@ -201,6 +218,7 @@ def load_series(db: Any, uid: str, days: int = 90, tz_offset_minutes: int | None
         out.update(quit_support.daily_series(db, uid, today, days))
     except Exception:  # noqa: BLE001
         pass
+    out.update(_calm_series(db, uid, W.local_now(datetime.now(timezone.utc), off), days))
     return {k: v for k, v in out.items() if v}
 
 

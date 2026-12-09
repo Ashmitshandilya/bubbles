@@ -60,6 +60,17 @@ def seed(app, db, user_id: str) -> dict:
         if rng.random() < 0.12:
             post("/health/symptoms", {"date": iso, "symptom": "Headache", "severity": rng.randint(2, 5)}, "symptoms")
 
+    # a chosen bedtime, and calm time on about half the evenings (longer sleep the morning after, so the engine has something true to find)
+    post("/wellness/sleep/goal", {"hours": 8, "bedtime": "23:00"}, "sleep_goal")
+    import doc_store
+    for i in range(DAYS, 1, -1):
+        if rng.random() < 0.5:
+            night = today - timedelta(days=i)
+            doc_store.put(db, user_id, "calm_session", f"seed{i:03d}abcdef", {"kind": rng.choice(["paced", "box", "winddown", "rain"]), "minutes": rng.choice([3, 5, 10, 20]),
+                                                                             "date": night.isoformat(), "night": night.isoformat(),
+                                                                             "mood_before": rng.choice([2, 3, 3, 4]), "mood_after": rng.choice([3, 4, 4, 5])})
+    counts["calm_sessions"] = len(doc_store.list_docs(db, user_id, "calm_session", 400))
+
     # long screen days with tired eyes, so the eyes show a status on the body map
     for i in (1, 2, 4, 6):
         post("/health/eyes", {"date": (today - timedelta(days=i)).isoformat(), "screen_hours": 8, "comfort": 2, "symptoms": ["dry", "strained"]}, "eyes")

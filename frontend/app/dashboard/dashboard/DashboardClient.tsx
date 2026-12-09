@@ -82,6 +82,7 @@ export function DashboardClient() {
   const [inbox, setInbox] = useState<Inbox | null>(null);
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [orbitQuestion, setOrbitQuestion] = useState<{ text?: string; answered?: boolean } | null>(null);
+  const [windDown, setWindDown] = useState<Bundle["calm"] | null>(null);
   const [water, setWater] = useState<WaterState>("idle");
   const [serverLastUpdate, setServerLastUpdate] = useState<string | null>(null);
   const seenVersion = useRef(dataVersion);
@@ -112,7 +113,7 @@ export function DashboardClient() {
       if (earlier.brief) setBrief({ status: "ready", data: earlier.brief });
       if (earlier.weekly) setWeekly({ status: "ready", data: earlier.weekly });
       if (earlier.livingMap) setLivingMap({ status: "ready", data: earlier.livingMap });
-      setNudges(earlier.nudges); setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setNotice(earlier.notice ?? null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null); setShortcuts(earlier.shortcuts);
+      setNudges(earlier.nudges); setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setNotice(earlier.notice ?? null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null); setShortcuts(earlier.shortcuts); setWindDown(earlier.calm ?? null);
     }
     const get = async <T,>(path: string, init?: RequestInit): Promise<T> => {
       const response = await fetchRef.current(path, init, TODAY_LIMITS);
@@ -139,7 +140,7 @@ export function DashboardClient() {
     settle(part((b) => b.weekly), setWeekly);
     settle(part((b) => b.livingMap), setLivingMap);
     bundle.then(
-      (b) => { if (alive) { setNudges(b.nudges); setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setNotice(b.notice ?? null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); setShortcuts(b.shortcuts); } },
+      (b) => { if (alive) { setNudges(b.nudges); setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setNotice(b.notice ?? null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); setShortcuts(b.shortcuts); setWindDown(b.calm ?? null); } },
       () => { /* every part above shows its own error; the greeting and lede fall back to neutral */ },
     );
     get<{ last_update?: string | null; summary?: { last_update?: string } }>("/health/summary?last_only=true").then(
@@ -283,6 +284,7 @@ export function DashboardClient() {
             <Section label="Worth a look">
               <WorthALook items={items} onAddWater={addWater} waterBusy={water === "saving"} />
               <Rows>
+                {windDown && <Row label={windDown.label} value={windDown.value} href={windDown.href} />}
                 {nextUp && <Row label="Coming up" value={`${nextUp.label}, ${nextUp.value}`} href={nextUp.href} />}
                 <Row label="Orbit" value={orbitQuestion?.answered === false ? "Today's question is waiting" : undefined} href="/orbit" />
               </Rows>
