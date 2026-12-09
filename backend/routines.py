@@ -39,7 +39,7 @@ NEVER_REPEAT = frozenset({"alcohol"})
 
 
 def _stamp(entry: dict[str, Any], off: int) -> tuple[str, int] | None:
-    """(local day, local minute of the day) of a log, or None when it has no clock time (a bare date is not a time)."""
+    """(local day, local minute of the day) of a log, or None when it has no clock time (a bare date, stored at midnight, is not a time)."""
     raw = str(entry.get("date") or "")
     if len(raw) <= 10:
         return None
@@ -49,6 +49,8 @@ def _stamp(entry: dict[str, Any], off: int) -> tuple[str, int] | None:
         return None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
+    if parsed.astimezone(timezone.utc).time() == datetime.min.time():
+        return None   # a log saved with a date only is stored at exactly midnight UTC: that is not a time the person had a drink
     local = W.local_now(parsed, off)
     return local.date().isoformat(), local.hour * 60 + local.minute
 

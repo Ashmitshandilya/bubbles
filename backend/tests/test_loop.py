@@ -262,6 +262,17 @@ def test_yesterdays_drinks_are_a_draft_when_today_has_none(db):
     assert not [s for s in routines.shortcuts(db, U1, NOW, 0) if s["kind"] == "repeat" and s["domain"] == "hydration"]       # today already has a drink
 
 
+def test_a_log_saved_with_a_date_only_is_not_a_time_of_day(db):
+    """A date-only log is stored at midnight; it must never become "your usual tea at 12:00 am" or part of a repeat."""
+    for k in range(1, 8):
+        save_domain(db, "hydration", DOMAINS["hydration"], U1, {"volume": 250, "type": "tea", "date": (TODAY - timedelta(days=k)).isoformat()})
+    assert routines.shortcuts(db, U1, NOW.replace(hour=0, minute=10), 0) == []
+    log(db, U1, "hydration", TODAY - timedelta(days=1), hour=9, volume=250, type="tea")
+    log(db, U1, "hydration", TODAY - timedelta(days=1), hour=15, volume=300, type="water")
+    [rep] = routines.shortcuts(db, U1, NOW, 0)
+    assert len(rep["entries"]) == 2                                                             # the date-only ones are left out of the repeat
+
+
 def test_alcohol_is_never_repeated_and_a_fluid_plan_gets_no_drink_shortcuts(db):
     yesterday = TODAY - timedelta(days=1)
     log(db, U1, "hydration", yesterday, hour=20, volume=330, type="alcohol")
