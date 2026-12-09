@@ -105,6 +105,22 @@ def install_access_log_redaction() -> None:
         logger.addFilter(AccessLogRedactor())
 
 
+DEFAULT_FRONTEND_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000,https://heybubbles.in,https://www.heybubbles.in"
+LOOPBACK_ORIGIN = r"^http://(localhost|127\.0\.0\.1)(:\d{2,5})?$"
+
+
+def frontend_origins() -> list[str]:
+    """The web addresses allowed to call the API (``BUBBLES_FRONTEND_ORIGINS``, comma separated). CORS and the app lock both read this."""
+    return [o.strip() for o in os.getenv("BUBBLES_FRONTEND_ORIGINS", DEFAULT_FRONTEND_ORIGINS).split(",") if o.strip()]
+
+
+def origin_allowed(origin: str | None) -> bool:
+    """True for a listed web address, or (off Render) any loopback port: the same rule CORS applies."""
+    if not origin:
+        return False
+    return origin in frontend_origins() or (not os.getenv("RENDER") and re.match(LOOPBACK_ORIGIN, origin) is not None)
+
+
 def admin_ids() -> frozenset[str]:
     """User ids allowed to read operational data (``BUBBLES_ADMIN_USER_IDS``, comma separated). Empty means nobody."""
     return frozenset(part.strip() for part in os.getenv("BUBBLES_ADMIN_USER_IDS", "").split(",") if part.strip())

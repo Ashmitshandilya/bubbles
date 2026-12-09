@@ -363,7 +363,9 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 /* Privacy veil. components/PrivacyVeil.tsx sets data-privacy-veil on <html> while values should be hidden.
    Put data-private on any health value or chat text; a tap on it shows everything again. */
 [data-private] { transition: filter 160ms var(--ease-standard); }
-html[data-privacy-veil="on"] [data-private] {
+/* The app lock (components/AppLock.tsx) sets data-app-lock-away while the app is out of sight, so the app switcher shows no numbers. */
+html[data-privacy-veil="on"] [data-private],
+html[data-app-lock-away] [data-private] {
   filter: blur(7px);
   cursor: pointer;
   -webkit-user-select: none;
