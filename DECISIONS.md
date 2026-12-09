@@ -911,3 +911,13 @@ Docs: `docs/admin/README.md` (named exception, Add another admin, rollup and cro
 
 - Eval set grown from 154 to 274 labelled messages (new phrasings, Hinglish, and traps that look local but are not). The round found and fixed: a "might do something stupid" message answered as small talk (now goes to the model path), a third-person question answered from a card ("my sister cannot sleep"), and a supplement question answered from a card. 15 more self-care cards and softer feelings (nerves, missing home, a hard day, gratitude) added. Result: 0 wrong local answers, own_data 100%, knowledge 96%, companion 100%.
 - All 11 accounts in live Supabase were deleted at the owner's request (no backup), cascading to every user-keyed table; `consent_events` is append-only by design and still holds 5 orphan rows (owner can delete them in the SQL editor). One new admin account was created; its id must be added to `BUBBLES_ADMIN_USER_IDS` on Render.
+
+## 2026-12-09: private challenges with friends (Phase P)
+
+- New consent purpose `challenges` (text 2026-12a), off until the person says yes. Withdrawing it ends every challenge the person started and leaves every one they joined (`consent._after_change` -> `challenges.stop_all`).
+- `challenges.py` + `challenges_api.py` (`GET/POST /challenges`, `POST /challenges/join`, `/{cid}/invite|mark|fill|leave`): signed `challenge`, `challenge_with`, `challenge_marks` and `challenge_invite` documents. Up to five people, a seven-day week, invite codes hashed, single use, 48 hours, throttled.
+- Only "done" or "not yet" for a day is shared. The fill-from-log tap reads the person's own log and returns only `met: true|false`. Names are the ones chosen for the challenge.
+- Leaving deletes the person's marks and place. The host leaving ends the challenge for everyone (said in the UI before the tap).
+- Improvement on the plan: the goals are water (1.5 litres logged that day), a walk (a logged walk of 10 minutes or more) and a night of 7 hours or more. "Before midnight" needs a bedtime the sleep log does not hold, so it was left out.
+- Frontend: `/challenges` (`app/challenges/`), `app/lib/challenges.ts` (readers, never values), an entry under Me in `Navigation.tsx`.
+- Tests: `backend/tests/test_challenges.py` (consent, single-use and expiring codes, own marks only, no value crosses, leave and host-leave deletes, withdrawal ends all, roster cap); `frontend/app/lib/challenges.test.ts`.

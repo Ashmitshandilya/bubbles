@@ -60,6 +60,13 @@ PURPOSES: dict[str, dict[str, Any]] = {
         "description": "Lets you choose a few summaries (not your chats or logs) for one person you trust to see. Nothing is shared until you pick what and who.",
         "text_version": "2026-10a", "available": True,
     },
+    "challenges": {
+        "title": "Share a small daily challenge with friends",
+        "description": "Lets you start or join a challenge with two to five friends, such as drinking enough water or a walk. Each person "
+                       "shares only whether they did it that day, \"done\" or \"not yet\". Never your numbers, logs or notes, and nobody sees a ranking. "
+                       "You can leave at any time, and leaving removes your marks.",
+        "text_version": "2026-12a", "available": True,
+    },
     "orbit_partner_signals": {
         "title": "Let Orbit share gentle signals with my partner",
         "description": "Lets you switch on two things for the person you are connected with: your answers to shared questions and check-ins (shown only when you have both answered), "
@@ -324,6 +331,9 @@ def _after_change(db: Any, uid: str, purpose: str, granted: bool) -> None:
             model = person_model.load(db, uid, fresh=True)
             stars_lens.clear_priors(model)
             person_model.save(db, uid, model)
+        elif purpose == "challenges" and not granted:   # the challenges end for everyone, and the marks go
+            import challenges
+            challenges.stop_all(db, uid)
         elif purpose == "email_reminders":
             _mirror_channel(db, uid, "email", granted)
         elif purpose == "push_notifications":

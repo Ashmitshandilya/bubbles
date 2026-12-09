@@ -1,0 +1,34 @@
+/* Challenges with friends: a week grid and forms. Colours and radii come only from the scan tokens. */
+
+.ch { display: grid; gap: 1rem; }
+.ch-h { margin: 0; font-family: var(--font-anybody), "Arial Narrow", sans-serif; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.01em; }
+.ch-sub { color: var(--scan-muted); font-size: 0.92rem; line-height: 1.5; margin: 0.35rem 0 0; }
+.ch-kind { color: var(--scan-ink); font-size: 0.95rem; margin: 0.75rem 0 0; }
+.ch-gapline { color: var(--scan-muted); margin: 0.5rem 0 0; }
+.ch-error { color: var(--scan-urgent); font-weight: 600; margin: 0.5rem 0 0; }
+.ch-error::before { content: "! "; font-weight: 800; }
+.ch-back { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; color: var(--scan-muted); text-decoration: none; font-weight: 600; }
+.ch-back:hover { color: var(--scan-accent); }
+.ch-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
+.ch-card { display: grid; gap: 0.25rem; padding: 0.9rem 0; border-top: 1px solid var(--scan-line); }
+.ch-codeline { color: var(--scan-ink); margin: 0.6rem 0 0; }
+.ch-codeline strong { font-family: var(--font-anybody), monospace; letter-spacing: 0.12em; }
+
+.ch-form { display: grid; gap: 0.9rem; }
+.ch-field { display: grid; gap: 0.35rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.ch-field > span, .ch-field > legend { font-size: 0.85rem; font-weight: 650; color: var(--scan-ink); }
+.ch-input { width: 100%; min-height: 48px; padding: 0.6rem 0.9rem; border-radius: 14px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); color: var(--scan-ink); font: inherit; }
+.ch-input:focus-visible { outline: 2px solid var(--scan-accent); outline-offset: 2px; }
+.ch-code { letter-spacing: 0.12em; text-transform: uppercase; }
+.ch-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.ch-grid { display: grid; gap: 0.25rem; margin-top: 0.6rem; overflow-x: auto; }
+.ch-row { display: grid; grid-template-columns: minmax(4.5rem, 1.1fr) repeat(7, minmax(1.9rem, 1fr)); align-items: center; gap: 0.25rem; }
+.ch-head span { color: var(--scan-muted); font-size: 0.75rem; text-align: center; }
+.ch-head span:first-child { text-align: left; }
+.ch-today { color: var(--scan-accent) !important; font-weight: 700; }
+.ch-name { font-size: 0.9rem; color: var(--scan-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-cell { display: grid; place-items: center; width: 100%; min-width: 0; min-height: 44px; border-radius: 12px; border: 1px solid var(--scan-line); background: transparent; color: var(--scan-muted); font: inherit; }
+.ch-cell--done { color: var(--scan-accent); border-color: var(--scan-line-strong); }
+.ch-cell--not_yet { color: var(--scan-muted); }
+button.ch-cell:focus-visible { outline: 2px solid var(--scan-accent); outline-offset: 2px; }
