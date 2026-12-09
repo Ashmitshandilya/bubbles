@@ -273,8 +273,8 @@ def _emit_api_event(method: str, route: str, status: int, latency: float) -> Non
 
 
 # Coarse protection for the Whole-Health OS routes: a request-size cap and a per-user request budget (the chat has its own limiter).
-_GUARDED_PREFIXES = ("/onboarding", "/experience", "/orbit", "/fitness", "/wellness", "/cycle", "/notifications", "/import", "/me/", "/profile/body", "/partner", "/chat/feedback", "/consents", "/labs")
-_GUARDED_PREFIXES = ("/onboarding", "/experience", "/orbit", "/fitness", "/wellness", "/cycle", "/notifications", "/import", "/me/", "/profile/body", "/partner", "/chat/feedback", "/consents", "/invite/", "/waitlist/", "/learn/")
+_GUARDED_PREFIXES = ("/onboarding", "/experience", "/orbit", "/fitness", "/wellness", "/cycle", "/notifications", "/import", "/me/", "/profile/body", "/partner",
+                     "/chat/feedback", "/consents", "/labs", "/invite/", "/waitlist/", "/learn/")
 _MAX_BODY_BYTES = 1_500_000
 _route_limiter = RateLimiter(limit=240, window=60.0)
 _public_limiter = RateLimiter(limit=30, window=60.0)    # the unauthenticated partner link: slows token guessing
@@ -1703,8 +1703,7 @@ def today_bundle(authorization: str | None = Header(default=None), days: int = Q
         _STATE_MEMO.reset(state_token)
     n = len(TODAY_TRACKERS)
     trackers = dict(zip(TODAY_TRACKERS, parts[:n]))
-    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox, shortcuts = parts[n:]
-    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox, calm = parts[n:]
+    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox, shortcuts, calm = parts[n:]
     cached = association_loader.cached(uid)   # never waits: an empty cache simply means no pattern line today
     lines = association_insights.chat_lines(cached) if cached else []
     waiting = bool(orbit_home and (orbit_home.get("question") or {}).get("answered") is False)
@@ -1712,7 +1711,7 @@ def today_bundle(authorization: str | None = Header(default=None), days: int = Q
                            learned=((learned or {}).get("today") or [None])[0])
     return {"status": "success", "lede": lede, "trackers": trackers, "visits": visits, "brief": brief, "weekly": weekly,
             "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox, "shortcuts": shortcuts or [],
-            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox, "calm": calm,
+            "calm": calm,
             "notice": admin_settings.banner()}   # the maintenance notice chosen in the admin console (fixed wording), or null
 
 
