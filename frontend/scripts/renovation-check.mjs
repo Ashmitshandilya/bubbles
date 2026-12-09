@@ -8,7 +8,7 @@
 //
 // What it does, in order:
 //   1. Flows (desktop): finish setup, log weight, edit it, remove it, send a chat message, a RED message shows the fixed urgent copy,
-//      a Safe Harbor message opens the help sheet, a consent toggle sticks, sign out. Setup needs a fresh preview API: on one that has
+//      a Safe Harbor message opens the help sheet, a consent toggle sticks, the app lock locks and unlocks (virtual fingerprint sensor), sign out. Setup needs a fresh preview API: on one that has
 //      already finished setup the flow is reported as "skipped" and the person is already set up.
 //   2. Routes: every route in app/**/page.tsx at 1440x900 and at a Pixel 7. Each one must load, settle (reach network idle) and make no
 //      console error, page error, failed request or 4xx/5xx API answer. Screenshots go to .renovation-check/ (ignored by git).
@@ -366,6 +366,60 @@ async function labsFlow(page) {
   }
 }
 
+async function lockFlow(page) {
+  // Phase S: a virtual authenticator stands in for the phone's fingerprint sensor; the server runs its real WebAuthn checks.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  const switchOn = (want) => page.waitForFunction((v) => document.querySelector('[role=switch][aria-labelledby="lock-label"]')?.getAttribute("aria-checked") === v, want, { timeout: 15000 });
+  const openSettings = async () => {
+    await page.goto(`${WEB}/settings`, { waitUntil: "load" });
+    await page.locator("details#device").waitFor({ timeout: 15000 });
+    await page.locator("details#device").evaluate((el) => { el.open = true; });   // "This device" starts folded
+  };
+  const comeBack = async (minutesAgo) => {   // a cold open of the app after it was last in view `minutesAgo` minutes ago
+    await page.goto(`${WEB}/terms`, { waitUntil: "load" });
+    await page.evaluate((m) => localStorage.setItem("bubbles.app-lock.seen", JSON.stringify({ at: Date.now() - m * 60000, epoch: null })), minutesAgo);
+    await openSettings();
+  };
+  try {
+    await openSettings();
+    const toggle = page.locator('[role=switch][aria-labelledby="lock-label"]');
+    await toggle.waitFor({ timeout: 15000 });
+    await toggle.click();
+    await switchOn("true");
+    await page.getByRole("button", { name: "Lock now" }).click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.waitFor({ timeout: 8000 });
+    const words = await dialog.innerText();
+    for (const needed of ["Bubbles is locked", "Get help now", "112", "14416"]) if (!words.includes(needed)) throw new Error(`the lock screen is missing "${needed}": ${words.slice(0, 160)}`);
+    for (const href of ["tel:112", "tel:14416"]) if (!(await dialog.locator(`a[href="${href}"]`).count())) throw new Error(`the lock screen has no ${href} link`);
+    const reachable = await page.getByRole("link", { name: "Your details and memory" }).click({ trial: true, timeout: 1500 }).then(() => true, () => false);
+    if (reachable) throw new Error("the app behind the lock can still be reached");
+    await page.screenshot({ path: join(OUT, "app-lock-locked.png") });
+    await dialog.getByRole("button", { name: "Unlock" }).click();
+    await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 15000 });
+    await comeBack(6);   // the default is 5 minutes
+    await page.locator("dialog[open]").waitFor({ timeout: 15000 });
+    await page.locator("dialog[open]").getByRole("button", { name: "Unlock" }).click();
+    await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 15000 });
+    await comeBack(1);   // back within the time: no lock
+    await page.locator('[role=switch][aria-labelledby="lock-label"]').waitFor({ timeout: 15000 });
+    await page.waitForTimeout(1200);
+    if (await page.locator("dialog[open]").count()) throw new Error("the app locked again before the chosen time");
+    await page.locator('[role=switch][aria-labelledby="lock-label"]').click();   // off: the lock is removed here and on the server
+    await switchOn("false");
+    await comeBack(60);
+    await page.locator('[role=switch][aria-labelledby="lock-label"]').waitFor({ timeout: 15000 });
+    await page.waitForTimeout(1200);
+    if (await page.locator("dialog[open]").count()) throw new Error("the app locked with the lock switched off");
+  } finally {
+    await cdp.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }).catch(() => undefined);
+  }
+}
+
 async function signOutFlow(page) {
   await page.goto(`${WEB}/settings`, { waitUntil: "load" });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
@@ -380,6 +434,7 @@ const FLOWS = [
   ["harbor", "a Safe Harbor message shows the help sheet", harborFlow],
   ["consent", "a consent toggle sticks", consentFlow],
   ["labs", "read a lab report (PDF and photo) on the phone, confirm, save, see the trend, nothing else leaves", labsFlow],
+  ["lock", "turn on the app lock, lock, unlock, turn it off", lockFlow],
   ["signout", "sign out", signOutFlow],
 ];
 

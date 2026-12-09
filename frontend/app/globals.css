@@ -363,7 +363,9 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 /* Privacy veil. components/PrivacyVeil.tsx sets data-privacy-veil on <html> while values should be hidden.
    Put data-private on any health value or chat text; a tap on it shows everything again. */
 [data-private] { transition: filter 160ms var(--ease-standard); }
-html[data-privacy-veil="on"] [data-private] {
+/* The app lock (components/AppLock.tsx) sets data-app-lock-away while the app is out of sight, so the app switcher shows no numbers. */
+html[data-privacy-veil="on"] [data-private],
+html[data-app-lock-away] [data-private] {
   filter: blur(7px);
   cursor: pointer;
   -webkit-user-select: none;
@@ -421,33 +423,35 @@ html[data-native] .nw-opening {
     var(--bubbles-blush);
 }
 
-/* Welcome (app/NativeWelcome.tsx): the landing's opening sky, melting into the blush behind the status and navigation bars. */
+/* Welcome (app/NativeWelcome.tsx): the Night Scan look (kit root and tokens), soap-film bubbles in plain CSS. */
 html[data-native] .nw {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   padding: 18px 24px 24px;
-  background: linear-gradient(var(--bubbles-blush), transparent 9%, transparent 90%, var(--bubbles-blush)), var(--calm-sky);
+  color: var(--scan-ink);
+  background: none;
 }
-@supports (background: linear-gradient(in oklab, red, blue)) {
-  html[data-native] .nw { background: linear-gradient(in oklab, var(--bubbles-blush), transparent 9%, transparent 90%, var(--bubbles-blush)), var(--calm-sky-ok); }
-}
-html[data-native] .nw > :not(.cw-soapcss) { position: relative; }
-html[data-native] .nw-logo { align-self: flex-start; color: var(--fg); }
-html[data-native] .nw-figure { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 8px 0 4px; }
-html[data-native] .nw-figure .cf { width: auto; height: 100%; max-height: min(34vh, 300px); filter: drop-shadow(0 22px 26px rgb(26 8 30 / 0.22)); }
+html[data-native] .nw-logo { align-self: flex-start; color: var(--scan-ink); }
+html[data-native] .nw-figure { position: relative; flex: 1; min-height: 0; margin: 8px 0 4px; }
+html[data-native] .nw-soap { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--scan-accent) 55%, transparent) 0, color-mix(in srgb, var(--scan-accent) 20%, transparent) 30%, transparent 48%); filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--scan-accent) 30%, transparent)); animation: nw-float 7s ease-in-out infinite alternate; }
+html[data-native] .nw-soap::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--scan-film); opacity: var(--scan-film-alpha); -webkit-mask: radial-gradient(circle, transparent 64%, black 78%, black 92%, transparent 100%); mask: radial-gradient(circle, transparent 64%, black 78%, black 92%, transparent 100%); }
+html[data-native] .nw-soap::after { content: ""; position: absolute; left: 16%; top: 14%; width: 30%; height: 18%; border-radius: 50%; transform: rotate(-35deg); background: var(--scan-hi); opacity: 0.7; }
+html[data-native] .nw-soap--a { width: min(46vw, 190px); left: 8%; top: 8%; }
+html[data-native] .nw-soap--b { width: min(30vw, 120px); right: 8%; top: 38%; animation-delay: -2.5s; }
+html[data-native] .nw-soap--c { width: min(20vw, 80px); left: 34%; bottom: 4%; animation-delay: -4.5s; }
+@keyframes nw-float { from { transform: translateY(-8px); } to { transform: translateY(10px); } }
 html[data-native] .nw-copy { display: flex; flex-direction: column; gap: 14px; }
-html[data-native] .nw-copy .cw-display { font-size: 2.35rem; }
-html[data-native] .nw-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; animation-delay: 80ms; }
-html[data-native] .nw-actions .cw-btn { width: 100%; }
-html[data-native] .nw-actions .cw-btn--ghost { background: rgb(255 255 255 / 0.4); }
-html[data-native] .nw-actions .cw-fineprint { text-align: center; }
+html[data-native] .nw-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
+html[data-native] .nw-cta { width: 100%; min-height: 56px; }
+html[data-native] .nw-fine { margin: 0; text-align: center; font-size: 0.85rem; color: var(--scan-muted); }
 /* Short phones: a little less of everything, so the buttons stay on the first screen. */
 @media (max-height: 700px) {
-  html[data-native] .nw-figure .cf { max-height: 26vh; }
-  html[data-native] .nw-copy .cw-display { font-size: 2rem; }
+  html[data-native] .nw-figure { flex: 0 0 18vh; }
   html[data-native] .nw-actions { margin-top: 18px; }
 }
+@media (prefers-reduced-motion: reduce) { html[data-native] .nw-soap { animation: none; } }
+html[data-paused] .nw-soap { animation: none; }
 
 /* ---------------- Android 2.0 ----------------
    The app keeps the brand (pink, fonts, Bubbles) and changes the shell: a lilac-to-blush backdrop, an app bar with a big
@@ -496,13 +500,13 @@ html[data-native] :is(.bg-bubbles-pink-deep, .bg-bubbles-pink-ink) { background-
 html[data-native] .nw2-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
 html[data-native] .nw2-track::-webkit-scrollbar { display: none; }
 html[data-native] .nw2-slide { flex: 0 0 100%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; padding-right: 8px; }
-html[data-native] .nw2-kicker { margin: 0; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bubbles-pink-deep, #D6246F); }
-html[data-native] .nw2-title { margin: 0; font-family: var(--font-display, inherit); font-size: 2.2rem; line-height: 1.05; color: var(--fg); }
-html[data-native] .nw2-body { margin: 0; font-size: 1.02rem; line-height: 1.45; color: var(--fg); opacity: 0.8; }
+html[data-native] .nw2-kicker { margin: 0; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--scan-accent); }
+html[data-native] .nw2-title { margin: 0; font-family: var(--font-display, inherit); font-size: 2.2rem; line-height: 1.05; color: var(--scan-ink); }
+html[data-native] .nw2-body { margin: 0; font-size: 1.02rem; line-height: 1.45; color: var(--scan-muted); }
 html[data-native] .nw2-dots { display: flex; align-items: center; gap: 8px; margin-top: 16px; min-height: 44px; }
-html[data-native] .nw2-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: rgb(43 26 63 / 0.2); transition: width 240ms var(--ease-standard), background-color 240ms; }
-html[data-native] .nw2-dot[aria-current="true"] { width: 26px; background: var(--bubbles-pink-deep, #D6246F); }
-html[data-native] .nw2-next { margin-left: auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.55); font-weight: 800; color: var(--fg); }
+html[data-native] .nw2-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--scan-line-strong); transition: width 240ms var(--ease-standard), background-color 240ms; }
+html[data-native] .nw2-dot[aria-current="true"] { width: 26px; background: var(--scan-accent); }
+html[data-native] .nw2-next { margin-left: auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; font-weight: 800; color: var(--scan-accent); }
 @media (max-height: 700px) { html[data-native] .nw2-title { font-size: 1.8rem; } }
 
 /* ---------------- Android 2.0, premium layer ---------------- */

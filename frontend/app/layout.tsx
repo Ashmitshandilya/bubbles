@@ -73,7 +73,8 @@ export const metadata: Metadata = {
     description: "A health companion that listens, remembers and connects the dots over time. It does not diagnose.",
   },
   // Stays out of search engines until you deliberately launch: set NEXT_PUBLIC_ALLOW_INDEXING=true on the host.
-  robots: process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true" ? "index, follow" : "noindex, nofollow",
+  // Only the public pages (front page, features, safety, android, sign-in, privacy, terms) opt in with publicRobots(); every other page, the signed-in app included, is never indexed.
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

@@ -1,0 +1,15 @@
+{
+  "note": "When Wrapped is open, on a given calendar day. Held to backend/wrapped.py by tests/test_wrapped.py and to app/wrapped/window.ts by window.test.ts. Open 15 December to 31 January; the year is the one just ending or ended. Closed days name the year that opens next.",
+  "cases": [
+    { "today": "2026-02-01", "open": false, "year": 2026 },
+    { "today": "2026-07-04", "open": false, "year": 2026 },
+    { "today": "2026-12-14", "open": false, "year": 2026 },
+    { "today": "2026-12-15", "open": true, "year": 2026 },
+    { "today": "2026-12-20", "open": true, "year": 2026 },
+    { "today": "2026-12-31", "open": true, "year": 2026 },
+    { "today": "2027-01-01", "open": true, "year": 2026 },
+    { "today": "2027-01-31", "open": true, "year": 2026 },
+    { "today": "2027-02-01", "open": false, "year": 2027 },
+    { "today": "2028-02-29", "open": false, "year": 2028 }
+  ]
+}

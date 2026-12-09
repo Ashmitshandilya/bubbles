@@ -39,6 +39,7 @@ main.token_aal = lambda _token: "aal2"
 
 if __name__ == "__main__":
     report = preview_seed.seed(main.app, db, USER)
+    report.update(preview_seed.seed_crowd(db))
     print("seeded:", report, flush=True)
     import uvicorn
 

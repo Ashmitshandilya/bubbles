@@ -3,11 +3,13 @@
 // ScanChart, Constellation and BodyScan: the three ways Night Scan draws data. Plan 3.10 rules are built in: a gap is a break
 // with a dashed bridge, "your usual" is a soft band, a link is dashed while tested and solid once earned, and every drawing has a text twin.
 
-import { motion, useReducedMotion } from "motion/react";
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { motion } from "motion/react";
+import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import { againstUsual, buildChart, formatReading, nearestIndex, summarise, type ChartPoint, type Usual } from "../../app/lib/scan-chart";
 import { labelSide } from "../../app/lib/scan-constellation";
 import { DURATION, EASE_SCAN, EASE_SETTLE } from "../../app/lib/scan-motion";
+import { catenaryLinks, linkCount2D, type Link2D } from "./world/catenary2d";
+import { chainRow, type ChainSpec } from "./world/chainState";
 import { useScan } from "./Root";
 
 const SIGNAL = {
@@ -23,9 +25,18 @@ export type SignalName = keyof typeof SIGNAL;
 
 /** Animation is for people who have not asked for less: not reduced, not paused. */
 function useCalm(): boolean {
-  const reduced = useReducedMotion();
+  // useSyncExternalStore hydrates with the server's answer (motion on) and then follows the browser, so a person who asked
+  // for reduced motion never causes a hydration mismatch (the first render has no way to know the preference on the server).
+  const reduced = useSyncExternalStore(subscribeReduced, readReduced, () => false);
   const { paused } = useScan();
   return !reduced && !paused;
+}
+const REDUCED = "(prefers-reduced-motion: reduce)";
+const readReduced = () => window.matchMedia(REDUCED).matches;
+function subscribeReduced(on: () => void) {
+  const q = window.matchMedia(REDUCED);
+  q.addEventListener("change", on);
+  return () => q.removeEventListener("change", on);
 }
 
 const BOX = { width: 320, height: 150, padX: 12, padY: 14 };
@@ -104,11 +115,14 @@ export function ScanChart({ title, points, unit, usual = null, signal = "accent"
 }
 
 export type ConstellationNode = { id: string; label: string; x: number; y: number; signal: SignalName; gap?: boolean };
-export type ConstellationLink = { from: string; to: string; earned: boolean };
+/** `earned` is a full steel chain; otherwise `held` of `guesses` scored guesses (none yet: a thin thread, plan 3.11). */
+export type ConstellationLink = { from: string; to: string; earned: boolean; held?: number; guesses?: number };
 
 const W = 320;
 const H = 200;
 const R = 19;
+/** Link size in the 2D chain: a ring is a full stadium, a bar is the same link seen edge-on. */
+const LINK = { length: 9, width: 5.4, wire: 1.6, pitch: 5.6 };
 
 /** A link runs from bubble edge to bubble edge, so it never shows through a translucent bubble. */
 function trim(a: { x: number; y: number }, b: { x: number; y: number }, by: number) {
@@ -118,66 +132,98 @@ function trim(a: { x: number; y: number }, b: { x: number; y: number }, by: numb
   return [{ x: a.x + (dx / len) * by, y: a.y + (dy / len) * by }, { x: b.x - (dx / len) * by, y: b.y - (dy / len) * by }] as const;
 }
 
-/** Signal bubbles and the links between them. An earned link draws itself once with a spark; a link being tested stays thin and dashed. */
+function chainOf(l: ConstellationLink, total: number): ChainSpec {
+  const guesses = l.guesses ?? 0;
+  const held = l.held ?? 0;
+  if (l.earned) return { a: l.from, b: l.to, form: "full", forged: total, total, held, guesses };
+  if (guesses > 0) return { a: l.from, b: l.to, form: "forming", forged: Math.min(total - 1, held), total, held, guesses };
+  return { a: l.from, b: l.to, form: "thread", forged: 0, total, held, guesses };
+}
+
+/** One 2D link: steel (a metallic gradient with a 1 px highlight) or a ghost outline. Alternate links are turned edge-on. */
+function LinkShape({ at, steel, gradient }: { at: Link2D; steel: boolean; gradient: string }) {
+  const ring = at.kind === "ring";
+  const w = ring ? LINK.width : LINK.wire * 1.6;
+  const x = -LINK.length / 2;
+  return (
+    <g transform={`translate(${at.x.toFixed(2)} ${at.y.toFixed(2)}) rotate(${at.angle.toFixed(1)})`}>
+      {steel ? (
+        <>
+          <rect x={x} y={-w / 2} width={LINK.length} height={w} rx={w / 2} fill="none" stroke={`url(#${gradient})`} strokeWidth={LINK.wire} />
+          <rect x={x + 0.6} y={-w / 2 + 0.5} width={LINK.length - 1.2} height={w - 1} rx={(w - 1) / 2} fill="none" stroke="var(--scan-hi)" strokeWidth="0.35" opacity="0.7" />
+        </>
+      ) : (
+        <rect x={x} y={-w / 2} width={LINK.length} height={w} rx={w / 2} fill="none" stroke="var(--scan-accent)" strokeWidth="0.8" opacity="0.55" className="sc-ghost" />
+      )}
+    </g>
+  );
+}
+
+/**
+ * Signal bubbles and the links between them: the same picture as the 3D world (plan 3.10, 3.11). A bubble is a soap-film rim around a pastel core;
+ * a link is a thin thread while it is only an association, a forming chain (one steel link per guess that held, the rest ghost links) while
+ * it is being tested, and a full steel chain once earned. A gap is a dashed ring and no chain ever attaches to it.
+ */
 export function Constellation({ nodes, links }: { nodes: ConstellationNode[]; links: ConstellationLink[] }) {
   const calm = useCalm();
   const uid = useId().replace(/:/g, "");
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const pos = (n: ConstellationNode) => ({ x: (n.x / 100) * W, y: (n.y / 100) * H });
   const placed = nodes.map((n) => ({ ...n, ...pos(n) }));
-  const signals = [...new Set(nodes.filter((n) => !n.gap).map((n) => n.signal))];
-  const words = links.flatMap((l) => {
+  const wording = (id: string) => byId.get(id)?.label ?? id;
+  const drawn = links.flatMap((l) => {
     const a = byId.get(l.from);
     const b = byId.get(l.to);
-    return a && b ? [`${a.label} and ${b.label}: ${l.earned ? "link holding up" : "still being tested"}.`] : [];
+    if (!a || !b || a.gap || b.gap) return [];
+    const [p, q] = trim(pos(a), pos(b), R + 1);
+    const total = linkCount2D(p, q, LINK.pitch);
+    return [{ l, p, q, total, spec: chainOf(l, total) }];
   });
+  const words = drawn.map((d) => chainRow(wording, d.spec));
   return (
     <figure style={{ margin: 0 }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Connections: ${words.join(" ") || "none yet."}`}>
-        <defs>
-          {signals.map((sig) => (
-            <radialGradient key={sig} id={`sc-bub-${uid}-${sig}`} cx="0.34" cy="0.3" r="0.85">
-              <stop offset="0" style={{ stopColor: "var(--scan-hi)", stopOpacity: 0.7 }} />
-              <stop offset="0.38" style={{ stopColor: SIGNAL[sig], stopOpacity: 0.5 }} />
-              <stop offset="1" style={{ stopColor: SIGNAL[sig], stopOpacity: 0.16 }} />
-            </radialGradient>
-          ))}
-        </defs>
-        {links.map((l, i) => {
-          const a = byId.get(l.from);
-          const b = byId.get(l.to);
-          if (!a || !b) return null;
-          const [p, q] = trim(pos(a), pos(b), R + 2);
-          return l.earned ? (
-            <g key={i}>
-              <motion.line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="var(--scan-accent)" strokeWidth="1.5" initial={calm ? { pathLength: 0 } : false} animate={{ pathLength: 1 }} transition={{ duration: DURATION.flight, ease: EASE_SETTLE }} />
-              {calm && <motion.circle r="2.5" cx={0} cy={0} fill="var(--scan-ice)" initial={{ x: p.x, y: p.y, opacity: 0 }} animate={{ x: q.x, y: q.y, opacity: [0, 1, 0] }} transition={{ duration: DURATION.flight, ease: EASE_SETTLE, delay: DURATION.flight * 0.6 }} />}
-            </g>
-          ) : (
-            <line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="var(--scan-muted)" strokeWidth="1" className="sc-link-testing" />
-          );
-        })}
-        {placed.map((n) => {
-          const c = SIGNAL[n.signal];
-          const above = labelSide(n, placed, links) === "above";
-          return (
-            <g key={n.id} opacity={n.gap ? 0.6 : 1}>
-              {n.gap ? (
-                <circle cx={n.x} cy={n.y} r={R} fill="none" stroke="var(--scan-gap)" strokeWidth="1.5" className="sc-node-gap" />
-              ) : (
-                <g className="sc-bubble" style={{ ["--sig" as string]: c }}>
-                  <circle cx={n.x} cy={n.y} r={R} fill={`url(#sc-bub-${uid}-${n.signal})`} stroke={c} strokeWidth="1.5" />
-                  <ellipse cx={n.x - R * 0.36} cy={n.y - R * 0.42} rx={R * 0.3} ry={R * 0.17} transform={`rotate(-35 ${n.x - R * 0.36} ${n.y - R * 0.42})`} fill="var(--scan-hi)" opacity="0.7" />
-                </g>
-              )}
-              <text className="sc-label-halo" x={n.x} y={above ? n.y - R - 8 : n.y + R + 15} textAnchor="middle" fontSize="11" fill={n.gap ? "var(--scan-muted)" : "var(--scan-ink)"}>
+      <div className="sc-constellation" role="img" aria-label={`Connections: ${words.join(". ") || "none yet"}.`}>
+        {placed.map((n) => (
+          <span
+            key={n.id}
+            className={n.gap ? "sc-soap sc-soap-gap" : "sc-soap"}
+            style={{ left: `${(n.x / W) * 100}%`, top: `${(n.y / H) * 100}%`, width: `${((R * 2) / W) * 100}%`, ["--sig" as string]: SIGNAL[n.signal] }}
+            aria-hidden="true"
+          />
+        ))}
+        <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`sc-steel-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style={{ stopColor: "var(--scan-steel-hi)" }} />
+              <stop offset="0.5" style={{ stopColor: "var(--scan-steel-mid)" }} />
+              <stop offset="1" style={{ stopColor: "var(--scan-steel-lo)" }} />
+            </linearGradient>
+          </defs>
+          {drawn.map(({ p, q, total, spec }, i) => {
+            if (spec.form === "thread") return <path key={i} d={`M${p.x} ${p.y} Q${(p.x + q.x) / 2} ${(p.y + q.y) / 2 + 6} ${q.x} ${q.y}`} fill="none" stroke="var(--scan-muted)" strokeWidth="0.9" opacity="0.7" />;
+            const chain = catenaryLinks(p, q, total);
+            const ghostFrom = Math.ceil(spec.forged / 2);
+            const ghostTo = total - Math.floor(spec.forged / 2);
+            return (
+              <g key={i} className={spec.form === "full" ? "sc-chain-earned" : "sc-chain-forming"}>
+                {chain.map((at, k) => (
+                  <LinkShape key={k} at={at} gradient={`sc-steel-${uid}`} steel={spec.form === "full" || k < ghostFrom || k >= ghostTo} />
+                ))}
+                {spec.form === "full" && calm && <circle r="2.2" fill="var(--scan-ice)" className="sc-glint" style={{ offsetPath: `path("${chain.map((c, k) => `${k ? "L" : "M"}${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(" ")}")` }} />}
+              </g>
+            );
+          })}
+          {placed.map((n) => {
+            const above = labelSide(n, placed, links) === "above";
+            return (
+              <text key={n.id} className="sc-label-halo" x={n.x} y={above ? n.y - R - 8 : n.y + R + 15} textAnchor="middle" fontSize="11" fill={n.gap ? "var(--scan-muted)" : "var(--scan-ink)"}>
                 {n.label}
                 {n.gap ? ", no data" : ""}
               </text>
-            </g>
-          );
-        })}
-      </svg>
+            );
+          })}
+        </svg>
+      </div>
     </figure>
   );
 }

@@ -41,7 +41,11 @@ def seed(app, db, user_id: str) -> dict:
         quality = max(1, min(10, round(4 + (hours - 6) * 1.1 + rng.uniform(-1, 1))))
         # planted pattern 2: longer sleep goes with a better mood
         mood = max(1, min(10, round(2.5 + hours * 0.75 + rng.uniform(-1.2, 1.2))))
-        post("/health/sleep", {"date": iso, "duration": hours, "quality": quality}, "sleep")
+        # bedtime and wake time as well (the body clock reads them): up at 07:00 on weekdays, 09:00 on Saturday and Sunday, bed = wake minus the hours
+        wake_min = (9 if d.weekday() >= 5 else 7) * 60
+        bed_min = (wake_min - round(hours * 60)) % 1440
+        post("/wellness/sleep/log", {"date": iso, "duration": hours, "quality": quality, "bedtime": f"{bed_min // 60:02d}:{bed_min % 60:02d}",
+                                     "wake": f"{wake_min // 60:02d}:00"}, "sleep")
         post("/health/mood", {"date": iso, "mood": mood}, "mood")
         if minutes:
             post("/health/activity", {"date": iso, "type": rng.choice(["Walk", "Yoga", "Cycling", "Dance workout"]), "duration": minutes, "intensity": "moderate"}, "activity")
@@ -88,4 +92,77 @@ def seed(app, db, user_id: str) -> dict:
                                                          "goals": ["sleep", "stress_mood"], "conditions": ["none"], "tone": "gentle_warm", "periods": "regular"}}, headers=H)
     if client.post("/onboarding/complete", headers=H).status_code < 300:
         counts["onboarding"] = 1
+    counts.update(seed_family(client, today, rng))
     return counts
+
+
+def seed_family(client: TestClient, today, rng: random.Random) -> dict:
+    """The carer's notes for a made-up parent ("Mum"), so /family and the doctor summary have something to show. Synthetic."""
+    hash_ = next(p["text_hash"] for p in client.get("/consents", headers=H).json()["purposes"] if p["id"] == "family_care")
+    if client.put("/consents/family_care", json={"granted": True, "source": "settings", "text_hash": hash_}, headers=H).status_code >= 300:
+        return {}
+    made = client.post("/family/people", headers=H, json={"name": "Mum", "age_band": "65-74", "sex": "female", "conditions": ["high_bp", "diabetes"], "attested": True})
+    if made.status_code >= 300:
+        return {}
+    pid = made.json()["person"]["id"]
+    n = 0
+
+    def add(**body) -> None:
+        nonlocal n
+        n += client.post(f"/family/people/{pid}/entries", json=body, headers=H).status_code < 300
+
+    for back in range(29, -1, -1):
+        day = (today - timedelta(days=back)).isoformat()
+        if back % 3 == 2:
+            continue   # a few missing days stay missing: the chart shows a gap, not a guess
+        add(type="bp", date=day, time="08:10", systolic=round(148 - (29 - back) * 0.6 + rng.uniform(-4, 4)), diastolic=round(92 - (29 - back) * 0.3 + rng.uniform(-3, 3)))
+        if back % 2 == 0:
+            add(type="sugar", date=day, time="07:30", value=round(112 + rng.uniform(-10, 14)), unit="mg/dL", when="fasting")
+        if back % 5 == 0:
+            add(type="weight", date=day, time="07:00", kg=round(61.8 - back * 0.02 + rng.uniform(-0.2, 0.2), 1))
+        add(type="pulse", date=day, time="08:12", bpm=round(74 + rng.uniform(-5, 5)))
+    add(type="symptom", symptom="dizzy", date=(today - timedelta(days=4)).isoformat(), time="10:00")
+    add(type="symptom", symptom="tired", date=(today - timedelta(days=2)).isoformat(), time="16:00", note="After the walk")
+    add(type="visit", date=(today - timedelta(days=12)).isoformat(), time="11:00", **{"with": "Dr. Rao"}, note="Routine check. Asked for a sugar test next month.")
+    client.post(f"/family/people/{pid}/questions", json={"text": "Should the morning walk be longer?"}, headers=H)
+    for name, dose, times in (("Amlodipine", "1 tablet", ["08:00"]), ("Metformin", "1 tablet", ["08:30", "20:30"])):
+        client.post(f"/family/people/{pid}/medicines", json={"name": name, "dose_label": dose, "times": times}, headers=H)
+    return {"family_entries": n}
+
+
+def seed_crowd(db, people: int = 140) -> dict:
+    """DEV ONLY. A synthetic crowd for the admin Insights preview: accounts that exist only as numbered ids with a daily-look preferences document, three items in
+    different states and a ledger each, plus a week of nightly batches and canary results as technical events. No real person, no words, no health data."""
+    import doc_store
+    import inbox_rank as rank
+    import inspector
+    import ops_telemetry
+
+    rng = random.Random(11)
+    today = datetime.now(timezone.utc).date()
+    for i in range(people):
+        uid = f"00000000-0000-4000-8000-{i + 1000:012d}"
+        day = today.isoformat()
+        sent = [(today - timedelta(days=k)).isoformat() for k in range(14) if rng.random() < 0.35]
+        prefs = {**rank.default_prefs(), "enabled": rng.random() > 0.12, "last_open": day, "pushes": sent, "opens": [{"d": d, "m": 600} for d in sent if rng.random() < 0.55]}
+        doc_store.put(db, uid, inspector.PREFS, "me", prefs)
+        for ref, kind, area in (("link:sleep_hours->mood", "insight", "sleep"), ("gap:mood", "question", "mind"), ("care:symptom:headache", "care", "body")):
+            if rng.random() < 0.15:
+                continue
+            status = rng.choices(["useful", "answered", "later", "fewer", "new"], [5, 3, 2, 1, 4])[0]
+            if kind == "care":
+                status = "new"
+            iid = inspector.item_id(day, ref)
+            doc_store.put(db, uid, inspector.ITEM, iid, {"id": iid, "day": day, "ref": ref, "kind": kind, "area": area, "text": "synthetic", "why": {}, "status": status})
+        doc_store.put(db, uid, "prediction_ledger", "main", {"stats": {"sleep_hours->mood": {"hit": rng.randint(3, 9), "miss": rng.randint(1, 4)},
+                                                                       "activity_minutes->sleep_hours": {"hit": rng.randint(2, 7), "miss": rng.randint(1, 5)}}, "entries": []})
+    now = datetime.now(timezone.utc)
+    for k in range(7, 0, -1):
+        at = (now - timedelta(days=k, hours=2)).isoformat()
+        seq = 10_000 + k * 2
+        batch = {"event": "batch", "people": people, "inspected": people - rng.randint(0, 2), "skipped": rng.randint(0, 6), "failed": rng.randint(0, 2), "items": people * 2 + rng.randint(-8, 8),
+                 "pushed": rng.randint(20, 45), "duration_ms": rng.randint(40_000, 90_000)}
+        ops_telemetry._ring.append({"seq": seq, "at": at, "kind": "inspector", "request_id": None, "data": batch})
+        ops_telemetry._ring.append({"seq": seq + 1, "at": at, "kind": "inspector", "request_id": None,
+                                    "data": {"event": "canary", "canary_people": 200, "canary_false": rng.randint(1, 8)}})
+    return {"crowd": people}

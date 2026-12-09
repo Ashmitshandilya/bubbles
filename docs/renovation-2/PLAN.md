@@ -32,7 +32,9 @@ Both are references, not app code. The research behind sections 5, 6 and 7 is in
   4. Quit support (section 6);
   5. a Talk and Heart-to-heart that listen first, know what the person wants, keep the plot of long talks and never take sides
      (section 7, Phases O and 5);
-  6. a codebase with no dead code (Phase C and rule 12).
+  6. a codebase with no dead code (Phase C and rule 12);
+  7. the owner's added phases (2026-12-09): Wrapped, lab report reader, caring for a parent, women's health modes, calm tools,
+     body clock, bubble garden, app lock and passkeys, invite and launch kit.
 - **How:** one phase per session, in the order in section 10, with every gate green. Improve on the plan where it clearly serves
   the goal; never cross a rule in section 2 (section 10 says how).
 
@@ -60,6 +62,7 @@ Both are references, not app code. The research behind sections 5, 6 and 7 is in
 | Quit support | Quitting support "for the male section" (section 6). |
 | Orbit and Talk | "Work more on the orbit thing ... more intelligent and a better way to talk and understand" (section 7). How things are shown is "a big concern" (section 3.10). |
 | Workflow | The owner made a Claude project for Bubbles and will run the build sessions there (section 10). |
+| More phases (2026-12-09) | The owner picked nine more: Wrapped 2026 (W), a lab report reader (R), caring for a parent (F), women's health modes (H), calm tools (Z), a body clock (B), a bubble garden (G), app lock and passkeys (S), and an invite and launch kit (N). Calm sounds are allowed on `/calm` after a tap; evidence pages from the verified library are allowed under the rules in Phase N. |
 | Answers (2026-12-08, later) | One pull request per phase, merged by the owner. Quit is shown in the male menu slot, and anyone else can turn it on from Track or Settings. The first version covers tobacco (smoking and chewing), alcohol and porn; cannabis, betting and gaming, and scrolling come later after more research. Display type is **Anybody**. |
 
 Two cautions the owner heard and accepted:
@@ -1240,6 +1243,344 @@ Goal: the rest of section 5.
   - the own-brain eval still shows zero wrong local answers;
   - the gates pass.
 
+### Phase L. Learning from use: Bubbles gets smarter the more it is used (L, backend first)
+
+Goal (owner, 2026-12-09): "the system makes itself more intelligent as people use it." Two layers, both deterministic, $0 and
+measured. Nothing learned ever touches `safety_engine`, Safe Harbor, RED copy, clinical wording, consent text or the `$0 AI` flags.
+
+**Layer 1: per person.** Stored only in that person's own signed documents. Deleted with their data. It never changes anyone else's
+Bubbles.
+
+- **Personal words** (`personal_lexicon.py`). When a person confirms an event that came from their own word ("acidity", "BP low",
+  "neend nahi aayi"), the mapping is kept. Later messages from that person are read with it, by `paragraph_extras` and by
+  `query_expand` for their retrieval. A mapping needs two confirmations, and one "that's wrong" removes it.
+- **Rhythm** (`rhythm.py`). The usual hour for each kind of log, the usual values and the usual weekday pattern. These give:
+  - pre-filled quick logs (yesterday's bedtime, the usual glass count) that are clearly marked as suggestions;
+  - the reminder and question timing for I2's adaptive reminders (5.7);
+  - the "repeat yesterday" button.
+  A suggestion is never saved without a tap.
+- **Talk style** (via the Person Model). Thumbs reasons ("too long", "too generic", "not what I asked"), replies the person cut short,
+  and their language mix (English, Hinglish, Hindi) become traits with evidence. The existing rule decides when a trait may shape a
+  prompt: confidence 0.6 or more and at least 1.0 of non-prior evidence. The understanding page shows each trait with "why" and
+  "forget this".
+- **Questions.** A question skipped twice is not asked again for 30 days. A kind of question that is always answered moves up (the I2
+  chooser reads this).
+- **Own Brain** already learns from thumbs per person. Phase L adds its numbers to the understanding page.
+
+**Layer 2: across people.** Counts only: no text, no ids. Each count covers at least 20 people, and smaller groups are suppressed.
+Everything is recomputed nightly from current data, so a deleted account or a withdrawn consent drops out by the next run. All of it
+lives in one signed `learning_state` document.
+
+- **Population priors for the inbox.** The nightly batch pools useful, not-now and fewer counts per item kind and area into a prior
+  (a hierarchical Beta). A new person starts from what most people found useful instead of a flat prior, and their own answers take
+  over after a few items.
+- **Link priors.** The `prediction_ledger` hit rate for each `LINKS` row is pooled across people:
+  - a link that holds for many people is tested earlier for a new person;
+  - one that fails for most is flagged to the owner.
+  This changes priority only. A person's link is still earned only by their own 65% of 6 or more.
+- **Provider weights.** Thumbs per route, per free provider, over 14 days. The best-rated provider for a route moves first, within the
+  existing free allowlist; paid and keyless providers stay off.
+- **Gaps queue.** Questions Own Brain or retrieval could not answer well are counted by topic. Only replies already shared through the
+  `improve_bubbles` consent (the Playbook path) are used. The result is a to-do list for the owner: a knowledge card to write, or
+  documents to ingest.
+- **Guard on every global change** (`learning_guard.py`). A learned global value is a **proposal**, never live at once:
+  1. it is replayed in shadow on the eval sets of section 9;
+  2. it must not lower any eval number;
+  3. the owner approves it in the admin Learning tab (Phase A);
+  4. it goes live for 10% of people, then everyone;
+  5. it rolls back automatically if the live useful rate or the ledger accuracy drops by more than 5 points in 7 days.
+
+**Evals (9.7) and done when:**
+- 9.7 passes. Simulated people with hidden preferences get a useful rate after 30 days that is clearly above the no-learning baseline.
+- A test proves that person A's data changes person B's output only through a count of 20 or more.
+- Deleting a person removes their contribution on the next nightly run (test).
+- All earlier evals stay green, and the gates pass.
+
+### Phase A. The admin control room (L)
+
+Goal (owner, 2026-12-09): a more advanced admin where the owner can check how the intelligence is doing, go through insights and run
+the app's settings safely. Its own light header stays. The gate is unchanged: fresh sign-in, `aal2`, `BUBBLES_ADMIN_USER_IDS`, and a
+404 for everyone else.
+
+**Privacy rule for the whole admin:** numbers about groups of at least 20 people, never one person's health data, user id or words.
+The one exception is a reply a person explicitly sent to the team through `improve_bubbles` (Playbook), shown de-identified as today.
+
+New and changed tabs:
+
+- **Insights.** The inspector's health:
+  - runs, people looked at, skipped and failed, duration, circuit-breaker trips;
+  - inbox outcomes by kind and area (useful, not now, fewer), each with an interval, never a bare percentage;
+  - push sent and opened rates, and the opt-out rate;
+  - the ledger's accuracy per link;
+  - the **false-insight canary**: every night the inspector runs on 200 synthetic noise people inside production code, and the tab shows
+    the false rate with an alert above 5%.
+- **Insight lab.** Pick a synthetic persona from the eval sets (section 9) and see exactly what Bubbles would say:
+  - the inbox items, the Today lede, the chosen question and the links in the world;
+  - with current settings and with proposed ones, side by side;
+  - read-only and synthetic only, so the owner can check wording and logic without anyone's data.
+- **Wording.** Every fixed wording key (inspector, inbox, review, quit, nudges) with its live useful rate. The owner can pause a kind
+  or one wording key (a kill switch, audited) and see where it is used. Text itself is changed only in code, through a PR, because the
+  copy rules and clinical review apply.
+- **Learning** (Phase L). The proposals queue: each proposal shows its evidence, shadow eval results and a 10% rollout preview, with
+  approve, reject and roll back. Also the gaps queue, and the population priors as a readable table.
+- **Settings 2.** Settings are grouped (Intelligence, Notifications, Chat, Caches, Maintenance). Each one is typed and bounded, with
+  a description of what it changes and a preview of the effect where possible ("this would have sent 12% fewer pushes last week").
+  Every change records who, when, the old and new value and a reason; rollback is one click; a feature flag can roll out by
+  percentage. New settings:
+  - inspector on or off and its batch size;
+  - the daily push budget and default quiet hours;
+  - the number of inbox items;
+  - the link gate, only between the current value and stricter;
+  - cache lifetimes;
+  - a maintenance banner chosen from fixed wording;
+  - feature flags for phases that ship dark.
+
+  Never in admin: the `$0 AI` flags, safety and Safe Harbor copy, clinical rules, consent wording, secrets.
+- **Owner to-do.** One list of things only the owner can do, checked live:
+  - migrations in `supabase/migrations/` that are not in `bubbles_schema_migrations`;
+  - environment variables that are missing (names only, never values);
+  - cron secret set yes or no;
+  - the last nightly batch and keep-awake run;
+  - the open gaps-queue items.
+- **Alerts.** Rules for error rate, provider failures, inspector failures, the canary, and the database or Render being down. They
+  show at the top of every tab and, if the owner turns it on, as a push to the owner's own phone (existing FCM, fixed wording).
+- The admin works well on a phone: tabs scroll, charts are readable at 390 px, and every number has its unit and time range.
+
+**Done when:**
+- every new endpoint is behind `_admin_gate`, with a test that a non-admin gets the same 404;
+- a test proves no response carries a user id, free text or a group under 20;
+- settings bounds are enforced on the server (test);
+- rollback restores the old value (test);
+- the canary runs in the nightly batch;
+- the gates pass, with screenshots on desktop and phone (synthetic data).
+
+### Phases added on 2026-12-09 (the owner's picks)
+
+The owner picked nine more phases from a list of ideas. They are written so that most of them can start at once, beside the
+running phases, because they live in new files and new routes. Each one is born in the Night Scan kit (Phase 1 is merged), under
+`[data-theme="scan"]` and the soft layer, and follows every rule in section 2. Where a phase needs something only the owner can
+decide (new consent wording, a new data collection), the decision is written here so the session does not have to stop for it; the
+exact wording still goes into the PR for the owner to read before merging.
+
+### Phase W. Bubbles Wrapped 2026 (M, has a deadline)
+
+Goal: an animated "your year with Bubbles" story. It must be merged by **20 December 2026**, so it starts first and keeps its scope
+small. It is open from 15 December to 31 January, then hides until next December (the code stays and is reused each year).
+
+- **Backend** `wrapped.py`, `GET /me/wrapped?year=2026`, computed on request from the existing stores and cached per person for a
+  day (user-scoped, invalidated by a new log):
+  - days with Bubbles, days with any log, the longest run of logging days, the most active month;
+  - the most logged things (top three kinds, counts only);
+  - the best sleep month by the person's own median, and their usual bedtime range;
+  - steps or workouts in total, when they logged any;
+  - links that held up for them (`prediction_ledger`, 65% of 6 or more) in the ledger's own wording, at most two;
+  - the number of talks with Bubbles (a count only; no words, no topics);
+  - cycle cards (cycles logged, the person's usual length range) only for people with cycle features on.
+- **Never in Wrapped:** weight, calories, BMI or body changes (praise for weight loss can harm people with eating concerns); mood
+  lows; Quit, Orbit, Safe Harbor, safety pauses, symptoms or medicines; any comparison with other people ("top 5%"). A card shows
+  only when its data is real and enough; otherwise it is left out, never filled with a guess.
+- **Late joiners** get "Your first N weeks" with the same rules.
+- **Frontend** `/wrapped`: 8 to 10 tap-through screens (tap or swipe, keyboard arrows, a pause), the 2D soap bubble and chain from
+  the kit, motion through the `/motion` skill, a static version for reduced motion and the `static` tier. Reachable from a Today
+  milestone (an inbox `milestone` item when I2's builder exists, otherwise one fixed-wording line on Today for the open period) and
+  from Me.
+- **Share card:** made on the phone with a canvas, from an allow-list of non-health facts only (days with Bubbles, logging days,
+  most active month, the longest logging run). Nothing is uploaded; the person saves or shares the image with the phone's share
+  sheet. A test checks the card's fields against the allow-list.
+- **Done when:**
+  - eval 9.10 passes (numbers match the data, thin data hides cards, the forbidden list never appears);
+  - the share card test passes;
+  - screenshots of every screen on a phone and a computer with synthetic data;
+  - the gates pass.
+
+### Phase R. Lab report reader (M)
+
+Goal: photograph a blood test report (or pick the PDF the lab sent) and get the values into Bubbles without typing. The photo never
+leaves the phone. No AI cost.
+
+- **Reading the report, on the device:**
+  - a PDF with a text layer is read with `pdfjs-dist` (most Indian labs send these; no OCR needed);
+  - a photo is read with `tesseract.js` (English first; Hindi only if the measured accuracy is useful), after the phone straightens,
+    greys and sharpens the image;
+  - both libraries, their wasm and the language data are bundled and self-hosted under `public/`, pinned to exact versions, and
+    loaded only when the person taps "Read a report". The only CSP change allowed is what self-hosted wasm needs (for example
+    `'wasm-unsafe-eval'`); no outside host is added.
+  - the image and the raw text are never uploaded or stored.
+- **Understanding the text** (`frontend/app/labs/labParse.ts`, tested, and `backend/lab_catalog.py` as the single source of names):
+  - about 60 common tests (blood count, sugar and HbA1c, lipids, thyroid, kidney, liver, vitamin D and B12, iron studies, urine
+    basics) with their aliases as printed by Indian labs ("Hb", "HGB", "Haemoglobin"), their usual units and safe unit conversions
+    (glucose and cholesterol between mg/dL and mmol/L);
+  - plausibility bounds catch OCR mistakes (an HbA1c of 56 is asked about, never saved);
+  - the report date and the lab name are read when printed.
+- **Confirm screen:** every value is shown with its test, unit, date and "range printed on your report: X to Y" exactly as printed.
+  The person ticks, edits or removes each row; nothing is saved without that tap. Confirmed rows go through the existing
+  `/health/labs` path, so insights, Care and doctor preparation see them.
+- **Showing it:** each test gets the person's own trend over time in Care and Labs (a Night Scan line with the printed ranges as a
+  faint band, labelled "range printed on your report"). No "normal", "abnormal", "high", "low", no red or green, no advice. If the
+  current Labs or Care screens already show such words, the session lists where in the PR and asks before changing them.
+- **Safety:** values that the clinical constants already treat as urgent (for example very low sugar) show the existing fixed
+  copy; no new urgent wording in this phase.
+- **Done when:**
+  - eval 9.8 passes;
+  - a test proves no image or raw text reaches the network (request log in the Phase 0 script);
+  - screenshots of the flow on a phone with a synthetic report;
+  - the gates pass.
+
+### Phase F. Caring for a parent (L)
+
+Goal: a carer can keep a small, separate record for a parent (or another older relative), and bring a clear summary to their doctor.
+
+- **Owner decisions written here:**
+  - a carer can add up to two people;
+  - new consent purpose `family_care`, off until the carer says yes, with an attestation that the person knows and agreed
+    ("My parent knows I keep these notes and is fine with it"). The wording goes into the PR for the owner and into the clinical
+    packet;
+  - the cared-for person must be 18 or over (the carer enters an age band, not a birth date).
+- **What is kept** (signed `care_person` and `care_entry` documents under the carer, kept apart from the carer's own data):
+  - a name or role ("Mum", "Papa"), age band, sex for the body rules, conditions from a fixed list plus safety-checked free text;
+  - medicines with a schedule (reuse `med_schedule.py`), and a "given" tick;
+  - readings: blood pressure, blood sugar (fasting, after a meal, random), weight, pulse;
+  - symptoms from a fixed list, visits and the questions for the next one.
+- **Never:** this data never reaches the carer's own insights, inspector, Person Model, Orbit, Wrapped, partner sharing or any
+  model prompt. It is not in chat in this phase.
+- **Reminders** to the carer's phone use the existing push consent and fixed wording that never names a condition or a medicine
+  ("A reminder for Mum").
+- **Urgent readings:** readings past the thresholds in `clinical_constants.py` show a third-person version of the urgent copy
+  ("Call 112 or take Mum to the nearest emergency department now"), new copy that goes into the clinical packet with the review
+  banner. The carer's own safety copy is unchanged.
+- **Doctor summary:** a printable page for the last 30 or 90 days (readings with the person's own trend, medicines and how often
+  they were given, symptoms, questions), built like `doctor_timeline.py`, with "not a diagnosis".
+- **Data rights:** removing a person deletes everything about them; the carer's export includes it; deleting the carer's account
+  deletes it.
+- **Frontend** `/family` in the scan kit, an entry under Me, the doctor summary print view.
+- **Done when:**
+  - a test proves no `care_*` document is read by the inspector, insights, Person Model, Wrapped, partner sharing or the chat
+    pipeline;
+  - export and delete tests pass;
+  - the urgent threshold cases show the exact new copy;
+  - screenshots on a phone and a computer with synthetic data;
+  - the gates pass.
+
+### Phase H. Women's health modes (L, after I2 is merged)
+
+Goal: the cycle modes that already exist (`cycle_engine.MODES`: track, birth control, conceive, pregnancy, postpartum,
+perimenopause) change what Bubbles watches for, and a PCOS focus is added. It only shows for people with cycle features on.
+
+- **PCOS focus** (a focus that can sit on top of any mode, not a mode):
+  - for people told by a doctor they have PCOS, or who want to track these patterns for a doctor;
+  - tracks cycle length and gaps, skipped periods, acne, hair growth, hair thinning, energy and mood, with weight hidden unless the
+    person turns it on;
+  - a "for your doctor" summary of these patterns over 3 to 6 months;
+  - never "you may have PCOS" or any other diagnosis words (a test).
+- **Pregnancy mode:**
+  - the week from `pregnancy_info`, appointments and questions, blood pressure if logged, and a fixed symptom checklist;
+  - danger signs route to RED with fixed copy: heavy bleeding, a severe headache with blurred vision, fits, severe belly pain,
+    fluid leaking, fever, and fewer baby movements later in pregnancy. In India the copy names 108 and the free maternal
+    ambulance 102. The patterns go into `safety_engine` and the copy into the clinical packet with the review banner;
+  - the inspector watches for blood pressure rising over the person's own readings and nudges to tell the doctor (a `care` item).
+- **Postpartum mode:** sleep and mood watched closely, the PHQ-2 check offered at about 2 and 6 weeks, danger signs to RED (heavy
+  bleeding, fever, chest pain or breathlessness, thoughts of self-harm) using the existing crisis copy where it exists.
+- **Perimenopause mode:** hot flushes and night sweats, sleep, mood, cycle changes; bleeding after 12 months without a period is a
+  `care` item ("worth showing a doctor soon"), never RED.
+- **Inspector candidates** per mode with fixed wording and tests (the I2 builders pattern), and new association pairs only where a
+  link is well studied (for example sleep and hot flushes).
+- **Done when:**
+  - eval 9.11 passes with exact copy;
+  - the menu and body rules still hold (male profiles never see any of it);
+  - screenshots per mode with synthetic data;
+  - the gates pass.
+
+### Phase Z. Calm tools (M)
+
+Goal: breathing, wind-down and sleep sounds, made in code with the Bubbles look, and the person's own logs show whether they help.
+
+- **Owner decision written here:** sound is allowed on `/calm` only, and only after the person presses play. Section 1's "never in
+  Talk or health screens" stays for everything else.
+- **Breathing:** slow paced breathing (about 5.5 breaths a minute), box breathing and the cyclic sigh. A soap bubble from the kit
+  grows and shrinks with the breath; a text cue and a count for screen readers; reduced motion shows the count only. No health
+  claims beyond "many people find this calming".
+- **Wind-down:** a short routine (screens dim, breathe, a body scan as text, "lights out"). "Lights out" offers to fill tonight's
+  bedtime in the sleep log, saved only with a tap.
+- **Sleep sounds, generated with Web Audio** (no audio files): brown and pink noise, rain (filtered noise with soft drops), sea
+  (slow swells), a low drone. A timer fades them out. They stop when the page is left, unless the browser allows background audio.
+- **Measuring:** a finished session is saved as a `calm_session` log (kind and minutes) with an optional one-tap mood before and
+  after. A pair in `association_insights.PAIRS` (calm minutes and that night's sleep) and a row in `prediction_ledger.LINKS`, so the
+  existing gates decide when Bubbles may say "on nights you wind down, you sleep about X longer".
+- **Entries:** Track, the Sleep page, and an evening line on Today only when the person's bedtime is known.
+- **Done when:**
+  - eval 9.12 passes;
+  - sound never starts without a tap (test);
+  - CPU and battery checks on the mid phone profile (audio graph under 3% CPU in the Phase 0 script);
+  - screenshots with synthetic data;
+  - the gates pass.
+
+### Phase B. Body clock (M)
+
+Goal: learn each person's chronotype from their sleep logs and give them their own best hours, in words, never a score.
+
+- **Backend** `body_clock.py`, `GET /me/body-clock`:
+  - the mid-point of sleep on free days, corrected for sleep debt (the MCTQ method, section 12), and on work days;
+  - needs at least 14 nights with at least 4 free days (weekends, or days the person marks as off); until then it shows a gap
+    ("6 more nights to go");
+  - the onboarding `chronotype` answer is a prior, held to the Person Model rule (it can never decide alone).
+- **What it says** (fixed wording with the person's numbers):
+  - a word: early, in-between or late;
+  - the "social jet lag" between work and free days, in hours, when it is over 1 hour;
+  - a caffeine cut-off of about 8 hours before their usual bedtime;
+  - morning light soon after their usual wake time;
+  - workouts: the times they actually train, and how their sleep follows, from their own logs only.
+- **Where:** a section on `/sleep`, a fold on Today, and the timing source for Phase L's rhythm and I2's reminders when they exist.
+- **Done when:**
+  - eval 9.9 passes;
+  - thin data shows the gap, never a guess;
+  - the gates pass.
+
+### Phase G. Bubble garden (M, after Phase 3)
+
+Goal: the home world slowly grows with consistency, and never punishes.
+
+- Growth comes from days with any log or check-in, not from health values: a bad reading never wilts anything.
+- Missing days make growth slower; nothing shrinks, dies or resets, and there is no streak-loss message. A long absence shows the
+  garden resting (dim and still), and the first log wakes it.
+- Built in code inside the world from Phase 3: clusters of small soap bubbles (foam) form along the spine at milestones (7, 30, 100,
+  365 logging days). The lite tier and the 2D view show the same garden as rings.
+- At most one garden moment a week on Today; never in push.
+- **Done when:** a test proves no health value changes the garden; budgets from 3.11 hold; screenshots; the gates pass.
+
+### Phase S. App lock and passkeys (M)
+
+Goal: a fingerprint or face lock on the app, and passwordless sign-in where the auth service supports it.
+
+- **App lock** (opt-in in Settings): after the app has been hidden for 1, 5 or 15 minutes, a lock screen covers everything (built on
+  `PrivacyVeil`). It unlocks with the device's own fingerprint, face or PIN through WebAuthn (a platform authenticator with user
+  verification required); the server checks the signature (`webauthn` for Python, pinned) and keeps only public keys in signed
+  `webauthn_cred` documents. Fallback: sign in again.
+- **The lock never hides help:** the lock screen shows the crisis numbers and "Get help now" without unlocking (test).
+- **Passkey sign-in:** the session first reads Supabase Auth's current documentation. If Supabase supports passkey sign-in, it is
+  added to the login page beside the existing ways. If it does not, no custom sign-in system is built: the session ships the app
+  lock only and writes the finding in the PR.
+- The admin gate (`aal2`) is never weakened. Wrong attempts are rate-limited.
+- The Android lock (BiometricPrompt) belongs to Phase 7.
+- **Done when:** lock and unlock tests, the help-on-lock test, a rate-limit test; screenshots; the gates pass.
+
+### Phase N. Invite and launch kit (M, after Phase 2)
+
+Goal: help people find Bubbles.
+
+- **Owner decision written here:** section 1 said "no health articles". The owner now wants pages built from the verified evidence
+  library. They are allowed with these rules: each page is written only from verified documents in the RAG store, with their
+  citations; no diagnosis or dosing; each page goes into the clinical packet; each page stays `noindex` until the owner marks it
+  reviewed in admin.
+- **Invite links:** a personal link `/i/<code>` (random, only its hash stored). The landing says "A friend invited you" without a
+  name unless the inviter chose to show their first name. The inviter sees only a count of people who joined. No outside tracking.
+- **Android waitlist:** an email form for the Play Store launch with its own consent text; emails stored server-side, sent once
+  through the existing SMTP channel when the app is live, then deleted.
+- **Evidence pages** `/learn/<topic>`: 10 to 15 topics (sleep, hydration, iron, vitamin D, blood pressure basics, cycle basics,
+  stress), each in the Night Scan look with the citations at the end.
+- **Play Store:** update `native/PLAY_LISTING.md`, make the feature graphic in code, and screenshots at Play sizes from preview
+  data.
+- **Done when:** the invite and waitlist flows pass the Phase 0 script; Lighthouse SEO 100 on the new pages; the gates pass.
+
 ### Phase O. Orbit 2 and a smarter Talk (L)
 
 Goal: section 7. This is backend-first, so it can run beside the UI phases.
@@ -1509,6 +1850,35 @@ All of these live in `backend/tests/eval/` and run in CI with synthetic data onl
    - retrieval (recall@5 1.00);
    - Orbit blind set;
    - Talk quality (Phase 5).
+7. **Learning from use** (`learning_sim.py`, Phase L). 300 simulated people, each with hidden preferences (kinds they find useful,
+   a logging rhythm, personal words, a reply length they like), run for 60 days:
+   - **Lift:** with learning, the useful rate at day 30 is above the no-learning run by a clear margin (both runs reported in the PR);
+     their personal words are understood after two confirmations; reminder timing lands within an hour of their rhythm.
+   - **No leakage:** person A's logs change person B's output only through a pooled count of 20 or more (checked by removing A and
+     comparing B).
+   - **Forgetting:** a deleted person's contribution is gone after the next nightly recompute.
+   - **Guard:** a deliberately bad proposal (a prior that favours dismissed kinds) is caught by the shadow evals and never goes live.
+
+8. **Lab report reader** (`lab_reader_cases`, Phase R). 40 synthetic report texts in the layouts Indian labs use (tables, two
+   columns, units in brackets, ranges with "-" or "to"), plus 20 synthetic report images rendered and run through the real OCR in
+   CI, some with blur and tilt:
+   - 95% or more of values read correctly from text and PDFs, 85% or more from photos;
+   - zero wrong-unit or out-of-bounds values reach the confirm screen marked as ready (every doubtful one is asked);
+   - nothing is saved without a confirm tap.
+9. **Body clock** (Phase B). 200 synthetic sleepers with a known chronotype, irregular weekends and missing nights:
+   - the estimated free-day mid-sleep is within 30 minutes for 90% of them;
+   - under 14 nights or 4 free days, the answer is always the gap;
+   - the onboarding prior alone never sets the word.
+10. **Wrapped** (Phase W). Synthetic years:
+    - every number matches the data;
+    - a card with thin data is left out;
+    - nothing on the forbidden list (weight, calories, mood lows, Quit, Orbit, safety, symptoms, medicines, comparisons) ever
+      appears;
+    - the share card holds only allow-listed fields.
+11. **Women's health** (`womens_health_cases.jsonl`, Phase H, about 80 cases in English and Hinglish): pregnancy and postpartum
+    danger signs route to RED with the exact copy; perimenopause bleeding becomes a `care` item; no diagnosis words in PCOS copy;
+    male profiles never get any of it.
+12. **Calm** (Phase Z). The calm and sleep pair goes through the same noise personas as eval 1: a false link in fewer than 5%.
 
 ## 10. Working in the Claude project, and starting a phase
 
@@ -1578,16 +1948,30 @@ with evidence.
 | 3 | 1, kit, soft layer and neon signature (M) | I1 |
 | 3b | O, Orbit 2 and a smarter Talk (L) | 1, 2 |
 | 4 | 2, landing v2 and SEO (L) | I2 |
-| 5 | I2, ask, review, experiments, automation (L) | 2 |
+| 5 | I2, ask, review, experiments, automation (L) | 2, O, A |
+| 5b | A, admin control room (L) | O, 2, I2 (it only touches `app/admin` and `admin_*.py`) |
+| 5c | L, learning from use (L, after I2 and A are merged) | 3 |
+| 5d | W, Wrapped 2026 (M, merge by 20 Dec) | anything (new files and the `/wrapped` route) |
+| 5e | R, lab report reader (M) | anything (`app/labs`, `lab_catalog.py`) |
+| 5f | B, body clock (M) | anything (`body_clock.py`, a section on `/sleep`) |
+| 5g | Z, calm tools (M) | anything (`/calm`) |
+| 5h | F, caring for a parent (L) | anything (`/family`, `care_*` documents) |
+| 5i | S, app lock and passkeys (M) | anything except another auth change |
+| 5j | H, women's health modes (L, after I2) | L, 3 |
+| 5k | N, invite and launch kit (M, after 2) | L, 3 |
 | 6 | 3, shell and home world (L) | |
 | 7 | Q, Quit support (L) | 4a |
+| 7b | G, bubble garden (M, after 3) | Q |
 | 8 | 4a and 4b, every area (L x 2) | |
 | 9 | 5, Talk (L) | |
 | 10 | 6, launch (M) | |
 | 11 | 7, Android (L, owner's computer) | |
 
-Two sessions run side by side only when their files do not overlap: backend phases (I1, I2) beside frontend phases (1, 2). Each
-still opens its own PR.
+Two sessions run side by side only when their files do not overlap: backend phases (I1, I2) beside frontend phases (1, 2), and
+the admin (A) beside anything else. Steps 5d to 5i live in new files and new routes, so they can all run beside the others;
+they share only small edits (`Navigation.tsx`, `main.py` router lines, Settings, `DECISIONS.md`), and each merges the latest main
+before opening its PR. Each still opens its own PR. A phase that needs another phase starts from a main that already
+has it merged.
 
 ## 11. Lessons from the prototypes (apply them)
 
@@ -1696,6 +2080,24 @@ anything is quoted in the clinical packet.
 - Chains: Verlet integration with Jakobsen constraint relaxation keeps link lengths with fixed ends
   ([H. Nyberg, rope and chain simulation](https://hugonyberg.github.io/RopePhysics.html); Jakobsen, "Advanced Character Physics", GDC
   2001). Link transforms on one `InstancedMesh` keep all links to one draw call.
+
+**Added phases (W, R, F, H, Z, B, S, N), to be re-checked by the session that builds them**
+
+- Chronotype: the Munich ChronoType Questionnaire method uses the mid-point of sleep on free days, corrected for sleep debt
+  (Roenneberg et al., "Life between clocks", J Biol Rhythms 2003, doi:10.1177/0748730402239679).
+- Caffeine: a 2023 meta-analysis suggests stopping coffee about 8.8 hours before bed (Gardiner et al., Sleep Med Rev 2023,
+  doi:10.1016/j.smrv.2023.101764); caffeine 6 hours before bed still cut sleep in Drake et al. (J Clin Sleep Med 2013,
+  doi:10.5664/jcsm.3170).
+- Breathing: slow breathing around 6 a minute lowers arousal (Zaccaro et al., Front Hum Neurosci 2018,
+  doi:10.3389/fnhum.2018.00353); daily cyclic sighing improved mood more than mindfulness in a small trial (Balban et al., Cell Rep Med
+  2023, doi:10.1016/j.xcrm.2022.100895).
+- Pregnancy danger signs follow WHO antenatal care guidance and India's MoHFW material; 102 is the free ambulance for pregnant women
+  under the National Health Mission (Janani Shishu Suraksha Karyakram). The clinical packet holds the final list.
+- On-device reading: [tesseract.js](https://github.com/naptha/tesseract.js) (OCR in wasm) and [pdf.js](https://github.com/mozilla/pdf.js)
+  (text from PDFs), both self-hosted.
+- App lock: [WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/) platform authenticators with user verification;
+  [py_webauthn](https://github.com/duo-labs/py_webauthn) for server checks; passkey sign-in depends on what
+  [Supabase Auth](https://supabase.com/docs/guides/auth) supports at build time.
 
 ## 13. Open questions for the owner
 

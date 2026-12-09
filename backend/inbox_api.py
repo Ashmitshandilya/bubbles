@@ -3,7 +3,8 @@
   GET  /me/inbox              today's items (also part of GET /today); the first open of a day runs the cheap steps inline
   POST /me/inbox/{id}         {"action": "useful" | "later" | "fewer" | "answer", "option": "<id of one of the item's options>"}
   PUT  /me/inbox/prefs        {"enabled": true | false}: the Settings switch "Let Bubbles look over my logs each day"
-  POST /internal/inspect/run  header X-Cron-Secret (the same BUBBLES_CRON_SECRET the phone reminders use); anything else is the same plain 404
+  POST /internal/inspect/run  header X-Cron-Secret (the same BUBBLES_CRON_SECRET the phone reminders use); anything else is the same plain 404.
+                              After the batch it starts the nightly false-insight canary (once a day) and checks the admin alerts.
 
 Everything is the person's own: items are signed documents scoped to them, and the cron answer is counts only (no id, no text).
 """
@@ -16,7 +17,9 @@ from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+import admin_alerts
 import inspector
+import inspector_canary
 import wellness_common as W
 from push_api import cron_secret_ok
 
@@ -63,6 +66,16 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
     return router
 
 
+def _after(db: Any) -> None:
+    """Once the batch is done: tonight's false-insight canary (a background thread, at most once a day) and a look at the alerts (a phone message only if the
+    owner switched it on and something new turned on). Neither can change the answer."""
+    try:
+        inspector_canary.maybe_run()
+        admin_alerts.check_and_notify(db)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def build_cron_router(db: Any) -> APIRouter:
     router = APIRouter()
 
@@ -74,7 +87,9 @@ def build_cron_router(db: Any) -> APIRouter:
         if not _running.acquire(blocking=False):
             return {"status": "success", "skipped": "already_running"}
         try:
-            return {"status": "success", **await run_in_threadpool(inspector.run_batch, db)}
+            out = await run_in_threadpool(inspector.run_batch, db)
+            await run_in_threadpool(_after, db)
+            return {"status": "success", **out}
         finally:
             _running.release()
 

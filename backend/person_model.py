@@ -78,6 +78,12 @@ TRAITS: dict[str, dict[str, Any]] = {
         "values": {"high": "You often like to hear that things are okay between you and someone close.", "usual": "You do not need a lot of reassurance from the people close to you."},
         "prompt": {"high": "values reassurance about close relationships", "usual": "does not look for much reassurance"},
         "learns": "how you feel about reassurance"},
+    "support_style": {
+        "values": {"listen_first": "When something hurts, you like to be heard before anything else.", "think_together": "When something hurts, you like to understand why it keeps happening.",
+                   "try_something": "When something hurts, you like one small thing to try.", "say_it": "When something hurts, you like help finding the words to say it."},
+        "prompt": {"listen_first": "when hurting wants to be heard first: no advice unless asked", "think_together": "when hurting wants to understand the pattern before any advice",
+                   "try_something": "when hurting likes one small, concrete thing to try", "say_it": "when hurting likes help finding the words to say something"},
+        "learns": "how you like to be supported when something hurts"},
     "conflict_style": {
         "values": {"pursues": "In a disagreement, you tend to want to talk it through right away.", "withdraws": "In a disagreement, you tend to need space first.",
                    "balanced": "In a disagreement, you are somewhere in between."},
@@ -106,6 +112,8 @@ NOTES: dict[str, tuple[str, str]] = {
     "stress_phrase": ("you said so", "you have said so {n} times"),
     "orbit_checkin": ("you said so in a check-in", "you said so in {n} check-ins"),
     "association": ("your own logs show it", "your own logs show it"),
+    "support_chip": ("you chose it in a Heart-to-heart", "you chose it in {n} Heart-to-hearts"),
+    "support_ask": ("you asked for it in a talk", "you asked for it in {n} talks"),
     "confirmed": ("you told us it is right", "you told us it is right"),
     "stars": ("it is a traditional association in your Stars lens", "it is a traditional association in your Stars lens"),
 }
@@ -488,3 +496,29 @@ def observe_evidence(db: Any, uid: str, items: list[tuple[str, str, str, str, fl
     """For Orbit check-ins and the association engine: ``(trait, value, source, note, weight)`` items, added together."""
     now = now or datetime.now(timezone.utc)
     _apply(db, uid, lambda m: [add_evidence(m, t, v, s, n, w, now) for t, v, s, n, w in items])
+
+
+SUPPORT_OF_NEED = {"vent": "listen_first", "understand": "think_together", "skill": "try_something", "draft": "say_it"}
+
+
+def support_style(db: Any, uid: str, now: datetime | None = None) -> str | None:
+    """The need this person usually brings when something hurts (``vent``, ``understand``, ``skill`` or ``draft``), when it is known well enough to use
+    (the usual gate: confirmed, or confidence 0.6 with real evidence). Only used to choose between two readings of an unclear message. Never raises."""
+    try:
+        model = load(db, uid)
+        entry = resolve("support_style", model.get("traits", {}).get("support_style") if isinstance(model.get("traits"), dict) else None, now or datetime.now(timezone.utc))
+        if isinstance(entry, dict) and entry.get("used") and entry.get("values"):
+            return next((need for need, v in SUPPORT_OF_NEED.items() if v == entry["values"][0]), None)
+    except Exception as error:  # noqa: BLE001
+        _log("support_style", error)
+    return None
+
+
+def observe_support(db: Any, uid: str, need: str, chosen: bool, now: datetime | None = None) -> None:
+    """After a Heart-to-heart or mind turn whose need was clear: a chip counts 1, a plain ask half. Only a fixed note is stored, never the message. Learned only
+    with the same yes as the other details noticed in chat."""
+    value = SUPPORT_OF_NEED.get(need)
+    if not value or not _may_learn_from_chat(db, uid):
+        return
+    now = now or datetime.now(timezone.utc)
+    _apply(db, uid, lambda m: add_evidence(m, "support_style", value, "chat", "support_chip" if chosen else "support_ask", 1.0 if chosen else 0.5, now))

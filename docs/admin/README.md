@@ -84,9 +84,9 @@ One table, `bubbles_ops_events(id, at, kind, request_id, data jsonb)`. `data` ma
 | `ai_attempt` | provider, model, position (1 = first tried), outcome (`success`, `error`, `timeout`, `budget_spent`, `invalid_json`), error_category, latency_ms, token counts (`input_tokens`, `output_tokens`, `total_tokens`, `cached_tokens`) |
 | `ai_reply` | outcome (`answered` or `degraded`), provider, model, attempts, fallback_used, total_ms. Written only after the answer passed validation. |
 | `error` | category (auth, authorization, validation, rate_limit, database, rag, ai_provider, timeout, network, cache, internal), component, route, error_class, severity. Never the message. |
-| `audit` | action, target, old, new, outcome, actor (the administrator's id; operators are not health-data subjects) |
+| `audit` | action, target, old, new, outcome, actor (the administrator's id; operators are not health-data subjects), reason (what the administrator typed for a settings change, at most 120 characters) |
 | `funnel` | step: one of a fixed list (`core`, `extras`, `later`, `completed`, `under_18`). A count of people reaching a first-run setup step, never an answer. Needs `20261016_bubbles_ops_funnel.sql`; until then it stays in memory. |
-| `inspector` | the daily look over people's logs. `event`: `batch` (whole-number counts: `people`, `inspected`, `skipped`, `over_budget`, `failed`, `items`, `pushed`, `duration_ms`) or `feedback` (`action`: `useful`, `later`, `fewer`, `answered`; `item_kind`: `insight`, `question`, `nudge`, `milestone`, `care`, `review`). Never a person, a value or a word of an item. Needs `20261208_bubbles_ops_inspector.sql`; until then it stays in memory. The admin charts for it come later; the events are recorded now. |
+| `inspector` | the daily look over people's logs. `event`: `batch` (whole-number counts: `people`, `inspected`, `skipped`, `over_budget`, `failed`, `items`, `pushed`, `duration_ms`, and `tripped` and `partial` as 0 or 1), `feedback` (`action`: `useful`, `later`, `fewer`, `answered`; `item_kind`: `insight`, `question`, `nudge`, `milestone`, `care`, `review`) or `canary` (two whole numbers from the nightly synthetic run: `canary_people`, `canary_false`). Never a person, a value or a word of an item. Needs `20261208_bubbles_ops_inspector.sql`; until then it stays in memory. The Insights tab charts it. |
 | `client` | code: one of a fixed list (`render_error`, `unhandled_rejection`, `chunk_load_failed`, `api_unreachable`, `sign_in_refresh_failed`, `stream_fallback`), sent by the website or app to `POST /telemetry/client`. Same migration. |
 
 The portal's own `/admin/*` requests are not recorded as traffic. Retention: technical events `telemetry_retention_days` (default 14, settable 1 to 90), funnel and inspector rows 90 days, audit rows 365 days, pruned at most hourly.
@@ -116,27 +116,35 @@ Everything here is counts and rates, worked out when the page is read. **Cost** 
 
 ## Safe settings
 
+Every setting is typed, has bounds the server enforces (a value outside them is refused with 422 and the refusal is audited), a default, and a **reason** (3 to 120 characters) that is stored with the audit row (who, when, old value, new value, why). `POST /settings/rollback` puts a key back to the value before its last change (itself audited). The console shows each setting's history, and, for the three that change what people see, a **preview** of the effect before saving. Only keys in `admin_settings._spec()` can be edited.
+
 | Key | Values | Effect |
 |---|---|---|
-| `provider_paused.<Gemini, Groq, NVIDIA, Mistral>` | true/false | Skips that provider. Applied after the policy gate, so it can only remove a provider, never add, reorder or reach the keyless pool. Read from memory on the chat path; if unreadable, nothing is paused. All paused = the existing calm fallback message, and the portal shows an urgent note. |
-| `cache_enabled.<sign_in, consent, profile_sync, embedding, rag_policy, style_block, profile_context>` | true/false | Turns a server cache off (and empties it). |
-| `telemetry_retention_days` | 1 to 90 | Prune age for technical events. |
+| `inspector_enabled`, `inspector_batch` (10 to 1,000 people) | on/off, number | Pause the nightly look, or limit how many people one run handles. |
+| `inbox_items` (1 to 3 a day) | number | Items written per person per day. A care item still wins a slot. |
+| `link_gate_t` (3.6 to 6.0) | number | How clear a link must be before it is said. **Stricter only**: it cannot go below the shipped 3.6. |
+| `flag.inbox_for_you`, `flag.inbox_push` (0 to 100%) | percent | Share of people who get the For you section or the daily push. Chosen by a stable hash of the person, so people stay in or out as the number moves (`feature_flags.py`). |
+| `kind_paused.<insight, question, milestone>`, `wording_paused.<key>` | on/off | Kill switch for a whole kind or one fixed wording (the Wording tab). Care items (a symptom that keeps coming back) cannot be paused. |
+| `inbox_push_per_week` (0 to 3), `push_daily_cap_default` (0 to 20), `quiet_hours_start/end` | numbers, 24 h time | Defaults for people who have not chosen their own. |
+| `alerts_push` | on/off | Send the owner's own phone one fixed message when an alert turns on. |
+| `provider_paused.<Gemini, Groq, NVIDIA, Mistral>` | on/off | Skips that provider. Applied after the policy gate, so it can only remove a provider, never add, reorder or reach the keyless pool. All paused = the calm fallback message. |
+| `cache_enabled.<name>`, `cache_ttl.<name>` | on/off, seconds | Turns a server cache off (and empties it) or sets how long it keeps entries, within a bound per cache. |
+| `telemetry_retention_days` (1 to 90) | number | Prune age for technical events. |
+| `maintenance_banner` | one fixed notice, or none | A fixed-wording notice at the top of Today. |
 
-Anything else is refused with 422 and the refusal is audited. Not editable from the portal: secrets, safety rules, clinical constants, sign-in providers, RLS, DNS, billing, model allow-lists, the paid and keyless switches. Settings live in one process (DEPLOY.md: one Render instance).
+Not editable from the portal: secrets, safety rules, clinical constants, consent wording, sign-in providers, RLS, DNS, billing, model allow-lists, the paid and keyless switches. Settings live in one process (DEPLOY.md: one Render instance).
 
-## Caching
+## Insights, Insight lab, Wording, Owner to-do and Alerts (Phase A)
 
-| Cache | Key | Lifetime | Invalidated by | Why it is safe |
-|---|---|---|---|---|
-| `sign_in` | SHA-256 of the token | 30 s, never past the token's own expiry | expiry; Clear caches; turning it off | Successes only; the two-step check ran before storing; `/admin` always checks fresh. Accepted trade-off: a token signed out elsewhere keeps working for up to 30 s. |
-| `consent` | (user id, consent version) | 5 min | `consent.set_ai_chat` (before and after the write), `doc_store.delete_everything` | Read errors are never stored, and an unreadable answer means "no". A withdrawal applies to the very next message. |
-| `profile_sync` | user id | 1 h | expiry | Holds only "this person's name is already stored". |
+**The privacy rule for all of it: numbers about groups of at least 20 people, never one person's health data, user id or words.** A cell with fewer than 20 people behind it is returned as `{suppressed: true}` with no counts; a rate needs 20 reactions and always comes with a 95% interval (Wilson); responses carry no ids and no free text (a test walks every response for both).
 
-The chat path adds four more: `embedding` (the meaning-search numbers for a recent question; keyed by a hash of the normalised question, no user id, 1 h, a failed call is never stored), `rag_policy` (each reading page's handling rule, global, 1 h, cleared when a document is ingested), `style_block` (a person's tone settings, 2 min, cleared when the first-run setup or the name is saved, an empty answer is never stored) and `profile_context` (profile and preferences read for replies, 1 min, same invalidation). Memory items and health events are deliberately not cached: a detail saved a second ago is in the next reply.
+- **Insights** (`GET /insights?range=24h|7d|30d`): the nightly look (runs, people, failures, items), the **false-insight canary** (every night, after the nightly look, the real daily look runs on 200 generated people with nothing planted; any link or change it reports is false; an alert above 5%), what people did with items by kind and by area, phone notifications (sent, opened Today the same day, opted out; Bubbles does not track taps), and how right the learning loop's guesses are per link. Cached for ten minutes.
+- **Insight lab** (`GET /lab/personas`, `POST /lab/run`): generated people with a known truth (`inspector_personas.py`); shows what Bubbles would say, and what it would say with a proposed setting beside the one in force. Saves nothing.
+- **Wording** (`GET /wording`): every fixed wording with where it is used and how often it was found useful; the kill switches are settings (`kind_paused.*`, `wording_paused.*`).
+- **Owner to-do** (`GET /todo`): migrations not yet applied, missing server settings and scheduled jobs that are not running, each checked live; names only, never values. Built from `schema_status.KNOWN`.
+- **Alerts** (`GET /alerts`): plain rules over technical numbers (database, providers, error rate, nightly look, canary) shown above every tab, and optionally as one fixed phone message (`notify`, run by the cron; it names no rule, person or number).
 
-Every cache is per user or holds no user data, lives in process memory only, and falls back to the normal lookup on any internal error. Concurrent identical misses share one lookup. Stats (hit rate, misses, how long a miss takes) appear under Overview, then Errors and caches. The browser keeps its existing 20-second per-user read cache (`app/lib/api-cache.ts`), which already de-duplicates identical reads in flight. Admin reads bypass it.
-
-There is no account-deletion route today. If one is added it must call `ttl_cache.clear_all()`.
+Deferred: the Learning tab (it needs Phase L) and the gaps queue.
 
 ## Endpoints
 
@@ -153,7 +161,10 @@ All routes are under `/admin`, admin only, and absent from the schema. Ranges ar
 | `GET /live?since=<cursor>` (same as `/events/live?after=`) | the Live page: events after a cursor from memory, newest last, **with `uid` on `api` and `ai_attempt` events** (see the named exception below); `restarted` and `gap` flags |
 | `GET /overall?range=1h\|24h\|7d\|30d\|all` | the Overall page: totals, per-model rates and latency, per-stage latency, funnel, retention, consent rates, safety by day, community and push counts. Counters come from `ops_rollups_daily` (durable) plus raw events after the watermark |
 | `GET /usage?range=` | usage counts, cost at read time and active-people integers (see above) |
-| `GET /settings`, `PUT /settings {key, value}` | safe settings |
+| `GET /settings`, `PUT /settings {key, value, reason}` | safe settings with bounds, defaults and last change |
+| `POST /settings/rollback {key, reason}`, `GET /settings/history?key=`, `POST /settings/preview {key, value}` | undo the last change, the key's audit trail, the effect of a change before saving |
+| `GET /insights?range=`, `GET /wording`, `GET /todo`, `GET /alerts` | the Phase A tabs (groups of 20 or more only) |
+| `GET /lab/personas`, `POST /lab/run {persona, ...}` | the Insight lab |
 | `GET /audit?range=` | admin actions and sampled refusals |
 | `POST /cache/clear` | clears every server cache (audited) |
 

@@ -38,6 +38,8 @@ import {
 } from "./event-decisions";
 import { parseRatings, ratingsPath, type Feedback, type FeedbackReason, type Rating } from "./feedback";
 import { continuingLabel, mapMessageRows, olderCursor, parseEntry, pickLatest, prependOlder, scrollPlan } from "./resume";
+import { ListeningLine, NeedChips, SayItSheet, ThreadMemory } from "./ThreadKit";
+import { readPlan, type NeedChip, type ReplyPlan } from "../orbit/thread";
 import { ChatHttpError, emptyStream, loaderCalm, requestChat, showPartial, type StreamView } from "./stream";
 import {
   BubblesReply,
@@ -129,6 +131,12 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
   const [announcement, setAnnouncement] = useState("");
   const [urlSearch, setUrlSearch] = useState<string | null>(null);
   const [askTick, setAskTick] = useState(0);
+  // Heart-to-heart: the chip picked for this talk, how the last reply was read, the "Help me say it" sheet, and a nudge to read the talk's note again after each reply.
+  const [needChip, setNeedChip] = useState<NeedChip | null>(null);
+  const [lastPlan, setLastPlan] = useState<ReplyPlan | null>(null);
+  const [sayOpen, setSayOpen] = useState(false);
+  const [noteTick, setNoteTick] = useState(0);
+  const orbitTalk = mode === "orbit" || threadMode === "orbit";
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -242,7 +250,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
         // Words arrive on the stream when the server has one; any trouble falls back to plain POST /chat (see stream.ts).
         const { payload } = await requestChat({
           fetcher: fetchBubbles,
-          body: JSON.stringify({ conversation_id: conversationId, message: text, message_id: messageId, ...(mode === "orbit" || threadMode === "orbit" ? { mode: "orbit" } : {}) }),
+          body: JSON.stringify({ conversation_id: conversationId, message: text, message_id: messageId, ...(orbitTalk ? { mode: "orbit", ...(needChip ? { need: needChip } : {}) } : {}) }),
           onMeta: (meta) => {
             if (view === viewRef.current) setStream((prev) => ({ ...prev, meta }));
           },
@@ -286,6 +294,10 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
         // An urgent reply announces itself through its role="alert" banner.
         const spoken = safety.safetyLevel !== "RED" ? `Bubbles replied: ${reply.content.replace(/[*#]/g, "")}` : "";
         setAnnouncement(`${correction ? "Bubbles withdrew an earlier urgent warning. " : ""}${spoken}`.trim());
+        if (orbitTalk) {
+          setLastPlan(readPlan(body?.plan));
+          setNoteTick((n) => n + 1);
+        }
         if (!conversationId && typeof body?.conversation_id === "string") {
           setConversationId(body.conversation_id);
           if (historyWanted.current) void loadHistory();
@@ -303,7 +315,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
         setStream(emptyStream);
       }
     },
-    [conversationId, fetchBubbles, loadHistory, mode, threadMode]
+    [conversationId, fetchBubbles, loadHistory, orbitTalk, needChip]
   );
 
   /** Best effort: thumbs already given in this conversation. A failure just means no highlighted thumbs. */
@@ -343,6 +355,8 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
   );
 
   const clearThread = useCallback(() => {
+    setLastPlan(null);
+    setNeedChip(null);
     setMessages([]);
     setError(null);
     setFailed(null);
@@ -884,6 +898,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                 )}
                 {sending && (partial ? <PartialReply text={stream.text} /> : <ThinkingBubble calm={loaderCalm(stream) && !harborVoice} />)}
               </ol>
+              {orbitTalk && !sending && !harborVoice && messages.at(-1)?.role === "assistant" && <div className="pt-2"><ListeningLine plan={lastPlan} /></div>}
             </div>
           </div>
           <p className="sr-only" aria-live="polite">
@@ -905,6 +920,13 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                     </button>
                   )}
                 </div>
+              )}
+
+              {orbitTalk && (
+                <>
+                  <ThreadMemory conversationId={conversationId} refresh={noteTick} onRestore={setNeedChip} />
+                  <NeedChips value={needChip} onChange={setNeedChip} onSay={() => setSayOpen(true)} disabled={composerDisabled} />
+                </>
               )}
 
               <form
@@ -974,6 +996,8 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
       </div>
 
       <MobileNav />
+
+      {orbitTalk && <SayItSheet open={sayOpen} onClose={() => setSayOpen(false)} />}
 
       <dialog
         ref={drawerRef}

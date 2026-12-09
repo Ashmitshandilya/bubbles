@@ -126,7 +126,7 @@ export function BubblesDefs({ u }: { u: string }) {
 }
 
 /** The neck, drawn separately so the character can tuck it into the coat collar. */
-export function BubblesNeck({ u, still = false }: { u: string; still?: boolean }) {
+function BubblesNeck({ u, still = false }: { u: string; still?: boolean }) {
   return (
     <g className={still ? undefined : "cf-neck"}>
       <path d={NECK_PATH} fill={`url(#${u}-furSide)`} />
