@@ -1,0 +1,46 @@
+{
+  "note": "Suggestions only. Nothing is set automatically. Dates are checked against two sources each where noted. Moon-sighted dates can move by a day.",
+  "checked": "2026-12-09",
+  "fasts": [
+    {
+      "id": "ramadan-2027",
+      "name": "Ramadan",
+      "kind": "range",
+      "start": "2027-02-08",
+      "end": "2027-03-09",
+      "type": "no_food",
+      "expected": true,
+      "sources": ["https://gulfnews.com/uae/ramadan/when-does-ramadan-2027-begin-everything-you-need-to-know-1.500630523", "https://www.thenationalnews.com/news/uae/2026/10/06/ramadan-2027-uae-dates-eid-al-fitr-holiday/"]
+    },
+    {
+      "id": "chaitra-navratri-2027",
+      "name": "Chaitra Navratri",
+      "kind": "range",
+      "start": "2027-04-07",
+      "end": "2027-04-15",
+      "type": "fruit_only",
+      "expected": false,
+      "sources": ["https://www.drikpanchang.com/navratri/chaitra-vasant-navratri-dates.html?year=2027", "https://hindutone.com/festivals/chaitra-navratri-2027/"]
+    },
+    {
+      "id": "sharad-navratri-2027",
+      "name": "Sharad Navratri",
+      "kind": "range",
+      "start": "2027-09-30",
+      "end": "2027-10-09",
+      "type": "fruit_only",
+      "expected": false,
+      "sources": ["https://www.drikpanchang.com/navratri/navratri-date.html?year=2027", "https://astrosight.ai/festivals/navratri/2027"]
+    },
+    {
+      "id": "karva-chauth-2027",
+      "name": "Karva Chauth",
+      "kind": "day",
+      "start": "2027-10-18",
+      "end": "2027-10-18",
+      "type": "no_water_till_moonrise",
+      "expected": false,
+      "sources": ["https://ishvaram.com/karwa-chauth-2027/", "https://www.drikpanchang.com/hindu-festivals/karwa-chauth/karwa-chauth.html?lang=en"]
+    }
+  ]
+}

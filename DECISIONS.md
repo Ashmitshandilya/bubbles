@@ -956,6 +956,14 @@ Docs: `docs/admin/README.md` (named exception, Add another admin, rollup and cro
 - Eval set grown from 154 to 274 labelled messages (new phrasings, Hinglish, and traps that look local but are not). The round found and fixed: a "might do something stupid" message answered as small talk (now goes to the model path), a third-person question answered from a card ("my sister cannot sleep"), and a supplement question answered from a card. 15 more self-care cards and softer feelings (nerves, missing home, a hard day, gratitude) added. Result: 0 wrong local answers, own_data 100%, knowledge 96%, companion 100%.
 - All 11 accounts in live Supabase were deleted at the owner's request (no backup), cascading to every user-keyed table; `consent_events` is append-only by design and still holds 5 orphan rows (owner can delete them in the SQL editor). One new admin account was created; its id must be added to `BUBBLES_ADMIN_USER_IDS` on Render.
 
+## 2026-12-09: Phase D, fasting and festival mode
+
+- New `GET/PUT /me/fasting` (`fasting_api.py`, logic in `fasting.py`). A person's fasts are one signed `fasting` document: a single day, a range (up to 45 days) or a weekly fast on one weekday, each with a type (no food, fruit only, no water until moonrise). At most 60 fasts. `labelled_days` gives each covered day its type; a day with no fast is absent, never healthy.
+- Bundled 2027 calendar (`backend/data/fasting_calendar_2027.json`), suggestions only, never set. Ramadan (expected 8 Feb to 9 Mar, moon-sighted), Chaitra Navratri (7 to 15 Apr), Sharad Navratri (30 Sep to 9 Oct), Karva Chauth (18 Oct). Each start date has two sources; the Sharad end date has one (astrosight.ai). Ekadashi and Paryushan are not included: no two-source dates were found in this pass.
+- Safety: "Talk to your doctor before fasting" appears once on the page when a diabetes medicine or condition, a pregnancy, or a recent positive eating screen is on record. No fasting is encouraged.
+- Page `/fasting` (`app/fasting/`), helpers in `app/lib/fasting.ts`.
+- Not in this PR, by choice: pattern and baseline exclusion of fast days, hydration and meal target shifts, and reminder moves. These change the shared baseline and hydration code that other phases use; the labelled series is ready for them to read.
+
 ## 2026-12-09: Renovation 2, Phase V: security and privacy review of everything new
 
 - Reviewed every router the Renovation 2 phases added (app lock, body clock, family, inbox, understanding and Stars, Orbit, prediction ledger, talk notes, Wrapped, onboarding, consent, chat feedback, community). `tests/test_routes_require_auth.py` now calls every route of those routers without credentials, and each one refuses. One real finding fixed: `DELETE /community/blocks` touched the database before it checked who was signing in (no data changed, the request was refused). It now authenticates first.

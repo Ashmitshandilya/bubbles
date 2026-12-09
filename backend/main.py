@@ -57,6 +57,7 @@ from calm_api import build_router as build_calm_router
 from inbox_api import build_router as build_inbox_router, build_cron_router as build_inspect_cron_router
 from loop_api import build_router as build_loop_router
 from body_clock_api import build_router as build_body_clock_router
+from fasting_api import build_router as build_fasting_router
 from launch_api import build_router as build_launch_router
 from family_api import build_router as build_family_router
 from quit_api import build_router as build_quit_router
@@ -509,6 +510,7 @@ app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET
 app.include_router(build_loop_router(get_authenticated_user, supabase))   # /me/reviews, /me/experiments, /me/shortcuts/{id}: reviews, tests on yourself, one-tap logs
 app.include_router(build_launch_router(get_authenticated_user, supabase, client_ip))   # /invite, /waitlist/android, /learn/reviewed (public) and /me/invite*: the launch kit
 app.include_router(build_body_clock_router(get_authenticated_user, supabase))   # GET /me/body-clock, PUT /me/body-clock/prefs: your chronotype and best hours, from your own sleep logs
+app.include_router(build_fasting_router(get_authenticated_user, supabase))   # GET/PUT /me/fasting: your fasts and festivals, labelled as their own days
 app.include_router(build_app_lock_router(get_authenticated_user, supabase))   # /me/app-lock/*: unlock Bubbles on this device with its fingerprint, face or PIN
 app.include_router(build_family_router(get_authenticated_user, supabase))   # /family/*: a separate record for a parent, behind its own yes (family_care)
 app.include_router(build_quit_router(get_authenticated_user, supabase, lambda uid: doc_store.get(supabase, uid, "experience", "main")))   # /quit/*: a private plan to cut down or stop (tobacco, alcohol, porn), behind its own yes (quit_support)
