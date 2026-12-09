@@ -44,7 +44,7 @@ def test_planted_people_get_the_right_items_in_the_right_order():
         if person["first"]:
             assert chosen[0]["kind"] == person["first"], (person["name"], refs)
         if person.get("quit"):
-            assert not any("quit" in r for r in refs)   # Quit is a later phase: nothing about it may appear yet
+            assert not any("quit" in r for r in refs)   # a persona with no Quit data shows nothing about Quit (the Quit persona with data is in test_quit.py)
     assert caught / drops >= DROP_RECALL, (caught, drops)   # a sleep drop is caught within ten days of the first short night
 
 

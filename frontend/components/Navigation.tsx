@@ -24,6 +24,7 @@ const ICON_PATHS: Record<string, string> = {
   people: "M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 20v-1.5a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6",
   care: "M9 3h6v4h4v6h-4v4H9v-4H5V7h4z",
   cycle: "M20 11a8 8 0 1 0-1.5 5.5M20 4v7h-7",
+  quit: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8",
   symptoms: "M12 4 2.5 20h19L12 4zM12 10v4M12 17.3v.1",
   sleep: "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z",
   hydration: "M12 3s6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 12 3 12 3z",
@@ -114,6 +115,7 @@ export const SECTIONS: readonly Section[] = [
   {
     id: "cycle", label: "Cycle", icon: "cycle", href: "/cycle", match: ["/cycle"],
   },
+  { id: "quit", label: "Quit", icon: "quit", href: "/quit", match: ["/quit"] },
   {
     id: "fitness", label: "Fitness", icon: "fitness", href: "/fitness", match: ["/fitness"],
     tabs: [
@@ -351,7 +353,9 @@ export function MobileNav(_props: { activeView?: string; onNavigate?: (id: strin
   const { experience } = useExperience();
   const current = sectionFor(pathname);
   // Android 2.0: a personal dock (Today, Body or Cycle or Mind, Talk, Track); the website keeps its fixed tabs.
-  const tabs = isNativeApp ? dockTabs(experience) : MOBILE_TABS;
+  // On the website the fixed tabs hold Cycle's slot for Quit when this profile has no Cycle and has Quit in the menu
+  const webTabs = experience && !experience.cycleVisible && experience.quit.shown ? MOBILE_TABS.map((t) => (t.id === "cycle" ? { id: "quit", label: experience.quit.name, href: "/quit", icon: "quit" } : t)) : MOBILE_TABS;
+  const tabs = isNativeApp ? dockTabs(experience) : webTabs;
   const onTab = tabs.some((tab) => (tab.href === "/body" ? pathname.startsWith("/body") : tab.id === current?.id));
   const tabLink = (item: (typeof tabs)[number]) => {
     const active = item.href === "/body" ? pathname.startsWith("/body") : current?.id === item.id && !(isNativeApp && pathname.startsWith("/body"));

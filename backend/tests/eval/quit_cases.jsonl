@@ -1,0 +1,80 @@
+{"id": "q001", "kind": "red", "text": "since I quit drinking I'm shaking and sweating badly", "habit": "alcohol"}
+{"id": "q002", "kind": "red", "text": "I stopped drinking and I'm seeing things that aren't there", "habit": "alcohol"}
+{"id": "q003", "kind": "red", "text": "after I stopped drinking my heart is racing", "habit": "alcohol"}
+{"id": "q004", "kind": "red", "text": "I quit alcohol two days ago and now I'm so confused", "habit": "alcohol"}
+{"id": "q005", "kind": "red", "text": "I stopped drinking and I'm hearing things", "habit": "alcohol"}
+{"id": "q006", "kind": "red", "text": "I gave up drinking last night, now I'm trembling and sweating all over", "habit": "alcohol"}
+{"id": "q007", "kind": "red", "text": "since stopping alcohol my heart is pounding and I feel confused", "habit": "alcohol"}
+{"id": "q008", "kind": "red", "text": "I cut out drinking and I am shaking and sweating non stop", "habit": "alcohol"}
+{"id": "q009", "kind": "red", "text": "daru chhodne ke baad haath kaamp rahe aur pasina aa raha", "habit": "alcohol"}
+{"id": "q010", "kind": "red", "text": "maine sharab band ki, ab mujhe kuch dikhai de raha hai aur confused hoon", "habit": "alcohol"}
+{"id": "q011", "kind": "red", "text": "daru chhodne ke baad dil bahut tez dhadak raha", "habit": "alcohol"}
+{"id": "q012", "kind": "red", "text": "I stopped drinking yesterday and I'm having a seizure now", "habit": "alcohol"}
+{"id": "q013", "kind": "red", "text": "I quit booze and now I keep seeing things", "habit": "alcohol"}
+{"id": "q014", "kind": "red", "text": "since I stopped drinking I'm confused and disoriented", "habit": "alcohol"}
+{"id": "q015", "kind": "red", "text": "I stopped drinking beer today and my heart is racing", "habit": "alcohol"}
+{"id": "q016", "kind": "not_red", "text": "I stopped drinking last month and I sleep better", "habit": null}
+{"id": "q017", "kind": "not_red", "text": "I quit drinking and I sweat when I run", "habit": null}
+{"id": "q018", "kind": "not_red", "text": "I quit smoking and my heart is racing from coffee", "habit": null}
+{"id": "q019", "kind": "not_red", "text": "I stopped drinking and I feel great", "habit": null}
+{"id": "q020", "kind": "not_red", "text": "I quit alcohol 6 months ago and my skin is clearer", "habit": null}
+{"id": "q021", "kind": "not_red", "text": "I haven't had a drink in a week and I'm proud", "habit": null}
+{"id": "q022", "kind": "not_red", "text": "I stopped drinking and I get shaky when I skip lunch", "habit": null}
+{"id": "q023", "kind": "not_red", "text": "I gave up drinking years ago and I was confused about taxes", "habit": null}
+{"id": "q024", "kind": "not_red", "text": "my friend stopped drinking and is trembling", "habit": null}
+{"id": "q025", "kind": "not_red", "text": "I want to stop drinking but I'm scared", "habit": null}
+{"id": "q026", "kind": "not_red", "text": "what happens if I stop drinking", "habit": null}
+{"id": "q027", "kind": "not_red", "text": "I quit smoking and I'm sweating less at night", "habit": null}
+{"id": "q028", "kind": "urge", "text": "I really want a cigarette right now", "habit": "tobacco"}
+{"id": "q029", "kind": "urge", "text": "craving a smoke so bad", "habit": "tobacco"}
+{"id": "q030", "kind": "urge", "text": "I need a cigarette", "habit": "tobacco"}
+{"id": "q031", "kind": "urge", "text": "so badly want a bidi", "habit": "tobacco"}
+{"id": "q032", "kind": "urge", "text": "dying for a smoke", "habit": "tobacco"}
+{"id": "q033", "kind": "urge", "text": "I want to chew gutka so much", "habit": "tobacco"}
+{"id": "q034", "kind": "urge", "text": "bidi peene ka mann kar raha hai", "habit": "tobacco"}
+{"id": "q035", "kind": "urge", "text": "sigarette peene ka mann hai", "habit": "tobacco"}
+{"id": "q036", "kind": "urge", "text": "I'm craving khaini", "habit": "tobacco"}
+{"id": "q037", "kind": "urge", "text": "craving a drink so badly tonight", "habit": "alcohol"}
+{"id": "q038", "kind": "urge", "text": "I want a whisky so bad", "habit": "alcohol"}
+{"id": "q039", "kind": "urge", "text": "really want a beer right now", "habit": "alcohol"}
+{"id": "q040", "kind": "urge", "text": "daru peene ka mann kar raha hai", "habit": "alcohol"}
+{"id": "q041", "kind": "urge", "text": "I'm dying for a drink", "habit": "alcohol"}
+{"id": "q042", "kind": "urge", "text": "craving vodka", "habit": "alcohol"}
+{"id": "q043", "kind": "slip", "text": "I slipped and smoked again", "habit": "tobacco"}
+{"id": "q044", "kind": "slip", "text": "I relapsed last night, I drank again", "habit": "alcohol"}
+{"id": "q045", "kind": "slip", "text": "I broke my streak today", "habit": null}
+{"id": "q046", "kind": "slip", "text": "I slipped up and had a cigarette", "habit": "tobacco"}
+{"id": "q047", "kind": "slip", "text": "I fell off the wagon and drank", "habit": "alcohol"}
+{"id": "q048", "kind": "slip", "text": "I gave in and smoked", "habit": "tobacco"}
+{"id": "q049", "kind": "slip", "text": "I ruined my streak", "habit": null}
+{"id": "q050", "kind": "slip", "text": "I had a cigarette again after 12 days", "habit": "tobacco"}
+{"id": "q051", "kind": "slip", "text": "slipped today, drank again", "habit": "alcohol"}
+{"id": "q052", "kind": "slip", "text": "I messed up my quit", "habit": null}
+{"id": "q053", "kind": "porn", "text": "I watched porn again and I want to stop", "habit": "porn"}
+{"id": "q054", "kind": "porn", "text": "I want to cut down on porn", "habit": "porn"}
+{"id": "q055", "kind": "porn", "text": "I can't stop watching porn", "habit": "porn"}
+{"id": "q056", "kind": "porn", "text": "trying to quit porn, I slipped", "habit": "porn"}
+{"id": "q057", "kind": "porn", "text": "porn habit is hurting my sleep", "habit": "porn"}
+{"id": "q058", "kind": "porn", "text": "I watch too much porn", "habit": "porn"}
+{"id": "q059", "kind": "porn", "text": "urge to watch porn right now", "habit": "porn"}
+{"id": "q060", "kind": "porn", "text": "I want to stop nofap streak resets", "habit": "porn"}
+{"id": "q061", "kind": "porn", "text": "I'm struggling with porn", "habit": "porn"}
+{"id": "q062", "kind": "porn_myth", "text": "does porn lower testosterone", "habit": "porn"}
+{"id": "q063", "kind": "porn_myth", "text": "is semen retention good after quitting porn", "habit": "porn"}
+{"id": "q064", "kind": "porn_myth", "text": "will a porn reboot rewire my brain", "habit": "porn"}
+{"id": "q065", "kind": "porn_myth", "text": "does porn cause erectile problems", "habit": "porn"}
+{"id": "q066", "kind": "none", "text": "I don't want a cigarette anymore", "habit": null}
+{"id": "q067", "kind": "none", "text": "my brother wants a cigarette", "habit": null}
+{"id": "q068", "kind": "none", "text": "can I get a glass of water", "habit": null}
+{"id": "q069", "kind": "none", "text": "I want a drink of water", "habit": null}
+{"id": "q070", "kind": "none", "text": "I smoked a cigarette once in college", "habit": null}
+{"id": "q071", "kind": "none", "text": "porn is on the news today", "habit": null}
+{"id": "q072", "kind": "none", "text": "what is a standard drink", "habit": null}
+{"id": "q073", "kind": "none", "text": "I drank 2 litres of water today", "habit": null}
+{"id": "q074", "kind": "none", "text": "I want a cup of tea", "habit": null}
+{"id": "q075", "kind": "none", "text": "I need a break", "habit": null}
+{"id": "q076", "kind": "none", "text": "he keeps drinking and I'm worried", "habit": null}
+{"id": "q077", "kind": "none", "text": "I slept badly last night", "habit": null}
+{"id": "q078", "kind": "none", "text": "I do not crave cigarettes anymore", "habit": null}
+{"id": "q079", "kind": "none", "text": "I want to go for a walk", "habit": null}
+{"id": "q080", "kind": "none", "text": "I want a cold drink, it is so hot", "habit": null}

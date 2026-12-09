@@ -93,6 +93,7 @@ def seed(app, db, user_id: str) -> dict:
     if client.post("/onboarding/complete", headers=H).status_code < 300:
         counts["onboarding"] = 1
     counts.update(seed_family(client, today, rng))
+    counts.update(seed_quit(client, today))
     return counts
 
 
@@ -128,6 +129,22 @@ def seed_family(client: TestClient, today, rng: random.Random) -> dict:
     for name, dose, times in (("Amlodipine", "1 tablet", ["08:00"]), ("Metformin", "1 tablet", ["08:30", "20:30"])):
         client.post(f"/family/people/{pid}/medicines", json={"name": name, "dose_label": dose, "times": times}, headers=H)
     return {"family_entries": n}
+
+
+def seed_quit(client: TestClient, today) -> dict:
+    """A made-up tobacco plan with a week of check-ins (a slip, a gap and an urge), so /quit has something to show. Synthetic."""
+    hash_ = next(p["text_hash"] for p in client.get("/consents", headers=H).json()["purposes"] if p["id"] == "quit_support")
+    if client.put("/consents/quit_support", json={"granted": True, "source": "settings", "text_hash": hash_}, headers=H).status_code >= 300:
+        return {}
+    made = client.put("/quit/plans/tobacco", headers=H, json={"goal": "quit", "forms": ["smoking"], "reasons": ["More breath for the stairs", "My family"],
+                                                              "if_then": [{"when": "I finish lunch", "then": "I walk for five minutes"}], "daily_spend": 120})
+    if made.status_code >= 300:
+        return {}
+    n = 0
+    for back, status in ((6, "on_track"), (5, "on_track"), (4, "on_track"), (3, "urge"), (2, "slip"), (0, "on_track")):   # day 1 is left unchecked: a gap
+        n += client.post("/quit/checkin", json={"habit": "tobacco", "status": status, "date": (today - timedelta(days=back)).isoformat()}, headers=H).status_code < 300
+    client.post("/quit/urges", json={"habit": "tobacco", "intensity": 7, "trigger": "after_meal", "helped": "breathing"}, headers=H)
+    return {"quit_checkins": n}
 
 
 def seed_crowd(db, people: int = 140) -> dict:

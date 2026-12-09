@@ -59,7 +59,7 @@ PARTNER = re.compile(r"\b(partner|wife|husband|boyfriend|girlfriend|spouse|fianc
 
 AREA = {"sleep_hours": "sleep", "sleep_quality": "sleep", "mood": "mind", "activity_minutes": "move", "hydration_ml": "water", "symptom_severity": "symptoms",
         "calories": "food", "resting_hr": "body", "luteal": "cycle", "screen_hours": "eyes", "eye_comfort": "eyes", "orbit_tension": "orbit",
-        "orbit_connection": "orbit"}
+        "orbit_connection": "orbit", "craving": "quit", "alcohol_units": "quit"}
 GAP_TEXT = {"sleep_hours": "your sleep", "mood": "how you have been feeling", "activity_minutes": "any movement", "hydration_ml": "any drinks"}
 GAP_HREF = {"sleep_hours": "/sleep?log=1", "activity_minutes": "/activity?log=1", "hydration_ml": "/hydration?log=1"}
 GAP_AREA = {"sleep_hours": "sleep", "mood": "mind", "activity_minutes": "move", "hydration_ml": "water"}
@@ -274,14 +274,40 @@ def milestone_candidates(series: dict[str, baselines.Series], today: date) -> li
                      "note": "A first week is a start, not a score.", "sources": []}}]
 
 
+QUIT_OPTIONS = [{"id": "open", "label": "Open Quit", "href": "/quit"}, QUIET_OPTION]
+QUIET_QUIT_DAYS = 4   # days without a check-in before Quit is mentioned (a gap is said as a gap, never read as good or bad)
+
+
+def quit_candidates(view: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Quit support (Phase Q), fixed wording, in the app only. A milestone just reached is said once; a plan that has been quiet for a few days gets one calm
+    question. Neither names a habit in a phone notification: the inbox push is generic, and ``area`` quit is sensitive. Pure."""
+    out = []
+    for p in view:
+        label = {"tobacco": "tobacco", "alcohol": "alcohol", "porn": "this habit"}.get(p["habit"], "this habit")
+        for m in p.get("new_milestones") or []:
+            out.append({"ref": f"milestone:quit:{p['habit']}:{m['days']}", "kind": "milestone", "area": "quit", "sensitive": True,
+                        "text": f"{m['word']} of days on track with {label}. " + (m.get("fact") or "That is yours."),
+                        "value": 0.5, "confidence": 1.0,
+                        "why": {"evidence": "From the days you checked in on Quit.", "sure": "This is a count of your own check-ins.",
+                                "note": "A slip does not take it away. Reached stays reached.", "sources": []}})
+        q = p.get("quiet_days")
+        if q is not None and q >= QUIET_QUIT_DAYS and p.get("started_days", 0) >= QUIET_QUIT_DAYS:
+            out.append({"ref": f"quit:quiet:{p['habit']}", "kind": "question", "area": "quit", "sensitive": True, "support": True, "quiet_days": 3,
+                        "text": f"It has been {q} days since your last Quit check-in. No pressure: a quiet stretch is just a gap, not a good or bad sign.",
+                        "value": 0.4, "confidence": 0.8, "ask": {"options": list(QUIT_OPTIONS)},
+                        "why": {"evidence": f"Your last check-in was {q} days ago.", "sure": "This is a count of what you logged.",
+                                "note": "Bubbles never reads a missing check-in as a good sign.", "sources": []}})
+    return out
+
+
 def candidates(series: dict[str, baselines.Series], symptom_days: dict[str, set[date]], today: date, *, full: bool,
                result: dict[str, Any] | None = None, ledger: dict[str, Any] | None = None, active_ids: set[str] | None = None,
                threads: list[dict[str, Any]] | None = None, talks: list[dict[str, Any]] | None = None, pattern_ok: bool = False,
-               gate: float | None = None) -> list[dict[str, Any]]:
+               gate: float | None = None, quit_view: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Every typed candidate for one person today. The cheap steps (gaps, symptoms that persist, follow-ups, a first week) always run;
     the baselines and the earned links only in a full look. ``gate`` is the link gate (the one in force when None). Pure."""
     out = (gap_candidates(series, today) + care_candidates(symptom_days, today) + follow_candidates(threads or []) + talk_follow_candidates(talks or [], today)
-           + pattern_candidates(talks or [], today, pattern_ok) + milestone_candidates(series, today))
+           + pattern_candidates(talks or [], today, pattern_ok) + milestone_candidates(series, today) + quit_candidates(quit_view or []))
     if full:
         out += baseline_candidates(series, today) + link_candidates(result, ledger or {}, active_ids or set(), series, gate)
     return out
@@ -337,7 +363,13 @@ def support_hold(db: Any, uid: str, today: date) -> bool:
     if any(recent(d["key"]) for d in doc_store.list_docs(db, uid, "orbit_tension", 20)):
         return True
     pause = doc_store.get(db, uid, "safety_pause", "last") or {}
-    return recent(pause.get("since"))
+    if recent(pause.get("since")):
+        return True
+    try:   # a hard week in Quit (slips on two days, or strong urges on three) lowers the inbox to support items too
+        import quit as quit_support
+        return quit_support.hard_week(db, uid, today)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def items_of_day(db: Any, uid: str, day: str) -> list[dict[str, Any]]:
@@ -393,7 +425,7 @@ def inspect(db: Any, uid: str, *, now: datetime | None = None, stage: str = "ful
         active = {str(n["id"]) for n in pattern_notices.active(db, uid)}
     full = result is not None
     cands = admin_wording.filter_paused(candidates(series, symptoms, today, full=full, result=result, ledger=ledger, active_ids=active, threads=threads,
-                                                   talks=talks, pattern_ok=bool(talks) and _may_use_chat_topics(db, uid)))
+                                                   talks=talks, pattern_ok=bool(talks) and _may_use_chat_topics(db, uid), quit_view=_quit_view(db, uid, today)))
     existing = items_of_day(db, uid, day)
     pinned = [i for i in existing if i.get("status", "new") != "new"]   # something was done with it: it keeps its place and its slot
     for provisional in (i for i in existing if i.get("status", "new") == "new"):
@@ -431,6 +463,14 @@ def inspect(db: Any, uid: str, *, now: datetime | None = None, stage: str = "ful
             _set_talk_follow(db, uid, c["ref"].split(":", 1)[1], {"state": "asked", "asked_on": day})   # asked once; "Not had it yet" can open it one more time
     _forget_old(db, uid, today)
     return {"stage": "full" if full else "cheap", "items": len(ids), "candidates": len(cands), "pushed": pushed, "over_budget": over}
+
+
+def _quit_view(db: Any, uid: str, today: date) -> list[dict[str, Any]]:
+    try:
+        import quit as quit_support
+        return quit_support.inspector_view(db, uid, today)
+    except Exception:  # noqa: BLE001 - Quit unreadable: nothing about it today
+        return []
 
 
 def _setting(key: str, fallback: int) -> int:

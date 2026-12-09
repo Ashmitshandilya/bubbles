@@ -316,6 +316,9 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
     def experience(authorization: str | None = Header(default=None)):
         uid = uid_of(authorization)
         doc = doc_store.get(db, uid, EXP_KIND, EXP_KEY)
+        if isinstance(doc, dict):
+            import quit as quit_support   # whether Quit is in the menu (a male profile by default, anyone else once they turn it on) and what it is called
+            doc = {**doc, "quit": quit_support.menu(db, uid, doc)}
         return {"status": "success", "experience": doc if isinstance(doc, dict) else None}
 
     return router
