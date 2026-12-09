@@ -513,6 +513,9 @@
 .pearl-chip { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .pearl-chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: #1E1B2E; }
 .dusk .pearl-chip[aria-pressed="true"] { background: #3B2F52; border-color: var(--dusk-accent); color: var(--dusk-text); }
+/* A word the draft studio underlines: a wavy line, not a colour alarm, so it reads as "look here" and never as "wrong". */
+.pearl-flag { background: transparent; color: inherit; text-decoration: underline wavy; text-decoration-color: var(--brand); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.dusk .pearl-flag { text-decoration-color: var(--dusk-accent); }
 .pearl-bubbles { display: flex; justify-content: space-between; align-items: flex-end; margin: 22px 0 0; padding: 0; list-style: none; width: 100%; }
 .pearl-bubble { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 4px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
 .pearl-bubble:focus-visible { outline: 3px solid var(--mind); outline-offset: 2px; border-radius: 12px; }

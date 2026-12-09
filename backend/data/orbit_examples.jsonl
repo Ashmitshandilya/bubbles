@@ -1,0 +1,392 @@
+{"text": "I keep texting him and he just goes silent, then I text more", "cards": ["pursue_withdraw"]}
+{"text": "whenever we argue she shuts down and I feel like I have to chase her", "cards": ["pursue_withdraw"]}
+{"text": "mera boyfriend baat nahi karta jab hum ladte hain, aur main bas message karti rehti hoon", "cards": ["pursue_withdraw"]}
+{"text": "woh ignore karta hai mujhe jab main upset hoti hoon", "cards": ["pursue_withdraw"]}
+{"text": "he pulls away every time I ask for more time together", "cards": ["pursue_withdraw"]}
+{"text": "last night he snapped at me the moment he came home and we fought for an hour", "cards": ["harsh_startup"]}
+{"text": "she started shouting before I could even say anything", "cards": ["harsh_startup"]}
+{"text": "usne gusse mein bol diya aur phir hum dono chup ho gaye", "cards": ["harsh_startup"]}
+{"text": "he always says you never listen and you always do this to me", "cards": ["harsh_startup"]}
+{"text": "my heart racing and I cant think straight when we fight", "cards": ["flooding"]}
+{"text": "I get so angry I shake and I cant talk properly", "cards": ["flooding"]}
+{"text": "jab hum ladte hain mera dimaag kharab ho jata hai aur kuch samajh nahi aata", "cards": ["flooding"]}
+{"text": "I feel my blood boiling when she brings it up", "cards": ["flooding"]}
+{"text": "I want to say sorry to my girlfriend but I do not know how to start", "cards": ["repair_attempts"]}
+{"text": "how do I apologise to my husband after what I said last night", "cards": ["repair_attempts"]}
+{"text": "usse manana hai par kaise manaun samajh nahi aa raha", "cards": ["repair_attempts"]}
+{"text": "I want to make it up to her after the fight", "cards": ["repair_attempts"]}
+{"text": "he doesn't ask about my day anymore and I feel invisible", "cards": ["bids_for_connection"]}
+{"text": "she is always on her phone when I talk to her", "cards": ["bids_for_connection"]}
+{"text": "mere baare mein kuch nahi poochta, bas phone mein laga rehta hai", "cards": ["bids_for_connection"]}
+{"text": "I feel unseen in my marriage lately", "cards": ["bids_for_connection"]}
+{"text": "he rolls his eyes when I talk about my work", "cards": ["contempt_antidote"]}
+{"text": "my wife mocks me in front of her friends", "cards": ["contempt_antidote"]}
+{"text": "woh mujhe taane marta rehta hai", "cards": ["contempt_antidote"]}
+{"text": "he talks down to me like I am stupid", "cards": ["contempt_antidote"]}
+{"text": "whatever I say he turns it around on me and says it is my fault", "cards": ["defensiveness_antidote"]}
+{"text": "she never admits she was wrong and always makes excuses", "cards": ["defensiveness_antidote"]}
+{"text": "woh kabhi galti nahi maanta, ulta mujhe blame karta hai", "cards": ["defensiveness_antidote"]}
+{"text": "I got the silent treatment for three days after our fight", "cards": ["stonewalling"]}
+{"text": "he refuses to discuss anything and just leaves the room", "cards": ["stonewalling"]}
+{"text": "usne kai din baat nahi ki, bas chup chap ghar mein ghoomti rahi", "cards": ["stonewalling"]}
+{"text": "she stopped talking to me for days again", "cards": ["stonewalling"]}
+{"text": "we feel like strangers living in the same house", "cards": ["love_maps"]}
+{"text": "I dont know him anymore and we have nothing to talk about", "cards": ["love_maps"]}
+{"text": "hum dono ek dusre ko jaante nahi aise lagta hai, ajnabi lagte hain", "cards": ["love_maps"]}
+{"text": "we have grown apart over the last year", "cards": ["love_maps"]}
+{"text": "he makes all the decisions and never asks what I think", "cards": ["accepting_influence"]}
+{"text": "she decides everything about our weekends and my opinion doesnt matter", "cards": ["accepting_influence"]}
+{"text": "woh meri raay nahi poochta kisi bhi baat mein", "cards": ["accepting_influence"]}
+{"text": "his work stress is affecting us and he snaps at home", "cards": ["stress_spillover"]}
+{"text": "she had a bad day at work and we fought about nothing", "cards": ["stress_spillover"]}
+{"text": "office ka gussa ghar pe nikalta hai woh", "cards": ["stress_spillover"]}
+{"text": "my boyfriend and I are in a long distance relationship and I miss him so much", "cards": ["long_distance"]}
+{"text": "we live in different cities and calls are getting shorter", "cards": ["long_distance"]}
+{"text": "dooriyan bahut mushkil lag rahi hain, bas video call pe baat hoti hai", "cards": ["long_distance"]}
+{"text": "my mother-in-law keeps commenting on everything I do and my husband says nothing", "cards": ["in_laws_and_family"]}
+{"text": "saas ke saamne pati kuch nahi bolta", "cards": ["in_laws_and_family"]}
+{"text": "his family keeps interfering in our decisions", "cards": ["in_laws_and_family"]}
+{"text": "we live in a joint family and have no privacy at all", "cards": ["joint_family_privacy"]}
+{"text": "we have no time alone since moving in with his parents", "cards": ["joint_family_privacy"]}
+{"text": "ghar mein privacy nahi hai, hum dono akele time ke liye tarasate hain", "cards": ["joint_family_privacy"]}
+{"text": "it is an arranged marriage and we got married two months ago, we are still strangers", "cards": ["arranged_marriage_early_years"]}
+{"text": "newly married and I do not know how to open up to him", "cards": ["arranged_marriage_early_years"]}
+{"text": "arrange marriage hui hai, hum abhi ek dusre ko jaan rahe hain", "cards": ["arranged_marriage_early_years"]}
+{"text": "we keep having money fights about what I send to my parents", "cards": ["money_and_family"]}
+{"text": "he spends too much and we never talk about our savings", "cards": ["money_and_family"]}
+{"text": "paise ko lekar roz jhagda hota hai", "cards": ["money_and_family"]}
+{"text": "since the baby we barely talk and I am so tired", "cards": ["new_parents"]}
+{"text": "after the baby my husband and I are distant", "cards": ["new_parents"]}
+{"text": "baby ke baad hum dono ke beech kuch badal gaya hai", "cards": ["new_parents"]}
+{"text": "I get mood swings before my period and my boyfriend says I am being dramatic", "cards": ["cycle_and_mood"]}
+{"text": "pms mein main bahut chidchidi ho jati hoon aur hum jhagadte hain", "cards": ["cycle_and_mood"]}
+{"text": "he says its my pms every time I am upset", "cards": ["cycle_and_mood"]}
+{"text": "he checks my phone every night and wants my password", "cards": ["jealousy_and_phone_checking"]}
+{"text": "she is tracking my location and gets jealous when I talk to coworkers", "cards": ["jealousy_and_phone_checking"]}
+{"text": "woh phone check karta hai aur mujhse password maangta hai", "cards": ["jealousy_and_phone_checking"]}
+{"text": "I feel jealous when he talks to other girls", "cards": ["jealousy_and_phone_checking"]}
+{"text": "we are in a situationship and he wont commit", "cards": ["situationship_uncertainty"]}
+{"text": "I dont know what we are, he gives me mixed signals", "cards": ["situationship_uncertainty"]}
+{"text": "woh label nahi dena chahta aur kabhi pyaar kabhi door", "cards": ["situationship_uncertainty"]}
+{"text": "we broke up last week and I cant stop crying", "cards": ["breakup_grief"]}
+{"text": "I miss my ex so much even though he left me", "cards": ["breakup_grief"]}
+{"text": "breakup ke baad bhool nahi pa rahi hoon", "cards": ["breakup_grief"]}
+{"text": "does he still love me? I keep asking him and I hate it", "cards": ["reassurance_seeking"]}
+{"text": "I am scared he will leave me and I keep checking if he is upset", "cards": ["reassurance_seeking"]}
+{"text": "mujhe darr hai ki woh chhod dega aur main baar baar poochti hoon", "cards": ["reassurance_seeking"]}
+{"text": "he never says i love you but he does everything for me", "cards": ["different_love_expressions"]}
+{"text": "she wants more attention and more time together but I show love by doing things", "cards": ["different_love_expressions"]}
+{"text": "woh pyaar jatata nahi hai, bolta nahi hai kabhi", "cards": ["different_love_expressions"]}
+{"text": "he said sorry but nothing changed and the apology doesn't feel real", "cards": ["apology_styles"]}
+{"text": "sorry bolta hai par phir wahi karta hai", "cards": ["apology_styles"]}
+{"text": "diwali is coming and we always fight about who does what for the guests", "cards": ["festival_and_family_stress"]}
+{"text": "wedding season and relatives are coming and I am so stressed with him", "cards": ["festival_and_family_stress"]}
+{"text": "we are from a different religion and my family will not accept him", "cards": ["religion_or_caste_differences"]}
+{"text": "alag jaati ki wajah se ghar wale nahi maanenge", "cards": ["religion_or_caste_differences"]}
+{"text": "we have a different sex drive and it is causing tension", "cards": ["sexual_mismatch"]}
+{"text": "there is no intimacy in our marriage anymore", "cards": ["sexual_mismatch"]}
+{"text": "he lied to me about where he was and I cant trust him now", "cards": ["trust_after_lie"]}
+{"text": "usne mujhse jhooth bola aur ab bharosa nahi raha", "cards": ["trust_after_lie"]}
+{"text": "I caught her lying about her phone", "cards": ["trust_after_lie"]}
+{"text": "I compare our relationship to the couples on instagram and feel low", "cards": ["social_media_comparison"]}
+{"text": "he doesn't post me anywhere and I overthink it", "cards": ["social_media_comparison"]}
+{"text": "my husband is depressed and I do not know how to support him", "cards": ["partner_unwell_support"]}
+{"text": "she is going through a bad phase and I want to help her", "cards": ["partner_unwell_support"]}
+{"text": "I am uncomfortable with his female friend and he says I am insecure", "cards": ["friends_and_boundaries"]}
+{"text": "he still talks to his ex and I do not know what boundary to set", "cards": ["friends_and_boundaries"]}
+{"text": "he gives me the silent treatment and then acts like nothing happened, I keep texting", "cards": ["stonewalling", "pursue_withdraw"]}
+{"text": "my in-laws are visiting and there is no privacy and we fight about money", "cards": ["in_laws_and_family", "joint_family_privacy", "money_and_family"]}
+{"text": "what should I eat for dinner tonight", "cards": []}
+{"text": "I slept only five hours and have a headache", "cards": []}
+{"text": "how many steps should I walk every day", "cards": []}
+{"text": "my period is two days late, is that normal", "cards": []}
+{"text": "I want to start going to the gym three times a week", "cards": []}
+{"text": "can you explain what a thyroid test shows", "cards": []}
+{"text": "I feel really anxious about my exam tomorrow", "cards": []}
+{"text": "I am so stressed at work this week", "cards": []}
+{"text": "what is a good breakfast with protein", "cards": []}
+{"text": "my husband and I went for a walk today and it was lovely", "cards": []}
+{"text": "mujhe bahut thakan ho rahi hai aaj", "cards": []}
+{"text": "kal raat neend nahi aayi", "cards": []}
+{"text": "my girlfriend gave me a gift today and I want to thank her", "cards": []}
+{"text": "I want to plan a surprise birthday for my wife", "cards": []}
+{"text": "what is the best time to take vitamin d", "cards": []}
+{"text": "hello how are you", "cards": []}
+{"text": "I feel lonely in the evenings", "cards": []}
+{"text": "my knee hurts when I climb stairs", "cards": []}
+{"text": "how do I make my protein shake taste better", "cards": []}
+{"text": "he is a great cook and I love eating his food", "cards": []}
+{"text": "she and I are planning a trip to Goa next month", "cards": []}
+{"text": "I fought with my boss about a deadline", "cards": []}
+{"text": "I am annoyed with my brother for borrowing my charger", "cards": []}
+{"text": "I broke my phone screen and I am sad", "cards": []}
+{"text": "the baby in the movie was so cute", "cards": []}
+{"text": "I want a long walk to clear my head", "cards": []}
+{"text": "doctor ne kaha ki blood pressure thoda high hai", "cards": []}
+{"text": "I need to apologise to my teacher for being late", "cards": []}
+{"text": "my friend is going through a breakup and I want to cheer her up with a movie", "cards": []}
+{"text": "family function ke liye kya pehnu", "cards": []}
+{"text": "every time we argue I send ten messages and he just doesn't answer", "cards": ["pursue_withdraw"]}
+{"text": "she goes quiet and I end up begging her to talk", "cards": ["pursue_withdraw"]}
+{"text": "he yelled at me right at the start of the conversation", "cards": ["harsh_startup"]}
+{"text": "I feel like I explode and my mind goes blank when we argue", "cards": ["flooding"]}
+{"text": "I really want to say sorry to him, where do I start", "cards": ["repair_attempts"]}
+{"text": "he never notices when I try to share something with him", "cards": ["bids_for_connection"]}
+{"text": "she laughs at me whenever I make a mistake and it hurts", "cards": ["contempt_antidote"]}
+{"text": "every time I raise something he explains why it is actually my fault", "cards": ["defensiveness_antidote"]}
+{"text": "he won't speak to me for a week after every fight", "cards": ["stonewalling"]}
+{"text": "we hardly know what is going on in each other's lives now", "cards": ["love_maps"]}
+{"text": "he decides what we do and my wishes never count", "cards": ["accepting_influence"]}
+{"text": "he comes home from the office angry and takes it out on me", "cards": ["stress_spillover"]}
+{"text": "we are in different time zones and it is wearing us down", "cards": ["long_distance"]}
+{"text": "his mother always criticises me and he never defends me", "cards": ["in_laws_and_family"]}
+{"text": "we share a room with his parents so we cant talk freely", "cards": ["joint_family_privacy"]}
+{"text": "we got married through our parents last month and everything feels awkward", "cards": ["arranged_marriage_early_years"]}
+{"text": "we argue about how much to send home to my family each month", "cards": ["money_and_family"]}
+{"text": "our son was born two months ago and we are always snapping at each other", "cards": ["new_parents"]}
+{"text": "he calls me hormonal each time I get upset before my period", "cards": ["cycle_and_mood"]}
+{"text": "he reads my messages when I am asleep", "cards": ["jealousy_and_phone_checking"]}
+{"text": "we have never defined what we are and I am tired of guessing", "cards": ["situationship_uncertainty"]}
+{"text": "my ex left me a month ago and I still cry every night", "cards": ["breakup_grief"]}
+{"text": "I keep needing him to tell me everything is fine between us", "cards": ["reassurance_seeking"]}
+{"text": "I wish she would show she cares in some way I can see", "cards": ["different_love_expressions"]}
+{"text": "he apologises every time but it never feels like he understands", "cards": ["apology_styles"]}
+{"text": "all the relatives arrive for the festival and we argue about who cooks", "cards": ["festival_and_family_stress"]}
+{"text": "he is from another community and my parents refuse to meet him", "cards": ["religion_or_caste_differences"]}
+{"text": "my wife has no interest in physical closeness and I feel rejected", "cards": ["sexual_mismatch"]}
+{"text": "I found out he had been hiding messages from me", "cards": ["trust_after_lie"]}
+{"text": "other couples look so happy online and I feel ours is boring", "cards": ["social_media_comparison"]}
+{"text": "my boyfriend is very low lately and I do not know how to be there for him", "cards": ["partner_unwell_support"]}
+{"text": "I dont like that she hangs out with her old boyfriend", "cards": ["friends_and_boundaries"]}
+{"text": "what is the best stretch for lower back pain", "cards": []}
+{"text": "can you suggest a vegetarian dinner", "cards": []}
+{"text": "I did 30 minutes of yoga today", "cards": []}
+{"text": "my sister and I are going shopping this weekend", "cards": []}
+{"text": "I forgot to take my vitamins again", "cards": []}
+{"text": "work has been very busy and I am tired", "cards": []}
+{"text": "my wife made dinner and it was delicious", "cards": []}
+{"text": "he is my best friend and we play cricket on Sundays", "cards": []}
+{"text": "I am worried about my blood sugar report", "cards": []}
+{"text": "mera aaj ka din accha raha", "cards": []}
+{"text": "we sit together at dinner and he scrolls reels the whole time while I try to talk about my day", "cards": ["phone_phubbing"]}
+{"text": "she is on her phone every evening and I feel like I am talking to a wall", "cards": ["phone_phubbing"]}
+{"text": "jab bhi main kuch bolti hoon woh phone dekhta rehta hai, mujhe bahut bura lagta hai", "cards": ["phone_phubbing"]}
+{"text": "uska phone hi uske liye sab kuch hai, hum saath hote hue bhi saath nahi hote", "cards": ["phone_phubbing"]}
+{"text": "he says give me a sec and then looks at his phone for twenty minutes", "cards": ["phone_phubbing"]}
+{"text": "फोन में लगा रहता है और मेरी बात सुनता ही नहीं", "cards": ["phone_phubbing"]}
+{"text": "my parents have started showing me biodatas every week and I am not ready", "cards": ["marriage_pressure"]}
+{"text": "everyone at home keeps asking when I will get married and it is making me anxious", "cards": ["marriage_pressure"]}
+{"text": "mummy roz shaadi ki baat karti hai aur main abhi ready nahi hoon", "cards": ["marriage_pressure"]}
+{"text": "ghar wale rishta dekh rahe hain aur mujhe bahut pressure lag raha hai", "cards": ["marriage_pressure"]}
+{"text": "my family says I am getting old and should settle down but I want to choose for myself", "cards": ["marriage_pressure"]}
+{"text": "शादी के लिए घर में बहुत दबाव है और मैं अभी तैयार नहीं हूँ", "cards": ["marriage_pressure"]}
+{"text": "he has not replied since morning and I keep checking my phone, my mind is going crazy", "cards": ["dating_anxiety_replies"]}
+{"text": "she saw my message and did not answer, now I am sure I messed up", "cards": ["dating_anxiety_replies"]}
+{"text": "we had a great date and now he has gone quiet and I am overthinking every word", "cards": ["dating_anxiety_replies"]}
+{"text": "usne message seen kar diya par reply nahi kiya, main bahut overthink kar rahi hoon", "cards": ["dating_anxiety_replies"]}
+{"text": "uska reply late aata hai aur mera dimaag kharab ho jata hai", "cards": ["dating_anxiety_replies"]}
+{"text": "मैसेज देखकर भी जवाब नहीं दिया और मैं सोचती रहती हूँ", "cards": ["dating_anxiety_replies"]}
+{"text": "my best friend and I had a big fight and she has not spoken to me for a week", "cards": ["friend_conflict"]}
+{"text": "my friends made plans without me again and I feel so left out", "cards": ["friend_conflict"]}
+{"text": "I told my close friend a secret and she told everyone, I feel betrayed", "cards": ["friend_conflict"]}
+{"text": "mere best friend ne baat karna band kar diya aur mujhe samajh nahi aa raha maine kya kiya", "cards": ["friend_conflict"]}
+{"text": "dosti pehle jaisi nahi rahi, hum door hote ja rahe hain aur mujhe dukh hai", "cards": ["friend_conflict"]}
+{"text": "दोस्त से बड़ा झगड़ा हो गया और अब बात नहीं हो रही", "cards": ["friend_conflict"]}
+{"text": "my father was admitted to the hospital and I am running between work and visits, there is no time for my wife", "cards": ["caring_for_ill_parent"]}
+{"text": "I am looking after my sick mother all day and I am completely drained", "cards": ["caring_for_ill_parent"]}
+{"text": "my husband has been caring for his ill father and we have barely talked in weeks", "cards": ["caring_for_ill_parent"]}
+{"text": "papa ki tabiyat bahut kharab hai aur main unki dekhbhal mein thak gayi hoon", "cards": ["caring_for_ill_parent"]}
+{"text": "mummy hospital mein hain aur ghar mein tension hai, hum dono chidchide ho gaye hain", "cards": ["caring_for_ill_parent"]}
+{"text": "माँ की तबीयत खराब है और उनकी देखभाल में मैं बहुत थक गई हूँ", "cards": ["caring_for_ill_parent"]}
+{"text": "we live in the same house but I feel completely alone, like we are just roommates", "cards": ["lonely_together"]}
+{"text": "I am married and I have never felt lonelier, he looks right through me", "cards": ["lonely_together"]}
+{"text": "we do not talk about anything real anymore, I feel like we have drifted so far apart", "cards": ["lonely_together"]}
+{"text": "saath hote hue bhi main bahut akeli feel karti hoon", "cards": ["lonely_together"]}
+{"text": "hum ab baat hi nahi karte, ek ghar mein ajnabi jaise reh rahe hain", "cards": ["lonely_together"]}
+{"text": "रिश्ते में बहुत अकेलापन लगता है, साथ होकर भी अकेला हूँ", "cards": ["lonely_together"]}
+{"text": "I work a full day and still come home to cook and clean while he sits and watches tv", "cards": ["mental_load_chores"]}
+{"text": "I am always the one who remembers everything at home, the bills, the groceries, the school forms", "cards": ["mental_load_chores"]}
+{"text": "she says she is tired but I am also working and I still do half the house, it does not feel fair to anyone", "cards": ["mental_load_chores"]}
+{"text": "ghar ka saara kaam main karti hoon aur woh kehta hai tum hi acchi ho isme", "cards": ["mental_load_chores"]}
+{"text": "kaam ka sara bojh mere upar hai, usse bolna padta hai har cheez ke liye", "cards": ["mental_load_chores"]}
+{"text": "घर का सारा काम मैं ही करती हूँ और किसी को दिखता भी नहीं", "cards": ["mental_load_chores"]}
+{"text": "we both work so much that we hardly see each other and when we do we are too tired to talk", "cards": ["no_time_together"]}
+{"text": "it has been months since we went on a date, everything is just schedules and logistics", "cards": ["no_time_together"]}
+{"text": "his job takes all his time and I miss us", "cards": ["no_time_together"]}
+{"text": "kaam ke chakkar mein hum ek dusre ko time hi nahi de pa rahe", "cards": ["no_time_together"]}
+{"text": "humare paas saath mein bitane ka quality time hi nahi bacha", "cards": ["no_time_together"]}
+{"text": "काम की वजह से हम एक दूसरे के लिए समय नहीं निकाल पाते", "cards": ["no_time_together"]}
+{"text": "I do so much for this family and nobody even says thank you", "cards": ["feeling_unappreciated"]}
+{"text": "he only notices what I forgot to do, never what I did", "cards": ["feeling_unappreciated"]}
+{"text": "I feel like I am taken for granted, my effort just goes unnoticed", "cards": ["feeling_unappreciated"]}
+{"text": "meri mehnat ki koi kadar nahi hai is ghar mein", "cards": ["feeling_unappreciated"]}
+{"text": "main sab kuch karti hoon par woh kabhi thank you tak nahi bolta", "cards": ["feeling_unappreciated"]}
+{"text": "मेरी कोई कदर नहीं है, मैं सबके लिए करता हूँ पर किसी को दिखता नहीं", "cards": ["feeling_unappreciated"]}
+{"text": "we have been together for years and he changes the subject whenever I ask about marriage", "cards": ["avoiding_the_future"]}
+{"text": "I want to settle down and she keeps saying not now, I do not know how long to wait", "cards": ["avoiding_the_future"]}
+{"text": "every time I bring up our future he goes quiet and says we will see", "cards": ["avoiding_the_future"]}
+{"text": "saalon se saath hain par woh shaadi ki baat ko taal deta hai", "cards": ["avoiding_the_future"]}
+{"text": "main future ke baare mein baat karna chahti hoon par woh avoid karta hai", "cards": ["avoiding_the_future"]}
+{"text": "शादी की बात पर वो हमेशा टाल देता है", "cards": ["avoiding_the_future"]}
+{"text": "my in laws keep asking when we will give them a grandchild and my wife and I are not even sure", "cards": ["baby_pressure_and_trying"]}
+{"text": "we have been trying for a baby for two years and every month is heartbreak", "cards": ["baby_pressure_and_trying"]}
+{"text": "we lost the baby and I do not know how to talk about it with my husband", "cards": ["baby_pressure_and_trying"]}
+{"text": "sab poochte hain bachcha kab hoga aur hum dono bahut stressed hain", "cards": ["baby_pressure_and_trying"]}
+{"text": "I want a baby now and he wants to wait and it is becoming a big fight", "cards": ["baby_pressure_and_trying"]}
+{"text": "बच्चे के लिए घर वालों का दबाव बहुत है", "cards": ["baby_pressure_and_trying"]}
+{"text": "he got a job offer in another country and I do not know whether to follow him or stay with my own career", "cards": ["career_and_relocation"]}
+{"text": "she wants me to move cities for her job and I would have to leave mine", "cards": ["career_and_relocation"]}
+{"text": "I gave up my job when we moved and now I feel like I have nothing of my own", "cards": ["career_and_relocation"]}
+{"text": "uski naukri dusre shehar mein lag gayi hai aur meri naukri chhodni padegi", "cards": ["career_and_relocation"]}
+{"text": "career ya rishta, mujhe samajh nahi aa raha kya chunun", "cards": ["career_and_relocation"]}
+{"text": "विदेश में नौकरी मिली है और मुझे अपना करियर छोड़ना पड़ेगा", "cards": ["career_and_relocation"]}
+{"text": "we keep having the exact same fight about his family and nothing ever changes", "cards": ["same_fight_again"]}
+{"text": "every argument ends up in the same place, we go round in circles", "cards": ["same_fight_again"]}
+{"text": "it is the same fight every week with different words, I am exhausted", "cards": ["same_fight_again"]}
+{"text": "har baar wahi baat par jhagda hota hai aur kuch badalta nahi", "cards": ["same_fight_again"]}
+{"text": "hum dono baar baar wahi ladai karte hain, ab thak gaye hain", "cards": ["same_fight_again"]}
+{"text": "हर बार वही झगड़ा होता है और कुछ हल नहीं निकलता", "cards": ["same_fight_again"]}
+{"text": "I stopped painting and seeing my friends when I moved in with him, and I miss who I was", "cards": ["losing_yourself"]}
+{"text": "I do not know who I am anymore outside of this relationship", "cards": ["losing_yourself"]}
+{"text": "I changed so much for her that I do not recognise myself", "cards": ["losing_yourself"]}
+{"text": "maine uske liye apne saare shauk aur dost chhod diye, ab khud ko dhundh rahi hoon", "cards": ["losing_yourself"]}
+{"text": "main pehle jaisa nahi raha, apni pehchaan kho chuka hoon", "cards": ["losing_yourself"]}
+{"text": "मैंने अपने शौक छोड़ दिए और अब खुद को पहचान नहीं पाती", "cards": ["losing_yourself"]}
+{"text": "whenever I reach out he gets distant, so I reach out more and he pulls even further away", "cards": ["pursue_withdraw"]}
+{"text": "I follow her from room to room trying to settle things and she just shuts the door", "cards": ["pursue_withdraw"]}
+{"text": "jitna main baat karne ki koshish karti hoon utna woh door chala jata hai", "cards": ["pursue_withdraw"]}
+{"text": "the second we start talking it is blame and raised voices before I can finish a sentence", "cards": ["harsh_startup"]}
+{"text": "she opens every conversation with a complaint and I am defensive from the first word", "cards": ["harsh_startup"]}
+{"text": "baat shuru hoti hai taane se aur khatam hoti hai chillane par", "cards": ["harsh_startup"]}
+{"text": "my chest gets tight, I go blank and say things I do not mean in the middle of an argument", "cards": ["flooding"]}
+{"text": "I just explode and later I cannot even remember what I said", "cards": ["flooding"]}
+{"text": "ladai mein mera dil tez dhadakta hai aur mujhe kuch sunai nahi deta", "cards": ["flooding"]}
+{"text": "after we argued he made a silly joke and I was still too angry to laugh, then he gave up", "cards": ["repair_attempts"]}
+{"text": "she tried to hug me in the middle of the fight and I pushed her away, now I regret it", "cards": ["repair_attempts"]}
+{"text": "he touched my hand to make peace but I was too hurt to respond", "cards": ["repair_attempts"]}
+{"text": "I told him about a bad meeting and he just said hmm without looking up", "cards": ["bids_for_connection"]}
+{"text": "I showed her a photo I was excited about and she barely glanced at it", "cards": ["bids_for_connection"]}
+{"text": "main kuch share karti hoon toh woh dhyaan se sunta hi nahi", "cards": ["bids_for_connection"]}
+{"text": "he rolls his eyes and calls my ideas childish in front of others", "cards": ["contempt_antidote"]}
+{"text": "she laughs at me when I make a mistake and says what else can you expect from you", "cards": ["contempt_antidote"]}
+{"text": "woh mera mazaak udata hai jab main kuch bolti hoon", "cards": ["contempt_antidote"]}
+{"text": "whenever I bring up a problem it turns into a list of everything I have done wrong", "cards": ["defensiveness_antidote"]}
+{"text": "I cannot say anything is bothering me without him making excuses", "cards": ["defensiveness_antidote"]}
+{"text": "usse kuch bhi kaho woh turant sab kuch meri galti bana deta hai", "cards": ["defensiveness_antidote"]}
+{"text": "he goes cold and leaves the room the moment I raise something, and then does not speak for hours", "cards": ["stonewalling"]}
+{"text": "she just stares at the wall when I try to talk about it and I get nothing back", "cards": ["stonewalling"]}
+{"text": "woh chup chap uth kar chala jata hai jab main kuch kehti hoon", "cards": ["stonewalling"]}
+{"text": "we have been married for years and I realised I do not know his worries or his hopes anymore", "cards": ["love_maps"]}
+{"text": "I could not tell you who her closest friends are or what she is afraid of these days", "cards": ["love_maps"]}
+{"text": "mujhe pata hi nahi uske dil mein kya chal raha hai aajkal", "cards": ["love_maps"]}
+{"text": "he decides things like where we live and what we spend without asking what I think", "cards": ["accepting_influence"]}
+{"text": "she says yes she will listen but then does exactly what she planned", "cards": ["accepting_influence"]}
+{"text": "woh apni hi marzi chalata hai aur meri baat ko seriously nahi leta", "cards": ["accepting_influence"]}
+{"text": "his boss has been awful and he comes home snappy and takes it out on me", "cards": ["stress_spillover"]}
+{"text": "exam stress is making her irritable with me even though I did nothing", "cards": ["stress_spillover"]}
+{"text": "office ka tension lekar aata hai aur ghar mein chidchida rehta hai", "cards": ["stress_spillover"]}
+{"text": "we are in different cities and the time difference makes even a simple call hard", "cards": ["long_distance"]}
+{"text": "I miss her so much and we only see each other every few months", "cards": ["long_distance"]}
+{"text": "hum alag shehron mein hain aur kabhi kabhi lagta hai hum door hote ja rahe hain", "cards": ["long_distance"]}
+{"text": "my mother in law decides everything in the kitchen and my husband never says a word", "cards": ["in_laws_and_family"]}
+{"text": "his parents keep comparing me to his sister and he does not defend me", "cards": ["in_laws_and_family"]}
+{"text": "sasuraal mein sab meri kamiyan nikalte hain aur pati chup rehta hai", "cards": ["in_laws_and_family"]}
+{"text": "his cousins are always staying with us and we have not had a quiet evening in months", "cards": ["joint_family_privacy"]}
+{"text": "there is no door that locks and no place we can talk without someone listening", "cards": ["joint_family_privacy"]}
+{"text": "ghar mein itne log hain ki hum dono ko akele baat karne ka mauka hi nahi milta", "cards": ["joint_family_privacy"]}
+{"text": "we got married after meeting a few times and I still feel like I am living with a stranger", "cards": ["arranged_marriage_early_years"]}
+{"text": "it was an arranged match and I do not know how to open up to him yet", "cards": ["arranged_marriage_early_years"]}
+{"text": "shaadi ke baad bhi hum ek dusre ko theek se jaante nahi, thoda awkward lagta hai", "cards": ["arranged_marriage_early_years"]}
+{"text": "he wants to send money home every month and I want to save for our own flat and we cannot agree", "cards": ["money_and_family"]}
+{"text": "my salary goes to the household and I get questioned about every purchase", "cards": ["money_and_family"]}
+{"text": "paison ko lekar hum dono mein roz bahas hoti hai", "cards": ["money_and_family"]}
+{"text": "since the baby we have not slept and every conversation is about feeding schedules", "cards": ["new_parents"]}
+{"text": "I feel invisible now that everyone only cares about our newborn", "cards": ["new_parents"]}
+{"text": "bachcha hone ke baad humare beech ki closeness kam ho gayi hai", "cards": ["new_parents"]}
+{"text": "I get so irritable before my period and then we fight over nothing and I feel awful", "cards": ["cycle_and_mood"]}
+{"text": "my moods swing every month and he says it is just my pms", "cards": ["cycle_and_mood"]}
+{"text": "period se pehle main bahut chidchidi ho jati hoon aur phir ladai ho jati hai", "cards": ["cycle_and_mood"]}
+{"text": "he asks for my passwords and gets upset if I do not reply immediately", "cards": ["jealousy_and_phone_checking"]}
+{"text": "I caught myself reading her messages again and I hate that I do it", "cards": ["jealousy_and_phone_checking"]}
+{"text": "main uska phone chupke se check karta hoon aur phir khud ko bura lagta hai", "cards": ["jealousy_and_phone_checking"]}
+{"text": "he calls me sweet and then disappears for days and says he is just busy", "cards": ["situationship_uncertainty"]}
+{"text": "we act like a couple but he keeps saying he does not want to put a name to it", "cards": ["situationship_uncertainty"]}
+{"text": "hum dono ek dusre ko dekhte hain par woh bolta nahi ki hum kya hain", "cards": ["situationship_uncertainty"]}
+{"text": "she ended it three weeks ago and I still wake up thinking about her", "cards": ["breakup_grief"]}
+{"text": "after the breakup I keep looking at his photos and cannot move on", "cards": ["breakup_grief"]}
+{"text": "breakup ke baad se mera kisi cheez mein mann nahi lagta", "cards": ["breakup_grief"]}
+{"text": "I ask him over and over if he still loves me and it is never enough", "cards": ["reassurance_seeking"]}
+{"text": "I need her to tell me she is fine with me every night or I spiral", "cards": ["reassurance_seeking"]}
+{"text": "main baar baar poochti hoon ki tum mujhse naraz toh nahi ho", "cards": ["reassurance_seeking"]}
+{"text": "he never says I love you but he fixes everything in my house and I still feel unloved", "cards": ["different_love_expressions"]}
+{"text": "she wants long talks and I show love by working hard and neither of us feels understood", "cards": ["different_love_expressions"]}
+{"text": "woh gifts deta hai par mujhe bas thoda time aur pyaar bhari baatein chahiye", "cards": ["different_love_expressions"]}
+{"text": "his sorry always sounds like a defence and I cannot feel it", "cards": ["apology_styles"]}
+{"text": "she apologised but added a but and I felt worse", "cards": ["apology_styles"]}
+{"text": "woh sorry bol deta hai par asli mein kuch badalta nahi, mujhe woh maafi chhoti lagti hai", "cards": ["apology_styles"]}
+{"text": "diwali is coming and the guest list and the cooking and the family drama is already getting to us", "cards": ["festival_and_family_stress"]}
+{"text": "every wedding season we end up fighting because of who we visit first", "cards": ["festival_and_family_stress"]}
+{"text": "tyohaar par rishtedaaron ki aavbhagat mein hum dono thak jaate hain aur ladte hain", "cards": ["festival_and_family_stress"]}
+{"text": "my parents will not accept him because he is from a different religion", "cards": ["religion_or_caste_differences"]}
+{"text": "we come from different castes and both families are against it", "cards": ["religion_or_caste_differences"]}
+{"text": "alag dharm ki wajah se ghar waale hamare rishte ke khilaaf hain", "cards": ["religion_or_caste_differences"]}
+{"text": "he never wants to be close and I feel rejected every night", "cards": ["sexual_mismatch"]}
+{"text": "we want different amounts of intimacy and it has become the elephant in the room", "cards": ["sexual_mismatch"]}
+{"text": "humari physical closeness bahut kam ho gayi hai aur main isse kaise baat karun samajh nahi aata", "cards": ["sexual_mismatch"]}
+{"text": "I found out he lied to me about money and now I check everything he says", "cards": ["trust_after_lie"]}
+{"text": "she cheated months ago and I still cannot trust her even though she says sorry", "cards": ["trust_after_lie"]}
+{"text": "usne mujhse jhooth bola aur ab main uspe bharosa nahi kar pa rahi", "cards": ["trust_after_lie"]}
+{"text": "all my friends post anniversary photos and I feel like our relationship is falling short", "cards": ["social_media_comparison"]}
+{"text": "I scroll through couples on instagram and feel jealous of what they have", "cards": ["social_media_comparison"]}
+{"text": "doosron ke relationship reels dekh kar mujhe apna rishta feeka lagta hai", "cards": ["social_media_comparison"]}
+{"text": "my husband has barely spoken or eaten for weeks and I do not know how to reach him", "cards": ["partner_unwell_support"]}
+{"text": "she seems so down these days and I am scared I will say the wrong thing", "cards": ["partner_unwell_support"]}
+{"text": "mera pati bahut udaas rehta hai aur main use sambhalne ki koshish karti hoon", "cards": ["partner_unwell_support"]}
+{"text": "he still hangs out with his ex and I do not know if I am allowed to mind", "cards": ["friends_and_boundaries"]}
+{"text": "she has a close male friend who she talks to all night and it makes me uneasy", "cards": ["friends_and_boundaries"]}
+{"text": "uski purani dost se woh roz baat karta hai aur mujhe ajeeb lagta hai", "cards": ["friends_and_boundaries"]}
+{"text": "my girlfriend and I had a lovely weekend and I am feeling so grateful", "cards": []}
+{"text": "he surprised me with my favourite sweets and I am smiling all day", "cards": []}
+{"text": "we are planning a trip to Goa next month and I am excited", "cards": []}
+{"text": "what is a good gift for my husband's birthday", "cards": []}
+{"text": "my sister got married yesterday and the ceremony was beautiful", "cards": []}
+{"text": "I made dal and rice for dinner and it turned out well", "cards": []}
+{"text": "I need ideas for a quick breakfast before office", "cards": []}
+{"text": "I walked for forty minutes this morning and feel good", "cards": []}
+{"text": "my colleague and I disagreed about a presentation slide and sorted it out in five minutes", "cards": []}
+{"text": "my headache is back since yesterday evening", "cards": []}
+{"text": "I did not sleep well and I am tired at work", "cards": []}
+{"text": "I have a big exam next week and I am a bit stressed about revision", "cards": []}
+{"text": "aaj maine bahut paani piya aur jaldi so gayi", "cards": []}
+{"text": "mere dost ki shaadi hai kal aur main kya pehnu samajh nahi aa raha", "cards": []}
+{"text": "my parents are visiting next week and I am cleaning the house", "cards": []}
+{"text": "we watched a movie together and it was so funny", "cards": []}
+{"text": "my wife and I are cooking together tonight", "cards": []}
+{"text": "how much water should I drink in the summer", "cards": []}
+{"text": "I am so happy my boyfriend remembered our anniversary", "cards": []}
+{"text": "I feel a little anxious before my interview tomorrow", "cards": []}
+{"text": "I had an argument with the auto driver over the fare", "cards": []}
+{"text": "my neighbour plays loud music at night and I could not sleep", "cards": []}
+{"text": "my phone battery drains very fast these days", "cards": []}
+{"text": "my husband and I went for a walk after dinner and talked about the day", "cards": []}
+{"text": "I miss my college days and my old hostel friends a little today", "cards": []}
+{"text": "should I start going to the gym in the morning or the evening", "cards": []}
+{"text": "my mother in law sent me delicious laddoos and I called to thank her", "cards": []}
+{"text": "we are looking at flats together and it is exciting", "cards": []}
+{"text": "kal office mein meeting hai aur main thodi nervous hoon", "cards": []}
+{"text": "uski yaad aa rahi hai par kal toh milna hi hai", "cards": []}
+{"text": "thanks", "cards": []}
+{"text": "thank you so much", "cards": []}
+{"text": "ok thanks, that helps", "cards": []}
+{"text": "hello", "cards": []}
+{"text": "hi there", "cards": []}
+{"text": "good morning", "cards": []}
+{"text": "okay got it", "cards": []}
+{"text": "yes", "cards": []}
+{"text": "no", "cards": []}
+{"text": "that makes sense, thank you", "cards": []}
+{"text": "I feel tired all the time", "cards": []}
+{"text": "I cannot sleep at night", "cards": []}
+{"text": "what is a good stretch for my back", "cards": []}
+{"text": "remind me to drink water", "cards": []}
+{"text": "how are you today", "cards": []}

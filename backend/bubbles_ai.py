@@ -2,7 +2,7 @@ import os
 import threading
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 import admin_settings
 from ai_provider import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT, ProviderError, ProviderResult, call_fallback, call_timeout, reply_budget
@@ -42,6 +42,13 @@ class BubblesAIResponse(BaseModel):
     response: str
     sentiment: str
     health_events: list[HealthEvent]
+    thread_note: Optional[str] = None   # a short note on the whole talk so far (thread_note.py); asked for only on turns that keep one
+
+    @field_validator("thread_note", mode="before")
+    @classmethod
+    def _note_is_text_or_nothing(cls, value: Any) -> Any:
+        """A model that sends the wrong type here must not cost the person their reply: anything but text is no note."""
+        return value if isinstance(value, str) else None
 
 
 # ============================================================

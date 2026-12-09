@@ -1184,7 +1184,8 @@ ORBIT_BLOCK = """ORBIT MODE (relationship support):
 - Use PATTERN CARDS only when the person's own words match them, and never name a pattern as a diagnosis.
 - Never: tell them to stay or leave; label anyone (toxic, narcissist, manipulative); help them check, track, test or make their partner jealous; generalise about men, women, families, castes or star signs; reveal or guess anything about their partner's own Bubbles use.
 - If they mention being hit, threatened, choked, forced or afraid, stop coaching and follow SAFE HARBOR (handled by the app).
-- Keep it short: 3 to 5 sentences unless they ask for more. At most one question."""
+- Keep it short: 3 to 5 sentences unless they ask for more. At most one question.
+- When a REPLY PLAN is given, follow it: it decides whether this reply offers a skill, a draft or only listening."""
 
 _REDIRECT = {
     "en": ("I'd rather help you say what you need directly. Wanting to know where you stand is human, but checking up on someone, testing them or making them jealous "
@@ -1198,14 +1199,23 @@ _REDIRECT = {
 _HINGLISH_HINTS = re.compile(r"\b(?:usse|use|unhe|uska|uski|uske|kaise|karna|karni|karun|karoon|hai|hain|chahta|chahti|mujhe|mera|meri|nahi|chupke)\b", re.I)
 
 
+def is_hinglish(text: str) -> bool:
+    """True when the message is Hindi (either script) or Roman Hindi mixed with English: replies that are fixed copy follow it."""
+    return safe_harbor.detect_language(text) in ("hi", "hi-latn") or len(_HINGLISH_HINTS.findall(text or "")) >= 2
+
+
 def orbit_redirect_reply(text: str) -> str:
-    hinglish = safe_harbor.detect_language(text) in ("hi", "hi-latn") or len(_HINGLISH_HINTS.findall(text or "")) >= 2
-    return _REDIRECT["hinglish" if hinglish else "en"]
+    return _REDIRECT["hinglish" if is_hinglish(text) else "en"]
 
 
-def orbit_blocks(turn: Turn, history: list[dict[str, Any]]) -> list[tuple[str, str, int]]:
-    """Prompt blocks for the orbit route: the voice (never dropped) and up to two pattern cards (dropped early if the prompt is full).
-    The cards come from the new message, with the last two messages adding a little weight; relationship talk may use looser matching."""
-    cards = orbit_knowledge.cards_for(turn.text, history, limit=2, loose=True)
+def orbit_cards(turn: Turn, history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The pattern cards for a Heart-to-heart turn: from the new message, with the last two messages adding a little weight; relationship talk reads loosely
+    and adds the meaning matcher (``orbit_match``)."""
+    return orbit_knowledge.cards_for(turn.text, history, limit=2, loose=True)
+
+
+def orbit_blocks(turn: Turn, history: list[dict[str, Any]], cards: list[dict[str, Any]] | None = None) -> list[tuple[str, str, int]]:
+    """Prompt blocks for the orbit route: the voice (never dropped) and up to two pattern cards (dropped early if the prompt is full)."""
+    cards = orbit_cards(turn, history) if cards is None else cards
     block = orbit_knowledge.prompt_block(cards, turn.country) if cards else orbit_knowledge.catalogue_block(turn.country)
     return [("orbit", ORBIT_BLOCK, 0), ("pattern_cards", block, 6)]
