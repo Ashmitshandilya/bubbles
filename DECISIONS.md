@@ -15,6 +15,13 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-09 · Renovation 2 plan: the parallel wave (V, E, K, X, D, U, P, T)
+- What:  eight more phases in `docs/renovation-2/PLAN.md`: **V** security and privacy review of every new route and data kind, **E** evidence library for the new topics (manifest and eval cases; the owner runs the ingest), **K** more Own Brain answers with zero wrong ones, **X** air and weather links (Open-Meteo, server-side, by city, no user id), **D** fasting and festival mode, **U** offline logging (device queue, no duplicates, cleared on sign-out), **P** private challenges (consent `challenges`, only done or not yet is shared, no ranks), **T** reliability (encrypted nightly backups when the owner adds the secrets, uptime issues, a status page, load numbers).
+- Why:  the owner wanted more work running in parallel with the seven running threads.
+- Use:  safer launch, more answers at $0, India-specific context, and an app that stays up.
+- Where: `docs/renovation-2/PLAN.md` (section 8 and the order table).
+- Notes: each stays out of the files the running phases (I2, R, Z, 3, Q, 5, N) are changing. New outside hosts are only the two Open-Meteo APIs, called by the server.
+
 ### 2026-12-09 · Renovation 2 plan: nine more phases picked by the owner
 - What:  nine phases added to `docs/renovation-2/PLAN.md`: **W** Wrapped 2026 (a year story, merged by 20 December, never weight, mood lows, Quit, Orbit, safety or comparisons; the share card holds only allow-listed non-health facts), **R** lab report reader (PDF text or on-device OCR, self-hosted, the photo never leaves the phone, a confirm tap for every value, the printed range shown as printed, no normal or abnormal words), **F** caring for a parent (up to two people, consent `family_care` with an attestation, kept apart from the carer's own data and from every model, third-person urgent copy for the clinical packet, a doctor summary), **H** women's health modes (a PCOS focus without diagnosis words, pregnancy and postpartum danger signs to RED, perimenopause bleeding as a care item), **Z** calm tools (breathing, wind-down, Web Audio sleep sounds, measured through the association and ledger gates), **B** body clock (MCTQ mid-sleep from 14 nights, words not a score, a gap until then), **G** bubble garden (growth from logging days only, nothing ever shrinks), **S** app lock and passkeys (WebAuthn lock that never hides help; passkey sign-in only if Supabase supports it), **N** invite and launch kit (hashed invite links, an Android waitlist, evidence pages under the Phase N rules, Play listing). Evals 9.8 to 9.12.
 - Why:  the owner picked these from a list of ideas and wants as many as possible to run in parallel.
