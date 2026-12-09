@@ -911,3 +911,10 @@ Docs: `docs/admin/README.md` (named exception, Add another admin, rollup and cro
 
 - Eval set grown from 154 to 274 labelled messages (new phrasings, Hinglish, and traps that look local but are not). The round found and fixed: a "might do something stupid" message answered as small talk (now goes to the model path), a third-person question answered from a card ("my sister cannot sleep"), and a supplement question answered from a card. 15 more self-care cards and softer feelings (nerves, missing home, a hard day, gratitude) added. Result: 0 wrong local answers, own_data 100%, knowledge 96%, companion 100%.
 - All 11 accounts in live Supabase were deleted at the owner's request (no backup), cascading to every user-keyed table; `consent_events` is append-only by design and still holds 5 orphan rows (owner can delete them in the SQL editor). One new admin account was created; its id must be added to `BUBBLES_ADMIN_USER_IDS` on Render.
+
+## 2026-12-09: offline logging (Phase U)
+
+- Tracker logs (`POST /health/<slug>`) made with no signal wait in an IndexedDB queue on the device (`app/lib/offline-queue.ts`), shown as "waiting to sync" under the privacy veil, and are sent in order when Bubbles answers again (`app/lib/offline-sync.ts`, wired in `components/Providers.tsx`). Limits: 200 items, 14 days; sign-out clears the whole queue. Chat is online only: the composer is disabled offline with a plain line saying so.
+- Each queued log carries a client key (`X-Bubbles-Client-Key`) sent with every try. `backend/health_logs.py` keeps a signed `log_receipt` doc (the answer only, 30 days) so a replay returns the first save and never saves twice. No schema change.
+- A service worker (`public/sw.js`, registered in production web only, never in the Android app) caches the page frames and `/_next/static` files. It never caches API answers, login, callback, partner or admin pages.
+- Follow-ups: receipts are not yet pruned by the nightly job; PUT and DELETE are not queued; the Phase 0 offline-then-online flow in `scripts/renovation-check.mjs` is not yet written, so that Done-when item is open.
