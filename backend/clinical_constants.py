@@ -435,3 +435,39 @@ WATER_LOW_ML_PER_DAY = 1200.0             # average on logged days below this = 
 TSH_RANGE_MIU_L = (0.4, 4.0)              # used only when the lab entry has no reference range of its own          [LIT]
 TSH_TALK_MIU_L = (0.1, 10.0)              # outside this = talk to a doctor                                         [LIT/BUBBLES]
 ORGAN_LAB_STALE_DAYS = 365                # an older lab lowers confidence                                          [BUBBLES]
+
+# =====================================================================================================================
+# CARING FOR A PARENT (family_care.py; PENDING CLINICIAN REVIEW). Readings a carer enters for a parent. Two tiers only:
+# "urgent" shows the third-person urgent copy ("Call 112 or take Mum to the nearest emergency department now"), and
+# "soon" shows one calm line about mentioning it to the doctor. Nothing here diagnoses, and a reading inside the usual
+# range is never called healthy: Bubbles only says what it was given.
+# =====================================================================================================================
+FAMILY_MAX_PEOPLE = 2                     # a carer can keep notes for up to two people                              [BUBBLES]
+FAMILY_AGE_BANDS = ("18-49", "50-64", "65-74", "75-84", "85+")   # the carer enters a band, never a birth date; 18 and over only   [BUBBLES]
+FAMILY_BP_URGENT_MMHG = BP_VERY_HIGH_MMHG  # systolic or diastolic at/above = urgent copy (180/120)                  [AHA]
+FAMILY_BP_URGENT_LOW_SYSTOLIC_MMHG = 80   # systolic below this = urgent copy                                         [BUBBLES]
+FAMILY_BP_SOON_HIGH_MMHG = BP_HIGH_MMHG   # at/above 140 or 90 = mention it to the doctor soon                        [NHS/NICE]
+FAMILY_BP_SOON_LOW_SYSTOLIC_MMHG = BP_LOW_SYSTOLIC_MMHG   # below 90 = mention it to the doctor soon                  [NHS]
+FAMILY_GLUCOSE_URGENT_LOW_MGDL = 54       # below this = urgent copy (clinically significant low)                     [ADA]
+FAMILY_GLUCOSE_SOON_LOW_MGDL = 70         # below this = mention it to the doctor soon                                [ADA]
+FAMILY_GLUCOSE_URGENT_HIGH_MGDL = 400     # at/above this, any time of day = urgent copy                              [BUBBLES]
+FAMILY_GLUCOSE_SOON_HIGH_MGDL = 250       # at/above this, any time of day = mention it to the doctor soon            [BUBBLES]
+FAMILY_PULSE_URGENT_BPM = (40, 150)       # below the first or at/above the second = urgent copy                      [BUBBLES]
+FAMILY_PULSE_SOON_BPM = (50, 120)         # below the first or above the second = mention it to the doctor soon       [BUBBLES]
+FAMILY_MMOL_TO_MGDL = 18.0                # sugar entered in mmol/L is stored in mg/dL                                [LIT]
+FAMILY_READING_LIMITS = {                  # a number outside these is a typing slip, not a reading                    [BUBBLES]
+    "systolic": (50, 300), "diastolic": (30, 200), "glucose_mgdl": (20, 800), "weight_kg": (20, 300), "pulse_bpm": (20, 250)}
+FAMILY_GLUCOSE_WHEN = ("fasting", "after_meal", "random")   # [BUBBLES]
+# Symptoms a carer can pick from. The four "urgent" ones show the same third-person urgent copy; the rest are only recorded.
+FAMILY_SYMPTOMS = {
+    "dizzy": "Dizziness", "fall": "A fall", "tired": "Unusually tired", "poor_appetite": "Not eating much", "thirsty": "Very thirsty",
+    "swelling": "Swollen feet or legs", "pain": "Pain", "cough": "Cough", "fever": "Fever", "vomiting": "Vomiting or loose stools",
+    "poor_sleep": "Poor sleep", "low_mood": "Low mood or withdrawn", "forgetful": "More forgetful than usual", "urine": "Trouble passing urine",
+    "chest_pain": "Chest pain or tightness", "breathless": "Trouble breathing", "fainting": "Fainting or collapse",
+    "stroke_signs": "Face drooping, weakness on one side, sudden confusion or trouble speaking"}
+FAMILY_URGENT_SYMPTOMS = ("chest_pain", "breathless", "fainting", "stroke_signs")   # [BUBBLES]
+# Conditions a carer can pick from (a list, not a diagnosis: it is what the person's doctor has already told the family).
+FAMILY_CONDITIONS = {
+    "high_bp": "High blood pressure", "diabetes": "Diabetes", "heart": "A heart condition", "kidney": "A kidney condition",
+    "thyroid": "A thyroid condition", "arthritis": "Arthritis or joint pain", "breathing": "A breathing condition", "memory": "Memory problems",
+    "stroke_past": "A past stroke", "bones": "Weak bones", "cancer": "Cancer treatment", "other": "Something else"}

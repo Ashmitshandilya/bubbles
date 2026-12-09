@@ -174,6 +174,9 @@ function Me() {
           <Link href="/profile/stars" className={`${BTN_SECONDARY} no-underline`}>
             Stars lens
           </Link>
+          <Link href="/family" className={`${BTN_SECONDARY} no-underline`}>
+            Caring for a parent
+          </Link>
           <Link href="/settings" className={`${BTN_SECONDARY} no-underline`}>
             Settings
           </Link>
