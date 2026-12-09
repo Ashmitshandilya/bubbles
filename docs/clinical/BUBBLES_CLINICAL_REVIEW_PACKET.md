@@ -606,3 +606,16 @@ Added to `backend/data/knowledge_cards.json` (now 79 cards in all): focus_study,
 - **Quiet and support:** at most 3 items a day, 1 question, 2 care; for 7 days after a positive PHQ-2 or GAD-2, a hard Orbit day or a safety pause, only support items; push is generic text and is never sent for mind, symptoms, Orbit, cycle or quit.
 - **Gaps:** a missing log is shown as a gap and never as healthy.
 
+
+## Body clock (2026-12-09), awaiting clinician sign-off
+
+`backend/body_clock.py`, `GET /me/body-clock`. A person's chronotype from their own logged bedtimes and wake times, in words, never a score. No model. Please review:
+
+- **Method:** the Munich ChronoType Questionnaire idea (Roenneberg et al., J Biol Rhythms 2003): the middle of sleep on free days, with half of any extra free-day sleep taken off (sleep-debt correction). Medians, so one late night does not move it. Free days are Saturday and Sunday unless the person picks others.
+- **The gate:** no answer under 14 nights that have both a bedtime and a wake time, or under 4 of them ending on a free day. It then says "N more nights to go". The setup answer "when do you feel most like yourself" is shown only beside that gap and never sets the word.
+- **The word:** corrected mid-sleep on free days before 03:00 is "early", 05:00 or later is "late", otherwise "in between" (`EARLY_BELOW`, `LATE_FROM`). These two numbers are our own choice: please confirm or change them.
+- **Social jet lag:** spoken only when free-day and work-day mid-sleep differ by more than an hour (`JET_LAG_OVER_MIN`).
+- **Caffeine:** "a last coffee or tea by about HH:MM" is 8 hours before the usual bedtime, rounded down to a quarter hour (`CAFFEINE_HOURS_BEFORE_BED`). A 2023 meta-analysis (Gardiner et al., Sleep Med Rev) suggests about 8.8 hours; 8 is the plain round number. No amounts and no doses.
+- **Morning light:** "daylight soon after you wake" at their usual wake time, fixed wording, no claim about illness.
+- **Workouts:** only the times a person logged a workout and, when there are enough days with a workout in both groups (evening, 18:00 or later, and earlier), how the next night's sleep differed, always "a pattern in your own logs, not proof of a cause".
+- **Not claimed:** no sleep disorder is detected or named; the page ends with the same "ask a clinician if sleep problems keep going" line as the Sleep page.

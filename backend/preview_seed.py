@@ -41,7 +41,11 @@ def seed(app, db, user_id: str) -> dict:
         quality = max(1, min(10, round(4 + (hours - 6) * 1.1 + rng.uniform(-1, 1))))
         # planted pattern 2: longer sleep goes with a better mood
         mood = max(1, min(10, round(2.5 + hours * 0.75 + rng.uniform(-1.2, 1.2))))
-        post("/health/sleep", {"date": iso, "duration": hours, "quality": quality}, "sleep")
+        # bedtime and wake time as well (the body clock reads them): up at 07:00 on weekdays, 09:00 on Saturday and Sunday, bed = wake minus the hours
+        wake_min = (9 if d.weekday() >= 5 else 7) * 60
+        bed_min = (wake_min - round(hours * 60)) % 1440
+        post("/wellness/sleep/log", {"date": iso, "duration": hours, "quality": quality, "bedtime": f"{bed_min // 60:02d}:{bed_min % 60:02d}",
+                                     "wake": f"{wake_min // 60:02d}:00"}, "sleep")
         post("/health/mood", {"date": iso, "mood": mood}, "mood")
         if minutes:
             post("/health/activity", {"date": iso, "type": rng.choice(["Walk", "Yoga", "Cycling", "Dance workout"]), "duration": minutes, "intensity": "moderate"}, "activity")

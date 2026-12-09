@@ -79,7 +79,10 @@ export function MoreFold({ title, hint, children }: { title: string; hint?: stri
   // The contents mount only once opened, so a closed fold never starts its own requests.
   const [opened, setOpened] = useState(false);
   return (
-    <details className="group border-b border-[color:var(--hairline)]" onToggle={(e) => setOpened((was) => was || e.currentTarget.open)}>
+    <details className="group border-b border-[color:var(--hairline)]" onToggle={(e) => {
+        const open = e.currentTarget.open;   // read now: React runs a state updater later, when currentTarget is already null
+        setOpened((was) => was || open);
+      }}>
       <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
         <span className="font-display text-lg font-semibold text-ink">{title}</span>
         <span className="flex items-center gap-2 text-sm font-semibold text-ink-soft">

@@ -30,6 +30,7 @@ const LivingSignalMap = dynamic(() => import("./LivingSignalMap").then((m) => m.
 const WholeHealthCards = dynamic(() => import("./WholeHealthCards").then((m) => m.WholeHealthCards), { ssr: false });
 const PartnerCard = dynamic(() => import("./WholeHealthCards").then((m) => m.PartnerCard), { ssr: false });
 const NutrientNudges = dynamic(() => import("./NutrientNudges").then((m) => m.NutrientNudges), { ssr: false });
+const BodyClockView = dynamic(() => import("../../../components/body-clock/BodyClock").then((m) => m.BodyClockView), { ssr: false });
 const WeekRecapCard = dynamic(() => import("./WeekRecapCard").then((m) => m.WeekRecapCard), { ssr: false });
 
 // Only brand-new accounts see the tour, so its code loads on demand instead of with the Today screen.
@@ -296,6 +297,9 @@ export function DashboardClient() {
             )}
             <MoreFold title="Your week">
               <WeekRecapCard state={weekly.status} recap={weekly.status === "ready" ? buildWeekRecap(weekly.data) : null} onRetry={reload} />
+            </MoreFold>
+            <MoreFold title="Your body clock">
+              <BodyClockView bare />
             </MoreFold>
             <MoreFold title="Coming up">
               <ComingUp
