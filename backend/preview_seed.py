@@ -128,6 +128,8 @@ def seed_family(client: TestClient, today, rng: random.Random) -> dict:
     for name, dose, times in (("Amlodipine", "1 tablet", ["08:00"]), ("Metformin", "1 tablet", ["08:30", "20:30"])):
         client.post(f"/family/people/{pid}/medicines", json={"name": name, "dose_label": dose, "times": times}, headers=H)
     return {"family_entries": n}
+
+
 def seed_crowd(db, people: int = 140) -> dict:
     """DEV ONLY. A synthetic crowd for the admin Insights preview: accounts that exist only as numbered ids with a daily-look preferences document, three items in
     different states and a ledger each, plus a week of nightly batches and canary results as technical events. No real person, no words, no health data."""
