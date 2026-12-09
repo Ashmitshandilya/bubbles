@@ -54,6 +54,12 @@ _ENTRIES: dict[tuple[str, ...], str] = {
     ("chhole", "chole"): "chickpea",
     ("tb",): "tuberculosis",
     ("uti",): "urinary tract infection",
+    # evidence reading list (Phase E): lay and Hinglish words for the new topics
+    ("hot flashes", "hot flash", "hot flushes", "night sweats"): "hot flushes|menopause",
+    ("pradushan", "pradooshan", "प्रदूषण"): "air pollution",
+    ("beedi", "bidi", "बीड़ी", "सिगरेट"): "tobacco|smoking",
+    ("sharab", "sharaab", "शराब"): "alcohol",
+    ("upvas", "vrat", "roza", "उपवास", "व्रत", "रोज़ा"): "fasting",
     # more everyday Hindi / Hinglish
     ("pet mein jalan", "pet me jalan", "seene mein jalan", "seene me jalan", "पेट में जलन", "सीने में जलन"): "heartburn|acid reflux|indigestion",
     ("dast", "dast ho rahe", "dast lag", "दस्त"): "diarrhoea",

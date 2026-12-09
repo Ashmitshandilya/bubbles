@@ -129,3 +129,34 @@
 {"id": "D121", "query": "iron fact sheet vegetarian ragi dal", "expect_title_regex": "iron"}
 {"id": "D122", "query": "zinc fact sheet hair immunity", "expect_title_regex": "zinc"}
 {"id": "D123", "query": "iodine thyroid iodised salt", "expect_title_regex": "iodine"}
+{"id": "E01", "query": "outdoor air pollution and my cough", "expect_title_regex": "outdoor air pollution"}
+{"id": "E02", "query": "smog in the city makes me cough at night", "expect_title_regex": "air pollution"}
+{"id": "E03", "query": "does pollution cause headaches", "expect_title_regex": "air pollution"}
+{"id": "E04", "query": "chulha smoke cough at home, is it bad", "expect_title_regex": "household air pollution"}
+{"id": "E05", "query": "pradushan se khansi aati hai", "expect_title_regex": "air pollution"}
+{"id": "E06", "query": "hot flashes at night, what can help", "expect_title_regex": "menopause and perimenopause symptoms|perimenopause and menopause"}
+{"id": "E07", "query": "menopause hot flushes and sleep", "expect_title_regex": "menopause"}
+{"id": "E08", "query": "raat ko garmi lagti hai, menopause ho sakta hai?", "expect_title_regex": "menopause|perimenopause"}
+{"id": "E09", "query": "irregular periods and hair growth, is it pcos", "expect_title_regex": "polycystic ovary syndrome"}
+{"id": "E10", "query": "pcos symptoms explained simply", "expect_title_regex": "polycystic ovary syndrome|pcos"}
+{"id": "E11", "query": "PCOS kya hota hai", "expect_title_regex": "polycystic ovary syndrome|pcos"}
+{"id": "E12", "query": "what warning signs in pregnancy mean I need a hospital", "expect_title_regex": "pregnancy warning signs"}
+{"id": "E13", "query": "pregnancy mein khatarnak lakshan kya hain", "expect_title_regex": "pregnancy warning signs"}
+{"id": "E14", "query": "heavy bleeding after delivery, how dangerous", "expect_title_regex": "maternal mortality|postnatal"}
+{"id": "E15", "query": "after the baby I feel sad and cry all the time", "expect_title_regex": "postnatal depression"}
+{"id": "E16", "query": "delivery ke baad udaasi aur rona", "expect_title_regex": "postnatal depression"}
+{"id": "E17", "query": "how much coffee is too much before bed", "expect_title_regex": "caffeine and sleep"}
+{"id": "E18", "query": "chai aur neend ka sambandh", "expect_title_regex": "caffeine and sleep|caffeine"}
+{"id": "E19", "query": "I can't sleep at night, what should I do", "expect_title_regex": "insomnia"}
+{"id": "E20", "query": "how do I quit smoking", "expect_title_regex": "quitting smoking"}
+{"id": "E21", "query": "beedi chhodne ka tareeka", "expect_title_regex": "quitting smoking|tobacco"}
+{"id": "E22", "query": "is tobacco bad for health", "expect_title_regex": "tobacco"}
+{"id": "E23", "query": "how many units of alcohol a week is safe", "expect_title_regex": "alcohol: units"}
+{"id": "E24", "query": "sharab kitni peeni chahiye", "expect_title_regex": "alcohol"}
+{"id": "E25", "query": "what does a cholesterol test measure", "expect_title_regex": "cholesterol test"}
+{"id": "E26", "query": "lipid profile explained in simple words", "expect_title_regex": "cholesterol test"}
+{"id": "E27", "query": "creatinine kidney test meaning", "expect_title_regex": "creatinine test"}
+{"id": "E28", "query": "liver function test LFT, what it means", "expect_title_regex": "liver function tests"}
+{"id": "E29", "query": "random blood sugar test kya hota hai", "expect_title_regex": "blood glucose test"}
+{"id": "E30", "query": "roza rakhna safe hai kya", "expect_title_regex": "fasting"}
+{"id": "E31", "query": "is it safe to skip meals to lose weight", "expect_title_regex": "fasting|meal timing"}
