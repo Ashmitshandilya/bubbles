@@ -5,7 +5,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, Field, field_validator
 
 import admin_settings
-from ai_provider import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT, ProviderError, ProviderResult, call_fallback, call_timeout, reply_budget
+from ai_provider import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT, reply_stream, ProviderError, ProviderResult, call_fallback, call_timeout, reply_budget
 
 
 # ============================================================
@@ -147,6 +147,13 @@ _client_lock = threading.Lock()
 _client_cache: dict[str, Any] = {}
 
 
+class _Joined:
+    """A streamed Gemini answer put back together: the same two fields the rest of the call reads."""
+
+    def __init__(self, text: str, usage_metadata: Any) -> None:
+        self.text, self.usage_metadata = text, usage_metadata
+
+
 def _gemini_client(api_key: str, genai: Any, types: Any) -> Any:
     with _client_lock:
         client = _client_cache.get(api_key)
@@ -230,18 +237,31 @@ def _call_gemini_inner(
         http_options=types.HttpOptions(timeout=int(timeout * 1000)),
     )
     thinking = _thinking_config(types)
+    live = reply_stream.get()
+    if live is not None and not live.active:
+        live = None
+
+    def generate(config: Any) -> Any:
+        if live is None:
+            return client.models.generate_content(model=model_name, contents=message, config=config)
+        # Streamed: each piece of the JSON goes to the live stream as it arrives; the whole text is assembled for the same parse as below.
+        live.begin()
+        pieces, last = [], None
+        for chunk in client.models.generate_content_stream(model=model_name, contents=message, config=config):
+            text = getattr(chunk, "text", None)
+            if text:
+                pieces.append(text)
+                live.feed(text)
+            last = chunk
+        return _Joined("".join(pieces), getattr(last, "usage_metadata", None))
+
     try:
-        response = client.models.generate_content(
-            model=model_name, contents=message,
-            config=types.GenerateContentConfig(**settings, **({"thinking_config": thinking} if thinking is not None else {})),
-        )
+        response = generate(types.GenerateContentConfig(**settings, **({"thinking_config": thinking} if thinking is not None else {})))
     except Exception as error:  # noqa: BLE001
-        if thinking is None or "thinking" not in str(error).lower():
+        if thinking is None or "thinking" not in str(error).lower() or (live is not None and live.committed):
             raise
         # This model does not take the thinking setting (a different GEMINI_MODEL): ask again without it, once.
-        response = client.models.generate_content(
-            model=model_name, contents=message, config=types.GenerateContentConfig(**settings),
-        )
+        response = generate(types.GenerateContentConfig(**settings))
 
     if not response.text:
         raise ProviderError(
@@ -337,7 +357,11 @@ def ask_bubbles(
 ) -> BubblesAIResponse:
     # One deadline for the whole reply: Gemini and every fallback share it, and a spent budget ends in the degraded reply.
     with reply_budget():
-        return _ask_bubbles(message, memory_context, evidence_context, safety_context, conversation_context)
+        result = _ask_bubbles(message, memory_context, evidence_context, safety_context, conversation_context)
+    live = reply_stream.get()
+    if live is not None and live.active and not is_degraded(result):
+        live.end()   # the answer parsed as a whole: the last, unfinished sentence may go out
+    return result
 
 
 def _ask_bubbles(

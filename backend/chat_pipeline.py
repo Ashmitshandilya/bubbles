@@ -226,6 +226,9 @@ def find_stored_reply(db: Any, user_id: str, conversation_id: str, user_message_
         "replayed": True,
         "suggestions": [s for s in meta.get("suggestions") or [] if isinstance(s, str)][:3] if isinstance(meta.get("suggestions"), list) else [],
     }
+    from rich_blocks import stored as stored_blocks
+    if stored_blocks(meta):
+        replay["blocks"] = stored_blocks(meta)
     if isinstance(meta.get("harbor"), dict):
         replay["harbor"] = {k: v for k, v in meta["harbor"].items() if k in ("tier", "mode", "step", "resources", "actions")}   # same as first time; nothing recomputed, no state written twice
     return replay

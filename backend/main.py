@@ -3,6 +3,7 @@ import copy
 import hashlib
 import json
 import os
+import queue
 import re
 import threading
 import time
@@ -33,6 +34,9 @@ from ttl_cache import TTLCache
 from admin_api import build_admin_router
 import admin_settings
 import ops_telemetry
+import ai_provider
+import reply_stream
+import rich_blocks
 from request_guard import LOOPBACK_ORIGIN, BodyLimitMiddleware, admin_ids, frontend_origins, install_access_log_redaction
 from supabase_client import supabase
 from bubbles_ai import ask_bubbles, is_degraded
@@ -923,7 +927,7 @@ def _keep_thread(user_id: str, conversation_id: str, prev: dict, plan: Any, user
         pass
 
 
-def _chat_respond(state: _ChatState, defer) -> dict:
+def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
     """The second half of a chat turn: the reply text (deterministic copy, or the model's after the output guards), saving, the payload.
     ``defer(fn, *args)`` runs housekeeping after the answer is out."""
     if state.early is not None:
@@ -939,6 +943,7 @@ def _chat_respond(state: _ChatState, defer) -> dict:
     plan_issues: list[str] = []
     thread_state: dict = {}
     model_note = None
+    pending_events: list = []   # events still waiting for the person's yes: the "Save this" chips
     cards: list = []
     stage: dict[str, float] = {}   # only the stages this turn really ran: a skipped stage is left out, never recorded as 0
     post_started = perf_counter()
@@ -1048,14 +1053,23 @@ def _chat_respond(state: _ChatState, defer) -> dict:
         rule_job = submit_io(settled, persist_chat_events, supabase, user_id, user_message_id, state.rule_events, persist=persist_events, fresh=state.fresh) if state.rule_events else None
         t0 = perf_counter()
         sent_memory, sent_conversation = mask(memory_context), mask(conversation_context)
-        ai_result = ask_bubbles(
-            mask(user_message),
-            memory_context=sent_memory,
-            evidence_context=evidence_context,
-            safety_context="\n\n".join(filter(None, [kept.get("safety", ""), response_style_instruction(turn.country), kept.get("setup_style", ""), kept.get("mind", ""), kept.get("harbor", ""),
-                                                       kept.get("orbit", ""), pattern_cards, kept.get("plan", ""), kept.get("thread_instr", ""), kept.get("playbook", "")])),
-            conversation_context=sent_conversation,
-        )
+        token = None
+        if stream is not None and reply_stream.can_stream(plan):
+            # Only model replies stream, and only through the sentence checks (reply_stream.py); the whole-reply checks below still decide the saved text.
+            stream.configure(reply_stream.SentenceGuard(people=state.people, user_message=user_message, orbit=turn.route == "orbit", one_question=reply_stream.plan_allows_questions(plan)))
+            token = ai_provider.reply_stream.set(stream)
+        try:
+            ai_result = ask_bubbles(
+                mask(user_message),
+                memory_context=sent_memory,
+                evidence_context=evidence_context,
+                safety_context="\n\n".join(filter(None, [kept.get("safety", ""), response_style_instruction(turn.country), kept.get("setup_style", ""), kept.get("mind", ""), kept.get("harbor", ""),
+                                                           kept.get("orbit", ""), pattern_cards, kept.get("plan", ""), kept.get("thread_instr", ""), kept.get("playbook", "")])),
+                conversation_context=sent_conversation,
+            )
+        finally:
+            if token is not None:
+                ai_provider.reply_stream.reset(token)
         if state.people and not is_degraded(ai_result):   # put the names back before anything is checked, saved or shown
             ai_result.response = name_privacy.unmask(ai_result.response, state.people)
             for event in ai_result.health_events:
@@ -1082,6 +1096,7 @@ def _chat_respond(state: _ChatState, defer) -> dict:
             ai_done = event_autosave.autosave(supabase, user_id, persisted, defer)
         else:
             ai_done = {"saved": [], "ask": []}
+        pending_events = ai_done["ask"]
         timings["events_ms"] = _ms(t0)
         if is_degraded(ai_result):
             response_text = ai_failed_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]))
@@ -1128,6 +1143,11 @@ def _chat_respond(state: _ChatState, defer) -> dict:
         metadata["consent_required"] = True   # so the card survives a replay and a reload
     suggestions = suggestions_for(turn, consent_required=state.consent_required)
     metadata["suggestions"] = suggestions
+    blocks = rich_blocks.build(supabase, user_id, route=turn.route, safety_level=safety.level, harbor_tier=turn.harbor.tier, consent_required=state.consent_required,
+                               user_message=user_message, reply=response_text, pending_events=pending_events, evidence_count=len(shown_evidence(evidence_results)),
+                               tz_offset_minutes=request_tz())
+    if blocks:
+        metadata["blocks"] = blocks   # built from the database, stored with the reply so a reload shows the same
     if plan is not None:
         metadata["plan"] = {**plan.to_meta(), **({"issues": plan_issues} if plan_issues else {})}   # what the reply was meant to do, never any words
     if turn.brain and turn.route in brain.ROUTES:
@@ -1190,6 +1210,7 @@ def _chat_respond(state: _ChatState, defer) -> dict:
         "user_message_id": user_message_id,
         "consent_required": state.consent_required,
         "suggestions": suggestions,
+        **({"blocks": blocks} if blocks else {}),
         "consent_ask": consent_ask["ask"] if state.consent_required else False,
         "conversation_id": state.conversation_id,
         "user_id": state.user.id,
@@ -1255,10 +1276,12 @@ def chat_stream(request: ChatRequest, authorization: str | None = Header(default
     ctx = contextvars.copy_context()
     result: dict[str, Any] = {}
     finished = threading.Event()
+    pieces: "queue.Queue[str]" = queue.Queue()
+    live = reply_stream.ReplyStream(pieces.put)
 
     def work() -> None:
         try:
-            result["payload"] = _chat_respond(state, lambda fn, *args: chat_concurrency.submit_io(fn, *args))
+            result["payload"] = _chat_respond(state, lambda fn, *args: chat_concurrency.submit_io(fn, *args), live)
         except HTTPException as error:
             result["error"] = {"status": error.status_code, "detail": error.detail}
         except Exception as error:  # noqa: BLE001
@@ -1267,26 +1290,37 @@ def chat_stream(request: ChatRequest, authorization: str | None = Header(default
             result["error"] = {"status": 500, "detail": "Something went wrong. Please try again."}
         finally:
             try:
+                if live.committed and "payload" in result:
+                    ops_telemetry.note(stream_first_ms=(live.first_piece_at or 0) * 1000, stream_replaced=not live.matches(result["payload"]["response"]))
                 _emit_api_event("POST", "/chat/stream", (result.get("error") or {}).get("status", 200), round((perf_counter() - started) * 1000, 1))
             except Exception:  # noqa: BLE001 - telemetry never holds a reply back
                 pass
             finished.set()
+            pieces.put(None)   # wakes the reader at once when the reply is finished
 
     # Started before the response exists: a person who closes the tab still gets the reply saved, and the request is always counted.
     threading.Thread(target=ctx.run, args=(work,), name="chat-stream", daemon=True).start()
 
     def events():
         yield _sse("meta", state.meta())
-        while not finished.wait(timeout=10):
-            yield ": ping\n\n"   # keeps proxies from closing a quiet connection while the model thinks
+        while True:
+            try:
+                piece = pieces.get(timeout=10)   # a checked sentence, as soon as the model finishes it
+            except queue.Empty:
+                yield ": ping\n\n"   # keeps proxies from closing a quiet connection while the model thinks
+                continue
+            if piece is None:
+                break
+            yield _sse("delta", {"text": piece})
         if "error" in result:
             yield _sse("error", result["error"])
             return
         payload = result["payload"]
-        if not state.deterministic and state.early is None:
-            for piece in _delta_chunks(payload["response"]):
+        if not live.committed and not state.deterministic and state.early is None:
+            for piece in _delta_chunks(payload["response"]):   # no live stream (a provider that cannot stream, a plan that needs the whole reply): cut after the checks
                 yield _sse("delta", {"text": piece})
-        yield _sse("done", payload)
+        replaced = live.committed and not live.matches(payload["response"])
+        yield _sse("done", {**payload, "replace": True} if replaced else payload)   # same JSON as /chat; "replace" only when the screen must swap the streamed text
 
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no", "Connection": "keep-alive"})
@@ -1409,6 +1443,8 @@ def _conversation_messages(user_id: str, conversation_id: str, limit: int, befor
             out["consent_required"] = True
         if isinstance(meta.get("harbor"), dict):
             out["harbor"] = {k: v for k, v in meta["harbor"].items() if k in ("tier", "mode", "step", "resources", "actions")}   # a reload shows the same Safe Harbor reply
+        if rich_blocks.stored(meta):
+            out["blocks"] = rich_blocks.stored(meta)
         return out
 
     return {
