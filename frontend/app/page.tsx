@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { BubblesMascot } from "../components/BubblesMascot";
 import { isNativeApp } from "../lib/native";
+import { DESCRIPTION, SITE, TAGLINE, homeJsonLd, jsonLd, publicRobots } from "../lib/seo";
+// Written by scripts/build-android.mjs next to the signed APK; the structured data only names a download that exists.
+import release from "../public/android/latest.json";
 import { Landing } from "./landing/Landing";
 import { NativeEntry } from "./NativeEntry";
 import { NativeWelcome } from "./NativeWelcome";
 
 export const metadata: Metadata = {
-  title: "Bubbles | your personal health companion",
-  description:
-    "Bubbles remembers your health so you don't have to. Talk to Bubbles, connect your cycle, sleep, mood and symptoms, and understand what matters today.",
+  title: `Bubbles | ${TAGLINE}`,
+  description: DESCRIPTION,
   alternates: { canonical: "/" },
+  robots: publicRobots(),
 };
 
 export default function HomePage() {
@@ -23,5 +26,11 @@ export default function HomePage() {
       </NativeEntry>
     );
   }
-  return <Landing />;
+  const android = release.published ? `${SITE}${release.file}` : null;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(homeJsonLd(android)) }} />
+      <Landing />
+    </>
+  );
 }
