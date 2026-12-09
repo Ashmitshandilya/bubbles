@@ -228,6 +228,144 @@ async function consentFlow(page) {
   if ((await toggle.getAttribute("aria-checked")) !== start) throw new Error("the consent choice did not return to where it started");
 }
 
+// ---- lab report reader (Phase R) -----------------------------------------------------------------------------------------------
+/** A one-page PDF with a real text layer (Helvetica), one text run per cell, so the reader sees columns the way a lab's PDF has them. */
+function textPdf(rows) {
+  const esc = (t) => t.replace(/[\\()]/g, (c) => `\\${c}`);
+  const body = rows.map(([y, cells]) => cells.map(([x, t]) => `BT /F1 11 Tf 1 0 0 1 ${x} ${y} Tm (${esc(t)}) Tj ET`).join("\n")).join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${Buffer.byteLength(body)} >>\nstream\n${body}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const at = [];
+  objects.forEach((o, i) => { at.push(Buffer.byteLength(out)); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = Buffer.byteLength(out);
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+
+const REPORT_MARKER = "ZX81";   // a made-up person's name: it must never appear in any request
+const REPORT_ROWS = [
+  [780, [[40, `Patient: Marker Person ${REPORT_MARKER}`]]],
+  [760, [[40, "Sample collected on 05/12/2026"]]],
+  [720, [[40, "Haemoglobin"], [250, "13.2"], [310, "g/dL"], [400, "12.0 - 15.5"]]],
+  [700, [[40, "HbA1c"], [250, "56"], [310, "%"], [400, "4.0 - 5.6"]]],            // a misread: 56 for 5.6, must be stopped
+  [680, [[40, "Total Cholesterol"], [250, "182"], [310, "mg/dL"], [400, "< 200"]]],
+  [660, [[40, "Creatinine, Serum"], [250, "0.8"], [310, "mg/dL"], [400, "0.6 - 1.1"]]],
+  [640, [[40, "TSH"], [250, "2.4"], [310, "uIU/mL"], [400, "0.4 - 4.0"]]],
+];
+
+async function labsFlow(page) {
+  const origins = new Set([new URL(WEB).origin, new URL(API).origin]);
+  const sent = [];
+  const onRequest = (r) => sent.push({ method: r.method(), url: r.url(), body: r.postData() ?? "", size: r.postDataBuffer()?.length ?? 0 });
+  page.on("request", onRequest);
+  const shots = join(OUT, "flows");
+  mkdirSync(shots, { recursive: true });
+  const created = [];
+  const toPhone = () => page.setViewportSize({ width: 412, height: 915 });
+  try {
+    // an earlier report, so the trend has a line to draw
+    const seeded = await api("/health/labs", { method: "POST", body: JSON.stringify({ date: new Date().toISOString(), test_name: "Haemoglobin", value: "12.6", unit: "g/dL", reference_range: "12.0-15.5", test_date: "2026-10-05", notes: "check seed" }) });
+    if (seeded.body?.id || seeded.body?.entry?.id) created.push(seeded.body.id ?? seeded.body.entry.id);
+
+    await page.goto(`${WEB}/labs`, { waitUntil: "load" });
+    await toPhone();
+    await page.getByRole("button", { name: "Read a report" }).waitFor({ timeout: 15000 });
+    sent.length = 0;
+    await page.getByRole("button", { name: "Read a report" }).click();
+    const sheet = page.locator("[role=dialog]");
+    await sheet.waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: join(shots, "labs-1-start.png") });
+
+    // 1. a PDF with a text layer
+    await sheet.locator("input[aria-label='Choose a report file']").setInputFiles({ name: "report.pdf", mimeType: "application/pdf", buffer: textPdf(REPORT_ROWS) });
+    await sheet.getByText(/I found \d+ results?/).waitFor({ timeout: 60000 });
+    const found = Number((await sheet.getByText(/I found \d+ results?/).innerText()).match(/found (\d+)/)[1]);
+    if (found < 5) throw new Error(`the PDF gave ${found} results, expected 5`);
+    const blocked = sheet.locator("li", { hasText: "HbA1c" });
+    if (!(await blocked.getByRole("checkbox").isDisabled())) throw new Error("the misread HbA1c (56) was left ready to save");
+    await blocked.getByRole("button", { name: "Use 5.6" }).waitFor({ timeout: 3000 });
+    await page.screenshot({ path: join(shots, "labs-2-confirm-phone.png") });
+    const savedBefore = sent.filter((r) => r.method === "POST" && r.url.includes("/health/labs")).length;
+    if (savedBefore) throw new Error("something was saved before the Save tap");
+
+    // fix the misread by tapping the suggestion, then every row must be tickable
+    await blocked.getByRole("button", { name: "Use 5.6" }).click();
+    const box = blocked.getByRole("checkbox");
+    if (await box.isDisabled()) throw new Error("the corrected HbA1c is still blocked");
+    if (!(await box.isChecked())) await box.check();
+    const saveButton = sheet.getByRole("button", { name: /^Save \d+ results?$/ });
+    const count = Number((await saveButton.innerText()).match(/\d+/)[0]);
+    await saveButton.scrollIntoViewIfNeeded();
+    await saveButton.click();
+    await sheet.getByText(/Saved \d+ results?/).waitFor({ timeout: 30000 });
+    const saves = sent.filter((r) => r.method === "POST" && r.url.includes("/health/labs"));
+    if (saves.length !== count) throw new Error(`${count} rows were confirmed but ${saves.length} were saved`);
+    const allowedKeys = new Set(["date", "test_name", "value", "unit", "reference_range", "test_date", "notes"]);
+    for (const s of saves) {
+      const keys = Object.keys(JSON.parse(s.body));
+      if (keys.some((k) => !allowedKeys.has(k))) throw new Error(`a save carried an unexpected field: ${keys.join(",")}`);
+    }
+    await page.screenshot({ path: join(shots, "labs-3-saved-phone.png") });
+    // the saved rows are removed again at the end
+    const list = await api("/health/labs?days=730");
+    for (const e of list.body?.entries ?? list.body?.data ?? []) if (String(e.notes ?? "").startsWith("Read from a lab report")) created.push(e.id);
+
+    // 2. a photo (drawn here, then read by the real OCR in the browser)
+    await sheet.getByRole("button", { name: "Read another report" }).click();
+    const png = await page.evaluate(() => {
+      const lines = ["Patient: Marker Person ZX81", "Sample collected on 05/12/2026", "Haemoglobin    13.2    g/dL    12.0 - 15.5", "Total Cholesterol    182    mg/dL    < 200", "Creatinine, Serum    0.8    mg/dL    0.6 - 1.1", "TSH    2.4    uIU/mL    0.4 - 4.0", "Platelet Count    250    10^3/uL    150 - 410"];
+      const c = document.createElement("canvas");
+      c.width = 1500; c.height = 70 * (lines.length + 2);
+      const g = c.getContext("2d");
+      g.fillStyle = "#f7f5ef"; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#1a1a1a"; g.font = "30px sans-serif"; g.textBaseline = "top";
+      lines.forEach((l, i) => g.fillText(l, 50, 40 + i * 62));
+      return c.toDataURL("image/png").split(",")[1];
+    });
+    await sheet.locator("input[aria-label='Choose a report file']").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+    await sheet.getByText(/I found \d+ results?/).waitFor({ timeout: 120000 });
+    const fromPhoto = Number((await sheet.getByText(/I found \d+ results?/).innerText()).match(/found (\d+)/)[1]);
+    if (fromPhoto < 3) throw new Error(`the photo gave only ${fromPhoto} results`);
+    await page.screenshot({ path: join(shots, "labs-4-photo-confirm-phone.png") });
+    const wordsSeen = await sheet.innerText();
+    if (/\b(normal|abnormal|high|low|healthy)\b/i.test(wordsSeen.replace(/Nothing is saved[\s\S]*$/, ""))) throw new Error("the confirm screen used a judging word");
+    await sheet.getByRole("button", { name: "Close" }).click().catch(() => undefined);
+    await page.keyboard.press("Escape");
+
+    // the proof: nothing but the confirmed fields went anywhere, and only to the two Bubbles origins
+    const foreign = sent.filter((r) => { try { return !origins.has(new URL(r.url).origin); } catch { return true; } });
+    if (foreign.length) throw new Error(`a request left for another host: ${foreign[0].url}`);
+    const leaked = sent.filter((r) => r.body.includes(REPORT_MARKER) || r.url.includes(REPORT_MARKER) || r.body.includes("%PDF") || r.body.includes("Marker Person") || r.body.includes("iVBORw0KGgo"));
+    if (leaked.length) throw new Error(`the report's own text or file went out in ${leaked[0].method} ${leaked[0].url}`);
+    const big = sent.filter((r) => r.method !== "GET" && r.size > 4000);
+    if (big.length) throw new Error(`a large upload was made: ${big[0].method} ${big[0].url} (${big[0].size} bytes)`);
+    const posts = sent.filter((r) => r.method !== "GET" && !r.url.includes("/health/labs") && !r.url.includes("/telemetry"));
+    if (posts.length) console.log(`          note: other writes during the flow: ${posts.map((p) => `${p.method} ${new URL(p.url).pathname}`).join(", ")}`);
+
+    // 3. the trend of the saved results, with the printed range as a band
+    await page.goto(`${WEB}/labs`, { waitUntil: "load" });
+    await page.locator("figure.lr-trend").first().waitFor({ timeout: 15000 });
+    const trendText = await page.locator("figure.lr-trend").first().innerText();
+    if (!/Range printed on your report/.test(trendText + (await page.locator("main").innerText()))) throw new Error("the trend does not say where the range comes from");
+    await page.locator("figure.lr-trend").first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(shots, "labs-5-trend-phone.png") });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: join(shots, "labs-6-trend-desktop.png") });
+  } finally {
+    page.off("request", onRequest);
+    for (const id of created) await api(`/health/labs/${id}`, { method: "DELETE" }).catch(() => undefined);
+    await page.setViewportSize({ width: 1440, height: 900 }).catch(() => undefined);
+  }
+}
+
 async function signOutFlow(page) {
   await page.goto(`${WEB}/settings`, { waitUntil: "load" });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
@@ -241,6 +379,7 @@ const FLOWS = [
   ["red", "a RED message shows the fixed urgent copy", redFlow],
   ["harbor", "a Safe Harbor message shows the help sheet", harborFlow],
   ["consent", "a consent toggle sticks", consentFlow],
+  ["labs", "read a lab report (PDF and photo) on the phone, confirm, save, see the trend, nothing else leaves", labsFlow],
   ["signout", "sign out", signOutFlow],
 ];
 

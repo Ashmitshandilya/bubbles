@@ -272,11 +272,23 @@ def _lab_row(b: dict) -> dict:
     rng = _text(b, "reference_range", 50)
     if rng:
         match = re.fullmatch(r"\s*(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)\s*", rng)
+        one_sided = re.fullmatch(r"\s*([<>])=?\s*(\d+(?:\.\d+)?)\s*", rng.replace("≤", "<").replace("≥", ">"))   # "<5.7" and ">40" as labs print them
         if match and all(abs(float(g)) <= MAX_LAB_VALUE for g in (match[1], match[2])):
             row["reference_min"], row["reference_max"] = float(match[1]), float(match[2])
+        elif one_sided and float(one_sided[2]) <= MAX_LAB_VALUE:
+            row["reference_max" if one_sided[1] == "<" else "reference_min"] = float(one_sided[2])
         else:
             row["notes"] = " | ".join(p for p in (row["notes"], f"Reference: {rng}") if p)
     return row
+
+
+def _range_text(low: Any, high: Any) -> str | None:
+    """The printed range of a stored result: "4-6", or "<5.7" / ">40" when the lab printed only one end; None when it printed none."""
+    if low is not None and high is not None:
+        return f"{low:g}-{high:g}"
+    if high is not None:
+        return f"<{high:g}"
+    return f">{low:g}" if low is not None else None
 
 
 def _report_row(b: dict) -> dict:
@@ -330,7 +342,7 @@ DOMAINS: dict[str, dict[str, Any]] = {
                       to_entry=lambda r: {"allergen": r.get("allergen"), "reaction_type": r.get("reaction"), "severity": r.get("severity"), "notes": r.get("notes")}),
     "labs": dict(table="lab_results", date="tested_at", windowed=False, to_row=_lab_row,
                  to_entry=lambda r: {"test_name": r.get("test_name"), "value": r.get("value"), "unit": r.get("unit"),
-                                     "reference_range": f"{r['reference_min']:g}-{r['reference_max']:g}" if r.get("reference_min") is not None and r.get("reference_max") is not None else None,
+                                     "reference_range": _range_text(r.get("reference_min"), r.get("reference_max")),
                                      "notes": r.get("notes")}),
     "reports": dict(table="medical_reports", date="report_date", windowed=False, to_row=_report_row,
                     to_entry=lambda r: {"title": r.get("report_name"), "report_type": r.get("report_type"),

@@ -63,6 +63,7 @@ from chat_concurrency import settled, submit, submit_io
 import chat_concurrency
 from chat_counts import message_counts
 from schema_status import build_router as build_schema_router
+from lab_catalog import build_router as build_lab_catalog_router
 from onboarding_api import build_router as build_onboarding_router
 from consent import chat_prompt, has_ai_consent, persist_chat_events
 from mind_chat import loneliness_no_consent_reply, mind_support_block
@@ -257,7 +258,7 @@ def _emit_api_event(method: str, route: str, status: int, latency: float) -> Non
 
 
 # Coarse protection for the Whole-Health OS routes: a request-size cap and a per-user request budget (the chat has its own limiter).
-_GUARDED_PREFIXES = ("/onboarding", "/experience", "/orbit", "/fitness", "/wellness", "/cycle", "/notifications", "/import", "/me/", "/profile/body", "/partner", "/chat/feedback", "/consents")
+_GUARDED_PREFIXES = ("/onboarding", "/experience", "/orbit", "/fitness", "/wellness", "/cycle", "/notifications", "/import", "/me/", "/profile/body", "/partner", "/chat/feedback", "/consents", "/labs")
 _MAX_BODY_BYTES = 1_500_000
 _route_limiter = RateLimiter(limit=240, window=60.0)
 _public_limiter = RateLimiter(limit=30, window=60.0)    # the unauthenticated partner link: slows token guessing
@@ -498,6 +499,7 @@ app.include_router(build_consent_router(get_authenticated_user, supabase))
 app.include_router(build_client_telemetry_router())   # POST /telemetry/client: a fixed problem code, nothing else
 app.include_router(build_confirm_router(get_authenticated_user, supabase))   # POST /health-events/confirmation (batch) + the old single PATCH
 app.include_router(build_onboarding_router(get_authenticated_user, supabase))
+app.include_router(build_lab_catalog_router(get_authenticated_user))   # GET /labs/catalog: test names and units for the on-device report reader
 app.include_router(build_import_router(get_authenticated_user, supabase))
 # Cycle: calendar, daily log, predictions with ranges, modes, insights, report, partner view.
 app.include_router(build_cycle_router(get_authenticated_user, supabase))

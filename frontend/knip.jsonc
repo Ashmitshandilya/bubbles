@@ -6,6 +6,7 @@
     "tailwindcss",                           // pulled in by `@import "tailwindcss"` in app/globals.css, installed beside @tailwindcss/postcss
     "@typescript-eslint/eslint-plugin",      // loaded by eslint-config-next through .eslintrc.js
     "@rushstack/eslint-patch",               // same: .eslintrc.js requires it
-    "sharp"                                  // scripts/android-assets.mjs uses the copy Next installs; it is only run by hand to redraw icons
+    "sharp",                                 // scripts/android-assets.mjs uses the copy Next installs; it is only run by hand to redraw icons
+    "@tesseract.js-data/eng"                 // its language file is copied by path in scripts/copy-reader-assets.mjs and read by the photo eval, never imported
   ]
 }
