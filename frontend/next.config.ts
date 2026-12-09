@@ -32,13 +32,14 @@ function connectSources(): string[] {
 }
 
 /**
- * Content Security Policy for production pages. Scripts need 'unsafe-inline' because Next.js streams small inline scripts to hydrate each page;
- * everything else is closed: no plugins, no framing, no other form targets, no other base address, nothing loaded over plain http.
+ * Content Security Policy for production pages. Scripts need 'unsafe-inline' because Next.js streams small inline scripts to hydrate each page,
+ * and 'wasm-unsafe-eval' so the lab report reader's own WebAssembly (the text reader for photos, served from /reader) can start; that allows
+ * compiling WebAssembly only, never eval() or new Function(). Everything else is closed: no plugins, no framing, no other form targets, no other base address, nothing loaded over plain http.
  */
 export function contentSecurityPolicy(): string {
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
