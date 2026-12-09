@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AskBubbles } from "./AskBubbles";
 import { NotificationBell } from "./wellness/NotificationBell";
-import { BubblesMascot } from "./BubblesMascot";
+import { PulseMark } from "./scan/PulseMark";
+import { AppDock, type DockPlace } from "./AppDock";
 import { useApi, useExperience } from "./Providers";
 import { filterSections } from "../app/lib/experience";
 import { dockTabs } from "../app/lib/app-home";
@@ -161,53 +162,6 @@ function StatusLine({ apiStatus }: { apiStatus: "checking" | "online" | "offline
   );
 }
 
-function SidebarLink({ section, current }: { section: Section; current?: Section }) {
-  const active = current?.id === section.id;
-  return (
-    <li>
-      <Link
-        href={section.href}
-        aria-current={active ? "page" : undefined}
-        className={`relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-nav font-semibold no-underline transition-colors ${
-          active ? "text-default before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-[3px] before:rounded-full before:bg-bubbles-pink-ink" : "text-muted hover:text-default"
-        }`}
-      >
-        <NavIcon id={section.icon} size={20} />
-        {section.label}
-      </Link>
-    </li>
-  );
-}
-
-// The connection status lives in the header pill; apiStatus is still accepted so every shell keeps compiling.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function Sidebar(_props: { apiStatus: "checking" | "online" | "offline" }) {
-  const pathname = usePathname() ?? "";
-  const current = sectionFor(pathname);
-  const { experience } = useExperience();
-
-  return (
-    <aside className="hidden lg:flex w-[232px] shrink-0 border-r border-soft bg-blush min-h-dvh flex-col sticky top-0 h-dvh" aria-label="Bubbles navigation">
-      <Link href="/dashboard" className="flex items-center gap-3 px-5 pt-5 pb-4 no-underline text-default">
-        <BubblesMascot size={40} animated={false} />
-        <span className="font-display text-[1.75rem] leading-none tracking-tight">bubbles</span>
-      </Link>
-      <nav className="flex-1 overflow-y-auto px-3 pb-4" style={{ scrollbarWidth: "thin" }}>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {filterSections(SECTIONS, experience).map((section) => (
-            <SidebarLink key={section.id} section={section} current={current} />
-          ))}
-        </ul>
-      </nav>
-      <div className="border-t border-soft px-3 py-3">
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          <SidebarLink section={ME} current={current} />
-        </ul>
-      </div>
-    </aside>
-  );
-}
-
 /**
  * The pages of the current section as a row of pills at the top of the page. Rendered by the page shells, so no page has to
  * know about it. Hidden when a section has only one page. Scrolls sideways on a phone instead of wrapping.
@@ -242,13 +196,6 @@ export function SectionTabs() {
     </nav>
   );
 }
-
-const MOBILE_TABS = [
-  { id: "today", label: "Today", href: "/dashboard", icon: "dashboard" },
-  { id: "cycle", label: "Cycle", href: "/cycle", icon: "cycle" },
-  { id: "talk", label: "Talk", href: "/companion", icon: "companion" },
-  { id: "track", label: "Track", href: "/sleep", icon: "activity" },
-] as const;
 
 /**
  * "More" sheet: every group and link. A native modal dialog, so the browser traps focus, Escape closes it,
@@ -343,8 +290,8 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 /**
- * Bottom tab bar for phones: Today, Fitness, Talk (centre), Cycle, More. `activeView`/`onNavigate` are accepted for
- * backward compatibility; navigation uses real links and the current URL.
+ * The bottom of every signed-in page. The website shows the Dock (Home, Talk, Log, Me) on every screen size; the Android app keeps
+ * its personal tab bar until Phase 7 moves it to the new look. `activeView`/`onNavigate` are accepted for backward compatibility.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function MobileNav(_props: { activeView?: string; onNavigate?: (id: string) => void } = {}) {
@@ -353,10 +300,9 @@ export function MobileNav(_props: { activeView?: string; onNavigate?: (id: strin
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const { experience } = useExperience();
   const current = sectionFor(pathname);
-  // Android 2.0: a personal dock (Today, Body or Cycle or Mind, Talk, Track); the website keeps its fixed tabs.
-  // On the website the fixed tabs hold Cycle's slot for Quit when this profile has no Cycle and has Quit in the menu
-  const webTabs = experience && !experience.cycleVisible && experience.quit.shown ? MOBILE_TABS.map((t) => (t.id === "cycle" ? { id: "quit", label: experience.quit.name, href: "/quit", icon: "quit" } : t)) : MOBILE_TABS;
-  const tabs = isNativeApp ? dockTabs(experience) : webTabs;
+  const place: DockPlace = current?.id === "today" ? "home" : current?.id === "talk" ? "talk" : current?.id === "me" ? "me" : null;
+  // Android 2.0: a personal dock (Today, Body or Cycle or Mind, Talk, Track).
+  const tabs = dockTabs(experience);
   const onTab = tabs.some((tab) => (tab.href === "/body" ? pathname.startsWith("/body") : tab.id === current?.id));
   const tabLink = (item: (typeof tabs)[number]) => {
     const active = item.href === "/body" ? pathname.startsWith("/body") : current?.id === item.id && !(isNativeApp && pathname.startsWith("/body"));
@@ -377,6 +323,7 @@ export function MobileNav(_props: { activeView?: string; onNavigate?: (id: strin
     );
   };
   const talk = tabs[2];
+  if (!isNativeApp) return <AppDock place={place} />;
   return (
     <>
       <nav
@@ -428,21 +375,24 @@ export function Header({
   apiStatus: "checking" | "online" | "offline";
   currentPage?: string;
 }) {
+  // The sidebar is retired: every place is one tap away from here (the website only; the Android app keeps its own tab bar and More sheet).
+  const [placesOpen, setPlacesOpen] = useState(false);
+  const closePlaces = useCallback(() => setPlacesOpen(false), []);
   return (
     <>
       <header data-app-bar className="sticky top-0 z-sticky w-full border-b border-soft bg-blush/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-gutter py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/dashboard" className="lg:hidden -ml-1 flex h-11 w-11 shrink-0 items-center justify-center no-underline text-default" aria-label="Bubbles home">
-              <BubblesMascot size={36} animated={false} />
+            <Link href="/dashboard" className="-ml-1 flex min-h-11 shrink-0 items-center gap-2 px-1 no-underline text-default" aria-label="Bubbles home">
+              <PulseMark size={24} />
+              <span className="font-display text-[1.375rem] leading-none tracking-tight">bubbles</span>
             </Link>
             {currentPage && (
               <p data-app-title className="m-0 truncate font-display text-h3 text-default">{currentPage}</p>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {/* The sidebar shows it from lg up */}
-            <span className="hidden sm:inline-flex lg:hidden"><StatusLine apiStatus={apiStatus} /></span>
+            <span className="hidden sm:inline-flex"><StatusLine apiStatus={apiStatus} /></span>
             <VeilToggle />
             {/* Opens the Ask Bubbles palette (AskBubbles.tsx); large screens use its floating button and Ctrl K instead. */}
             <button
@@ -454,6 +404,17 @@ export function Header({
             >
               <NavIcon id="search" size={20} />
             </button>
+            {!isNativeApp && (
+              <button
+                type="button"
+                onClick={() => setPlacesOpen(true)}
+                aria-label="All places"
+                aria-haspopup="dialog"
+                className="bubbles-press flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-default"
+              >
+                <NavIcon id="more" size={20} />
+              </button>
+            )}
             <NotificationBell />
             <Link
               href="/profile"
@@ -465,6 +426,8 @@ export function Header({
           </div>
         </div>
       </header>
+
+      {!isNativeApp && <MoreSheet open={placesOpen} onClose={closePlaces} />}
 
       {/* Ask Bubbles: floating button + quick-ask dialog, available on every app page */}
       <AskBubbles />

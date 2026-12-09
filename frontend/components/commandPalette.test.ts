@@ -4,7 +4,6 @@ vi.mock("./Providers", () => ({ useApi: () => ({}), useAuth: () => ({}) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/sleep", useRouter: () => ({}) }));
 vi.mock("next/link", () => ({ default: () => null }));
 vi.mock("./AskBubbles", () => ({ AskBubbles: () => null }));
-vi.mock("./BubblesMascot", () => ({ BubblesMascot: () => null }));
 vi.mock("./wellness/NotificationBell", () => ({ NotificationBell: () => null }));
 
 import { ME, SECTIONS } from "./Navigation";

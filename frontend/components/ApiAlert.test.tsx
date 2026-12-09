@@ -17,7 +17,6 @@ vi.mock("next/link", () => ({
     createElement("a", { href: props.href, className: props.className }, props.children as never),
 }));
 vi.mock("./AskBubbles", () => ({ AskBubbles: () => null }));
-vi.mock("./BubblesMascot", () => ({ BubblesMascot: () => null }));
 
 import { ApiAlert } from "./Navigation";
 

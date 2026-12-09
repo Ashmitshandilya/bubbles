@@ -5,7 +5,7 @@
 // session to /login.
 
 import { useCallback, useEffect, useState } from "react";
-import { BubblesMascot } from "../../../../components/BubblesMascot";
+import { PulseMark } from "../../../../components/scan/PulseMark";
 import { formatRange } from "../../../lib/cycle-format";
 import { partnerEndpoint, partnerErrorMessage } from "../../../lib/cycle-public";
 import type { PartnerPublicResponse } from "../../../lib/cycle-types";
@@ -50,14 +50,14 @@ export function PartnerClient({ token }: { token: string }) {
       <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 text-center sm:p-8">
         {state.status === "loading" && (
           <div role="status">
-            <BubblesMascot size={80} mood="thinking" className="mx-auto" />
+            <PulseMark size={27} className="mx-auto" />
             <p className="mb-0 mt-4 text-body font-bold text-muted">{slow ? "Waking up Bubbles… this can take a moment." : "Opening the shared link…"}</p>
           </div>
         )}
 
         {state.status === "error" && (
           <div role="alert">
-            <BubblesMascot size={80} mood="resting" animated={false} className="mx-auto" />
+            <PulseMark size={27} className="mx-auto" />
             <h1 className="m-0 mt-4 font-display text-h2">{state.gone ? "This link is no longer active." : "We couldn't open this link"}</h1>
             <p className="m-0 mt-2 text-body text-muted">
               {state.gone ? "The person who shared it may have turned sharing off. You can ask them for a new one." : state.message}
@@ -72,7 +72,7 @@ export function PartnerClient({ token }: { token: string }) {
 
         {state.status === "ready" && (
           <div>
-            <BubblesMascot size={80} mood="calm" className="mx-auto" />
+            <PulseMark size={27} className="mx-auto" />
             <h1 className="m-0 mt-4 font-display text-h2">Shared with you</h1>
             <p className="m-0 mt-1 text-body-sm font-bold text-muted">{state.data.label}</p>
             <section aria-labelledby="partner-next" className="mt-5 rounded-3xl bg-tint-pink p-5 text-bubbles-pink-deep">

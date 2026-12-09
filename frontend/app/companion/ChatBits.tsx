@@ -4,7 +4,7 @@ import Link from "next/link";
 import { chartSummary, sparkSegments, type ReplyBlock } from "./blocks";
 import { groupByMode } from "./history";
 import { Fragment, useEffect, useId, useRef } from "react";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { TONE, type Tone } from "../../components/hub/HubKit";
 import {
   confidenceLabel,
@@ -163,7 +163,7 @@ export function ThinkingBubble({ calm = true }: { calm?: boolean }) {
       <span className="sr-only">Bubbles is replying</span>
       {calm ? (
         <span className="bubbles-loader-bob inline-flex" aria-hidden="true">
-          <BubblesMascot size={40} mood="thinking" animated />
+          <PulseMark size={20} />
         </span>
       ) : (
         <span className="inline-flex shrink-0 gap-1 py-3" aria-hidden="true">
@@ -652,7 +652,7 @@ export function BubblesReply({
     <li data-kind={message.kind} className="bubbles-rise flex w-full items-start gap-2.5 self-start sm:max-w-[min(92%,44rem)]">
       {/* Fixed gutter so consecutive replies line up; only the first reply of a run shows Bubbles. */}
       {/* Never beside a caution banner (DESIGN.md: no mascot near urgent or caution states). */}
-      <span className="mt-1 flex w-9 shrink-0 justify-center">{showAvatar && message.safetyLevel !== "AMBER" && <BubblesMascot size={36} animated={false} />}</span>
+      <span className="mt-1 flex w-9 shrink-0 justify-center">{showAvatar && message.safetyLevel !== "AMBER" && <PulseMark size={20} />}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
       {message.safetyLevel === "AMBER" && (
         <div data-safety="caution" className="flex items-start gap-2.5 bg-bubbles-caution px-4 py-3.5 text-body-sm font-medium text-white">

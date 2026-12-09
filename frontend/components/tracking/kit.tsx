@@ -3,8 +3,8 @@
 import { buildEditBody, editableFields, isChanged } from "../../app/lib/entry-edit";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ApiAlert, Header, MobileNav, SectionTabs, Sidebar } from "../Navigation";
-import { BubblesMascot } from "../BubblesMascot";
+import { ApiAlert, Header, MobileNav, SectionTabs } from "../Navigation";
+import { PulseMark } from "../scan/PulseMark";
 import { SoapPop } from "../SoapPop";
 import { LoadingBubbles } from "../hub/HubKit";
 import { useApi, useAuth } from "../Providers";
@@ -118,7 +118,6 @@ export function TrackerShell({ title, children }: { title: string; children: Rea
     // Same frame as HubPage: sidebar on the left, then header, notices and the page in one column.
     <div className="flex min-h-dvh bg-blush">
       <a href="#main" className="pearl-skip">Skip to content</a>
-      <Sidebar apiStatus={apiStatus} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header apiStatus={apiStatus} currentPage={title} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
@@ -600,7 +599,7 @@ export function Stepper({ id, label, value, onChange, hint, error, optional, min
 export function EmptyState({ title, text, action }: { title: string; text: string; action: ReactNode }) {
   return (
     <div className="bubbles-rise flex flex-col items-center gap-3 rounded-[24px] border border-dashed border-line-strong bg-surface px-5 py-8 text-center">
-      <BubblesMascot size={84} mood="resting" animated={false} />
+      <PulseMark size={28} />
       <p className="m-0 font-display text-h3 text-default">{title}</p>
       <p className="m-0 max-w-md text-body text-muted">{text}</p>
       <div className="mt-1 w-full max-w-xs">{action}</div>

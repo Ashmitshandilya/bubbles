@@ -39,7 +39,8 @@ function usePaused(): boolean {
   return paused;
 }
 
-export function ScanRoot({ theme = "auto", aurora = true, className = "", children }: { theme?: ScanTheme; aurora?: boolean; className?: string; children: ReactNode }) {
+/** `bare` gives the scope (theme colours, motion rules, sheets) without painting a page background: for pieces that sit on top of an older page, like the Dock. */
+export function ScanRoot({ theme = "auto", aurora = true, bare = false, className = "", children }: { theme?: ScanTheme; aurora?: boolean; bare?: boolean; className?: string; children: ReactNode }) {
   const paused = usePaused();
   const [soundOn, setSound] = useState(false);
   useEffect(() => setSound(readSound(storage())), []);
@@ -54,7 +55,7 @@ export function ScanRoot({ theme = "auto", aurora = true, className = "", childr
     // reducedMotion "user" drops transform animation for people who asked the system for less; "always" is Pause motion.
     <MotionConfig reducedMotion={paused ? "always" : "user"}>
       <ScanContext.Provider value={value}>
-        <div data-theme={SCOPE[theme]} className={`sc-root ${className}`}>
+        <div data-theme={SCOPE[theme]} className={`sc-root${bare ? " sc-bare" : ""} ${className}`}>
           {aurora && (
             <>
               <div className="sc-aurora" aria-hidden="true" />

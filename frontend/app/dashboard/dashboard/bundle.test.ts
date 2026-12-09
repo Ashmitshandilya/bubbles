@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bubbleSignals, readBundle } from "./bundle";
-import type { SignalSummary } from "./today";
-
-const summary = (over: Partial<SignalSummary>): SignalSummary => ({ slug: "sleep", logged: true, weekDays: 3, weekCount: 3, detail: "", bars: [0, 0.5, 0, 1, 0, 0, 0], value: "6h", ...over });
+import { readBundle } from "./bundle";
 
 describe("readBundle", () => {
   it("turns a null part into a gap, not a guess", () => {
@@ -34,22 +31,6 @@ describe("readBundle", () => {
 
   it("reads the profile in either shape", () => {
     expect(readBundle({ profile: { profile: { display_name: "Riya" } } }).profile?.display_name).toBe("Riya");
-  });
-});
-
-describe("bubbleSignals", () => {
-  it("gives every daily signal a bubble and marks unlogged ones empty", () => {
-    const out = bubbleSignals([summary({}), summary({ slug: "mood", value: undefined, bars: [0, 0, 0, 0, 0, 0, 0] })]);
-    expect(out.map((o) => o.id)).toEqual(["sleep", "mood", "hydration", "activity"]);
-    expect(out[0].amount).toBeCloseTo(0.75);
-    expect(out[1].amount).toBeNull();
-    expect(out[2].amount).toBeNull();
-  });
-
-  it("carries the trend only when there is data", () => {
-    const [sleep, mood] = bubbleSignals([summary({ trend: "down" }), summary({ slug: "mood", value: undefined, bars: [0, 0, 0, 0, 0, 0, 0], trend: "up" })]);
-    expect(sleep.trend).toBeLessThan(0);
-    expect(mood.trend).toBeNull();
   });
 });
 

@@ -14,10 +14,10 @@ import { createApiCache } from "../app/lib/api-cache";
 import { redeemPending } from "../app/lib/invite";
 import { gateDecision, needsProviders, readExperience, readSetupState, type Experience, type SetupState } from "../app/lib/experience";
 import { ackStore, flushAcknowledgement } from "../app/lib/acknowledgement";
+import { PulseMark } from "./scan/PulseMark";
 import { CLIENT_KEY_HEADER, clearQueue, hasRoom, indexedQueueStore, isQueueable, liveItems, newClientKey, type QueuedWrite } from "../app/lib/offline-queue";
 import { flushQueue, type FlushResult, type ReplayOutcome } from "../app/lib/offline-sync";
 import { registerOfflineShell } from "../app/lib/offline-shell";
-import { BubblesMascot } from "./BubblesMascot";
 import { AppLockProvider } from "./AppLock";
 import dynamic from "next/dynamic";
 
@@ -769,7 +769,7 @@ function ExperienceProvider({ children }: { children: ReactNode }) {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-blush">
         <div role="status" className="text-center">
-          <BubblesMascot size={88} mood="thinking" className="mx-auto" />
+          <PulseMark size={29} className="mx-auto" />
           <p className="mt-4 text-body font-bold text-muted">{waking ? "Bubbles is waking up…" : decision === "setup" ? "Setting up Bubbles for you…" : "Opening Bubbles…"}</p>
         </div>
       </main>

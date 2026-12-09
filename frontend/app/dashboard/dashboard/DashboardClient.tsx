@@ -2,17 +2,27 @@
 
 import { isNativeApp } from "../../../lib/native";
 import { AppHome } from "../../../components/AppHome";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Header, Sidebar, MobileNav, ApiAlert } from "../../../components/Navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ApiAlert } from "../../../components/Navigation";
+import { MobileNav } from "../../../components/Navigation";
+import { ScanRoot } from "../../../components/scan/Root";
+import { ScanSheet } from "../../../components/scan/Surfaces";
+import { chainsForWorld } from "../../../components/scan/world/chainState";
+import { HomeWorld, type PanelDef } from "../world/HomeWorld";
+import { AreaSheetBody, ChainSheetBody } from "../world/WorldSheets";
+import { buildAreas, gapIds, readEvidence } from "../world/areas";
+import { hrefFor, readOpen, type Open } from "../world/sheetState";
+import { useWaterLog } from "../../lib/use-water-log";
+import { useWrappedOpen } from "../../wrapped/useWrappedOpen";
 import { useAuth, useApi, useExperience } from "../../../components/Providers";
 import { LoadingBubbles } from "../../../components/hub/HubKit";
 import { isSupabaseConfigured } from "../../../lib/supabase";
 import { SafetyBanner, type SafetyLevel } from "./SafetyBanner";
-import { BodyMapRow, ComingUp, LogInput, MoreFold, QuickLog, WorthALook, comingUpRows } from "./TodaySections";
-import { InlineNote, Lede, LivingBubbles, Row, Rows, Section } from "../../../components/pearl";
+import { ComingUp, WorthALook, comingUpRows } from "./TodaySections";
+import { Row, Rows } from "../../../components/pearl";
 import { type Nudge } from "../../lib/nutrients";
 import { InsightSheetProvider } from "../../insights/InsightDetailSheet";
 import { ForYou } from "./ForYou";
@@ -23,8 +33,8 @@ import { LastUpdatedCard } from "./LastUpdatedCard";
 import { WrappedLine } from "./WrappedLine";
 import { pickLastUpdate } from "../../lib/data-sync";
 import { buildWeekRecap } from "./recap";
-import { TODAY_PATH, bubbleSignals, readBundle } from "./bundle";
-import { SIGNAL_META, buildPatterns, buildTodayItems, greeting, summarizeCycle, summarizeSignal, upcomingVisits, type SignalSummary } from "./today";
+import { TODAY_PATH, readBundle } from "./bundle";
+import { buildPatterns, buildTodayItems, greeting, summarizeCycle, summarizeSignal, upcomingVisits, type SignalSummary } from "./today";
 import type { IntelligenceBrief, LivingMapData, Loadable, ProfileData, SignalSlug, TrackerEntry, TrackerResponse, WeeklyInsights } from "./types";
 
 // What sits behind a closed fold loads when the fold is opened, not with the Today screen.
@@ -40,6 +50,7 @@ const WeekRecapCard = dynamic(() => import("./WeekRecapCard").then((m) => m.Week
 const FirstRunTour = dynamic(() => import("../../onboarding/FirstRunTour").then((m) => m.FirstRunTour), { ssr: false });
 
 
+const PANEL_IDS = ["shortcuts", "foryou", "wrapped", "worth", "coming", "patterns", "week", "clock", "whole", "chat", "nudges", "last"] as const;
 const DAILY = ["sleep", "mood", "activity", "hydration", "nutrition"] as const;
 const TILE_ORDER: SignalSlug[] = ["cycle", "sleep", "mood", "activity", "hydration", "nutrition"];
 // Today is one call (GET /today) that reads everything side by side on the server, and some of it scans a few weeks of events. A slow answer is not an
@@ -49,7 +60,6 @@ const TODAY_LIMITS = { timeoutMs: 30_000, retries: 0 } as const;
 const LOADING = { status: "loading" } as const;
 const allLoading = () => Object.fromEntries(TILE_ORDER.map((slug) => [slug, LOADING])) as Record<SignalSlug, Loadable<TrackerResponse>>;
 
-type WaterState = "idle" | "saving" | "saved" | "error";
 type Bundle = ReturnType<typeof readBundle>;
 
 // The last good answer, kept in memory only (never written to disk) so coming back to Today shows it at once while a fresh one loads behind it.
@@ -63,12 +73,29 @@ function Shell({ children }: { children: ReactNode }) {
 export function DashboardClient() {
   const router = useRouter();
   const { loading: authLoading, session, user } = useAuth();
-  const { apiStatus, connectionError, fetchBubbles, checkApiHealth, reconnects, dataVersion, lastUpdate } = useApi();
+  const { connectionError, fetchBubbles, checkApiHealth, reconnects, dataVersion, lastUpdate } = useApi();
   const { experience } = useExperience();
   // the person's body decides what Today shows: no Cycle or Partner cards for a male body, no body-map card when the map is off
   const showCycle = experience?.cycleVisible !== false;
   const showBodyMap = experience?.bodyMap.visible !== false;
+  const waterLog = useWaterLog();
+  const wrapped = useWrappedOpen();
+  const searchParams = useSearchParams();
+  const open = useMemo(() => readOpen(searchParams, PANEL_IDS), [searchParams]);
+  // Opening a place, a chain or a panel is a real step in the history, so Back closes it; arriving on the address directly closes by replacing it.
+  const pushed = useRef(false);
+  const go = useCallback((next: Open) => {
+    pushed.current = true;
+    router.push(hrefFor(next), { scroll: false });
+  }, [router]);
+  const close = useCallback(() => {
+    if (pushed.current) {
+      pushed.current = false;
+      router.back();
+    } else router.replace("/dashboard", { scroll: false });
+  }, [router]);
   const [reloadKey, setReloadKey] = useState(0);
+  const [evidence, setEvidence] = useState<ReturnType<typeof readEvidence>>([]);
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [trackers, setTrackers] = useState(allLoading);
   const [visits, setVisits] = useState<Loadable<TrackerEntry[]>>(LOADING);
@@ -83,7 +110,6 @@ export function DashboardClient() {
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [orbitQuestion, setOrbitQuestion] = useState<{ text?: string; answered?: boolean } | null>(null);
   const [windDown, setWindDown] = useState<Bundle["calm"] | null>(null);
-  const [water, setWater] = useState<WaterState>("idle");
   const [serverLastUpdate, setServerLastUpdate] = useState<string | null>(null);
   const seenVersion = useRef(dataVersion);
   const restored = useRef(false);
@@ -147,18 +173,16 @@ export function DashboardClient() {
       (r) => { if (alive) setServerLastUpdate(r.last_update ?? r.summary?.last_update ?? null); },
       () => { /* the card falls back to what this browser saw */ },
     );
+    // The links the world draws as chains: the learning loop's guesses and the associations that hold. A failure is no chains, never a made-up one.
+    Promise.all([get<unknown>("/me/predictions").catch(() => null), get<unknown>("/wellness/associations?days=90").catch(() => null)]).then(
+      ([predictions, associations]) => { if (alive) setEvidence(readEvidence(predictions, associations)); },
+    );
     return () => { alive = false; };
   }, [token, reloadKey, dataVersion, userId]);
 
   useEffect(() => {
     if (!userId && !authLoading) snapshot = null;
   }, [userId, authLoading]);
-
-  useEffect(() => {
-    if (water !== "saved" && water !== "error") return;
-    const timer = window.setTimeout(() => setWater("idle"), 5000);
-    return () => window.clearTimeout(timer);
-  }, [water]);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -169,29 +193,6 @@ export function DashboardClient() {
     seenReconnects.current = reconnects;
     reload();
   }, [reconnects, reload]);
-
-  const addWater = useCallback(async () => {
-    const tempId = `pending-${Date.now()}`;
-    const updateHydration = (change: (entries: TrackerEntry[]) => TrackerEntry[]) =>
-      setTrackers((current) => {
-        const hydration = current.hydration;
-        return hydration.status === "ready"
-          ? { ...current, hydration: { status: "ready", data: { ...hydration.data, entries: change(hydration.data.entries) } } }
-          : current;
-      });
-    setWater("saving");
-    updateHydration((entries) => [{ id: tempId, date: new Date().toISOString(), volume: 250 }, ...entries]);
-    try {
-      const response = await fetchBubbles("/health/hydration", { method: "POST", body: JSON.stringify({ volume: 250 }) });
-      if (!response.ok) throw new Error(`Hydration save failed with ${response.status}`);
-      const payload = (await response.json()) as { entry?: TrackerEntry };
-      updateHydration((entries) => entries.map((e) => (e.id === tempId && payload.entry ? payload.entry : e)));
-      setWater("saved");
-    } catch {
-      updateHydration((entries) => entries.filter((e) => e.id !== tempId));
-      setWater("error");
-    }
-  }, [fetchBubbles]);
 
   if (!isSupabaseConfigured) {
     return (
@@ -229,7 +230,6 @@ export function DashboardClient() {
   const items = buildTodayItems(signals, cycle, briefData?.actions ?? [], briefData?.state?.deviations);
   const comingVisits = visits.status === "ready" ? upcomingVisits(visits.data, now) : null;
   const nextUp = comingUpRows(cycle, comingVisits)[0];
-  const bubbles = bubbleSignals(signals);
 
   const patterns = buildPatterns(weekly.status === "ready" ? weekly.data.insights ?? [] : [], briefData?.state?.correlations?.items ?? []);
   const patternsState = weekly.status === "loading" || brief.status === "loading" ? "loading" : weekly.status === "error" && brief.status === "error" ? "error" : "ready";
@@ -240,108 +240,129 @@ export function DashboardClient() {
 
   const name = (profile?.display_name ?? user?.display_name ?? "").trim().split(/\s+/)[0]?.slice(0, 40);
   const date = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-  const waterStatus =
-    water === "saving" || water === "saved" ? { text: "Added 250 ml of water. Nice one!", tone: "ok" as const }
-    : water === "error" ? { text: "Couldn't save your water. Please try again.", tone: "error" as const }
-    : null;
+  const areas = buildAreas({ signals, cycle, showCycle, visits: comingVisits, orbitWaiting: orbitQuestion?.answered === false, items });
+  const chains = chainsForWorld(evidence, 10, gapIds(areas));
+  const nameOf = (id: string) => areas.find((a) => a.id === id)?.label ?? id;
+  const tripped = brief.status === "error" && trackers.sleep.status === "error";
+  const feed = withoutLede(inbox?.enabled ? inbox.items : [], lede);
+  const nowLine = pickLastUpdate(lastUpdate, serverLastUpdate);
+
+  const hud = (
+    <>
+      <p className="sc-label">{date}{cycle?.day ? ` · Cycle day ${cycle.day}` : ""}</p>
+      <h1>{name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}</h1>
+      {lede ? <p className="sc-hud-lede">{lede}</p> : tripped ? (
+        <p className="sc-hud-lede">Bubbles couldn&apos;t load today. Your data is safe. <button type="button" onClick={reload} className="sc-link">Try again</button></p>
+      ) : null}
+      {notice ? <p>{notice}</p> : null}
+      {checked ? <p>{checked}</p> : null}
+    </>
+  );
+
+  // The quiet panels (plan section 4): everything Today used to stack on one page, one tap from the world. Their contents load when opened.
+  const panelDefs: PanelDef[] = [
+    ...(shortcuts.length > 0 ? [{ id: "shortcuts", label: "Saves you a tap", hint: String(shortcuts.length) }] : []),
+    ...(feed.length > 0 ? [{ id: "foryou", label: "For you", hint: String(feed.length) }] : []),
+    ...(wrapped && !wrapped.seen ? [{ id: "wrapped", label: `Wrapped ${wrapped.year}` }] : []),
+    { id: "worth", label: "Worth a look", hint: items.length ? String(Math.min(3, items.length)) : undefined },
+    { id: "coming", label: "Coming up" },
+    { id: "patterns", label: "Patterns", hint: patternsState === "ready" && patterns.length ? String(patterns.length) : undefined },
+    { id: "week", label: "Your week" },
+    { id: "clock", label: "Body clock" },
+    { id: "whole", label: "Whole health" },
+    { id: "chat", label: "Picked up from chat" },
+    ...(nudges.length > 0 ? [{ id: "nudges", label: "Blood test ideas", hint: String(nudges.length) }] : []),
+    ...(nowLine ? [{ id: "last", label: "Last updated" }] : []),
+  ];
+
+  const sheetTitle = (o: Open): string =>
+    o.kind === "area" ? nameOf(o.id) : o.kind === "link" ? `${nameOf(o.a)} and ${nameOf(o.b)}` : panelDefs.find((x) => x.id === o.id)?.label ?? "Today";
+
+  const panelBody = (id: string): ReactNode => {
+    switch (id) {
+      case "shortcuts": return <Shortcuts items={shortcuts} />;
+      case "foryou": return <ForYou key={feed.map((i) => i.id).join("|")} items={feed} />;
+      case "wrapped": return <WrappedLine />;
+      case "worth": return (
+        <>
+          <WorthALook items={items} onAddWater={waterLog.add} waterBusy={waterLog.busy} />
+          <Rows>
+            {windDown && <Row label={windDown.label} value={windDown.value} href={windDown.href} />}
+            {nextUp && <Row label="Coming up" value={`${nextUp.label}, ${nextUp.value}`} href={nextUp.href} />}
+            <Row label="Orbit" value={orbitQuestion?.answered === false ? "Today's question is waiting" : undefined} href="/orbit" />
+          </Rows>
+          {waterLog.status && <p role="status" className="pearl-note">{waterLog.status.text}</p>}
+        </>
+      );
+      case "coming": return (
+        <ComingUp
+          cycle={cycle}
+          visits={visits.status === "ready" ? upcomingVisits(visits.data, now) : visits.status === "error" ? null : []}
+          loading={visits.status === "loading" || trackers.cycle.status === "loading"}
+          failed={visits.status === "error" || trackers.cycle.status === "error"}
+        />
+      );
+      case "patterns": return (
+        <Patterns state={patternsState} items={patterns} note={weekly.status === "error" && brief.status !== "error" ? "Weekly insights couldn't load right now." : undefined} onRetry={reload} />
+      );
+      case "week": return <WeekRecapCard state={weekly.status} recap={weekly.status === "ready" ? buildWeekRecap(weekly.data) : null} onRetry={reload} />;
+      case "clock": return <BodyClockView bare />;
+      case "whole": return (
+        <>
+          <WholeHealthCards cycle={showCycle} />
+          {showCycle && <PartnerCard />}
+        </>
+      );
+      case "chat": return <LivingSignalMap state={livingMap.status} map={livingMap.status === "ready" ? livingMap.data : null} onRetry={reload} />;
+      case "nudges": return <NutrientNudges items={nudges} />;
+      case "last": return <LastUpdatedCard update={nowLine} />;
+      default: return null;
+    }
+  };
+
+  const openArea = open?.kind === "area" ? areas.find((a) => a.id === open.id) : undefined;
+  const openChain = open?.kind === "link" ? chains.find((c) => (c.a === open.a && c.b === open.b) || (c.a === open.b && c.b === open.a)) : undefined;
 
   return (
-    <div className="flex min-h-dvh bg-blush text-ink">
-      <Sidebar apiStatus={apiStatus} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header apiStatus={apiStatus} />
-        <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
+    <ScanRoot>
+      <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
+      <InsightSheetProvider>
+        <HomeWorld
+          areas={areas}
+          chains={chains}
+          withBody={showBodyMap}
+          bodyMapLink={showBodyMap && !isNativeApp}
+          hud={hud}
+          panels={panelDefs}
+          focus={open?.kind === "area" ? open.id : null}
+          onOpenArea={(id) => go({ kind: "area", id })}
+          onOpenChain={(a, b) => go({ kind: "link", a, b })}
+          onOpenPanel={(id) => go({ kind: "panel", id })}
+          loading={trackers.sleep.status === "loading" && brief.status === "loading"}
+          above={
+            <>
+              {safety.level !== "GREEN" && <SafetyBanner level={safety.level} reasons={safety.reasons} />}
+              {isNativeApp && <AppHome />}
+            </>
+          }
+        />
+        <ScanSheet open={open !== null} onClose={close} title={open ? sheetTitle(open) : ""}>
+          {openArea && <AreaSheetBody area={openArea} chains={chains} nameOf={nameOf} onOpenChain={(a, b) => go({ kind: "link", a, b })} />}
+          {open?.kind === "link" && openChain && <ChainSheetBody chain={openChain} nameOf={nameOf} />}
+          {open?.kind === "link" && !openChain && <p className="sc-fine">This link is not drawn right now. See Patterns for everything Bubbles has found.</p>}
+          {open?.kind === "panel" && (
+            <div className="sc-paper"><div className="pearl-page wide" style={{ padding: 0, margin: 0, maxWidth: "none" }}>{panelBody(open.id)}</div></div>
+          )}
+        </ScanSheet>
+      </InsightSheetProvider>
 
-        <main id="main" className="bubbles-stagger mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 sm:px-8 sm:pt-7">
-          {safety.level !== "GREEN" && <SafetyBanner level={safety.level} reasons={safety.reasons} />}
+      <footer className="sc-foot">
+        <p>Patterns and guidance, not diagnoses. Missing data is a gap, never an all-clear.</p>
+        {briefData?.companion?.safety_note && <p>{briefData.companion.safety_note}</p>}
+      </footer>
 
-          <InsightSheetProvider>
-
-          {isNativeApp && <AppHome />}
-
-          <div className="pearl-page wide" style={{ padding: 0, maxWidth: 720, margin: "0 auto", width: "100%" }}>
-            <p className="pearl-eyebrow">{date}{cycle?.day ? ` · Cycle day ${cycle.day}` : ""}</p>
-            <h1 className="pearl-title">{name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}</h1>
-            {lede ? <Lede>{lede}</Lede> : brief.status === "error" && trackers.sleep.status === "error" ? (
-              <Lede>Bubbles couldn&apos;t load today. Your data is safe. <button type="button" onClick={reload} className="pearl-link">Try again</button></Lede>
-            ) : null}
-            {notice ? <InlineNote>{notice}</InlineNote> : null}
-            {checked ? <InlineNote>{checked}</InlineNote> : null}
-
-            {inbox?.enabled && withoutLede(inbox.items, lede).length > 0 && <ForYou key={inbox.items.map((i) => i.id).join("|")} items={withoutLede(inbox.items, lede)} />}
-
-            <WrappedLine />
-
-            <Section label="Today's signals">
-              <LivingBubbles signals={bubbles} onOpen={(id) => router.push(SIGNAL_META[id as SignalSlug].href)} />
-            </Section>
-
-            <Shortcuts items={shortcuts} />
-
-            <LogInput />
-            <QuickLog onAddWater={addWater} waterBusy={water === "saving"} status={waterStatus} cycle={showCycle} />
-
-            <Section label="Worth a look">
-              <WorthALook items={items} onAddWater={addWater} waterBusy={water === "saving"} />
-              <Rows>
-                {windDown && <Row label={windDown.label} value={windDown.value} href={windDown.href} />}
-                {nextUp && <Row label="Coming up" value={`${nextUp.label}, ${nextUp.value}`} href={nextUp.href} />}
-                <Row label="Orbit" value={orbitQuestion?.answered === false ? "Today's question is waiting" : undefined} href="/orbit" />
-              </Rows>
-            </Section>
-
-            <LastUpdatedCard update={pickLastUpdate(lastUpdate, serverLastUpdate)} />
-
-          {/* Everything else is one tap away. */}
-          <div className="flex flex-col" style={{ marginTop: 28 }}>
-            <MoreFold title="Patterns" hint={patternsState === "ready" && patterns.length ? String(patterns.length) : undefined}>
-              <Patterns
-                state={patternsState}
-                items={patterns}
-                note={weekly.status === "error" && brief.status !== "error" ? "Weekly insights couldn't load right now." : undefined}
-                onRetry={reload}
-              />
-            </MoreFold>
-            {nudges.length > 0 && (
-              <MoreFold title="Blood test ideas" hint={String(nudges.length)}>
-                <NutrientNudges items={nudges} />
-              </MoreFold>
-            )}
-            <MoreFold title="Your week">
-              <WeekRecapCard state={weekly.status} recap={weekly.status === "ready" ? buildWeekRecap(weekly.data) : null} onRetry={reload} />
-            </MoreFold>
-            <MoreFold title="Your body clock">
-              <BodyClockView bare />
-            </MoreFold>
-            <MoreFold title="Coming up">
-              <ComingUp
-                cycle={cycle}
-                visits={visits.status === "ready" ? upcomingVisits(visits.data, now) : visits.status === "error" ? null : []}
-                loading={visits.status === "loading" || trackers.cycle.status === "loading"}
-                failed={visits.status === "error" || trackers.cycle.status === "error"}
-              />
-            </MoreFold>
-            <MoreFold title="Whole health">
-              <WholeHealthCards cycle={showCycle} />
-              {showCycle && <PartnerCard />}
-            </MoreFold>
-            <MoreFold title="What Bubbles picked up from chat">
-              <LivingSignalMap state={livingMap.status} map={livingMap.status === "ready" ? livingMap.data : null} onRetry={reload} />
-            </MoreFold>
-            {showBodyMap && !isNativeApp && <BodyMapRow />}
-          </div>
-          </div>
-          </InsightSheetProvider>
-
-          <footer className="text-chip font-semibold leading-relaxed text-ink-soft">
-            <p className="m-0">Patterns and guidance, not diagnoses. Missing data is a gap, never an all-clear.</p>
-            {briefData?.companion?.safety_note && <p className="m-0 mt-1">{briefData.companion.safety_note}</p>}
-          </footer>
-        </main>
-
-        <MobileNav />
-      </div>
+      <MobileNav />
       <FirstRunTour />
-    </div>
+    </ScanRoot>
   );
 }

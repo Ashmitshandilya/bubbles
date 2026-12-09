@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { resetExperience, useApi, useAuth } from "../../components/Providers";
 import { DateField, Stepper, TextArea, TextField } from "../../components/tracking/kit";
 import { changeBody, needsDecision, readOverview, readPurpose, type ConsentPurpose } from "../lib/consents";
@@ -383,7 +383,7 @@ export function OnboardingClient() {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-blush">
         <div role="status" className="text-center">
-          <BubblesMascot size={88} mood="thinking" className="mx-auto" />
+          <PulseMark size={29} className="mx-auto" />
           <p className="mt-4 text-body font-bold text-muted">Getting your setup ready…</p>
         </div>
       </main>
@@ -394,7 +394,7 @@ export function OnboardingClient() {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-blush px-5">
         <div role="alert" className="max-w-[440px] text-center">
-          <BubblesMascot size={88} mood="calm" className="mx-auto" />
+          <PulseMark size={29} className="mx-auto" />
           <p className="mt-4 text-body text-muted">{problem}</p>
           <button type="button" onClick={() => void load()} className={`${BUTTON} mt-5`}>Try again</button>
         </div>
@@ -406,7 +406,7 @@ export function OnboardingClient() {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-blush px-5 py-10">
         <div className="bubbles-rise w-full max-w-[480px] text-center">
-          <BubblesMascot size={104} mood="calm" className="mx-auto" />
+          <PulseMark size={35} className="mx-auto" />
           <h1 ref={heading} tabIndex={-1} className="mt-5 font-display text-h1 text-ink outline-none">Bubbles is for people 18 and over</h1>
           <p className="mt-3 text-body text-muted">
             For now Bubbles can only be used by adults. If you are younger, a parent, a school nurse or a doctor is a great person to talk to about your health.
@@ -491,7 +491,7 @@ export function OnboardingClient() {
       <div className="mx-auto w-full max-w-[600px]">
         <div className="mb-6 flex items-center justify-between gap-3">
           <span className="flex items-center gap-2">
-            <BubblesMascot size={36} animated={false} />
+            <PulseMark size={20} />
             <span className="font-display text-[1.5rem] leading-none text-ink">bubbles</span>
           </span>
           <details className="relative text-right">

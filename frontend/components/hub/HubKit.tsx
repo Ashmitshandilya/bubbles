@@ -6,7 +6,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Header, Sidebar, MobileNav, ApiAlert, SectionTabs } from "../Navigation";
+import { PulseMark } from "../scan/PulseMark";
+import { Header, MobileNav, ApiAlert, SectionTabs } from "../Navigation";
 import { useAuth, useApi } from "../Providers";
 import { classifyFailure, failureFromError } from "../../app/lib/connection";
 import { responseFailure } from "../../lib/api";
@@ -34,7 +35,6 @@ export function HubPage({ title, children }: { title: string; children: ReactNod
   return (
     <div className="flex min-h-dvh bg-blush text-ink">
       <a href="#main" className="pearl-skip">Skip to content</a>
-      <Sidebar apiStatus={apiStatus} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header apiStatus={apiStatus} currentPage={title} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
@@ -187,15 +187,11 @@ export function SignOutButton() {
   );
 }
 
-/** Page-level loading: three soft dots and one plain line. Loading never shows the mascot (DESIGN.md: empty and onboarding only). */
+/** Page-level loading: the cyan pulse mark and one plain line. */
 export function LoadingBubbles({ label }: { label: string }) {
   return (
     <div role="status" className="flex flex-col items-center gap-4 px-4 text-center">
-      <span className="inline-flex gap-1.5" aria-hidden="true">
-        <span className="bubbles-thinking-dot" />
-        <span className="bubbles-thinking-dot" />
-        <span className="bubbles-thinking-dot" />
-      </span>
+      <PulseMark size={44} />
       <p className="m-0 text-body font-semibold text-muted">{label}</p>
     </div>
   );

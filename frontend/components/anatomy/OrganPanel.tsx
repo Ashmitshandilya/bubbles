@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { askHref } from "../../app/lib/ask-handoff";
 import { CONFIDENCE_LABEL, STATUS_META, formatEvidenceDate, type Confidence, type Organ } from "../../app/lib/organ-map";
-import { BubblesMascot } from "../BubblesMascot";
+import { PulseMark } from "../scan/PulseMark";
 
 const LEVELS: Confidence[] = ["low", "medium", "high"];
 /** Entries shown before "Show more": the server sends up to a dozen, flagged ones first. */
@@ -166,7 +166,7 @@ export function OrganPanel({ organ }: { organ: Organ | null }) {
       <p className="mt-4 text-caption text-muted">This is not a diagnosis.</p>
 
       <div className="mt-4 flex items-center gap-3">
-        {!urgent && <BubblesMascot size={44} mood="calm" animated={false} />}
+        {!urgent && <PulseMark size={20} />}
         <button
           type="button"
           onClick={() => router.push(askHref(organ.chatPrompt))}

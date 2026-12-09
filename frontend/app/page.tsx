@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BubblesMascot } from "../components/BubblesMascot";
+import { PulseMark } from "../components/scan/PulseMark";
 import { isNativeApp } from "../lib/native";
 import { DESCRIPTION, SITE, TAGLINE, homeJsonLd, jsonLd, publicRobots } from "../lib/seo";
 // Written by scripts/build-android.mjs next to the signed APK; the structured data only names a download that exists.
@@ -22,7 +22,7 @@ export default function HomePage() {
   if (isNativeApp) {
     return (
       <NativeEntry welcome={<NativeWelcome />}>
-        <BubblesMascot size={88} />
+        <PulseMark size={29} />
       </NativeEntry>
     );
   }

@@ -9,7 +9,7 @@ import { RESEND_COOLDOWN_SECONDS, friendlyAuthError } from "../../lib/auth-error
 import { keepSignedInChoice, setKeepSignedIn } from "../../lib/auth-storage";
 import { warmApi } from "../../lib/warm-api";
 import { cleanCode, friendlyMfaError, isValidCode, needsSecondStep, verifiedTotp, type FactorLike } from "../../lib/mfa";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { isNativeApp } from "../../lib/native";
 import { friendlyPasskeyError, passkeysEnabled } from "../../lib/passkey";
 import { ackStore, rememberAcknowledgement } from "../lib/acknowledgement";
@@ -244,7 +244,7 @@ function LoginForm() {
   return (
     <div className="w-full max-w-[440px] bubbles-rise">
       <div className="mb-6 flex flex-col items-center gap-3 text-center">
-        <BubblesMascot size={96} mood={mode === "signup" ? "happy" : "calm"} />
+        <PulseMark size={32} />
         <h1 className="m-0 font-display text-h1">{heading.title}</h1>
         <p className="m-0 text-body text-ink-soft">{heading.body}</p>
       </div>

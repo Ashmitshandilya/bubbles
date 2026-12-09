@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useApi } from "./Providers";
-import { BubblesMascot } from "./BubblesMascot";
+import { PulseMark } from "./scan/PulseMark";
 import { phoneProblemMessage } from "../app/lib/phone-reminders";
 
 const REASONS = [
@@ -69,7 +69,7 @@ export function PhoneReminderPrompt() {
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="perm-title" aria-describedby="perm-lede" className="perm">
       <div className="perm-inner">
-        <BubblesMascot size={96} mood="happy" className="perm-mascot" />
+        <PulseMark size={32} className="perm-pulse" />
         <h1 id="perm-title" className="perm-title">Let Bubbles nudge you, gently</h1>
         <p id="perm-lede" className="perm-lede">Small reminders help habits stick. This is what one looks like:</p>
 

@@ -74,27 +74,6 @@ export function WorthALook({ items, onAddWater, waterBusy }: { items: TodayItem[
   );
 }
 
-/** A quiet row that opens on tap. Today keeps its secondary detail in these instead of stacking boxes. */
-export function MoreFold({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  // The contents mount only once opened, so a closed fold never starts its own requests.
-  const [opened, setOpened] = useState(false);
-  return (
-    <details className="group border-b border-[color:var(--hairline)]" onToggle={(e) => {
-        const open = e.currentTarget.open;   // read now: React runs a state updater later, when currentTarget is already null
-        setOpened((was) => was || open);
-      }}>
-      <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
-        <span className="font-display text-lg font-semibold text-ink">{title}</span>
-        <span className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
-          {hint}
-          <span className="transition-transform group-open:rotate-90"><Icon name="arrow" size={16} /></span>
-        </span>
-      </summary>
-      {opened && <div className="flex flex-col gap-4 pb-5 pt-1">{children}</div>}
-    </details>
-  );
-}
-
 // ── Quick log ──────────────────────────────────────────────────────────────
 // Chips open the tracker with its log sheet already open (`?log=1`). Cycle has no such flag, so it opens the page.
 
@@ -159,8 +138,4 @@ export function ComingUp({ cycle, visits, loading, failed }: { cycle: CycleInfo 
       {failed && rows.length > 0 && <p className="pearl-note">Some dates couldn&apos;t load right now.</p>}
     </div>
   );
-}
-
-export function BodyMapRow() {
-  return <Rows><Row label="Your body map" href="/body" /></Rows>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { BTN_PRIMARY, SECTION, ErrorCard, Icon, Skeleton, TONE, useBubblesQuery, type Tone } from "../../components/hub/HubKit";
 import { ClinicalNote, Disclaimer, EstimateLabel, FitnessPage, MacroBars, PageHeading, Pill, ProgressRing, RangeBadge, Section } from "../../components/fitness/ui";
 import { useUnits } from "../../components/fitness/useUnits";
@@ -49,7 +49,7 @@ function Hub() {
 
       {t === null && (
         <section className="flex flex-wrap items-center gap-5 border-b border-[color:var(--hairline)] pb-6" aria-labelledby="onboard">
-          <BubblesMascot size={56} mood="happy" animated={false} />
+          <PulseMark size={20} />
           <div className="min-w-[14rem] flex-1">
             <h2 id="onboard" className="m-0 font-display text-h3 text-ink">Let&rsquo;s set up your numbers</h2>
             <p className="m-0 mt-1 text-body-sm text-ink-soft">{s.message ?? "Add a few details so Bubbles can work out calories, protein and water for you."}</p>
