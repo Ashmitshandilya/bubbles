@@ -33,7 +33,7 @@ from ttl_cache import TTLCache
 from admin_api import build_admin_router
 import admin_settings
 import ops_telemetry
-from request_guard import BodyLimitMiddleware, admin_ids, install_access_log_redaction
+from request_guard import LOOPBACK_ORIGIN, BodyLimitMiddleware, admin_ids, frontend_origins, install_access_log_redaction
 from supabase_client import supabase
 from bubbles_ai import ask_bubbles, is_degraded
 from rag import hybrid_search, build_evidence_context
@@ -47,6 +47,7 @@ from push_api import build_router as build_push_router
 from chat_feedback import build_router as build_chat_feedback_router
 from understanding_api import build_router as build_understanding_router
 from prediction_api import build_router as build_prediction_router
+from app_lock_api import build_router as build_app_lock_router
 from inbox_api import build_router as build_inbox_router, build_cron_router as build_inspect_cron_router
 from orbit import build_router as build_orbit_router
 import doc_store
@@ -323,17 +324,10 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(BodyLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        origin.strip()
-        for origin in os.getenv(
-            "BUBBLES_FRONTEND_ORIGINS",
-            "http://localhost:3000,http://127.0.0.1:3000,https://heybubbles.in,https://www.heybubbles.in",
-        ).split(",")
-        if origin.strip()
-    ],
+    allow_origins=frontend_origins(),
     # Any loopback port is allowed too (not on Render): when port 3000 is busy Next.js starts on 3001, and a browser on a
     # port that is not in the list above blocks every request, which looks exactly like a dead backend.
-    allow_origin_regex=None if os.getenv("RENDER") else r"^http://(localhost|127\.0\.0\.1)(:\d{2,5})?$",
+    allow_origin_regex=None if os.getenv("RENDER") else LOOPBACK_ORIGIN,
     allow_credentials=False,       # Bearer tokens in a header, no cookies
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Tz-Offset-Minutes"],
@@ -493,6 +487,7 @@ app.include_router(build_chat_feedback_router(get_authenticated_user, supabase))
 app.include_router(build_understanding_router(get_authenticated_user, supabase))   # GET/PUT/DELETE /me/understanding: how Bubbles understands you
 app.include_router(build_prediction_router(get_authenticated_user, supabase))   # GET /me/predictions: Bubbles scores its own guesses against your logs
 app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET /me/inbox, POST /me/inbox/{id}, PUT /me/inbox/prefs: "For you"
+app.include_router(build_app_lock_router(get_authenticated_user, supabase))   # /me/app-lock/*: unlock Bubbles on this device with its fingerprint, face or PIN
 app.include_router(build_orbit_router(get_authenticated_user, supabase))   # /orbit/*: relationship support, shared rituals, partner weather
 app.include_router(build_consent_router(get_authenticated_user, supabase))
 app.include_router(build_client_telemetry_router())   # POST /telemetry/client: a fixed problem code, nothing else

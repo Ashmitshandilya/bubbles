@@ -14,6 +14,7 @@ import { createApiCache } from "../app/lib/api-cache";
 import { gateDecision, needsProviders, readExperience, readSetupState, type Experience, type SetupState } from "../app/lib/experience";
 import { ackStore, flushAcknowledgement } from "../app/lib/acknowledgement";
 import { BubblesMascot } from "./BubblesMascot";
+import { AppLockProvider } from "./AppLock";
 import dynamic from "next/dynamic";
 
 // App only (isNativeApp): the first-run "reminders on this phone?" card. Loaded on demand so the website never ships it.
@@ -35,6 +36,8 @@ type Session = {
       display_name?: string;
     };
     created_at: string;
+    /** Changes with each password or link sign-in, not with a token refresh (the app lock reads it). */
+    last_sign_in_at?: string;
   } | null;
 };
 
@@ -73,6 +76,7 @@ function AuthProviderOwn({ children }: { children: ReactNode }) {
           email: session.user.email ?? "",
           user_metadata: session.user.user_metadata,
           created_at: session.user.created_at,
+          last_sign_in_at: session.user.last_sign_in_at,
         } : null,
       });
       if (session.user) {
@@ -134,6 +138,7 @@ function AuthProviderOwn({ children }: { children: ReactNode }) {
               email: s.user.email ?? "",
               user_metadata: s.user.user_metadata,
               created_at: s.user.created_at,
+              last_sign_in_at: s.user.last_sign_in_at,
             } : null,
           });
           if (s.user) {
@@ -336,7 +341,7 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
   useEffect(() => {
     statusRef.current = apiStatus;
   }, [apiStatus]);
-  const { session } = useAuth();
+  const { session, signOut } = useAuth();
 
   const rawFetch = useCallback(async (path: string, options: RequestInit = {}, limits: FetchBubblesOptions = {}) => {
     const { timeoutMs = 15000, retries = 1 } = limits;
@@ -570,7 +575,11 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
         nextRetryAt, retrying, reconnects, waking, dataVersion, lastUpdate,
       }}
     >
-      <ExperienceProvider>{children}</ExperienceProvider>
+      <ExperienceProvider>
+        <AppLockProvider fetchBubbles={fetchBubbles} signedIn={uid !== null} epoch={session?.user?.last_sign_in_at ?? null} signOut={signOut}>
+          {children}
+        </AppLockProvider>
+      </ExperienceProvider>
     </ApiContext.Provider>
   );
 }
