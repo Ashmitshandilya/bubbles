@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { isNativeApp } from "../../lib/native";
 
 // Set or change the account password: reached from a password-recovery email (via /callback?next=password) or from
@@ -57,7 +57,7 @@ export default function PasswordPage() {
     <main className="flex min-h-dvh items-center justify-center bg-blush px-5 py-10">
       <div className="w-full max-w-[440px] bubbles-rise">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <BubblesMascot size={96} mood={saved ? "happy" : "calm"} />
+          <PulseMark size={32} />
           <h1 className="m-0 font-display text-h1">{saved ? "Password saved" : "Choose a password"}</h1>
           <p className="m-0 text-body text-ink-soft">
             {saved

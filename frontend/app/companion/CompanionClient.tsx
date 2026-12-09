@@ -3,9 +3,9 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Sidebar, MobileNav, ApiAlert } from "../../components/Navigation";
+import { MobileNav, ApiAlert } from "../../components/Navigation";
 import { useAuth, useApi } from "../../components/Providers";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { LoadingBubbles } from "../../components/hub/HubKit";
 import { supabase } from "../../lib/supabase";
 import {
@@ -99,7 +99,7 @@ const ORBIT_STARTERS = ["We had a fight and I don't know how to start fixing it"
 export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } = {}) {
   const router = useRouter();
   const { loading: authLoading, session } = useAuth();
-  const { connectionError, fetchBubbles, checkApiHealth, apiStatus, reconnects } = useApi();
+  const { connectionError, fetchBubbles, checkApiHealth, reconnects } = useApi();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | undefined>();
@@ -743,7 +743,6 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
       <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
 
       <div className="flex min-h-0 flex-1">
-        <Sidebar apiStatus={apiStatus} />
 
         <aside aria-label="History" className={`${mode === "orbit" ? "hidden" : "hidden lg:flex"} w-[280px] shrink-0 flex-col overflow-y-auto border-r border-[color:var(--hairline)] bg-surface px-4 py-6`}>
           {conversationList(false)}
@@ -752,7 +751,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
         <section aria-label="Chat with Bubbles" className="flex min-w-0 flex-1 flex-col">
           <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[color:var(--hairline)] bg-blush px-4 py-3 lg:px-7 lg:py-4">
             <div className="flex min-w-0 items-center gap-3">
-              {!urgent && !caution && !harborVoice && mode !== "orbit" && <BubblesMascot size={44} animated={false} />}
+              {!urgent && !caution && !harborVoice && mode !== "orbit" && <PulseMark size={20} />}
               <h1 className="m-0 font-display text-h3 font-semibold leading-tight text-ink lg:text-h2">{mode === "orbit" ? "Heart-to-heart" : "Bubbles"}</h1>
             </div>
             <div className="flex items-center gap-2">
@@ -803,7 +802,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                   ) : (
                     <>
                       <div className="bubbles-rise flex max-w-md flex-col items-center gap-3">
-                        <BubblesMascot size={96} mood="happy" />
+                        <PulseMark size={32} />
                         <p className="m-0 font-display text-h2 font-semibold text-ink">Hi, I&apos;m Bubbles</p>
                         <p className="m-0 text-body text-ink-soft">
                           Tell me how you&apos;re feeling or ask about your patterns. I can&apos;t diagnose, but I can help you understand and prepare.

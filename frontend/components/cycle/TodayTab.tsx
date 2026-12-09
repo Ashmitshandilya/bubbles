@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { BubblesMascot } from "../BubblesMascot";
+import { PulseMark } from "../scan/PulseMark";
 import { BTN_PRIMARY, BTN_SECONDARY, Icon, PILL } from "../hub/HubKit";
 import { isISODate } from "../../app/lib/cycle-calendar";
 import { confidenceCopy, formatRange, nextPeriodLines, ovulationSourceText, shortDay, summarizeLog } from "../../app/lib/cycle-format";
@@ -51,7 +51,7 @@ function EmptyState({ overview }: { overview: Overview }) {
     <div className="space-y-5">
       <TabHeading id="cycle-h-today" title="Today" />
       <Card className="text-center">
-        <BubblesMascot size={110} mood="caring" className="mx-auto" />
+        <PulseMark size={37} className="mx-auto" />
         <h3 className="m-0 mt-3 font-display text-h2 text-ink">Let&apos;s start with your last period</h3>
         <p className="mx-auto mb-0 mt-2 max-w-md text-body text-muted">
           {overview.empty_state ?? "Log the first day of your last period, a past date is fine."} Bubbles learns your rhythm from there and shows ranges, not promises.

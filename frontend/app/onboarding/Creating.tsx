@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 
 export const MIN_WORKING_MS = 1200;
 export const LINE_GAP_MS = 250;
@@ -72,7 +72,7 @@ export function Creating({ run, name, note, editing, onOpen, onBack }: { run: ()
   return (
     <main className="flex min-h-dvh items-center justify-center bg-blush px-5 py-10">
       <div className="bubbles-rise w-full max-w-[520px] text-center">
-        <BubblesMascot size={112} mood={phase === "done" ? "happy" : phase === "failed" ? "calm" : "thinking"} className="mx-auto" />
+        <PulseMark size={37} className="mx-auto" />
         <h1 aria-live="polite" className="mt-5 font-display text-h1 text-ink">{title}</h1>
 
         {phase === "working" && (

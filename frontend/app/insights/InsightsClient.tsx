@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { Thread } from "../../components/pearl";
 import {
   BTN_SECONDARY,
@@ -276,7 +276,7 @@ function AssociationsEmpty({ data, days }: { data: AssociationsResponse; days: n
   return (
     <div className="flex flex-col gap-4 py-2">
       <div className="flex flex-wrap items-center gap-4">
-        <BubblesMascot size={64} mood="resting" animated={false} />
+        <PulseMark size={21} />
         <div className="min-w-[12rem] flex-1">
           <h3 className="m-0 font-display text-h4 text-ink">No link to show yet</h3>
           <p className="m-0 mt-1 text-body-sm text-muted">{data.message ?? "No reliable link between the things you log yet."}</p>
@@ -402,7 +402,7 @@ function EmptyPatterns({ logs, days }: { logs: number; days: number }) {
   const few = logs < 14;
   return (
     <div className="py-6 text-center">
-      <BubblesMascot size={88} mood="resting" animated={false} className="mx-auto" />
+      <PulseMark size={29} className="mx-auto" />
       <h3 className="mt-3 text-h3 text-ink">
         {few ? "Bubbles needs about two weeks of logs to spot patterns" : "Nothing repeats often enough yet"}
       </h3>

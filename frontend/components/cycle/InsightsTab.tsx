@@ -1,6 +1,6 @@
 "use client";
 
-import { BubblesMascot } from "../BubblesMascot";
+import { PulseMark } from "../scan/PulseMark";
 import { PILL, useBubblesQuery } from "../hub/HubKit";
 import { withToday } from "../../app/lib/cycle-api";
 import { PHASE_LABEL } from "../../app/lib/cycle-format";
@@ -27,7 +27,7 @@ export function InsightsTab() {
 
       {!d.ready ? (
         <Card className="text-center">
-          <BubblesMascot size={96} mood="thinking" className="mx-auto" />
+          <PulseMark size={32} className="mx-auto" />
           <h3 className="m-0 mt-3 font-display text-h3 text-ink">Bubbles is still learning</h3>
           <p className="mx-auto mb-0 mt-2 max-w-md text-body text-muted">{d.message}</p>
           <div className="mx-auto mt-4 max-w-xs">

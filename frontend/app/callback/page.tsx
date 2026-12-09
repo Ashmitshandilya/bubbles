@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "../../lib/supabase";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { needsSecondStep } from "../../lib/mfa";
 
 /** Where to go once the link has signed the person in: the code step first when the account has two-step sign-in on. */
@@ -123,7 +123,7 @@ function CallbackContent() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-blush px-6">
       <div className="flex w-full max-w-md flex-col items-center gap-4 text-center bubbles-rise" role={status === "error" ? "alert" : "status"}>
-        <BubblesMascot size={112} mood={status === "loading" ? "thinking" : status === "success" ? "happy" : "caring"} />
+        <PulseMark size={37} />
         {status === "loading" && (
           <>
             <h1 className="m-0 font-display text-h2">Signing you in…</h1>
@@ -155,7 +155,7 @@ function CallbackContent() {
 
 export default function CallbackPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center bg-blush"><BubblesMascot size={112} mood="thinking" /></div>}>
+    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center bg-blush"><PulseMark size={37} /></div>}>
       <CallbackContent />
     </Suspense>
   );

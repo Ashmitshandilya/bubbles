@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth, useApi, useExperience } from "./Providers";
-import { BubblesMascot } from "./BubblesMascot";
+import { PulseMark } from "./scan/PulseMark";
 import { askHref } from "../app/lib/ask-handoff";
 import { ME, SECTIONS } from "./Navigation";
 import { filterSections } from "../app/lib/experience";
@@ -236,7 +236,7 @@ export function AskBubbles() {
           <div className="bubbles-rise flex flex-col gap-4 rounded-t-[24px] border border-line bg-surface px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 text-ink sm:rounded-[24px] sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <BubblesMascot size={48} />
+                <PulseMark size={20} />
                 <div>
                   <h2 id="ask-bubbles-title" className="m-0 font-display text-h3 font-semibold">
                     Ask or jump

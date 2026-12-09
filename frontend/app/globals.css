@@ -263,8 +263,6 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 @keyframes bubbles-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes bubbles-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 @keyframes bubbles-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.12); } }
-@keyframes bubbles-tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-@keyframes bubbles-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-8px); } 60% { transform: translateY(0); } }
 @keyframes bubbles-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(8px, -10px); } }
 @keyframes bubbles-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes bubbles-pop-in { 0% { opacity: 0; transform: scale(.7); } 70% { opacity: 1; transform: scale(1.05); } 100% { transform: scale(1); } }
@@ -277,8 +275,6 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 .bubbles-float { animation: bubbles-float 5s ease-in-out infinite; }
 .bubbles-breathe { animation: bubbles-breathe 4s ease-in-out infinite; }
 .bubbles-blink { transform-box: fill-box; transform-origin: center; animation: bubbles-blink 5.5s infinite; }
-.bubbles-tilt { animation: bubbles-tilt 2.4s ease-in-out infinite; }
-.bubbles-hop { animation: bubbles-hop .7s var(--ease-bounce) 1; }
 .bubbles-drift { animation: bubbles-drift 8s ease-in-out infinite; }
 .bubbles-drift-slow { animation: bubbles-drift 11s ease-in-out infinite reverse; }
 .bubbles-rise { animation: bubbles-rise .45s var(--ease-standard) both; }
@@ -390,7 +386,7 @@ body:has(.bubbles-ask-fab) main { padding-bottom: 7rem; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .bubbles-float, .bubbles-breathe, .bubbles-blink, .bubbles-tilt, .bubbles-hop, .bubbles-drift, .bubbles-drift-slow,
+  .bubbles-float, .bubbles-breathe, .bubbles-blink, .bubbles-drift, .bubbles-drift-slow,
   .bubbles-rise, .bubbles-pop-in, .bubbles-sheet-up, .bubbles-bar, .bubbles-stagger > *, .bubbles-thinking-dot, .bubbles-loader-bob, .bubbles-send-dot,
   .bubbles-skeleton, .bubbles-skeleton-card::before, .bubbles-skeleton-card::after, .bubbles-pulse-dot, .petal-decoration, .sparkle-dot { animation: none !important; }
   .bubbles-press, .bubbles-lift { transition: none; }
@@ -575,7 +571,7 @@ html[data-native] .perm {
   animation: sheet-up 380ms var(--ease-standard) both;
 }
 html[data-native] .perm-inner { display: flex; flex-direction: column; min-height: 100%; max-width: 30rem; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom)); }
-html[data-native] .perm-mascot { align-self: center; margin-bottom: 8px; }
+html[data-native] .perm-pulse { align-self: center; margin-bottom: 8px; }
 html[data-native] .perm-title { margin: 0; text-align: center; font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; letter-spacing: -0.015em; color: var(--fg); }
 html[data-native] .perm-lede { margin: 10px 0 14px; text-align: center; color: var(--fg); opacity: 0.75; }
 html[data-native] .perm-preview {
@@ -619,7 +615,7 @@ html[data-native] .perm-fine { margin: 12px 0 0; text-align: center; font-size: 
 .text-label { font-weight: 600; letter-spacing: 0.06em; }
 
 /* Safety first: while an urgent or caution block is on screen, no mascot anywhere on the page (logo included). */
-body:has([data-safety]) [data-mascot] { display: none; }
+body:has([data-safety]) [data-pulse] { display: none; }
 
 /* Landing-page button look inside the app: filled buttons use its face (Bricolage Grotesque, narrow and bold) and its inset highlight. */
 :is(a, button):is(.bubbles-glow, .bg-bubbles-pink-ink) {

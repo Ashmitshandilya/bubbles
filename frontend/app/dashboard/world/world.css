@@ -1,0 +1,59 @@
+/* The home world's layout (plan section 4). Colours and motion come from the scan tokens; nothing here is a raw colour. */
+.sc-home { min-height: calc(100dvh - 5.2rem); display: flex; flex-direction: column; }
+.sc-home-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; position: relative; z-index: 5; }
+.sc-home-brand { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--scan-ink); text-decoration: none; font-size: 1.35rem; }
+.sc-home-tools { display: flex; align-items: center; gap: 0.5rem; }
+.sc-home-main { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0.5rem; }
+
+/* the stage: the canvas fills it; the greeting sits top-left as real text; the places are real buttons */
+.sc-stage { position: relative; flex: 1; min-height: min(70dvh, 640px); overflow: hidden; }
+.sc-wcanvas { position: absolute; inset: 0; }
+.sc-wcanvas canvas { width: 100%; height: 100%; display: block; }
+.sc-hud { position: absolute; top: 0.25rem; left: 1rem; right: 1rem; max-width: 30rem; z-index: 2; pointer-events: none; display: grid; gap: 0.35rem; }
+.sc-hud a, .sc-hud button { pointer-events: auto; }
+.sc-hud--flow { position: static; max-width: 40rem; margin: 0 auto; padding: 0.5rem 1rem 1rem; }
+.sc-hud h1 { font-family: var(--font-anybody), system-ui, sans-serif; font-size: clamp(1.6rem, 4.5vw, 2.4rem); line-height: 1.1; font-weight: 700; }
+.sc-hud p { color: var(--scan-muted); line-height: 1.45; }
+.sc-hud .sc-hud-lede { color: var(--scan-ink); font-size: 1.05rem; max-width: 26rem; text-shadow: 0 0 14px var(--scan-bg), 0 0 4px var(--scan-bg); }
+
+.sc-wlabels { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.sc-wbub { position: absolute; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50%; border: 0; background: transparent; padding: 0; cursor: pointer; pointer-events: auto; opacity: 0; transition: opacity 0.5s var(--ease-scan); will-change: transform; }
+.sc-wlabels[data-ready] .sc-wbub, .sc-wlabels[data-ready] .sc-wchain { opacity: 1; }
+.sc-wbub:hover { outline: 1px solid color-mix(in srgb, var(--scan-accent) 40%, transparent); }
+.sc-wlabel { position: absolute; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 0.05rem; text-align: center; white-space: nowrap; font-size: 0.78rem; line-height: 1.2; color: var(--scan-ink); text-shadow: 0 0 10px var(--scan-bg), 0 0 3px var(--scan-bg); pointer-events: none; }
+.sc-wlabel b { font-weight: 650; }
+.sc-wlabel span { color: var(--scan-muted); max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+.sc-wbub[data-side="below"] .sc-wlabel { top: calc(100% + 0.2rem); }
+.sc-wbub[data-side="above"] .sc-wlabel { bottom: calc(100% + 0.2rem); }
+.sc-wbub[data-state="gap"] .sc-wlabel b, .sc-wbub[data-state="gap"] .sc-wlabel span { color: var(--scan-muted); }
+.sc-wchain { position: absolute; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50%; border: 0; background: transparent; padding: 0; cursor: pointer; pointer-events: auto; opacity: 0; transition: opacity 0.5s var(--ease-scan); }
+.sc-wchain:hover { outline: 1px dashed color-mix(in srgb, var(--scan-accent) 60%, transparent); }
+
+/* the list view: the same places as plain rows */
+.sc-listview { flex: 1; width: 100%; max-width: 44rem; margin: 0 auto; padding: 0 0 1rem; }
+.sc-wlist { list-style: none; margin: 0; padding: 0 1rem; display: grid; }
+.sc-wrow { width: 100%; display: flex; align-items: center; gap: 0.85rem; min-height: 56px; padding: 0.6rem 0.25rem; background: none; border: 0; border-bottom: 1px solid var(--scan-line); text-align: left; cursor: pointer; color: var(--scan-ink); }
+.sc-wrow:hover .sc-wrow-name { color: var(--scan-accent); }
+.sc-wdot { width: 14px; height: 14px; border-radius: 50%; background: var(--dot, var(--scan-accent)); box-shadow: 0 0 12px color-mix(in srgb, var(--dot, var(--scan-accent)) 55%, transparent); flex-shrink: 0; }
+.sc-wdot[data-gap] { background: transparent; box-shadow: none; border: 1.5px dashed var(--scan-muted); }
+.sc-wdot--link { background: transparent; box-shadow: none; border: 2px solid var(--scan-accent); width: 18px; height: 10px; border-radius: 6px; }
+.sc-wrow-main { display: grid; gap: 0.1rem; flex: 1; min-width: 0; }
+.sc-wrow-name { font-weight: 650; }
+.sc-wrow-note { color: var(--scan-muted); font-size: 0.9rem; }
+.sc-wrow-tag { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--scan-accent); }
+
+/* the quiet panels, reachable from the world */
+.sc-chips { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.75rem 1rem 0.5rem; scrollbar-width: none; position: relative; z-index: 4; }
+.sc-chips::-webkit-scrollbar { display: none; }
+.sc-chips > * { flex-shrink: 0; }
+.sc-chip-hint { color: var(--scan-muted); }
+.sc-home-main--world .sc-chips { background: linear-gradient(to top, color-mix(in srgb, var(--scan-bg) 70%, transparent), transparent); }
+
+/* the sheets' own content */
+.sc-sheetbody { display: grid; gap: 1rem; }
+.sc-sheetbody .sc-big { font-family: var(--font-anybody), system-ui, sans-serif; font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.sc-sheetbody .sc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sc-sheetbody .sc-fine { color: var(--scan-muted); font-size: 0.85rem; line-height: 1.45; }
+
+@media (min-width: 1024px) { .sc-home-bar { padding: 1rem 2rem; } .sc-hud { left: 2rem; top: 0.5rem; } .sc-chips { padding-inline: 2rem; } }
+@media (prefers-reduced-motion: reduce) { .sc-wbub, .sc-wchain { transition: none; } }

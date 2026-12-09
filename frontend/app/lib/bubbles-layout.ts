@@ -1,7 +1,7 @@
 // Pure layout for LivingBubbles (renovation plan 10.2): size is amount, drift is trend, colour is the domain.
 // A signal with no entries is an empty outlined bubble of fixed size, never a small filled one: missing is a gap, not a low value.
 
-export type Domain = "sleep" | "mood" | "body" | "food" | "move" | "cycle" | "us";
+type Domain = "sleep" | "mood" | "body" | "food" | "move" | "cycle" | "us";
 
 export interface BubbleSignal {
   id: string;

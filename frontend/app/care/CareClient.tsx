@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import {
   BTN_PRIMARY,
   BTN_SECONDARY,
@@ -492,7 +492,7 @@ function DoctorPrep() {
           {visitQuery.status === "error" && <p className="mt-3 text-body-sm text-muted">Your timeline loads together with the questions above. Try again there.</p>}
           {visit && events.length === 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-4 rounded-3xl bg-blush p-5">
-              <BubblesMascot size={52} mood="resting" animated={false} />
+              <PulseMark size={20} />
               <p className="min-w-0 flex-1 text-body text-muted">No logs in the last 6 months yet. As you log symptoms, sleep or your cycle, Bubbles builds this timeline for you.</p>
             </div>
           )}

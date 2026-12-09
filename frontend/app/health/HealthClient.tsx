@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { ErrorCard, HubPage, Icon, Skeleton, TONE, useBubblesQuery, type Query, type Tone } from "../../components/hub/HubKit";
 import { readHealthSummary, type HealthSummary } from "../lib/api-adapters";
 import { formatWhen } from "../lib/dates";
@@ -90,7 +90,7 @@ function Overview({ summary, onRetry }: { summary: Query<unknown>; onRetry: () =
   if (!data.entries) {
     return (
       <div className="flex flex-wrap items-center gap-4 py-2">
-        <BubblesMascot size={56} mood="resting" animated={false} />
+        <PulseMark size={20} />
         <div className="min-w-0 flex-1">
           <p className="font-display text-h4 text-ink">Nothing logged yet</p>
           <p className="text-body-sm text-muted">Tap any tracker above to start.</p>

@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { BTN_PRIMARY, BTN_SECONDARY, SECTION, Skeleton } from "../../components/hub/HubKit";
 import { TrackerShell } from "../../components/tracking/kit";
 import { useWellnessSend } from "../../components/wellness/useWellness";
@@ -146,7 +146,7 @@ function Community() {
       {loading && <Skeleton className="h-32 rounded-3xl" />}
       {!loading && !failed && posts.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-8 text-center">
-          <BubblesMascot size={96} mood="resting" title="Bubbles" />
+          <PulseMark size={32} title="Bubbles" />
           <p className="m-0 text-body font-extrabold text-ink">{mine ? "You have not posted yet." : "Nothing here yet."}</p>
           <p className="m-0 text-body-sm text-muted">{mine ? "Whatever you share will show up here." : "Be the first to ask or share."}</p>
         </div>

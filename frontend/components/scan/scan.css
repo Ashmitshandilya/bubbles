@@ -11,6 +11,7 @@
   font-family: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+.sc-root.sc-bare { display: contents; }
 .sc-portal { font-family: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--scan-ink); }
 .sc-portal :where(h1, h2, h3, p) { margin: 0; }
 .sc-portal :where(h1, h2, h3), .sc-root :where(h1, h2, h3) { color: inherit; }
@@ -96,10 +97,10 @@
 .sc-dock::before { content: ""; position: absolute; left: 14%; right: 14%; top: -1px; height: 1px; background: linear-gradient(90deg, var(--scan-accent), var(--scan-blue) 70%, var(--scan-pink)); }
 .sc-dock { position: relative; }
 .sc-dock--floating { position: fixed; left: 0.75rem; right: 0.75rem; bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 40; }
-.sc-dock a { display: grid; place-items: center; gap: 0.1rem; min-width: 56px; min-height: 48px; padding: 0.25rem 0.75rem; border-radius: var(--scan-r-pill); color: var(--scan-muted); text-decoration: none; font-size: 0.72rem; font-weight: 600; transition: color var(--scan-dur-tap) var(--ease-scan), background-color var(--scan-dur-tap) var(--ease-scan); }
-.sc-dock a:hover { color: var(--scan-ink); }
+.sc-dock a, .sc-dock button { display: grid; border: 0; background: none; cursor: pointer; font-family: inherit; place-items: center; gap: 0.1rem; min-width: 56px; min-height: 48px; padding: 0.25rem 0.75rem; border-radius: var(--scan-r-pill); color: var(--scan-muted); text-decoration: none; font-size: 0.72rem; font-weight: 600; transition: color var(--scan-dur-tap) var(--ease-scan), background-color var(--scan-dur-tap) var(--ease-scan); }
+.sc-dock a:hover, .sc-dock button:hover { color: var(--scan-ink); }
 .sc-dock a[aria-current="page"] { color: var(--scan-accent); background: color-mix(in srgb, var(--scan-accent) 12%, transparent); }
-.sc-dock a[data-primary] { background: var(--scan-accent); color: var(--scan-on-accent); }
+.sc-dock a[data-primary], .sc-dock button[data-primary] { background: var(--scan-accent); color: var(--scan-on-accent); }
 
 /* ---- chart, constellation, body ---- */
 .sc-chart { display: grid; gap: 0.5rem; }
@@ -160,3 +161,19 @@ html[data-paused] .sc-aurora { display: none; }
   .sc-aurora { display: none; }
   .sc-root *, .sc-root *::before, .sc-root *::after { animation: none !important; transition-duration: 1ms !important; }
 }
+
+/* ── PulseMark: a dot and a ring that breathes out. Works on both the scan scopes and the older pages (the colour falls back). ── */
+.sc-pulse { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; --pulse: var(--scan-accent, var(--pulse-fallback)); }
+.sc-pulse b { width: 34%; height: 34%; border-radius: 50%; background: var(--pulse); box-shadow: 0 0 12px color-mix(in srgb, var(--pulse) 60%, transparent); }
+.sc-pulse i { position: absolute; inset: 14%; border-radius: 50%; border: 1.5px solid var(--pulse); opacity: 0.5; animation: sc-pulse 2.8s var(--ease-scan, cubic-bezier(0.22, 1, 0.36, 1)) infinite; }
+@keyframes sc-pulse { 0% { transform: scale(0.45); opacity: 0.7; } 80%, 100% { transform: scale(1.05); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sc-pulse i { animation: none; opacity: 0.4; transform: scale(0.8); } }
+:root[data-paused] .sc-pulse i { animation: none; opacity: 0.4; transform: scale(0.8); }
+
+/* ── A light card for pieces that are still drawn in the older theme (they use dark text): inside a sheet or a panel of the new look. ── */
+.sc-paper { background: var(--paper-bg); color: var(--paper-ink); border-radius: var(--scan-r-panel, 20px); padding: 1rem 1.1rem 1.25rem; }
+.sc-paper a:not([class]) { color: inherit; }
+
+/* the small print at the foot of Today, and a text button inside body copy */
+.sc-foot { padding: 0.5rem 1rem 1rem; color: var(--scan-muted); font-size: 0.8rem; line-height: 1.45; display: grid; gap: 0.25rem; max-width: 44rem; margin: 0 auto; text-align: center; }
+.sc-link { background: none; border: 0; padding: 0; color: var(--scan-accent); text-decoration: underline; cursor: pointer; font: inherit; }

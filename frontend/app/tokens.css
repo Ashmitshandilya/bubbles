@@ -669,3 +669,10 @@ p, li { text-wrap: pretty; }
   --scan-film: conic-gradient(from 200deg, #C2477F, #A8791A, #0B7A52, #0F6FB0, #6A4FD6, #C2477F);
   --scan-film-alpha: 0.7;
 }
+
+/* Colours for pieces of the new look that sit on an older page (the Dock's sheet, the pulse mark): fixed, so they read the same in both themes. */
+:root {
+  --pulse-fallback: #0A8FB3;
+  --paper-bg: #FFF6FA;
+  --paper-ink: #1E1B2E;
+}

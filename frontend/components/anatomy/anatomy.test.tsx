@@ -8,7 +8,7 @@ import { readOrganMap } from "../../app/lib/organ-map";
 (globalThis as { React?: typeof React }).React = React;
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
-vi.mock("../BubblesMascot", () => ({ BubblesMascot: () => createElement("i", { "data-testid": "mascot" }) }));
+vi.mock("../scan/PulseMark", () => ({ PulseMark: () => createElement("i", { "data-testid": "pulse" }) }));
 
 import { BodyFallback2D } from "./BodyFallback2D";
 import { OrganList } from "./OrganList";
@@ -74,11 +74,11 @@ describe("BodyFallback2D", () => {
 describe("OrganPanel", () => {
   const html = (organ: (typeof ORGANS)[number] | null) => renderToStaticMarkup(createElement(OrganPanel, { organ }));
 
-  it("puts the safety message first and drops the mascot when a doctor is needed", () => {
+  it("puts the safety message first and drops the pulse mark when a doctor is needed", () => {
     const out = html(heart);
     expect(out).toContain("If it is happening now, call 112.");
     expect(out.indexOf("organ-safety")).toBeLessThan(out.indexOf(">Heart<"));
-    expect(out).not.toContain('data-testid="mascot"');
+    expect(out).not.toContain('data-testid="pulse"');
     expect(out).toContain("This is not a diagnosis.");
     expect(out).toContain("Ask Bubbles about this");
   });
@@ -86,7 +86,7 @@ describe("OrganPanel", () => {
   it("shows evidence, confidence, what is missing and one next step", () => {
     const out = html(kidneys);
     expect(out).not.toContain("organ-safety");
-    expect(out).toContain('data-testid="mascot"');
+    expect(out).toContain('data-testid="pulse"');
     expect(out).toContain("Burning when you pee came up twice.");
     expect(out).toContain("Burning urination");
     expect(out).toContain("9 Oct · Tracker");

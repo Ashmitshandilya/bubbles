@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthProvider, ApiProvider } from "../../components/Providers";
 import { DashboardClient } from "./dashboard/DashboardClient";
 
@@ -11,7 +12,10 @@ export default function DashboardPage() {
   return (
     <AuthProvider>
       <ApiProvider>
-        <DashboardClient />
+        {/* the open place or panel lives in the address (?area=sleep), so the client reads the search params */}
+        <Suspense fallback={null}>
+          <DashboardClient />
+        </Suspense>
       </ApiProvider>
     </AuthProvider>
   );

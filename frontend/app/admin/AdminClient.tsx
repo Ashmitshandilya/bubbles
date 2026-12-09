@@ -8,7 +8,7 @@ import Link from "next/link";
 import NotFound from "../not-found";
 import { useApi, useAuth } from "../../components/Providers";
 import { ApiAlert } from "../../components/Navigation";
-import { BubblesMascot } from "../../components/BubblesMascot";
+import { PulseMark } from "../../components/scan/PulseMark";
 import { INSIGHT_RANGES, OVERALL_RANGES, RANGES, TABS, parseView, rangeFor, viewSearch, type TabId, type ViewRange } from "./format";
 import { AlertsStrip } from "./alerts-strip";
 import { AdminContext, Pill, type AdminCtx, type Me, type Persistence } from "./kit";
@@ -78,7 +78,7 @@ function Opening() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-blush">
       <div role="status" className="text-center">
-        <BubblesMascot size={88} mood="thinking" className="mx-auto" />
+        <PulseMark size={29} className="mx-auto" />
         <p className="mt-4 text-body font-bold text-muted">Opening Bubbles…</p>
       </div>
     </main>
@@ -153,7 +153,7 @@ export function AdminClient() {
       <div className="min-h-dvh bg-blush text-ink">
         <header className="sticky top-0 z-20 border-b border-soft bg-blush/90 backdrop-blur">
           <div className="mx-auto flex max-w-content items-center gap-3 px-4 py-3 sm:px-8">
-            <BubblesMascot size={36} mood="calm" animated={false} />
+            <PulseMark size={20} />
             <p className="m-0 whitespace-nowrap font-display text-h4 sm:text-h3">Bubbles admin</p>
             <span className="hidden sm:inline-flex"><Pill tone="plain">{me.environment === "production" ? "Live site" : "Local"}</Pill></span>
             <Link href="/dashboard" className="ml-auto inline-flex min-h-[44px] items-center whitespace-nowrap text-body-sm font-extrabold text-bubbles-pink-ink">
