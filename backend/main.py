@@ -72,6 +72,7 @@ import open_threads
 import talk_plan
 import thread_note
 import person_model
+import uptime_state
 from consent_api import build_router as build_consent_router
 import chat_cache
 from chat_concurrency import settled, submit, submit_io
@@ -393,11 +394,17 @@ def health_check():
     """Unauthenticated liveness plus a row-free database report (cached 30 s): ok | permission_denied | unreachable."""
     probe = _database_report()
     status = "healthy" if probe["database"] in {"ok", "permission_denied", "unknown"} else "degraded"
+    # The status page reads these three rows: the app (status), chat (the same server, so it follows the status) and the daily look.
     return HealthCheckResponse(
         status=status,
         version="0.1.0",
         timestamp=datetime.now(timezone.utc).isoformat(),
-        services={"api": "healthy", "database": probe["database"]},
+        services={
+            "api": "healthy",
+            "database": probe["database"],
+            "chat": "healthy" if status == "healthy" else "degraded",
+            "nightly_look": uptime_state.look_state(),
+        },
         compat_mode=bool(probe["compat_mode"]),
         denied_tables=list(probe["denied"]),
     )

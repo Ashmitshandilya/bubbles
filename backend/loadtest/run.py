@@ -22,6 +22,9 @@ SCENARIO = [
     ("POST", "/companion/daily", {"days": 7}),
     ("POST", "/patterns/analyze", {"days": 30}),
     ("GET", "/today?days=14", None),                                          # the one call Today makes
+    ("GET", "/me/wrapped", None),                                             # Phase W: the year-in-review read
+    ("GET", "/family", None),                                                 # Phase F: caring for a parent
+    ("GET", "/me/body-clock", None),                                          # Phase B: the body clock answer
 ]
 
 

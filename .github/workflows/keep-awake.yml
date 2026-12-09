@@ -23,6 +23,8 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    outputs:
+      look: ${{ steps.look.outputs.look }}
     steps:
       - name: Ping /health
         run: |
@@ -49,17 +51,88 @@ jobs:
           done
           echo "::warning::The reminder run did not answer with 200"
       - name: Run the daily look over people's logs
+        id: look
         env:
           BUBBLES_CRON_SECRET: ${{ secrets.BUBBLES_CRON_SECRET }}
         run: |
           if [ -z "$BUBBLES_CRON_SECRET" ]; then
             echo "BUBBLES_CRON_SECRET is not set: skipping the daily look."
+            echo "look=skipped" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          result=failed
           for attempt in 1 2 3; do
             code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "X-Cron-Secret: $BUBBLES_CRON_SECRET" --max-time 120 https://bubbles-dk3v.onrender.com/internal/inspect/run || true)
             echo "attempt $attempt: HTTP $code"
-            [ "$code" = "200" ] && exit 0
+            if [ "$code" = "200" ]; then result=ok; break; fi
             sleep 10
           done
-          echo "::warning::The daily look did not answer with 200"
+          [ "$result" = ok ] || echo "::warning::The daily look did not answer with 200"
+          echo "look=$result" >> "$GITHUB_OUTPUT"
+
+  # Uptime: the API, the site and the daily look. Runs after the ping job so it can read the daily-look result. It fails when a
+  # check is down after its own retries; the incident job then looks at the previous run before it opens anything.
+  uptime:
+    needs: ping
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      LOOK: ${{ needs.ping.outputs.look }}
+    steps:
+      - name: Check the API, the site and the daily look
+        run: |
+          check() {
+            for attempt in 1 2 3; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 70 "$1" || true)
+              echo "$1 attempt $attempt: HTTP $code"
+              [ "$code" = "200" ] && return 0
+              sleep 10
+            done
+            return 1
+          }
+          down=0
+          check https://bubbles-dk3v.onrender.com/health || down=1
+          check https://heybubbles.in/ || down=1
+          case "$LOOK" in
+            ok|skipped) ;;
+            *) echo "::error::The daily look did not answer (result: ${LOOK:-none})"; down=1 ;;
+          esac
+          if [ "$down" = 1 ]; then echo "::error::A check is down after retries"; exit 1; fi
+          echo "All checks answered."
+
+  # One issue per incident. It opens only when this run and the previous run both failed the uptime job, and closes when a check passes again.
+  incident:
+    needs: uptime
+    if: always() && needs.uptime.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CURRENT: ${{ needs.uptime.result }}
+    steps:
+      - name: Open or close the incident issue
+        run: |
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/keep-awake.yml/runs?status=completed&per_page=5" \
+            --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID)][0].id // empty")
+          prev=""
+          if [ -n "$previous" ]; then
+            prev=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$previous/jobs" --jq '.jobs[] | select(.name=="uptime") | .conclusion' || true)
+          fi
+          open=$(gh issue list --label uptime-incident --state open --json number --jq '.[0].number // empty')
+          echo "current=$CURRENT previous=$prev open=${open:-none}"
+          if [ "$CURRENT" = "failure" ] && [ "$prev" = "failure" ]; then
+            if [ -z "$open" ]; then
+              gh label create uptime-incident --color B60205 --description "Automatic uptime incident" 2>/dev/null || true
+              gh issue create --title "Bubbles is down (uptime check)" --label uptime-incident \
+                --body "The keep-awake job found a check down in two runs in a row. The run log says which one. This issue closes itself when the checks pass again."
+            fi
+          elif [ "$CURRENT" = "success" ] && [ -n "$open" ]; then
+            gh issue comment "$open" --body "The checks pass again."
+            gh issue close "$open"
+          fi

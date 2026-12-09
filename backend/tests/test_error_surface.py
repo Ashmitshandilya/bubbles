@@ -105,6 +105,7 @@ def test_cors_rejects_foreign_origins(env, origin):
 def test_health_reports_ok_when_every_probed_table_is_readable(env):
     body = env.client.get("/health").json()
     assert body["status"] == "healthy" and body["services"]["database"] == "ok"
+    assert body["services"]["chat"] == "healthy" and body["services"]["nightly_look"] in {"ok", "unknown"}
     assert body["compat_mode"] is False and body["denied_tables"] == []
 
 

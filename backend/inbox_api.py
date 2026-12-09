@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 import admin_alerts
 import inspector
 import inspector_canary
+import uptime_state
 import wellness_common as W
 from push_api import cron_secret_ok
 
@@ -88,6 +89,7 @@ def build_cron_router(db: Any) -> APIRouter:
             return {"status": "success", "skipped": "already_running"}
         try:
             out = await run_in_threadpool(inspector.run_batch, db)
+            uptime_state.mark_look()
             await run_in_threadpool(_after, db)
             return {"status": "success", **out}
         finally:

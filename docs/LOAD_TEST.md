@@ -39,3 +39,9 @@ Slowest at 50 users (p50 / p95): /organs/map 627 / 1235 ms, /health 366 / 912 ms
 - /organs/map: events, labs, conditions, cycle context and the setup document were five sequential reads; now parallel.
 - /companion/daily, /patterns/analyze: one events read, then pure computation. Nothing to parallelise.
 - (/intelligence/state and /intelligence/all were measured here too; both routes were removed in Renovation 2 Phase C, no client called them.)
+
+## Phase T scenario (routes added for the renovation)
+
+The scenario now also calls `GET /me/wrapped`, `GET /family` and `GET /me/body-clock` after `/today`. The numbers for these new routes come
+from the local preview server (`backend/loadtest/server.py`) on the build machine, not from Render's free tier, so they are an app-side
+figure only; the production p95 has to be measured on the free plan by the owner (see the PR).

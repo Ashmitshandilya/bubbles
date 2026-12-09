@@ -1,0 +1,58 @@
+name: Nightly encrypted database backup
+
+# Does nothing until the owner adds two repository secrets: SUPABASE_DB_URL (the database connection string) and BACKUP_PUBLIC_KEY
+# (an age public key, starts with age1...). Without them the run only says so and stays green (a dry run).
+# The dump is compressed and encrypted on the runner, so the stored artifact holds only ciphertext. Artifacts are kept 14 days.
+# pg_dump runs inside the postgres:17 image so its version matches the database. Restore steps: docs/RESTORE.md.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
+    steps:
+      - name: Check the backup secrets are set
+        id: gate
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PUBLIC_KEY" ]; then
+            echo "Backups are off: add the SUPABASE_DB_URL and BACKUP_PUBLIC_KEY secrets to turn them on. Nothing was dumped."
+            echo "on=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Backups are on."
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dump the database and encrypt it
+        if: steps.gate.outputs.on == 'true'
+        env:
+          BACKUP_DIR: ${{ runner.temp }}/backup
+        run: |
+          set -euo pipefail
+          mkdir -p "$BACKUP_DIR"
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          # The URL reaches the container through the environment, never the command line or the log.
+          docker run --rm -i -e SUPABASE_DB_URL postgres:17 sh -c 'pg_dump --no-owner --no-privileges "$SUPABASE_DB_URL"' \
+            | gzip -9 \
+            | docker run --rm -i -e BACKUP_PUBLIC_KEY --entrypoint sh alpine:3 -c 'apk add --no-cache age >/dev/null && age -r "$BACKUP_PUBLIC_KEY"' \
+            > "$BACKUP_DIR/bubbles-$stamp.sql.gz.age"
+          test -s "$BACKUP_DIR/bubbles-$stamp.sql.gz.age"
+          ls -l "$BACKUP_DIR"
+
+      - name: Keep the encrypted dump for 14 days
+        if: steps.gate.outputs.on == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bubbles-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/backup/*.age
+          retention-days: 14
+          if-no-files-found: error
