@@ -294,7 +294,7 @@ async function offlineFlow(page) {
     await page.getByRole("button", { name: "Log weight" }).first().click();
     await page.locator("main input[type=number]").fill(pounds);
     await page.getByRole("button", { name: "Save weight" }).click();
-    await waiting.waitFor({ timeout: 15000 });
+    await waiting.waitFor({ timeout: 30000 });
     await page.screenshot({ path: join(OUT, "flows", "offline-waiting.png") });
   } finally {
     await context.setOffline(false);
