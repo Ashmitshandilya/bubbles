@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "note": "General relationship knowledge for Heart-to-heart. Cards are offered only when the person's own words match; they are never facts about the person or their partner. Evidence: strong = replicated findings, moderate = good studies or clinical outcome research, practice = widely used clinical practice or advice with thin research. No claim here carries a number or a percentage. Citations were checked against their publication records on 2026-10-23 (title, journal, year); findings are summarised modestly and were not re-read in full text.",
   "cards": [
     {
@@ -1446,6 +1446,680 @@
         "she must cut off her friends"
       ],
       "source": "Clinical practice; Elphinston & Noller (2011)"
+    },
+    {
+      "id": "phone_phubbing",
+      "title": "A phone between you",
+      "signals": [
+        "always on his phone",
+        "always on her phone",
+        "on his phone while i talk",
+        "on her phone while i talk",
+        "looks at his phone when i talk",
+        "looks at her phone when i talk",
+        "phone during dinner",
+        "scrolling while i talk",
+        "scrolling instagram while i talk",
+        "reels while i talk",
+        "cant put his phone down",
+        "cant put her phone down",
+        "phone more than me",
+        "phone more than us",
+        "phone first then me",
+        "on the phone all evening",
+        "watching reels all night",
+        "he is glued to his phone",
+        "she is glued to her phone",
+        "uska phone hi sab kuch hai",
+        "phone mein laga rehta hai",
+        "phone mein laga rehti hai",
+        "baat karte waqt phone dekhta hai",
+        "baat karte waqt phone dekhti hai",
+        "फोन में लगा रहता है",
+        "फोन में लगी रहती है"
+      ],
+      "what_it_is": "Being half-present with a phone while someone is trying to connect can feel like a small, repeated rejection to the person who is talking, even when it is not meant that way. It is usually a habit of attention, not a statement about love.",
+      "what_helps": [
+        "Say what you notice and how it feels, once and kindly, instead of grabbing the phone",
+        "Agree on a few phone-free moments together, such as the first part of dinner",
+        "The person on the phone can say 'give me a minute, then I am all yours' and keep to it"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "Work messages and family group chats can arrive at any hour, so a short, clear agreement about when you are both fully off works better than a rule about never checking."
+      },
+      "never_say": [
+        "he does not love you",
+        "she is addicted to her phone",
+        "he is probably talking to someone else"
+      ],
+      "source": "Roberts & David (2016), Computers in Human Behavior, partner phone snubbing and relationship satisfaction"
+    },
+    {
+      "id": "marriage_pressure",
+      "title": "Pressure to get married",
+      "signals": [
+        "family wants me to get married",
+        "parents want me to get married",
+        "parents keep asking about marriage",
+        "everyone asks when i will marry",
+        "rishta pressure",
+        "pressure to marry",
+        "being pressured to marry",
+        "family pressure to marry",
+        "they keep showing me rishtas",
+        "biodata",
+        "not ready for marriage",
+        "not ready to get married",
+        "mom keeps asking about marriage",
+        "dad wants me married",
+        "age is passing marriage",
+        "log kya kahenge shaadi",
+        "shaadi ke liye pressure",
+        "shaadi ka pressure",
+        "ghar waale shaadi ke liye",
+        "ghar wale shaadi karne ko bol rahe",
+        "rishta dekh rahe hain",
+        "mummy shaadi ki baat",
+        "शादी का दबाव",
+        "शादी के लिए दबाव",
+        "रिश्ता देख रहे हैं"
+      ],
+      "what_it_is": "Family expectations about marriage can arrive long before a person feels ready or has found someone. Wanting to please your family and wanting to choose for yourself can both be true at once, and that pull is tiring.",
+      "what_helps": [
+        "Work out in your own words what you want and what you are unsure about, before the next family talk",
+        "Name the care behind the pressure, then say what you need: more time, or a say in who and when",
+        "Pick one calm person in the family to talk to first, rather than facing everyone at once"
+      ],
+      "evidence": "practice",
+      "cultures": {
+        "IN": "A conversation with parents often goes better as several short, calm talks than one big one, and a trusted aunt, sibling or cousin can sometimes carry your view across."
+      },
+      "never_say": [
+        "your parents are controlling",
+        "just ignore them",
+        "you must marry soon",
+        "you should not marry"
+      ],
+      "source": "Myers, Madathil & Tingle (2005), Journal of Counseling & Development; clinical practice"
+    },
+    {
+      "id": "dating_anxiety_replies",
+      "title": "Waiting for a reply",
+      "signals": [
+        "waiting for his reply",
+        "waiting for her reply",
+        "he left me on read",
+        "she left me on read",
+        "seen but no reply",
+        "seen and no reply",
+        "checking my phone for his text",
+        "checking my phone for her text",
+        "overthinking his text",
+        "overthinking her text",
+        "he takes hours to reply",
+        "she takes hours to reply",
+        "what does his short reply mean",
+        "did i say something wrong he stopped texting",
+        "he went quiet after our date",
+        "she went quiet after our date",
+        "refreshing whatsapp",
+        "last seen but not replying",
+        "uska reply nahi aaya",
+        "uski reply nahi aayi",
+        "seen kar diya reply nahi",
+        "reply late karta hai",
+        "reply late karti hai",
+        "message dekh ke bhi reply nahi",
+        "रिप्लाई नहीं आया",
+        "मैसेज देखकर भी जवाब नहीं"
+      ],
+      "what_it_is": "When someone matters and their reply is slow, the mind fills the quiet with worst-case stories. That worry is common and says more about how much the connection matters to you than about what the other person feels.",
+      "what_helps": [
+        "Notice the story your mind is telling, and separate it from what you actually know",
+        "Do something absorbing for a short while before you check again",
+        "If it keeps weighing on you, say what you need in plain words rather than reading the gaps"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "Many people share a phone, study or work long hours, and some families watch phone use closely, so a slow reply often has an ordinary reason."
+      },
+      "never_say": [
+        "he is playing games",
+        "she is not interested",
+        "double text him",
+        "he is ghosting you"
+      ],
+      "source": "Hazan & Shaver (1987), Journal of Personality and Social Psychology; Mikulincer & Shaver (2007), Attachment in Adulthood"
+    },
+    {
+      "id": "friend_conflict",
+      "title": "A close friendship gone tense",
+      "signals": [
+        "fight with my best friend",
+        "argument with my best friend",
+        "my best friend and i had a fight",
+        "my friend stopped talking to me",
+        "my friend is ignoring me",
+        "friend betrayed me",
+        "my friend let me down",
+        "my friend cancelled again",
+        "friend group left me out",
+        "friend group excluded me",
+        "feel left out by my friends",
+        "my friend talks behind my back",
+        "friend shared my secret",
+        "my friend is distant lately",
+        "growing apart from my best friend",
+        "lost my best friend",
+        "dost se ladai",
+        "dost ne baat karna band kar diya",
+        "dost ne dhokha diya",
+        "dost ne mera raaz bataya",
+        "best friend se jhagda",
+        "dosti toot rahi hai",
+        "dost ab pehle jaisa nahi",
+        "दोस्त से झगड़ा",
+        "दोस्त ने बात करना बंद कर दिया",
+        "दोस्ती टूट रही है"
+      ],
+      "what_it_is": "Friendships have their own kind of hurt: being left out, let down or drifting apart can sting as much as a fight with a partner, and there are fewer shared rules for repairing them. Reaching out about the feeling, not the blame, is usually what reopens things.",
+      "what_helps": [
+        "Name what hurt and what you miss, rather than listing what they did wrong",
+        "Give a little time if you are very upset, and say when you will be back to talk",
+        "Accept that some friendships change shape without anyone being at fault"
+      ],
+      "evidence": "practice",
+      "cultures": {
+        "IN": "Friends are often as close as family and may be tied to the same circle, college or neighbourhood, which makes a rift feel public. A one-to-one message is usually kinder than raising it in the group."
+      },
+      "never_say": [
+        "they were never a real friend",
+        "cut them off",
+        "they are fake",
+        "you are too sensitive"
+      ],
+      "source": "Argyle & Henderson (1984), Journal of Social and Personal Relationships; clinical practice"
+    },
+    {
+      "id": "caring_for_ill_parent",
+      "title": "Looking after a parent who is unwell",
+      "signals": [
+        "my father is ill",
+        "my mother is ill",
+        "my mom is sick",
+        "my dad is sick",
+        "taking care of my sick mother",
+        "taking care of my sick father",
+        "caring for my ill parent",
+        "hospital visits for my mother",
+        "hospital visits for my father",
+        "my parent has cancer",
+        "my dad is in the hospital",
+        "my mom is in the hospital",
+        "looking after my parents and no time for us",
+        "caregiving is exhausting",
+        "caregiver fatigue",
+        "my husband is caring for his mother",
+        "my wife is caring for her father",
+        "papa ki tabiyat kharab hai",
+        "mummy ki tabiyat kharab hai",
+        "papa hospital mein hain",
+        "mummy hospital mein hain",
+        "mummy papa ki dekhbhal",
+        "unki seva mein thak gaya",
+        "unki seva mein thak gayi",
+        "माँ की तबीयत खराब है",
+        "पापा अस्पताल में हैं",
+        "माता पिता की देखभाल"
+      ],
+      "what_it_is": "Looking after a parent who is unwell is a heavy load, and it often lands on a relationship too: less time together, worry that never switches off, and tiredness that comes out sideways. Sharing the load and the feelings, in small ways, protects both the parent and the couple.",
+      "what_helps": [
+        "Tell your partner what a day looks like, so they can see the weight instead of guessing",
+        "Split the tasks out loud: who does hospital visits, who handles calls, who rests",
+        "Keep a few minutes a day just for the two of you that is not about the illness"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "Care often falls to one child or the daughter-in-law by default, and it is fair to ask other relatives for a clear share, in money, time or visits."
+      },
+      "never_say": [
+        "you are doing it wrong",
+        "your siblings do not care",
+        "put them in a home"
+      ],
+      "source": "Pinquart & Sorensen (2003), Psychology and Aging; Bodenmann (2005), dyadic coping"
+    },
+    {
+      "id": "lonely_together",
+      "title": "Lonely inside a relationship",
+      "signals": [
+        "lonely in my relationship",
+        "lonely even though i am with him",
+        "lonely even though i am with her",
+        "feel alone in my marriage",
+        "alone in this relationship",
+        "we live together but feel alone",
+        "like roommates",
+        "we are like roommates",
+        "feel invisible to my partner",
+        "my partner doesnt see me",
+        "we dont talk anymore",
+        "nothing to talk about anymore",
+        "we have drifted apart",
+        "emotionally distant from my partner",
+        "emotionally disconnected",
+        "feel like a stranger next to him",
+        "feel like a stranger next to her",
+        "married but alone",
+        "akela mehsoos karta hoon rishte mein",
+        "akeli mehsoos karti hoon rishte mein",
+        "saath hote hue bhi akela",
+        "saath hote hue bhi akeli",
+        "hum ab baat nahi karte",
+        "hum dono ke beech doori",
+        "रिश्ते में अकेलापन",
+        "साथ होकर भी अकेली",
+        "साथ होकर भी अकेला"
+      ],
+      "what_it_is": "Being lonely while in a relationship is common and painful. It often grows quietly from many small moments when a bid for attention went unanswered, and it can be turned around by small, steady moments of turning toward each other.",
+      "what_helps": [
+        "Say it as a feeling and a wish: 'I miss you and I would love ten minutes of just us'",
+        "Start with something small and regular, like a daily check-in with no phones",
+        "Notice and answer small bids for attention, and ask for the same"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "In a busy joint home the two of you may rarely be alone, so a walk, a drive or a late-evening tea can be the only private time that is easy to protect."
+      },
+      "never_say": [
+        "the love is gone",
+        "he does not care about you",
+        "you should leave",
+        "she has stopped loving you"
+      ],
+      "source": "Hawkley & Cacioppo (2010), Annals of Behavioral Medicine; Gottman & Silver (1999), The Seven Principles for Making Marriage Work"
+    },
+    {
+      "id": "mental_load_chores",
+      "title": "Who carries the household",
+      "signals": [
+        "i do all the housework",
+        "i do everything at home",
+        "i do all the chores",
+        "he does nothing at home",
+        "she does nothing at home",
+        "he never helps at home",
+        "she never helps at home",
+        "i carry the whole house",
+        "i am always the one who remembers",
+        "i plan everything",
+        "mental load",
+        "household work is unequal",
+        "i work and still do all the cooking",
+        "i cook and clean and work",
+        "unfair division of work at home",
+        "he expects me to do it all",
+        "she expects me to do it all",
+        "ghar ka saara kaam main karti hoon",
+        "ghar ka saara kaam main karta hoon",
+        "woh ghar ke kaam mein help nahi karta",
+        "woh ghar ke kaam mein help nahi karti",
+        "kaam ka bojh mere upar",
+        "sab kuch mujhe hi yaad rakhna padta hai",
+        "घर का सारा काम मैं करती हूँ",
+        "घर के काम में मदद नहीं करता",
+        "घर के काम का बोझ"
+      ],
+      "what_it_is": "The unseen work of running a home, such as remembering, planning and noticing what needs doing, often sits with one person without anyone choosing it. Making that work visible, and sharing the thinking as well as the doing, tends to ease resentment.",
+      "what_helps": [
+        "Write down all the tasks, including the invisible planning ones, so you can both see them",
+        "Hand over a whole task from start to finish, not just a step, so one person does not have to keep reminding",
+        "Raise it at a calm moment as 'I am worn out and I would like us to share this', not in the middle of a task"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "Expectations about who cooks and cleans are often set by family and community long before the couple, so naming it as a shared plan, rather than a complaint about one person, can make it easier to hear."
+      },
+      "never_say": [
+        "men are lazy",
+        "he is a bad husband",
+        "you are being used",
+        "women should not have to do this"
+      ],
+      "source": "Daminger (2019), American Sociological Review, the cognitive dimension of household labour"
+    },
+    {
+      "id": "no_time_together",
+      "title": "No time left for each other",
+      "signals": [
+        "no time for each other",
+        "we have no time together",
+        "we never get time together",
+        "too busy for each other",
+        "work takes all our time",
+        "long hours and no time for us",
+        "he works all the time",
+        "she works all the time",
+        "we hardly see each other",
+        "we only talk about logistics",
+        "no date night",
+        "we have not had a date in months",
+        "no quality time",
+        "too tired for each other",
+        "come home exhausted and no energy for us",
+        "humare paas ek dusre ke liye time nahi",
+        "kaam mein bahut busy",
+        "kaam ke chakkar mein time nahi milta",
+        "ek saath time nahi milta",
+        "quality time nahi milta",
+        "date par nahi gaye",
+        "हमारे पास एक दूसरे के लिए समय नहीं",
+        "काम की वजह से समय नहीं मिलता"
+      ],
+      "what_it_is": "When both people are stretched thin, closeness is the first thing to be squeezed out, and the gap can start to feel like not mattering. Small, protected moments of attention often count more than rare big plans.",
+      "what_helps": [
+        "Agree on one small regular time that is just for the two of you, even a short one",
+        "Say it as missing each other, not as a complaint about work",
+        "Try something a little new together now and then, which tends to bring back a spark"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "Long commutes, shift work and family duties are real; a standing weekend chai or a short walk after dinner can be easier to keep than an outing."
+      },
+      "never_say": [
+        "he is choosing work over you",
+        "you are not a priority",
+        "she does not make time for you"
+      ],
+      "source": "Aron, Norman, Aron, McKenna & Heyman (2000), Journal of Personality and Social Psychology"
+    },
+    {
+      "id": "feeling_unappreciated",
+      "title": "Feeling taken for granted",
+      "signals": [
+        "taken for granted",
+        "he takes me for granted",
+        "she takes me for granted",
+        "no one appreciates what i do",
+        "he never says thank you",
+        "she never says thank you",
+        "never appreciated",
+        "unappreciated",
+        "i do so much and nobody notices",
+        "he never notices what i do",
+        "she never notices what i do",
+        "no appreciation at home",
+        "my effort goes unnoticed",
+        "he only notices what i miss",
+        "she only notices what i miss",
+        "i give everything and get nothing back",
+        "meri koi kadar nahi",
+        "meri mehnat ki koi kadar nahi",
+        "kabhi thank you nahi bolta",
+        "kabhi thank you nahi bolti",
+        "mujhe for granted lete hain",
+        "meri mehnat dikhti nahi",
+        "मेरी कोई कदर नहीं",
+        "मेरी मेहनत की कदर नहीं",
+        "हमेशा for granted"
+      ],
+      "what_it_is": "Feeling that effort goes unseen wears down warmth over time. Gratitude said out loud, in small and specific ways, tends to lift both the person who hears it and the one who says it.",
+      "what_helps": [
+        "Tell them one specific thing you would like to be noticed, rather than 'you never appreciate me'",
+        "Offer a specific thank-you first; appreciation tends to be returned",
+        "Ask what makes them feel appreciated too, because it is often different"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "In many homes care is shown through action and food rather than words, so a spoken thank-you may feel unfamiliar at first and still land warmly."
+      },
+      "never_say": [
+        "he is selfish",
+        "she is ungrateful",
+        "stop doing things for them",
+        "they do not care"
+      ],
+      "source": "Algoe, Gable & Maisel (2010), Personal Relationships; Gordon, Impett, Kogan, Oveis & Keltner (2012), Journal of Personality and Social Psychology"
+    },
+    {
+      "id": "avoiding_the_future",
+      "title": "Different pace on commitment",
+      "signals": [
+        "he avoids talking about marriage",
+        "she avoids talking about marriage",
+        "he avoids talking about the future",
+        "she avoids talking about the future",
+        "we have been together years and no plan",
+        "when will we get married",
+        "he keeps delaying marriage",
+        "she keeps delaying marriage",
+        "he is not ready to commit",
+        "she is not ready to commit",
+        "he changes the subject when i ask about the future",
+        "she changes the subject when i ask about the future",
+        "different timelines for marriage",
+        "i want to settle down and he does not",
+        "i want to settle down and she does not",
+        "commitment issues in our relationship",
+        "drifting along without a plan",
+        "shaadi ki baat par taal deta hai",
+        "shaadi ki baat par taal deti hai",
+        "future ki baat nahi karta",
+        "future ki baat nahi karti",
+        "kab karenge shaadi",
+        "saalon se saath hain par koi plan nahi",
+        "शादी की बात टाल देता है",
+        "शादी की बात टाल देती है",
+        "भविष्य की बात नहीं करता"
+      ],
+      "what_it_is": "When one person wants clarity about the future and the other is not ready or does not say, both can feel stuck: one waiting, one pressed. It helps to say plainly what each of you wants and by when, and to treat the answer as information, not as a test of love.",
+      "what_helps": [
+        "Pick a calm moment and say what you want and why it matters to you, without an ultimatum",
+        "Ask what is making it hard for them, and listen for fear, money or family as well as doubt",
+        "Agree to come back to it on a set day, so it does not stay open forever"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "Family approval, money and caste or community can all sit behind a delay; naming which one is true for each of you often shifts a stuck conversation."
+      },
+      "never_say": [
+        "he is never going to commit",
+        "she is wasting your time",
+        "give him an ultimatum",
+        "leave him"
+      ],
+      "source": "Stanley, Rhoades & Markman (2006), Family Relations, sliding versus deciding"
+    },
+    {
+      "id": "baby_pressure_and_trying",
+      "title": "Baby talk, pressure and waiting",
+      "signals": [
+        "everyone asks when we will have a baby",
+        "family asks about a baby",
+        "pressure to have a baby",
+        "trying for a baby",
+        "trying to conceive and stressed",
+        "not able to conceive",
+        "cant get pregnant",
+        "fertility treatment is stressful",
+        "miscarriage and we are grieving",
+        "we lost the baby",
+        "he does not want a baby yet",
+        "she does not want a baby yet",
+        "i want a baby and he does not",
+        "i want a baby and she does not",
+        "in laws asking for a grandchild",
+        "bachche ke liye pressure",
+        "bachcha kab hoga sab poochte hain",
+        "baby kab plan kar rahe ho",
+        "conceive nahi ho pa raha",
+        "mummy ji ko pota chahiye",
+        "garbhpaat ke baad",
+        "बच्चे के लिए दबाव",
+        "बच्चा कब होगा",
+        "गर्भ नहीं ठहर रहा"
+      ],
+      "what_it_is": "Questions, pressure and waiting around having a child can strain a couple, and grief after a loss or a hard fertility journey is real and often goes unspoken. It is common for two people to want different timing, and for each to carry the weight differently.",
+      "what_helps": [
+        "Tell each other how you are feeling about it, not only what you each want",
+        "Agree what the two of you will say, and will not say, when relatives ask",
+        "Be gentle with grief, and consider a counsellor or a doctor you both trust"
+      ],
+      "evidence": "practice",
+      "cultures": {
+        "IN": "Questions from relatives can come early and often; a short, shared line you both are comfortable with, said kindly, can protect your peace."
+      },
+      "never_say": [
+        "it is her fault",
+        "he is the problem",
+        "just relax and it will happen",
+        "you should adopt"
+      ],
+      "source": "Schmidt, Holstein, Christensen & Boivin (2005), Patient Education and Counseling; clinical practice"
+    },
+    {
+      "id": "career_and_relocation",
+      "title": "A job or a move that affects you both",
+      "signals": [
+        "he got a job abroad",
+        "she got a job abroad",
+        "he wants to move for work",
+        "she wants to move for work",
+        "relocate for his job",
+        "relocate for her job",
+        "job offer in another city",
+        "should i move for him",
+        "should i move for her",
+        "i gave up my career for him",
+        "i gave up my career for her",
+        "his career comes first",
+        "her career comes first",
+        "my career or the relationship",
+        "he wants me to quit my job",
+        "she wants me to quit my job",
+        "transfer to another city",
+        "who sacrifices their career",
+        "naukri ke liye shehar badalna",
+        "uski naukri dusre shehar mein",
+        "meri naukri chhodni padegi",
+        "career ya shaadi",
+        "usne mujhe job chhodne ko kaha",
+        "विदेश में नौकरी",
+        "नौकरी छोड़नी पड़ेगी",
+        "करियर या रिश्ता"
+      ],
+      "what_it_is": "A job offer, a transfer or a move can pull two people's hopes in different directions. These choices go best when both careers and dreams are treated as real, and when each person can say what they would be giving up.",
+      "what_helps": [
+        "Each write down what you most want and what you would find hard to give up, then share it",
+        "Look for options in between, such as a time-limited move or taking turns",
+        "Agree how and when you will decide, so neither of you is carrying it alone"
+      ],
+      "evidence": "practice",
+      "cultures": {
+        "IN": "Expectations about who follows whom, and about living near family, can be strong; saying them aloud lets you choose rather than drift into them."
+      },
+      "never_say": [
+        "a woman should follow her husband",
+        "he should put you first",
+        "never give up your career",
+        "leave if he will not move"
+      ],
+      "source": "Gottman & Silver (1999), The Seven Principles for Making Marriage Work, dreams within conflict"
+    },
+    {
+      "id": "same_fight_again",
+      "title": "The same fight, again and again",
+      "signals": [
+        "same fight again and again",
+        "we keep having the same fight",
+        "same argument every time",
+        "we fight about the same thing",
+        "same argument over and over",
+        "nothing ever changes after our fights",
+        "it always ends the same way",
+        "we go round in circles",
+        "going in circles in our arguments",
+        "we never resolve anything",
+        "this fight keeps coming back",
+        "the same issue keeps coming up",
+        "we have this fight every week",
+        "here we go again",
+        "wahi ladai baar baar",
+        "har baar wahi baat par jhagda",
+        "baar baar wahi jhagda",
+        "wahi baat har baar",
+        "kuch sulajhta nahi",
+        "ladai ke baad bhi kuch nahi badalta",
+        "हर बार वही झगड़ा",
+        "बार बार वही लड़ाई",
+        "वही बात बार बार"
+      ],
+      "what_it_is": "Many couples have one or two fights that return again and again. They usually come from real differences in needs or values, and the aim is not to win or to remove the difference but to talk about it with more understanding and less hurt.",
+      "what_helps": [
+        "Ask what the fight is really about underneath: a need, a fear or a dream",
+        "Take turns being the listener, and say back what you heard before replying",
+        "Agree on small steps you can both live with, and accept that some differences stay"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "Recurring fights about family, money or time often carry old expectations from both homes, so asking what each of you grew up seeing can soften them."
+      },
+      "never_say": [
+        "you two are not compatible",
+        "he will never change",
+        "she always starts it",
+        "this relationship is doomed"
+      ],
+      "source": "Gottman & Silver (1999), The Seven Principles for Making Marriage Work, perpetual problems"
+    },
+    {
+      "id": "losing_yourself",
+      "title": "Losing yourself in a relationship",
+      "signals": [
+        "i have lost myself in this relationship",
+        "i dont know who i am anymore",
+        "i stopped doing what i love for him",
+        "i stopped doing what i love for her",
+        "i changed myself for him",
+        "i changed myself for her",
+        "i gave up my friends for him",
+        "i gave up my friends for her",
+        "no time for my own life",
+        "i feel like i have no identity",
+        "i have no space of my own",
+        "everything is about him now",
+        "everything is about her now",
+        "i lost my hobbies",
+        "i miss the old me",
+        "i dont recognise myself",
+        "main apni pehchaan kho chuki hoon",
+        "main apni pehchaan kho chuka hoon",
+        "maine apne shauk chhod diye",
+        "maine apne dost chhod diye uske liye",
+        "pehle wali main nahi rahi",
+        "pehle wala main nahi raha",
+        "मैंने खुद को खो दिया है",
+        "मेरी अपनी पहचान नहीं रही",
+        "मैंने अपने शौक छोड़ दिए"
+      ],
+      "what_it_is": "Closeness is meant to widen a person's life, not shrink it. Missing the parts of yourself you set aside is a sign they matter, and bringing even a little of them back is good for you and for the relationship.",
+      "what_helps": [
+        "Pick one thing that is only yours and give it a regular time, even a small one",
+        "Reconnect with one friend or interest you let slip",
+        "Tell your partner what you are missing, as something you want to bring back, not as a complaint about them"
+      ],
+      "evidence": "moderate",
+      "cultures": {
+        "IN": "After marriage or a move to a new home, a person may leave behind friends, work and routines; a small ritual that is yours, such as a morning walk or a weekly call to a friend, can start the return."
+      },
+      "never_say": [
+        "he is controlling you",
+        "she has taken over your life",
+        "you must leave to find yourself",
+        "you are too dependent"
+      ],
+      "source": "Aron & Aron (1986), Love and the Expansion of Self; clinical practice"
     }
   ]
 }

@@ -33,10 +33,12 @@ import feature_flags
 import inbox_rank as rank
 import mind_checkins as Mind
 import open_threads
+import orbit_knowledge
 import ops_telemetry
 import pattern_notices
 import prediction_api
 import prediction_ledger
+import thread_note
 import wellness_common as W
 from health_logs import DOMAINS, list_domain, save_domain
 from health_semantics import display_name
@@ -66,6 +68,13 @@ FOLLOW_OPTIONS = [{"id": "better", "label": "Better"}, {"id": "same", "label": "
 FOLLOW_REPLY = {"better": "Glad it is easing. I will stop asking about it.",
                 "same": "Thanks for telling me. I will check in again if it is still around.",
                 "worse": "Thanks for telling me. If it is getting worse or you are worried, it is worth telling a clinician, and your care page can put your notes together."}
+TALK_OPTIONS = [{"id": "better", "label": "It went well"}, {"id": "harder", "label": "It was hard"}, {"id": "not_yet", "label": "Not had it yet"}, {"id": "off", "label": "Don't ask about this"}]
+TALK_REPLY = {"better": "I'm glad. I won't ask about this again.",
+              "harder": "That sounds heavy. Whenever you want to go through it, Heart-to-heart is there.",
+              "not_yet": "That's okay, there is no hurry. I'll ask once more in a couple of days.",
+              "off": "Okay, I won't ask about this again."}
+TALK_WHO = {"partner": "your partner", "family": "your family", "friend": "them"}
+TALK_WINDOW = 2          # a follow-up can show on its due day and for two days after, then it is dropped
 SENSITIVE = rank.SENSITIVE_AREAS
 PUSH_TITLE, PUSH_BODY = "Bubbles", "Bubbles has something for you."
 
@@ -209,6 +218,49 @@ def follow_candidates(threads: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def talk_follow_candidates(talks: list[dict[str, Any]], today: date) -> list[dict[str, Any]]:
+    """One gentle follow-up after a hard talk: "How did the talk with your partner go?" It is in-app only, about one thread, and only while the thread's own follow-up is open."""
+    due: list[tuple[str, dict[str, Any]]] = []
+    for t in talks:
+        f = t.get("follow") or {}
+        if f.get("state") != "open" or not t.get("conversation_id"):
+            continue
+        try:
+            when = date.fromisoformat(str(f.get("due")))
+        except ValueError:
+            continue
+        if when <= today <= when + timedelta(days=TALK_WINDOW):
+            due.append((str(f.get("due")), t))
+    if not due:
+        return []
+    t = sorted(due, key=lambda row: row[0])[-1][1]
+    who = TALK_WHO.get(str(t.get("role")), "them")
+    return [{"ref": f"talk_follow:{t['conversation_id']}", "kind": "question", "area": "orbit", "sensitive": True, "support": True, "closes_loop": True, "quiet_days": 1,
+             "text": f"How did the talk with {who} go?" if who != "them" else "How did that talk go?", "value": 0.65, "confidence": 0.9, "ask": {"options": list(TALK_OPTIONS)},
+             "why": {"evidence": "You said in a Heart-to-heart that a hard talk was coming or had happened.", "sure": "This is something you said, not a finding.",
+                     "note": "It is asked once, here only, and never in a phone notification. \u201cDon't ask about this\u201d stops it.", "sources": []}}]
+
+
+def pattern_candidates(talks: list[dict[str, Any]], today: date, allowed: bool) -> list[dict[str, Any]]:
+    """A pattern that came up in three or more of the person's Heart-to-hearts this month, offered as something to look at together. Only with the yes to saving details noticed in chat;
+    never shared with a partner, and taking a talk out of the count is one tap (Forget on that talk)."""
+    if not allowed:
+        return []
+    out = []
+    for card_id, n in sorted(thread_note.recurring_cards(talks, today).items(), key=lambda row: (-row[1], row[0]))[:1]:
+        card = orbit_knowledge.by_id(card_id)
+        if not card:
+            continue
+        count = {3: "three", 4: "four", 5: "five"}.get(n, str(n))
+        out.append({"ref": f"pattern:{card_id}", "kind": "insight", "area": "orbit", "sensitive": True, "support": False,
+                    "text": f"\u201c{card['title']}\u201d has come up in {count} of your Heart-to-hearts this month. Want to look at it together?",
+                    "value": 0.6, "confidence": 0.8, "ask": {"options": [{"id": "talk", "label": "Look at it together", "href": "/orbit/talk"}]},
+                    "why": {"evidence": f"From what your own Heart-to-hearts were about in the last 30 days: this one came up in {n} of them.",
+                            "sure": "This is a count of topics, not a finding about you or anyone else.",
+                            "note": "It stays private to you and is never shown to a partner. Choosing Forget on a talk takes it out of the count.", "sources": []}})
+    return out
+
+
 def milestone_candidates(series: dict[str, baselines.Series], today: date) -> list[dict[str, Any]]:
     """A first week of logging, said once, and only to someone who is new (their first log is under three weeks old)."""
     logged = {d for s in series.values() for d, v in s.items() if v is not None and d <= today}
@@ -224,10 +276,12 @@ def milestone_candidates(series: dict[str, baselines.Series], today: date) -> li
 
 def candidates(series: dict[str, baselines.Series], symptom_days: dict[str, set[date]], today: date, *, full: bool,
                result: dict[str, Any] | None = None, ledger: dict[str, Any] | None = None, active_ids: set[str] | None = None,
-               threads: list[dict[str, Any]] | None = None, gate: float | None = None) -> list[dict[str, Any]]:
+               threads: list[dict[str, Any]] | None = None, talks: list[dict[str, Any]] | None = None, pattern_ok: bool = False,
+               gate: float | None = None) -> list[dict[str, Any]]:
     """Every typed candidate for one person today. The cheap steps (gaps, symptoms that persist, follow-ups, a first week) always run;
     the baselines and the earned links only in a full look. ``gate`` is the link gate (the one in force when None). Pure."""
-    out = gap_candidates(series, today) + care_candidates(symptom_days, today) + follow_candidates(threads or []) + milestone_candidates(series, today)
+    out = (gap_candidates(series, today) + care_candidates(symptom_days, today) + follow_candidates(threads or []) + talk_follow_candidates(talks or [], today)
+           + pattern_candidates(talks or [], today, pattern_ok) + milestone_candidates(series, today))
     if full:
         out += baseline_candidates(series, today) + link_candidates(result, ledger or {}, active_ids or set(), series, gate)
     return out
@@ -328,6 +382,7 @@ def inspect(db: Any, uid: str, *, now: datetime | None = None, stage: str = "ful
     series = association_loader.load_series(db, uid, 90, off) if stage == "full" else association_loader.load_some(db, uid, set(GAP_SERIES), 35, off)[0]
     symptoms = symptom_days(db, uid, off, today)
     threads = open_threads.load_due(db, uid, now)
+    talks = [{**t, "conversation_id": k} for k, t in thread_note.all_threads_keyed(db, uid)]
     over = stage == "full" and clock() - t0 > budget_s
     result = ledger = None
     active: set[str] = set()
@@ -337,7 +392,8 @@ def inspect(db: Any, uid: str, *, now: datetime | None = None, stage: str = "ful
         ledger = doc_store.get(db, uid, "prediction_ledger", "main") or {}
         active = {str(n["id"]) for n in pattern_notices.active(db, uid)}
     full = result is not None
-    cands = admin_wording.filter_paused(candidates(series, symptoms, today, full=full, result=result, ledger=ledger, active_ids=active, threads=threads))
+    cands = admin_wording.filter_paused(candidates(series, symptoms, today, full=full, result=result, ledger=ledger, active_ids=active, threads=threads,
+                                                   talks=talks, pattern_ok=bool(talks) and _may_use_chat_topics(db, uid)))
     existing = items_of_day(db, uid, day)
     pinned = [i for i in existing if i.get("status", "new") != "new"]   # something was done with it: it keeps its place and its slot
     for provisional in (i for i in existing if i.get("status", "new") == "new"):
@@ -370,6 +426,9 @@ def inspect(db: Any, uid: str, *, now: datetime | None = None, stage: str = "ful
     doc_store.put(db, uid, RUN, "last", {"day": day, "stage": "full" if full else "cheap", "at": now.isoformat(), "ids": ids, "tries": tries + (1 if stage == "full" else 0),
                                          "settled": bool(force_settled), "over_budget": over, "counts": {"candidates": len(cands), "items": len(ids)}})
     open_threads.mark_asked(db, uid, [c["ref"].split(":", 1)[1] for c in fresh if c["ref"].startswith("follow:")], now)
+    for c in fresh:
+        if c["ref"].startswith("talk_follow:"):
+            _set_talk_follow(db, uid, c["ref"].split(":", 1)[1], {"state": "asked", "asked_on": day})   # asked once; "Not had it yet" can open it one more time
     _forget_old(db, uid, today)
     return {"stage": "full" if full else "cheap", "items": len(ids), "candidates": len(cands), "pushed": pushed, "over_budget": over}
 
@@ -388,6 +447,22 @@ def enabled_globally() -> bool:
         return admin_settings.get("inspector_enabled") is not False
     except Exception:  # noqa: BLE001
         return True
+
+
+def _may_use_chat_topics(db: Any, uid: str) -> bool:
+    """What a talk was about is counted across talks only with the same yes as the other details noticed in chat."""
+    try:
+        from consent import is_granted
+        return bool(is_granted(db, uid, "health_memory_from_chat"))
+    except Exception:  # noqa: BLE001 - no clear yes means no pattern item
+        return False
+
+
+def _set_talk_follow(db: Any, uid: str, conversation_id: str, follow: dict[str, Any]) -> None:
+    state = thread_note.load(db, uid, conversation_id)
+    if state:
+        state["follow"] = follow
+        thread_note.save(db, uid, conversation_id, state)
 
 
 def _forget_old(db: Any, uid: str, today: date) -> None:
@@ -451,6 +526,14 @@ def _answer(db: Any, uid: str, item: dict[str, Any], option: str, prefs: dict[st
         entry = Mind.normalize_checkin({"face": int(option.split(":", 1)[1])})   # the same one-tap check-in the Mood page saves
         save_domain(db, "mood", DOMAINS["mood"], uid, Mind.tracker_body(entry, None))
         return Mind.ROUGH_DAY_NOTE if entry["mood"] <= 2 else "Thanks, that is logged."
+    if ref.startswith("talk_follow:"):
+        conversation_id = ref.split(":", 1)[1]
+        prev = (thread_note.load(db, uid, conversation_id).get("follow") or {})
+        if option == "not_yet" and not prev.get("again"):
+            _set_talk_follow(db, uid, conversation_id, {"state": "open", "again": True, "due": (today + timedelta(days=2)).isoformat()})
+        elif option == "off":
+            _set_talk_follow(db, uid, conversation_id, {"state": "off"})
+        return TALK_REPLY.get(option)
     if ref.startswith("follow:"):
         concept = ref.split(":", 1)[1]
         thread = doc_store.get(db, uid, open_threads.KIND, open_threads._key(concept))

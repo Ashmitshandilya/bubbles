@@ -35,6 +35,7 @@ import partner_sharing
 import person_model
 import response_quality
 import safe_harbor
+import soft_start
 from calc_core import local_today
 from chat_pipeline import RateLimiter
 from safety_engine import assess_safety, emergency_response
@@ -74,6 +75,7 @@ LOVE_MAP_QUESTIONS: tuple[tuple[str, str], ...] = (
 LOVE_MAP_TEXT = dict(LOVE_MAP_QUESTIONS)
 
 _limiter = RateLimiter(limit=20, window=60.0)
+_live_limiter = RateLimiter(limit=120, window=60.0)   # the draft studio checks as you type (debounced); a check is local and cheap
 
 REPLY_SYSTEM = """You help a person write a reply to someone close to them. You only know the person's side, so never judge the other person or the relationship.
 Return ONLY valid JSON: {"feelings": ["...", "...", "..."], "replies": [{"tone": "gentle", "text": "...", "why": "..."}, {"tone": "light", "text": "...", "why": "..."}, {"tone": "clear", "text": "...", "why": "..."}]}
@@ -435,21 +437,38 @@ def heated(draft: str) -> bool:
     return bool(caps or draft.count("!") >= 3 or "?!" in draft or _ANGER_WORDS.search(draft))
 
 
+def soft_start_check(db: Any, uid: str, body: dict) -> dict:
+    """Live highlights for the draft studio: where a draft may land hard and a gentler frame. No model, nothing stored; a crisis or harm at home in the draft gets the fixed answer first."""
+    draft = _text(body.get("text"), "Your draft", 1500)
+    if not draft:
+        return {"status": "success", **soft_start.check("")}
+    blocked = screen(db, uid, draft)
+    if blocked:
+        return blocked
+    return {"status": "success", **soft_start.check(draft)}
+
+
 def cooldown(db: Any, uid: str, body: dict) -> dict:
+    """A gentler version of a draft. A heated one (shouting, insults) gets a pause and a rewrite; one that is only sharp ("you never ...") gets a rewrite when the person has
+    said yes to AI help. Whatever is shown has been through the same soft-start check as the highlights: a rewrite that is not gentle is replaced by the fixed one."""
     draft = _text(body.get("draft"), "Your draft", 1500, required=True)
     blocked = screen(db, uid, draft)
     if blocked:
         return blocked
-    if not heated(draft):
-        return {"status": "success", "heated": False, "rewrite": None, "pause_minutes": 0}
-    rewrite, source = _REWRITES[_lang(draft)], "template"
+    seen = soft_start.check(draft)
+    hot = heated(draft) or seen["tone"] == "harsh"
+    if not hot and seen["tone"] == "gentle":
+        return {"status": "success", "heated": False, "rewrite": None, "pause_minutes": 0, "tone": seen["tone"], "line": seen["line"], "frame": seen["frame"]}
+    language = _lang(draft)
+    rewrite, source = (_REWRITES[language] if hot else None), "template"
     if consent.has_ai_consent(db, uid):
         people = _people(db, uid)
         data = ai_json.ask_json(COOLDOWN_SYSTEM, name_privacy.mask(draft, people), _string_field("rewrite", 600))
         cleaned = _clean_model_text(name_privacy.unmask(data, people), draft) if data else ""
-        if cleaned:
+        if cleaned and soft_start.check(cleaned)["tone"] == "gentle":
             rewrite, source = cleaned, "ai"
-    return {"status": "success", "heated": True, "rewrite": rewrite, "pause_minutes": 20, "source": source}
+    return {"status": "success", "heated": hot, "rewrite": rewrite, "pause_minutes": 20 if hot else 0, "source": source if rewrite else None,
+            "tone": seen["tone"], "line": seen["line"], "frame": seen["frame"]}
 
 
 def love_map(db: Any, uid: str) -> dict:
@@ -560,6 +579,13 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
     @router.post("/orbit/cooldown")
     async def orbit_cooldown(payload: Any = Body(...), authorization: str | None = Header(default=None)):
         return await run_in_threadpool(cooldown, db, await who(authorization, limited=True), body_of(payload))
+
+    @router.post("/orbit/soft-start")
+    async def orbit_soft_start(payload: Any = Body(...), authorization: str | None = Header(default=None)):
+        uid = await who(authorization)
+        if not _live_limiter.allow(uid):
+            raise _bad("You're going quickly. Please wait a moment and try again.", 429)
+        return await run_in_threadpool(soft_start_check, db, uid, body_of(payload))
 
     @router.get("/orbit/love-map")
     async def orbit_love_map(authorization: str | None = Header(default=None)):

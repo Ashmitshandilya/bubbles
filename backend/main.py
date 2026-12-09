@@ -53,6 +53,7 @@ from inbox_api import build_router as build_inbox_router, build_cron_router as b
 from body_clock_api import build_router as build_body_clock_router
 from family_api import build_router as build_family_router
 from orbit import build_router as build_orbit_router
+from thread_api import build_router as build_thread_router
 import doc_store
 import brain
 import brain_facts
@@ -60,6 +61,8 @@ import brain_stats
 import event_autosave
 import name_privacy
 import open_threads
+import talk_plan
+import thread_note
 import person_model
 from consent_api import build_router as build_consent_router
 import chat_cache
@@ -85,7 +88,7 @@ from chat_pipeline import (
     RateLimiter, ai_failed_reply, analyze_turn, build_rule_events, conversation_block, deterministic_reply,
     evidence_query, find_stored_reply, first_name, load_history, persist_events, reconcile_ai_events, reply_kind,
     safety_payload, semantic_trace, shown_evidence, state_block, stored_metadata,
-    RECENT, fit_blocks, orbit_blocks, suggestions_for,
+    RECENT, fit_blocks, is_hinglish, orbit_blocks, orbit_cards, suggestions_for,
 )
 from conversation_correction import apply_correction, contradiction_note
 from health_semantics import display_name
@@ -105,7 +108,7 @@ from privacy_security import security_headers
 from organ_intelligence import build_body_system_intelligence
 from memory_manager import extract_explicit_personal_facts, persist_explicit_facts, memory_diagnostics
 from response_formatter import normalize_response, response_style_instruction
-from response_quality import enforce_orbit, lint, scrub_doses, strip_attribution
+from response_quality import lint, scrub_doses, strip_attribution
 from state_normalizer import normalize_health_state
 from metric_names import plain_metric
 from living_signal_engine import build_living_signal_map
@@ -400,6 +403,7 @@ class ChatRequest(BaseModel):
     message_id: str | None = Field(default=None, min_length=16, max_length=128)
     conversation_id: str | None = Field(default=None, max_length=64)
     mode: Literal["talk", "orbit"] = "talk"   # "orbit" is the Heart-to-heart thread: its own voice, pattern cards and rules
+    need: Literal["listen", "think", "say"] | None = None   # the chip the person chose ("Just listen", "Help me think", "Help me say it"): it sticks for the thread (talk_plan.py)
 
 
 # --------------------------------------------------
@@ -494,6 +498,7 @@ app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET
 app.include_router(build_body_clock_router(get_authenticated_user, supabase))   # GET /me/body-clock, PUT /me/body-clock/prefs: your chronotype and best hours, from your own sleep logs
 app.include_router(build_app_lock_router(get_authenticated_user, supabase))   # /me/app-lock/*: unlock Bubbles on this device with its fingerprint, face or PIN
 app.include_router(build_family_router(get_authenticated_user, supabase))   # /family/*: a separate record for a parent, behind its own yes (family_care)
+app.include_router(build_thread_router(get_authenticated_user, supabase))   # /me/talk/{id}: what Bubbles remembers from one talk (read, edit, forget)
 app.include_router(build_orbit_router(get_authenticated_user, supabase))   # /orbit/*: relationship support, shared rituals, partner weather
 app.include_router(build_consent_router(get_authenticated_user, supabase))
 app.include_router(build_client_telemetry_router())   # POST /telemetry/client: a fixed problem code, nothing else
@@ -678,6 +683,7 @@ class _ChatState:
     timings: dict = field(default_factory=dict)
     harbor_ctx: Any = None   # the Safe Harbor documents read for this message (safe_harbor.HarborContext), reused when the state is written
     mode: str = "talk"
+    need_hint: str | None = None   # the chip the person chose for this thread, if any
     people: dict = field(default_factory=dict)   # {name: "[LABEL]"}: the people in this person's life, hidden from the outside AI (name_privacy.py)
     early: dict | None = None   # a finished answer (empty message, replay of a retry): nothing more to compute
 
@@ -765,6 +771,7 @@ def _chat_prepare(user, user_id: str, request: ChatRequest) -> _ChatState:
     state.harbor_ctx = safe_harbor.load_context(supabase, user_id, conversation_id, user_message, history, message_id=state.user_message_id,
                                                 country=ident.get("country"), gender=ident.get("gender"))
     state.mode = request.mode
+    state.need_hint = request.need
     turn = analyze_turn(user_message, history, harbor_ctx=state.harbor_ctx, mode=request.mode)
     turn.country = ident.get("country")
     if turn.brain and brain_stats.deferred(supabase, user_id, turn.brain["key"]):
@@ -895,6 +902,18 @@ def _after_turn(conversation_id: str, user_id: str, route: str, state_name: str,
     })  # no symptom concepts here: a log line tied to a user id must not say what they reported
 
 
+def _keep_thread(user_id: str, conversation_id: str, prev: dict, plan: Any, user_message: str, model_note: Any, people: dict, cards: list, topics: tuple,
+                 mode: str, hint: str | None, history: list) -> None:
+    """After a model-answered turn: the thread's note and small state (thread_note.py). Housekeeping: it never raises into a request."""
+    try:
+        recent = tuple(str(r.get("content") or "") for r in history if r.get("role") == "user")[-3:]
+        new = thread_note.update(prev, plan=plan, user_text=user_message, model_note=model_note, people=people, card_ids=[c["id"] for c in cards],
+                                 card_title=cards[0]["title"] if cards else None, topics=topics, mode=mode, hint=hint, other_side_asked="other_side" in plan.moves, user_texts=recent)
+        thread_note.save(supabase, user_id, conversation_id, new)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _chat_respond(state: _ChatState, defer) -> dict:
     """The second half of a chat turn: the reply text (deterministic copy, or the model's after the output guards), saving, the payload.
     ``defer(fn, *args)`` runs housekeeping after the answer is out."""
@@ -907,6 +926,11 @@ def _chat_respond(state: _ChatState, defer) -> dict:
     package_audit_meta: dict | None = None
     sentiment = "neutral"
     persisted: list[dict] = []
+    plan = None                 # the reply plan (talk_plan.py): need, stage and moves, decided before the model writes
+    plan_issues: list[str] = []
+    thread_state: dict = {}
+    model_note = None
+    cards: list = []
     stage: dict[str, float] = {}   # only the stages this turn really ran: a skipped stage is left out, never recorded as 0
     post_started = perf_counter()
     if turn.route in _DETERMINISTIC_ROUTES or state.consent_required:
@@ -949,6 +973,8 @@ def _chat_respond(state: _ChatState, defer) -> dict:
         people_job = submit(_people_stage, user_id)
         rag_job = submit(_evidence_stage, user_id, query) if query else None
         style_job = submit_io(settled, chat_cache.style_block, supabase, user_id)
+        planned = turn.route in ("ai", "orbit") and safety.state == "NO_REDFLAG" and turn.harbor.tier == 0 and not turn.harbor.about_other
+        thread_job = submit_io(settled, thread_note.load, supabase, user_id, state.conversation_id) if planned else None
         try:
             context_blocks, stage["ctx"] = ctx_job.result(timeout=CONTEXT_BUDGET_S)
         except Exception as error:  # noqa: BLE001 - never a silent loss: the reply still goes out and the miss is logged
@@ -974,6 +1000,13 @@ def _chat_respond(state: _ChatState, defer) -> dict:
             logger.warning(component="CHAT", operation="evidence_package", error=error, fallback_action="no_audit_trail")
 
         recent_block = conversation_block(state.history)
+        if planned:
+            thread_state = (thread_job.result()[0] or {}) if thread_job is not None else {}
+            cards = orbit_cards(turn, state.history) if turn.route == "orbit" else []
+            plan = talk_plan.make_plan(
+                user_message, relationship=turn.route == "orbit" or "mind" in turn.topics, hint=state.need_hint, prev=thread_state,
+                user_turns=1 + sum(1 for r in state.history if r.get("role") == "user"), has_log=bool(state.rule_events), card=bool(cards),
+                lang="hinglish" if is_hinglish(user_message) else "en", style=person_model.support_style(supabase, user_id))
         style = style_job.result()[0] or ""
         mind, harbor_block = mind_support_block(turn), safe_harbor.model_block(turn.harbor)
         # Everything the prompt adds is kept under one budget (chat_pipeline.PROMPT_BUDGET): the safety lines and the setup voice never go; the
@@ -984,7 +1017,10 @@ def _chat_respond(state: _ChatState, defer) -> dict:
             ("state", state_block(turn.facts, turn.history_facts), 2),
             (RECENT, ("RECENT CONVERSATION (oldest first):\n" + recent_block) if recent_block else "", 3),
             *context_blocks,
-            *(orbit_blocks(turn, state.history) if turn.route == "orbit" else []),
+            *(orbit_blocks(turn, state.history, cards) if turn.route == "orbit" else []),
+            ("plan", plan.prompt() if plan else "", 1),
+            ("thread", thread_note.block(thread_state) if plan else "", 2),
+            ("thread_instr", thread_note.instruction(thread_state) if plan and thread_note.eligible(turn) else "", 2),
             ("evidence", evidence_context, 11),
             ("playbook", _playbook_block(user_message, turn), 12),
         ])
@@ -994,7 +1030,7 @@ def _chat_respond(state: _ChatState, defer) -> dict:
             state.people = {}
         memory_context = "\n\n".join(kept[n] for n in _MEMORY_ORDER if n in kept)
         mask = lambda text: name_privacy.mask(text, state.people)   # noqa: E731 - the outside AI sees [PARTNER], the person reads Ashmit
-        conversation_context = "\n\n".join(kept[n] for n in (RECENT, "state") if n in kept)
+        conversation_context = "\n\n".join(kept[n] for n in ("thread", RECENT, "state") if n in kept)
         evidence_context = kept.get("evidence", "")
         pattern_cards = kept.get("pattern_cards", "")
         if "open_threads" in kept:
@@ -1008,7 +1044,7 @@ def _chat_respond(state: _ChatState, defer) -> dict:
             memory_context=sent_memory,
             evidence_context=evidence_context,
             safety_context="\n\n".join(filter(None, [kept.get("safety", ""), response_style_instruction(turn.country), kept.get("setup_style", ""), kept.get("mind", ""), kept.get("harbor", ""),
-                                                       kept.get("orbit", ""), pattern_cards, kept.get("playbook", "")])),
+                                                       kept.get("orbit", ""), pattern_cards, kept.get("plan", ""), kept.get("thread_instr", ""), kept.get("playbook", "")])),
             conversation_context=sent_conversation,
         )
         if state.people and not is_degraded(ai_result):   # put the names back before anything is checked, saved or shown
@@ -1026,6 +1062,7 @@ def _chat_respond(state: _ChatState, defer) -> dict:
         else:
             ai_events = ai_result.health_events
             sentiment = ai_result.sentiment
+            model_note = ai_result.thread_note
 
         t0 = perf_counter()
         reconciled = reconcile_ai_events(ai_events, turn, state.rule_events, user_message_id)
@@ -1043,10 +1080,8 @@ def _chat_respond(state: _ChatState, defer) -> dict:
             response_text = strip_attribution(normalize_response(ai_result.response))
             # Output guard: a medicine amount or schedule never reaches the user, whatever the model wrote (the no-dosing rule).
             response_text, _dose_removed = scrub_doses(response_text)
-            _orbit_removed: list[str] = []
-            if turn.route == "orbit":   # verdicts about people or the relationship, stereotypes and unasked astrology never reach the person here
-                response_text, _orbit_removed = enforce_orbit(response_text, user_message)
-            _issues = lint(response_text, user_message=user_message, grounding=memory_context + "\n" + conversation_context + "\n" + evidence_context) + (["dose_removed"] if _dose_removed else []) + [f"orbit_removed_{c}" for c in _orbit_removed]
+            response_text, _orbit_removed, plan_issues = talk_plan.finish(response_text, plan, user_message, orbit=turn.route == "orbit")   # one question, no verdicts, the fixed balance line when asked
+            _issues = lint(response_text, user_message=user_message, grounding=memory_context + "\n" + conversation_context + "\n" + evidence_context) + (["dose_removed"] if _dose_removed else []) + [f"orbit_removed_{c}" for c in _orbit_removed] + [f"plan_{c}" for c in plan_issues]
             if _issues:
                 from logging_util import logger
                 logger.warning(component="CHAT", operation="reply_lint", error=None, user_id=user_id, context={"issues": _issues},
@@ -1084,6 +1119,8 @@ def _chat_respond(state: _ChatState, defer) -> dict:
         metadata["consent_required"] = True   # so the card survives a replay and a reload
     suggestions = suggestions_for(turn, consent_required=state.consent_required)
     metadata["suggestions"] = suggestions
+    if plan is not None:
+        metadata["plan"] = {**plan.to_meta(), **({"issues": plan_issues} if plan_issues else {})}   # what the reply was meant to do, never any words
     if turn.brain and turn.route in brain.ROUTES:
         metadata["brain"] = {"key": turn.brain["key"], "route": turn.route}   # so a thumbs on this reply teaches Bubbles which local answers help this person
     # Safe Harbor: the resources and choices travel with the reply (and are stored with it, so a reload and a retry show the same); a crisis reply that
@@ -1120,6 +1157,11 @@ def _chat_respond(state: _ChatState, defer) -> dict:
         defer(open_threads.observe, supabase, user_id, turn.facts, safety.state)   # a strong or recurring symptom becomes a thread; "better now" or an urgent turn closes it
     if turn.route in _LEARNING_ROUTES and turn.harbor.tier == 0 and safety.state == "NO_REDFLAG":
         defer(person_model.observe_turn, supabase, user_id, user_message, request_tz() or 0)   # how and when they write, never the words; not for safety turns
+    if plan is not None and thread_note.eligible(turn):
+        defer(_keep_thread, user_id, state.conversation_id, thread_state, plan, user_message, model_note, state.people, cards, turn.topics,
+              "orbit" if (turn.route == "orbit" or state.mode == "orbit") else "talk", state.need_hint, state.history)   # the note for this talk, after the reply is out
+        if plan.need in talk_plan.RELATIONSHIP_NEEDS and plan.sure and plan.need != "decide":
+            defer(person_model.observe_support, supabase, user_id, plan.need, plan.chosen)   # how they like to be supported: a fixed note, never the words
     defer(_after_turn, state.conversation_id, user_id, "deterministic" if (harbor_shown or turn.harbor.deterministic) else turn.route, safety.state, len(persisted), timings)
     try:
         ops_telemetry.note(**{f"stage_{name}_ms": ms for name, ms in stage.items()}, stage_post_ms=_ms(post_started))
@@ -1158,6 +1200,8 @@ def _chat_respond(state: _ChatState, defer) -> dict:
     }
     if harbor_shown:
         payload["harbor"] = harbor_shown
+    if plan and not harbor_shown:
+        payload["plan"] = {k: v for k, v in plan.to_meta().items() if k in ("need", "stage", "chosen", "sure")}   # the line under a Heart-to-heart reply: how this moment was read
     if _debug_trace_enabled():
         payload["debug"] = {"route": turn.route, "timings_ms": timings, "trace": semantic_trace(turn),
                             "facts": [f.to_dict(include_text=True) for f in turn.facts][:40]}
