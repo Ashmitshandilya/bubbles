@@ -39,6 +39,8 @@ KINDS = ("insight", "question", "nudge", "milestone", "care", "review")
 QUIET_DAYS = {"care": 7, "insight": 14, "question": 3, "nudge": 7, "milestone": 100_000, "review": 6}
 SENSITIVE_AREAS = frozenset({"mind", "symptoms", "orbit", "cycle", "quit", "alcohol"})   # never named on a lock screen; a phone notification is generic anyway
 ACTIONS = ("useful", "later", "fewer")
+SKIP_LIMIT = 2            # a question skipped this many times is not asked again for SKIP_HOLD_DAYS (Phase L)
+SKIP_HOLD_DAYS = 30
 
 
 def default_prefs() -> dict[str, Any]:
@@ -90,6 +92,10 @@ def feedback(prefs: dict[str, Any], item: dict[str, Any], action: str, today: da
         prefs.setdefault("snooze", {})[item["ref"]] = (today + timedelta(days=FEWER_DAYS)).isoformat()
     else:
         prefs.setdefault("snooze", {})[item["ref"]] = (today + timedelta(days=LATER_DAYS)).isoformat()
+        if is_question(item):   # a skipped question counts against its kind (Phase L); a skip is not a dislike of the topic
+            family = question_family(item)
+            count = int(((prefs.setdefault("skips", {})).get(family) or {}).get("count", 0))
+            prefs["skips"][family] = {"count": count + 1, "at": today.isoformat()}
     return prefs
 
 
@@ -100,9 +106,18 @@ def is_question(cand: dict[str, Any]) -> bool:
     return cand["kind"] == "question" or bool(cand["kind"] == "nudge" and (cand.get("ask") or {}).get("options"))
 
 
+def question_family(cand: dict[str, Any]) -> str:
+    """The kind of question, not the day it was asked: "context:2026-12-08" and "context:2026-12-09" are one family."""
+    return str(cand["ref"]).split(":", 1)[0]
+
+
 def eligible(prefs: dict[str, Any], cand: dict[str, Any], today: date, hold: bool) -> bool:
     if hold and not (cand["kind"] == "care" or cand.get("support")):
         return False
+    if is_question(cand):
+        skip = (prefs.get("skips") or {}).get(question_family(cand))
+        if skip and skip["count"] >= SKIP_LIMIT and (today - date.fromisoformat(skip["at"])).days < SKIP_HOLD_DAYS:
+            return False
     until = (prefs.get("snooze") or {}).get(cand["ref"])
     if until and date.fromisoformat(until) > today:
         return False

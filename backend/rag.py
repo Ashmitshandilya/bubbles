@@ -22,6 +22,7 @@ from typing import Any
 import requests
 from dotenv import load_dotenv
 
+import personal_lexicon
 from query_expand import expand, lexical
 from rag_links import detect as detect_links
 from chat_concurrency import submit_io
@@ -316,6 +317,16 @@ def ingest_document(
     }
 
 
+def _own_words(user_id: str | None) -> dict[str, str] | None:
+    """The person's own confirmed words for their searches; None for anonymous searches or when they cannot be read."""
+    if not user_id:
+        return None
+    try:
+        return personal_lexicon.active(personal_lexicon.load(_db(), user_id))
+    except Exception:  # noqa: BLE001 - search must work without them
+        return None
+
+
 def hybrid_search(
     *,
     query: str,
@@ -337,8 +348,10 @@ def hybrid_search(
     embed_query = lexical_query = query
     if os.environ.get("RAG_EXPAND", "1") != "0":
         mode = os.environ.get("RAG_EXPAND_MODE", "or")
-        embed_query = expand(query)
-        lexical_query = {"embed": query, "and": embed_query}.get(mode) or lexical(query)
+        # The person's own confirmed words (Phase L) apply to their own searches only.
+        own = _own_words(user_id)
+        embed_query = expand(query, own)
+        lexical_query = {"embed": query, "and": embed_query}.get(mode) or lexical(query, own)
 
     embedding = embed_text(embed_query)
     limit = max(1, min(limit, 30))

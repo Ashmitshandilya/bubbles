@@ -1610,6 +1610,15 @@ def pattern_analysis(
 TODAY_TRACKERS = ("cycle", "sleep", "mood", "activity", "hydration", "nutrition")
 
 
+def rhythm_for(uid: str, tz: int | None) -> dict[str, Any]:
+    """The person's usual values and weekday patterns for Today's quick logs (Phase L). Counts of their own logs only."""
+    import association_loader
+    import rhythm
+
+    series, today = association_loader.load_some(supabase, uid, {"sleep_hours", "mood", "hydration_ml", "activity_minutes"}, days=28, tz_offset_minutes=tz)
+    return rhythm.summary(series, today)
+
+
 @app.get("/today")
 def today_bundle(authorization: str | None = Header(default=None), days: int = Query(default=14, ge=1, le=90)):
     """Everything Today shows in one call. Each part is read side by side and fails alone: a part that could not be read is null
@@ -1651,20 +1660,21 @@ def today_bundle(authorization: str | None = Header(default=None), days: int = Q
             safe(lambda: __import__("prediction_api").run(supabase, uid)),   # the self-checking loop runs by itself each time Today opens
             safe(lambda: __import__("inspector").today(supabase, uid, request_tz())),   # "For you": the first open of a day runs the cheap steps inline
             safe(lambda: __import__("loop_api").shortcuts_for_today(supabase, uid, request_tz())),   # one-tap "repeat yesterday" and "your usual"
+            safe(lambda: rhythm_for(uid, request_tz())),   # suggestions from the person's own logs; never saved without a tap
         )
     finally:
         _EVENT_MEMO.reset(token)
         _STATE_MEMO.reset(state_token)
     n = len(TODAY_TRACKERS)
     trackers = dict(zip(TODAY_TRACKERS, parts[:n]))
-    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox, shortcuts = parts[n:]
+    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox, shortcuts, rhythm_block = parts[n:]
     cached = association_loader.cached(uid)   # never waits: an empty cache simply means no pattern line today
     lines = association_insights.chat_lines(cached) if cached else []
     waiting = bool(orbit_home and (orbit_home.get("question") or {}).get("answered") is False)
     lede = today_brief.pick(uid=uid, day=datetime.now(timezone.utc).date().isoformat(), association=lines[0] if lines else None, orbit_waiting=waiting,
                            learned=((learned or {}).get("today") or [None])[0])
     return {"status": "success", "lede": lede, "trackers": trackers, "visits": visits, "brief": brief, "weekly": weekly,
-            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox, "shortcuts": shortcuts or [],
+            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox, "shortcuts": shortcuts or [], "rhythm": rhythm_block,
             "notice": admin_settings.banner()}   # the maintenance notice chosen in the admin console (fixed wording), or null
 
 

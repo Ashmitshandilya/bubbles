@@ -104,3 +104,20 @@ def test_simulated_people_learn_early_and_never_get_worse_by_day_30():
         day30_lift.append(learn["rate_day30"] - flat["rate_day30"])
     assert sum(early_lift) / len(early_lift) >= 0.03, early_lift
     assert min(day30_lift) >= -0.01, day30_lift
+
+
+def test_a_question_skipped_twice_is_not_asked_again_for_thirty_days():
+    q = {"ref": "context:2026-12-01", "kind": "question", "area": "mind", "value": 0.3, "confidence": 0.7, "quiet_days": 1, "ask": None}
+    prefs = rank.default_prefs()
+    rank.feedback(prefs, q, "later", date(2026, 12, 1))
+    rank.feedback(prefs, {**q, "ref": "context:2026-12-02"}, "later", date(2026, 12, 2))
+    later = {**q, "ref": "context:2026-12-20"}
+    assert not rank.eligible(prefs, later, date(2026, 12, 20), False)
+    assert rank.eligible(prefs, later, date(2027, 1, 5), False)
+
+
+def test_one_skip_does_not_block_a_question():
+    q = {"ref": "context:2026-12-01", "kind": "question", "area": "mind", "value": 0.3, "confidence": 0.7, "quiet_days": 1, "ask": None}
+    prefs = rank.default_prefs()
+    rank.feedback(prefs, q, "later", date(2026, 12, 1))
+    assert rank.eligible(prefs, {**q, "ref": "context:2026-12-09"}, date(2026, 12, 9), False)
