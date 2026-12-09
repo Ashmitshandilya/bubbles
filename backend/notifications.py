@@ -293,8 +293,8 @@ def generate_due(db: Any, uid: str, now: datetime | None = None, *, email: str |
         return []
     made: list[dict] = []
 
-    def emit(kind: str, key: str) -> None:
-        n = create_notification(db, uid, kind, dedupe_key=key, now=now, settings=settings, email=email, mailer=mailer)
+    def emit(kind: str, key: str, title: str | None = None, body: str | None = None) -> None:
+        n = create_notification(db, uid, kind, title=title, body=body, dedupe_key=key, now=now, settings=settings, email=email, mailer=mailer)
         if n:
             made.append(n)
 
@@ -304,6 +304,10 @@ def generate_due(db: Any, uid: str, now: datetime | None = None, *, email: str |
             docs = M.dose_docs_for_day(M.load_dose_docs(db, uid, 1, local.date()), day)   # the window follows `now`, not the wall clock
             for time in sorted({i["time"] for i in M.due_list(schedules, docs, local)["items"] if i["status"] == "due" and not i["placebo"]}):
                 emit("med", f"med:{day}:{time}")
+        import family_care   # imported here: family_care imports this module
+
+        for slot in family_care.reminders_due(db, uid, local):   # "A reminder for Mum": never a condition or a medicine
+            emit("system", slot["key"], slot["title"], TEMPLATES["med"][1])
     if settings["types"].get("winddown", True):
         profile = W.load_profile(db, uid)
         goal = S.resolve_goal(profile["age"], S.load_goal(db, uid))

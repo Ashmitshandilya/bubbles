@@ -92,4 +92,39 @@ def seed(app, db, user_id: str) -> dict:
                                                          "goals": ["sleep", "stress_mood"], "conditions": ["none"], "tone": "gentle_warm", "periods": "regular"}}, headers=H)
     if client.post("/onboarding/complete", headers=H).status_code < 300:
         counts["onboarding"] = 1
+    counts.update(seed_family(client, today, rng))
     return counts
+
+
+def seed_family(client: TestClient, today, rng: random.Random) -> dict:
+    """The carer's notes for a made-up parent ("Mum"), so /family and the doctor summary have something to show. Synthetic."""
+    hash_ = next(p["text_hash"] for p in client.get("/consents", headers=H).json()["purposes"] if p["id"] == "family_care")
+    if client.put("/consents/family_care", json={"granted": True, "source": "settings", "text_hash": hash_}, headers=H).status_code >= 300:
+        return {}
+    made = client.post("/family/people", headers=H, json={"name": "Mum", "age_band": "65-74", "sex": "female", "conditions": ["high_bp", "diabetes"], "attested": True})
+    if made.status_code >= 300:
+        return {}
+    pid = made.json()["person"]["id"]
+    n = 0
+
+    def add(**body) -> None:
+        nonlocal n
+        n += client.post(f"/family/people/{pid}/entries", json=body, headers=H).status_code < 300
+
+    for back in range(29, -1, -1):
+        day = (today - timedelta(days=back)).isoformat()
+        if back % 3 == 2:
+            continue   # a few missing days stay missing: the chart shows a gap, not a guess
+        add(type="bp", date=day, time="08:10", systolic=round(148 - (29 - back) * 0.6 + rng.uniform(-4, 4)), diastolic=round(92 - (29 - back) * 0.3 + rng.uniform(-3, 3)))
+        if back % 2 == 0:
+            add(type="sugar", date=day, time="07:30", value=round(112 + rng.uniform(-10, 14)), unit="mg/dL", when="fasting")
+        if back % 5 == 0:
+            add(type="weight", date=day, time="07:00", kg=round(61.8 - back * 0.02 + rng.uniform(-0.2, 0.2), 1))
+        add(type="pulse", date=day, time="08:12", bpm=round(74 + rng.uniform(-5, 5)))
+    add(type="symptom", symptom="dizzy", date=(today - timedelta(days=4)).isoformat(), time="10:00")
+    add(type="symptom", symptom="tired", date=(today - timedelta(days=2)).isoformat(), time="16:00", note="After the walk")
+    add(type="visit", date=(today - timedelta(days=12)).isoformat(), time="11:00", **{"with": "Dr. Rao"}, note="Routine check. Asked for a sugar test next month.")
+    client.post(f"/family/people/{pid}/questions", json={"text": "Should the morning walk be longer?"}, headers=H)
+    for name, dose, times in (("Amlodipine", "1 tablet", ["08:00"]), ("Metformin", "1 tablet", ["08:30", "20:30"])):
+        client.post(f"/family/people/{pid}/medicines", json={"name": name, "dose_label": dose, "times": times}, headers=H)
+    return {"family_entries": n}
