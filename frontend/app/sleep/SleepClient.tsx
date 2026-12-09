@@ -12,6 +12,7 @@ import { isSafety, type SafetyResponse, type SleepOverview } from "../../app/lib
 import { humanizeKey } from "../../app/lib/wellness-format";
 import { GoalEditor, InsightsPanel, RhythmPanel, ScorePanel, WeekdayPanel, WinddownPanel } from "./SleepPanels";
 import { Skeleton } from "../../components/hub/HubKit";
+import { BodyClockView } from "../../components/body-clock/BodyClock";
 
 const RESTED = [
   { value: "2", label: "Drained" },
@@ -143,6 +144,7 @@ function Sleep() {
         {(data) => (
           <>
             <ScorePanel overview={data} />
+            <BodyClockView />
             <Fold title="Rhythm and patterns">
               <RhythmPanel overview={data} />
               <WeekdayPanel overview={data} />
