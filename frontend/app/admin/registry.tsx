@@ -11,6 +11,7 @@ import { WordingPanel } from "./panels-wording";
 import { LivePanel } from "./panels-live";
 import { ModerationPanel } from "./panels-moderation";
 import { PlaybookPanel } from "./panels-playbook";
+import { LaunchPanel } from "./panels-launch";
 import { OverallPanel } from "./panels-overall";
 
 export type TabSpec = { ranges: "standard" | "overall" | "insights" | "none"; render: (range: ViewRange) => ReactNode };
@@ -27,6 +28,7 @@ export const PANELS: Record<TabId, TabSpec> = {
   logs: { ranges: "standard", render: (r) => <LogsPanel range={r as RangeId} /> },
   moderation: { ranges: "none", render: () => <ModerationPanel /> },
   playbook: { ranges: "none", render: () => <PlaybookPanel /> },
+  launch: { ranges: "none", render: () => <LaunchPanel /> },
   settings: { ranges: "none", render: () => <SettingsPanel /> },
   todo: { ranges: "none", render: () => <TodoPanel /> },
 };

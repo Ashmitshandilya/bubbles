@@ -27,6 +27,7 @@ KNOWN: dict[str, str] = {
     "20261102_bubbles_data_links": "Every person's data is tied to one account (deleting it removes all of it) and a daily view joins sleep, mood, water and activity",
     "20261208_bubbles_ops_inspector": "Admin keeps the daily look's counts (people looked at, failures, how often an item was useful) for 90 days",
     "20261101_bubbles_playbook": "Playbook: de-identified reply examples people agreed to share, and the entries you approve",
+    "20261209_bubbles_launch_kit": "Invite links, the Android waitlist and which evidence pages you have marked reviewed",
 }
 
 _cache = TTLCache("schema_status", ttl_s=60, max_entries=2)   # migration names only, no user data

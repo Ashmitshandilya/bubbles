@@ -11,6 +11,7 @@ import {
   shareInFlight, type DatabaseStatus, type HealthPayload,
 } from "../app/lib/connection";
 import { createApiCache } from "../app/lib/api-cache";
+import { redeemPending } from "../app/lib/invite";
 import { gateDecision, needsProviders, readExperience, readSetupState, type Experience, type SetupState } from "../app/lib/experience";
 import { ackStore, flushAcknowledgement } from "../app/lib/acknowledgement";
 import { BubblesMascot } from "./BubblesMascot";
@@ -639,6 +640,12 @@ function ExperienceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uid) return;
     void flushAcknowledgement(ackStore(), async (version) => (await fetchBubbles("/consents/acknowledgements", { method: "POST", body: JSON.stringify({ version }) })).ok);
+  }, [uid, fetchBubbles]);
+
+  // A friend's link opened before this account existed is counted now, once (nothing about the new person is sent: only the link's code).
+  useEffect(() => {
+    if (!uid) return;
+    void redeemPending(window.localStorage, (code) => fetchBubbles("/me/invite/redeem", { method: "POST", body: JSON.stringify({ code }) }));
   }, [uid, fetchBubbles]);
 
   // Android app: reconnect this phone for phone reminders if the person turned them on (no prompt; see lib/firebase-native.ts).

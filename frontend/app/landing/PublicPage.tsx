@@ -16,7 +16,7 @@ export function PublicPage({ children }: { children: ReactNode }) {
           <Link href="/features" className="inline-flex min-h-[44px] items-center">Features</Link>
           <Link href="/safety" className="inline-flex min-h-[44px] items-center">Safety</Link>
           <Link href="/android" className="inline-flex min-h-[44px] items-center">Android</Link>
-          <Link href="/login?mode=signup" className="sc-btn sc-btn--primary sc-soft">Start</Link>
+          <Link href="/login?mode=signup" className="sc-btn sc-btn--primary sc-soft">Start with Bubbles</Link>
         </nav>
       </header>
       <ScanPage>{children}</ScanPage>
