@@ -29,8 +29,10 @@ import correlation_core as cc
 import admin_settings
 import admin_wording
 import doc_store
+import experiments
 import feature_flags
 import inbox_rank as rank
+import inspector_loop
 import mind_checkins as Mind
 import open_threads
 import orbit_knowledge
@@ -38,6 +40,8 @@ import ops_telemetry
 import pattern_notices
 import prediction_api
 import prediction_ledger
+import question_chooser as Q
+import routines
 import thread_note
 import wellness_common as W
 from health_logs import DOMAINS, list_domain, save_domain
@@ -59,7 +63,7 @@ PARTNER = re.compile(r"\b(partner|wife|husband|boyfriend|girlfriend|spouse|fianc
 
 AREA = {"sleep_hours": "sleep", "sleep_quality": "sleep", "mood": "mind", "activity_minutes": "move", "hydration_ml": "water", "symptom_severity": "symptoms",
         "calories": "food", "resting_hr": "body", "luteal": "cycle", "screen_hours": "eyes", "eye_comfort": "eyes", "orbit_tension": "orbit",
-        "orbit_connection": "orbit"}
+        "orbit_connection": "orbit", "caffeine_drinks": "water", "alcohol_drinks": "alcohol", "steps": "move"}
 GAP_TEXT = {"sleep_hours": "your sleep", "mood": "how you have been feeling", "activity_minutes": "any movement", "hydration_ml": "any drinks"}
 GAP_HREF = {"sleep_hours": "/sleep?log=1", "activity_minutes": "/activity?log=1", "hydration_ml": "/hydration?log=1"}
 GAP_AREA = {"sleep_hours": "sleep", "mood": "mind", "activity_minutes": "move", "hydration_ml": "water"}
@@ -186,7 +190,7 @@ def gap_candidates(series: dict[str, baselines.Series], today: date) -> list[dic
         out.append({
             "ref": f"gap:{name}", "kind": "question", "area": GAP_AREA[name], "sensitive": GAP_AREA[name] in SENSITIVE,
             "text": f"It has been {q['quiet_days']} days since you logged {GAP_TEXT[name]}. A quiet stretch is not read as good or bad, it is just a gap.",
-            "value": 0.4, "confidence": 0.8, "ask": {"options": options},
+            "value": Q.VALUE["fill_gap"], "confidence": 0.8, "ask": {"options": options},
             "why": {"evidence": f"You usually log this ({q['logged_30']} of the last 30 days) and the last log was {q['quiet_days']} days ago.",
                     "sure": "This is a count of what you logged.", "note": "Bubbles never reads a missing log as a good sign.", "sources": []}})
     return out
@@ -212,7 +216,7 @@ def follow_candidates(threads: list[dict[str, Any]]) -> list[dict[str, Any]]:
         name = display_name(str(t.get("concept") or ""))
         out.append({
             "ref": f"follow:{t['concept']}", "kind": "question", "area": "symptoms", "sensitive": True, "support": True, "closes_loop": True, "quiet_days": 1,
-            "text": f"A few days ago you mentioned {name}. How is it now?", "value": 0.6, "confidence": 0.9, "ask": {"options": list(FOLLOW_OPTIONS)},
+            "text": f"A few days ago you mentioned {name}. How is it now?", "value": Q.VALUE["follow_up"], "confidence": 0.9, "ask": {"options": list(FOLLOW_OPTIONS)},
             "why": {"evidence": "You told Bubbles about it in a chat and it has not been closed.", "sure": "This is something you said, not a finding.",
                     "note": "One tap closes it or keeps it open.", "sources": []}})
     return out
@@ -346,7 +350,7 @@ def items_of_day(db: Any, uid: str, day: str) -> list[dict[str, Any]]:
 
 def public(item: dict[str, Any]) -> dict[str, Any]:
     return {"id": item["id"], "kind": item["kind"], "area": item.get("area"), "text": item["text"], "why": item["why"], "status": item.get("status", "new"),
-            "ask": item.get("ask"), "answer": item.get("answer"), "reply": item.get("reply")}
+            "ask": item.get("ask"), "answer": item.get("answer"), "reply": item.get("reply"), "draft": item.get("draft")}
 
 
 def read(db: Any, uid: str, day: str, run: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -394,18 +398,22 @@ def inspect(db: Any, uid: str, *, now: datetime | None = None, stage: str = "ful
     full = result is not None
     cands = admin_wording.filter_paused(candidates(series, symptoms, today, full=full, result=result, ledger=ledger, active_ids=active, threads=threads,
                                                    talks=talks, pattern_ok=bool(talks) and _may_use_chat_topics(db, uid)))
+    if full:
+        cands += admin_wording.filter_paused(inspector_loop.extras(db, uid, series=series, ledger=ledger or {}, today=today, now=now, off=off, prefs=prefs))
+        inspector_loop.attach_drafts(db, uid, cands, today, off)
     existing = items_of_day(db, uid, day)
     pinned = [i for i in existing if i.get("status", "new") != "new"]   # something was done with it: it keeps its place and its slot
     for provisional in (i for i in existing if i.get("status", "new") == "new"):
         prefs["seen"].pop(provisional["ref"], None)   # a first look is being redone: what it showed does not count as already said
     chosen = rank.select(prefs, cands, today, hold=support_hold(db, uid, today), pinned=pinned, limit=_setting("inbox_items", rank.MAX_ITEMS))
     fresh = [c for c in chosen if "id" not in c]
+    inspector_loop.attach_sources(fresh)
     ids = [c.get("id") or item_id(day, c["ref"]) for c in chosen]
     written = []
     for c in fresh:   # built in memory above; the run document, written last, is what makes them visible
         payload = {"id": item_id(day, c["ref"]), "day": day, "ref": c["ref"], "kind": c["kind"], "area": c.get("area"), "text": c["text"], "why": c["why"],
                    "ask": c.get("ask"), "status": "new", "support": bool(c.get("support")), "sensitive": bool(c.get("sensitive")),
-                   "created_at": now.isoformat()}
+                   "created_at": now.isoformat(), **({"draft": c["draft"]} if c.get("draft") else {}), **({"meta": c["meta"]} if c.get("meta") else {})}
         doc_store.put(db, uid, ITEM, payload["id"], payload, when=now.isoformat())
         written.append(payload)
     keep = set(ids)
@@ -426,6 +434,9 @@ def inspect(db: Any, uid: str, *, now: datetime | None = None, stage: str = "ful
     doc_store.put(db, uid, RUN, "last", {"day": day, "stage": "full" if full else "cheap", "at": now.isoformat(), "ids": ids, "tries": tries + (1 if stage == "full" else 0),
                                          "settled": bool(force_settled), "over_budget": over, "counts": {"candidates": len(cands), "items": len(ids)}})
     open_threads.mark_asked(db, uid, [c["ref"].split(":", 1)[1] for c in fresh if c["ref"].startswith("follow:")], now)
+    routines.mark_asked(db, uid, [c["ref"].split(":", 1)[1] for c in fresh if c["ref"].startswith("reminder:")])
+    if full:
+        inspector_loop.learn(db, uid, prefs, series, today, now)
     for c in fresh:
         if c["ref"].startswith("talk_follow:"):
             _set_talk_follow(db, uid, c["ref"].split(":", 1)[1], {"state": "asked", "asked_on": day})   # asked once; "Not had it yet" can open it one more time
@@ -522,7 +533,7 @@ def _answer(db: Any, uid: str, item: dict[str, Any], option: str, prefs: dict[st
     if option == "quiet":
         prefs.setdefault("snooze", {})[ref] = (today + timedelta(days=QUIET_GAP_DAYS)).isoformat()
         return "Okay, I will leave it alone for a while."
-    if ref == "gap:mood" and option.startswith("face:"):
+    if (ref == "gap:mood" or (ref.startswith("test:") and "->mood:" in ref)) and option.startswith("face:"):
         entry = Mind.normalize_checkin({"face": int(option.split(":", 1)[1])})   # the same one-tap check-in the Mood page saves
         save_domain(db, "mood", DOMAINS["mood"], uid, Mind.tracker_body(entry, None))
         return Mind.ROUGH_DAY_NOTE if entry["mood"] <= 2 else "Thanks, that is logged."
@@ -540,6 +551,24 @@ def _answer(db: Any, uid: str, item: dict[str, Any], option: str, prefs: dict[st
         if thread and option == "better":
             doc_store.put(db, uid, open_threads.KIND, open_threads._key(concept), {**thread, "closed_at": now.isoformat()})
         return FOLLOW_REPLY.get(option)
+    if ref.startswith("exp:"):
+        experiments.mark_day(db, uid, ref[len("exp:"):].rsplit(":", 1)[0], today, option == "did")   # the ref is exp:<cat>:<start day>:<this day>
+        return "Thanks, that is noted." if option == "did" else "Okay, I will leave today out of the comparison."
+    if ref.startswith(inspector_loop.PROPOSE_REF):
+        if option == "decline":
+            prefs.setdefault("snooze", {})[ref] = (today + timedelta(days=rank.FEWER_DAYS)).isoformat()
+            return "Okay, I will not suggest it for a while."
+        meta = item.get("meta") or {}
+        exp = experiments.start(db, uid, str(meta.get("cat")), str(meta.get("outcome")), "abab" if option == "start4" else "ab", today)
+        return f"Okay, your test starts today. {experiments.CATALOGUE[exp['cat']]['how']}"
+    if ref.startswith("context:") and option.startswith("ctx:"):
+        tag = option.split(":", 1)[1]
+        if tag not in Q.CONTEXT_WORDS:
+            raise ValueError("option")
+        doc_store.put(db, uid, Q.CONTEXT_KIND, ref.split(":", 1)[1], {"day": ref.split(":", 1)[1], "tag": tag})
+        return Q.CONTEXT_REPLY
+    if ref.startswith("reminder:"):
+        return routines.answer(db, uid, ref.split(":", 1)[1], option, now)
     raise ValueError("option")
 
 

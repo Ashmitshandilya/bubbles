@@ -89,10 +89,16 @@ PAIRS: list[tuple[str, str, int, str, str, str]] = [
     ("orbit_connection", "mood", 1, "After days with a connection moment, your logged mood tended to be higher", "After days with a connection moment, your logged mood tended to be lower", "Connection moments are the days you answered Orbit's daily question or wrote a gratitude note."),
     ("luteal", "orbit_tension", 0, "In the luteal phase of your cycle, tension days were more common in your logs", "In the luteal phase of your cycle, tension days were less common in your logs", "Cycle phase is an estimate, not a measurement. This is shown only to you."),
     ("luteal", "symptom_severity", 0, "In the luteal phase of your cycle, your logged symptoms tended to be more severe", "In the luteal phase of your cycle, your logged symptoms tended to be milder", "Cycle phase is an estimate, not a measurement. Only days you logged a symptom are compared."),
+    # Phase I2 (plan 5.9). Cycle phase with sleep and with mood was already here (luteal -> sleep_quality, luteal -> mood).
+    ("caffeine_drinks", "sleep_hours", 1, "After days you logged more tea or coffee, you tended to sleep longer", "After days you logged more tea or coffee, you tended to sleep less", "Only tea and coffee you logged are counted, on days you logged a drink; caffeine in other things is not."),
+    ("alcohol_drinks", "sleep_quality", 1, "After days you logged alcohol, your next sleep rating tended to be better", "After days you logged alcohol, your next sleep rating tended to be worse", "Only drinks you logged are counted, on days you logged a drink."),
+    ("alcohol_drinks", "mood", 1, "After days you logged alcohol, your logged mood tended to be higher the next day", "After days you logged alcohol, your logged mood tended to be lower the next day", "Only drinks you logged are counted, on days you logged a drink."),
+    ("steps", "mood", 0, "On days you logged more steps, your logged mood tended to be higher", "On days you logged more steps, your logged mood tended to be lower", "Only steps you logged are counted, and only on days you logged them."),
 ]
 TOPIC = {"sleep_hours": "sleep", "sleep_quality": "sleep ratings", "mood": "mood", "activity_minutes": "activity", "hydration_ml": "drinks",
          "symptom_severity": "symptoms", "calories": "meals", "resting_hr": "heart rate", "luteal": "cycle phase",
-         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments"}
+         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments",
+         "caffeine_drinks": "tea and coffee", "alcohol_drinks": "alcohol", "steps": "steps"}
 _LOG_MORE = "Log {x} and {y} on the same days to check this link (you have {n} of the {need} days needed)."
 
 

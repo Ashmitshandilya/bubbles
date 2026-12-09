@@ -20,7 +20,10 @@ DAYS = 90
 # series -> (mean, spread, lowest, highest)
 SPEC = {"sleep_hours": (7.0, 0.8, 3, 11), "sleep_quality": (6.0, 1.5, 1, 10), "mood": (6.0, 1.2, 1, 10), "activity_minutes": (30.0, 15.0, 0, 200),
         "hydration_ml": (1800.0, 400.0, 0, 6000), "symptom_severity": (4.0, 1.5, 1, 10), "calories": (1900.0, 300.0, 0, 5000),
-        "resting_hr": (68.0, 5.0, 40, 120), "screen_hours": (4.0, 1.5, 0, 16), "eye_comfort": (3.5, 0.8, 1, 5)}
+        "resting_hr": (68.0, 5.0, 40, 120), "screen_hours": (4.0, 1.5, 0, 16), "eye_comfort": (3.5, 0.8, 1, 5),
+        # Phase I2: tea or coffee, alcohol and steps. They are drawn from their own random stream so the people of the first phase stay exactly as they were.
+        "caffeine_drinks": (2.0, 1.0, 0, 8), "alcohol_drinks": (0.5, 0.8, 0, 6), "steps": (6000.0, 2500.0, 0, 30000)}
+LATER = frozenset({"caffeine_drinks", "alcohol_drinks", "steps"})
 
 
 def _walk(rng: random.Random, phi: float, n: int = DAYS) -> list[float]:
@@ -39,11 +42,13 @@ def _days(n: int = DAYS) -> list[date]:
 def _series(rng: random.Random, phi: float, names: tuple[str, ...] | None = None, logged: float = 0.85) -> dict[str, dict[date, float]]:
     """Each series is logged on about 85% of days; a day that was not logged is missing, never zero."""
     out: dict[str, dict[date, float]] = {}
+    later = random.Random(hash(rng.getstate()[1][:4]))
     for name, (mu, sd, lo, hi) in SPEC.items():
         if names is not None and name not in names:
             continue
-        noise = _walk(rng, phi)
-        out[name] = {d: round(max(lo, min(hi, mu + sd * z)), 2) for d, z in zip(_days(), noise) if rng.random() < logged}
+        r = later if name in LATER else rng
+        noise = _walk(r, phi)
+        out[name] = {d: round(max(lo, min(hi, mu + sd * z)), 2) for d, z in zip(_days(), noise) if r.random() < logged}
     return out
 
 

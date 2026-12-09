@@ -635,4 +635,13 @@ Added to `backend/data/knowledge_cards.json` (now 79 cards in all): focus_study,
 - **Doctor summary:** a trend sentence needs 4 or more readings, otherwise "Not enough ... readings to show a trend (n so far)"; a dose with no tick is "not recorded", never "missed"; the medicine note says the prescriber decides the dose.
 - **Consent wording** (purpose `family_care`, version 2026-12a): "Keep notes for a parent or another older relative. Lets you keep a small, separate record for up to two adults you care for: their readings, medicines, symptoms and doctor visits, so you can bring a clear summary to their doctor. It stays apart from your own data and is never used in your insights, your chat or by any outside AI. Removing a person deletes everything about them. You confirm that the person knows you keep these notes and is fine with it."
 - **Known limit:** free text is screened for the carer's own emergency or crisis wording only; a free-text description of the parent's emergency is not judged, so the screen tells the carer to pick it from the symptom list or call 112.
+## Small tests, reviews, visit note and shortcuts (2026-12-09), awaiting clinician sign-off
+
+`backend/experiments.py`, `backend/reviews.py`, `backend/care_draft.py`, `backend/routines.py`, `backend/question_chooser.py`. All wording is fixed text, no model. Please review:
+
+- **Tests on yourself:** five habit-only tests (screens away before bed, a short walk after lunch, water by noon, no tea or coffee after 2 pm, a set wind-down time). Nothing about medicine, supplements, fasting, doses or diet. The water test is never offered when the care team restricts fluids. Results say "a little" or "somewhat", always "One test is not proof", and never a cause. Stopping is always allowed and is described as fine.
+- **Weekly review and monthly letter:** counts of what was logged, a check of Bubbles' own guesses against the logs, one change from the person's own usual, one small non-medical step. A quiet period is a gap, never good or bad.
+- **Note for a visit:** built only from the symptom log (what, since when, how often, how strong). "What helped" is left blank for the person to fill in. It names no cause and gives no advice, and nothing is sent.
+- **Shortcuts and reminders:** repeat yesterday's drinks or meals is a draft saved only on a tap; alcohol is never repeated; no drink shortcuts for someone with a fluid plan. Water and wind-down reminders can move or pause; medicine reminders never do.
+- **Question about a hard day:** asked only when sleep and mood are both well below the person's own usual; the answers (a busy day, travelling, a late night, nothing special) are kept as a note about that day and never as a health record.
 

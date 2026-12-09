@@ -60,7 +60,8 @@ LINK_QUERY = {
     "mood-vitamind": "vitamin D and mood", "b12-diet": "vitamin B12 vegetarian vegan diet", "cycle-thyroid": "thyroid and periods", "cycle-hormones": "hormones and periods pcos",
 }
 SERIES_DOMAIN = {"sleep_hours": "sleep", "sleep_quality": "sleep", "mood": "mood", "activity_minutes": "activity", "hydration_ml": "hydration",
-                 "symptom_severity": "symptom", "calories": "food", "resting_hr": "heart", "luteal": "cycle"}
+                 "symptom_severity": "symptom", "calories": "food", "resting_hr": "heart", "luteal": "cycle",
+                 "caffeine_drinks": "food", "alcohol_drinks": "food", "steps": "activity"}
 _WORDS = {   # English + common Hinglish
     "sleep": r"sleep|slept|insomnia|bedtime|neend|\bnaps?\b",
     "mood": r"mood|depress|\bsad\b|anxi|udaas|mental health",
