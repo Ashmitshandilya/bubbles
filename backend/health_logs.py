@@ -33,6 +33,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from db_access import is_permission_denied
 from event_filters import DEAD_STATUSES, parse_moment, provenance
+import ttl_cache
 from ttl_cache import TTLCache
 from safety_gate import safety_gate
 
@@ -46,6 +47,13 @@ COMPAT_SCAN_LIMIT = 1000  # rows scanned when the server-side json filter is una
 # Whether this person has any compat-mode entry at all (a bool, keyed by user). Almost nobody does, and without this every tracker list
 # read up to 1000 whole rows to find out. Cleared by _compat_insert; a miss reads as before.
 _has_compat = TTLCache("tracker_has_compat", ttl_s=300, max_entries=20000)
+
+
+def _logged(uid: str) -> None:
+    """A tracker entry was added, changed or removed: the person's cached Wrapped page (wrapped.py) is no longer true."""
+    cache = ttl_cache.get("wrapped")
+    if cache is not None:
+        cache.invalidate(str(uid))
 
 
 def _text(body: dict, key: str, limit: int = MAX_TEXT) -> str | None:
@@ -652,10 +660,12 @@ def save_domain(db: Any, slug: str, domain: dict, uid: str, body: dict) -> dict:
         entry = _compat_entry(domain, event, row)
         if entry is None:
             raise HTTPException(status_code=500, detail="Unable to save entry")
+        _logged(uid)
         return {"status": "success", "entry": entry, "store": "compat"}
     if not saved.data:
         raise HTTPException(status_code=500, detail="Unable to save entry")
     _mirror_to_analytics(db, uid, slug, row, saved.data[0])
+    _logged(uid)
     return {"status": "success", "entry": _to_entry(domain, saved.data[0]), "store": "primary"}
 
 
@@ -717,11 +727,13 @@ def delete_entry(db: Any, slug: str, domain: dict, uid: str, entry_id: str) -> b
     if old is not None:
         db.table(domain["table"]).delete().eq("id", entry_id).eq("user_id", uid).execute()
         _unlink_analytics(db, uid, slug, entry_id, old)
+        _logged(uid)
         return True
     event = _select_one(db, COMPAT_TABLE, uid, entry_id, {})
     if event is not None and _compat_domain_ok(event, slug):
         db.table(COMPAT_TABLE).delete().eq("id", entry_id).eq("user_id", uid).execute()
         _has_compat.invalidate(uid)
+        _logged(uid)
         return True
     return False
 
@@ -738,6 +750,7 @@ def update_entry(db: Any, slug: str, domain: dict, uid: str, entry_id: str, body
             return None
         _unlink_analytics(db, uid, slug, entry_id, old)
         _mirror_to_analytics(db, uid, slug, row, saved[0])
+        _logged(uid)
         return _to_entry(domain, saved[0])
     event = _select_one(db, COMPAT_TABLE, uid, entry_id, {})
     if event is not None and _compat_domain_ok(event, slug):
@@ -745,6 +758,7 @@ def update_entry(db: Any, slug: str, domain: dict, uid: str, entry_id: str, body
         data = {**to_event(row), "_prov": provenance(event), "_row": row}
         db.table(COMPAT_TABLE).update({"extracted_data": data}).eq("id", entry_id).eq("user_id", uid).execute()
         _has_compat.invalidate(uid)
+        _logged(uid)
         return _compat_entry(domain, {**event, "extracted_data": data}, row)
     return None
 

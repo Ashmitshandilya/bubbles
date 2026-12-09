@@ -20,6 +20,7 @@ import {
 } from "../../components/hub/HubKit";
 import { formatWhen, parseWhen } from "../lib/dates";
 import { countLabel, memoryItems, type MemoryItem, type MemoryRow } from "./memory";
+import { useWrappedOpen } from "../wrapped/useWrappedOpen";
 
 interface Profile {
   display_name?: string | null;
@@ -61,6 +62,7 @@ function Me() {
   const { user } = useAuth();
   const { fetchBubbles } = useApi();
   const { experience } = useExperience();
+  const wrappedOpen = useWrappedOpen();
   const [profileQuery, reloadProfile] = useBubblesQuery<{ profile?: Profile }>("/profile");
   const [memoryQuery, reloadMemory] = useBubblesQuery<MemoryResponse>("/memory/diagnostics");
   const [busy, setBusy] = useState<string | null>(null);
@@ -171,6 +173,11 @@ function Me() {
           <Link href="/profile/understanding" className={`${BTN_SECONDARY} no-underline`}>
             How Bubbles understands you
           </Link>
+          {wrappedOpen && (
+            <Link href="/wrapped" className={`${BTN_SECONDARY} no-underline`}>
+              Your Wrapped {wrappedOpen.year}
+            </Link>
+          )}
           <Link href="/profile/stars" className={`${BTN_SECONDARY} no-underline`}>
             Stars lens
           </Link>

@@ -8,7 +8,7 @@ describe("confetti", () => {
     expect(specks(8)).toHaveLength(8);
     expect(specks(8).every((s) => s.size >= 6 && s.rise > 0)).toBe(true);
   });
-  it("only ever celebrates three real milestones", () => {
-    expect([...MILESTONES]).toEqual(["first-week-logged", "quit-milestone", "experiment-finished"]);
+  it("only ever celebrates a few real milestones", () => {
+    expect([...MILESTONES]).toEqual(["first-week-logged", "quit-milestone", "experiment-finished", "wrapped-finale"]);
   });
 });
