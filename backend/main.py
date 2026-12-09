@@ -51,6 +51,7 @@ from wrapped import build_router as build_wrapped_router
 from app_lock_api import build_router as build_app_lock_router
 from inbox_api import build_router as build_inbox_router, build_cron_router as build_inspect_cron_router
 from body_clock_api import build_router as build_body_clock_router
+from fasting_api import build_router as build_fasting_router
 from family_api import build_router as build_family_router
 from orbit import build_router as build_orbit_router
 from thread_api import build_router as build_thread_router
@@ -496,6 +497,7 @@ app.include_router(build_prediction_router(get_authenticated_user, supabase))   
 app.include_router(build_wrapped_router(get_authenticated_user, supabase))   # GET /me/wrapped: "your year with Bubbles", open 15 December to 31 January
 app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET /me/inbox, POST /me/inbox/{id}, PUT /me/inbox/prefs: "For you"
 app.include_router(build_body_clock_router(get_authenticated_user, supabase))   # GET /me/body-clock, PUT /me/body-clock/prefs: your chronotype and best hours, from your own sleep logs
+app.include_router(build_fasting_router(get_authenticated_user, supabase))   # GET/PUT /me/fasting: your fasts and festivals, labelled as their own days
 app.include_router(build_app_lock_router(get_authenticated_user, supabase))   # /me/app-lock/*: unlock Bubbles on this device with its fingerprint, face or PIN
 app.include_router(build_family_router(get_authenticated_user, supabase))   # /family/*: a separate record for a parent, behind its own yes (family_care)
 app.include_router(build_thread_router(get_authenticated_user, supabase))   # /me/talk/{id}: what Bubbles remembers from one talk (read, edit, forget)
