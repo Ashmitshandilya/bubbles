@@ -119,3 +119,22 @@ def test_the_model_is_handed_the_numbers_bubbles_already_worked_out(env):
     context = seen[0]["memory_context"]
     assert "WHAT BUBBLES ALREADY KNOWS" in context and "- sleep: last night 5 h" in context
     assert "- water: nothing logged in the last 14 days" in context   # a gap is marked as one, never filled in
+
+
+@pytest.mark.parametrize("text,card_id", [
+    ("how do I edit a weight?", "app_edit_weight"),
+    ("what is the inbox?", "app_for_you"),
+    ("body clock kaise nikalte hain?", "app_body_clock"),
+    ("what is Bubbles Wrapped?", "app_wrapped"),
+])
+def test_a_question_about_how_an_app_screen_works_gets_its_card_and_no_model(env, text, card_id):
+    text_out = _reply(send(env, text))
+    assert "\n- " in text_out, text_out   # the steps of the card
+    assert "you have" not in text_out.lower()
+    assert env.ai_calls == []
+    assert env.db.rows("chat_messages", role="bubbles")[-1]["metadata"]["brain"]["key"] == f"knowledge:{card_id}"
+
+
+def test_a_medical_question_that_names_an_app_screen_is_not_answered_from_a_card(env):
+    _reply(send(env, "my body clock is off, is it a sign of a disease?"))
+    assert env.db.rows("chat_messages", role="bubbles")[-1]["metadata"].get("brain") is None
