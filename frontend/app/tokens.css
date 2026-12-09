@@ -620,6 +620,12 @@ p, li { text-wrap: pretty; }
   --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.28);
   --scan-aurora: 0.26;
   --scan-grain: 0.07;
+  /* Steel for chains and the soap-film rim (plan 3.11): decoration only, never a status or a data colour. */
+  --scan-steel-hi: #EEF3FA;
+  --scan-steel-mid: #9AA5B6;
+  --scan-steel-lo: #4B5568;
+  --scan-film: conic-gradient(from 200deg, #FF9AD0, #FFE08A, #8AFFC8, #6AD7FF, #A89BFF, #FF9AD0);
+  --scan-film-alpha: 0.85;
 }
 
 [data-theme="scan-day"],
@@ -657,4 +663,9 @@ p, li { text-wrap: pretty; }
   --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.9);
   --scan-aurora: 0;
   --scan-grain: 0.035;
+  --scan-steel-hi: #AEB6C4;
+  --scan-steel-mid: #5A6372;
+  --scan-steel-lo: #2A303A;
+  --scan-film: conic-gradient(from 200deg, #C2477F, #A8791A, #0B7A52, #0F6FB0, #6A4FD6, #C2477F);
+  --scan-film-alpha: 0.7;
 }

@@ -22,7 +22,7 @@ export const HOVER_LIFT = -2;
 export const SWEEP_FROM = "-100%";
 export const SWEEP_TO = "360%";
 
-/** Whether the page's Pause motion control is on (`<html data-paused>`, set by app/landing/story/motion.ts). */
+/** Whether the page's Pause motion control is on (`<html data-paused>`, set by app/landing/pause.ts). */
 export function isPausedRoot(root: Pick<Element, "hasAttribute"> | null | undefined): boolean {
   return Boolean(root?.hasAttribute("data-paused"));
 }

@@ -1,4 +1,4 @@
-// Landing performance check (docs/autonomy/LANDING_PREMIUM_PLAN.md section 3.5). Run against a production build:
+// Landing performance check (Renovation 2 plan section 8, Phase 2). Run against a production build:
 //   npm run build && npx next start -p 3200      (in another terminal)
 //   node scripts/landing-perf.mjs http://localhost:3200 [--heap-seconds=120]
 // Prints one JSON report per profile (desktop, phone): frame intervals and long tasks during a full scroll at a CPU throttle (default 4x, --throttle=N)
@@ -25,7 +25,7 @@ const probe = () => {
   } catch {}
   const clear = WebGL2RenderingContext.prototype.clear;
   WebGL2RenderingContext.prototype.clear = function (mask) {
-    const key = this.canvas?.className || "other";
+    const key = this.canvas?.id || this.canvas?.className || "other";
     m.clears[key] = (m.clears[key] || 0) + 1;
     return clear.call(this, mask);
   };
@@ -39,7 +39,10 @@ const stats = (xs) => {
 };
 
 async function run(name, contextOptions, { heap }) {
-  const browser = await chromium.launch({ args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
+  const browser = await chromium.launch({
+    ...(process.env.BUBBLES_CHROMIUM ? { executablePath: process.env.BUBBLES_CHROMIUM } : {}),
+    args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+  });
   const context = await browser.newContext(contextOptions);
   await context.addInitScript(probe);
   const page = await context.newPage();
@@ -53,8 +56,8 @@ async function run(name, contextOptions, { heap }) {
     const info = gl?.getExtension("WEBGL_debug_renderer_info");
     const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    const root = document.querySelector(".cw");
-    return { renderer, world: root?.dataset.world ?? null, height: document.documentElement.scrollHeight, vh: innerHeight };
+    const root = document.documentElement;
+    return { renderer, world: root.dataset.ldTier ?? null, height: document.documentElement.scrollHeight, vh: innerHeight };
   });
 
   // Full scroll with real wheel input at 4x CPU throttle.
@@ -88,7 +91,7 @@ async function run(name, contextOptions, { heap }) {
   await page.waitForTimeout(6000);
   const before = await page.evaluate(() => ({ ...window.__perf.clears }));
   await page.waitForTimeout(5000);
-  const after = await page.evaluate(() => ({ ...window.__perf.clears, tier: document.querySelector(".cw")?.dataset.world }));
+  const after = await page.evaluate(() => ({ ...window.__perf.clears, tier: document.documentElement.dataset.ldTier }));
   const idleDraws = Object.fromEntries(
     Object.keys(after)
       .filter((k) => k !== "tier")

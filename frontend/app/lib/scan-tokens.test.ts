@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { composite, contrastRatio, type Hex } from "../landing/atmosphere/palette";
+import { composite, contrastRatio, type Hex } from "./colour";
 
 /**
  * Night Scan colour contract (renovation plan 3.2, rule 7). The tokens are read from app/tokens.css, so the CSS and
