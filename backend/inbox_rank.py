@@ -17,6 +17,8 @@ from math import sqrt
 from statistics import median
 from typing import Any
 
+import learning_pool
+
 MAX_ITEMS = 3
 MAX_QUESTIONS = 1
 MAX_CARE = 2
@@ -37,6 +39,8 @@ KINDS = ("insight", "question", "nudge", "milestone", "care", "review")
 QUIET_DAYS = {"care": 7, "insight": 14, "question": 3, "nudge": 7, "milestone": 100_000, "review": 6}
 SENSITIVE_AREAS = frozenset({"mind", "symptoms", "orbit", "cycle", "quit", "alcohol"})   # never named on a lock screen; a phone notification is generic anyway
 ACTIONS = ("useful", "later", "fewer")
+SKIP_LIMIT = 2            # a question skipped this many times is not asked again for SKIP_HOLD_DAYS (Phase L)
+SKIP_HOLD_DAYS = 30
 
 
 def default_prefs() -> dict[str, Any]:
@@ -45,15 +49,17 @@ def default_prefs() -> dict[str, Any]:
 
 # --- learned interest -------------------------------------------------------------------------------------------------------------
 
-def _mean(counts: dict[str, int] | None) -> tuple[float, int]:
+def _mean(counts: dict[str, int] | None, prior: tuple[float, float] = (1.0, 1.0)) -> tuple[float, int]:
     u, d = int((counts or {}).get("useful", 0)), int((counts or {}).get("dismissed", 0))
-    return (u + 1) / (u + d + 2), u + d
+    a, b = prior
+    return (u + a) / (u + d + a + b), u + d
 
 
 def interest(prefs: dict[str, Any], kind: str, area: str | None) -> float:
-    """How much this person has found this kind (and area) useful: a Beta(useful + 1, dismissed + 1) mean, plus a bonus that shrinks with the count."""
+    """How much this person has found this kind (and area) useful: a Beta mean of their own answers, plus a bonus that shrinks with the count.
+    The prior is Beta(1, 1), or the population prior for the kind when the nightly run has pooled enough people (``learning_pool``)."""
     table = prefs.get("interest") or {}
-    mk, nk = _mean(table.get(f"kind:{kind}"))
+    mk, nk = _mean(table.get(f"kind:{kind}"), learning_pool.prior(kind))
     ma, _na = _mean(table.get(f"area:{area}")) if area else (0.5, 0)
     return 0.7 * mk + 0.3 * ma + EXPLORE / sqrt(1 + nk)
 
@@ -86,6 +92,10 @@ def feedback(prefs: dict[str, Any], item: dict[str, Any], action: str, today: da
         prefs.setdefault("snooze", {})[item["ref"]] = (today + timedelta(days=FEWER_DAYS)).isoformat()
     else:
         prefs.setdefault("snooze", {})[item["ref"]] = (today + timedelta(days=LATER_DAYS)).isoformat()
+        if is_question(item):   # a skipped question counts against its kind (Phase L); a skip is not a dislike of the topic
+            family = question_family(item)
+            count = int(((prefs.setdefault("skips", {})).get(family) or {}).get("count", 0))
+            prefs["skips"][family] = {"count": count + 1, "at": today.isoformat()}
     return prefs
 
 
@@ -96,9 +106,18 @@ def is_question(cand: dict[str, Any]) -> bool:
     return cand["kind"] == "question" or bool(cand["kind"] == "nudge" and (cand.get("ask") or {}).get("options"))
 
 
+def question_family(cand: dict[str, Any]) -> str:
+    """The kind of question, not the day it was asked: "context:2026-12-08" and "context:2026-12-09" are one family."""
+    return str(cand["ref"]).split(":", 1)[0]
+
+
 def eligible(prefs: dict[str, Any], cand: dict[str, Any], today: date, hold: bool) -> bool:
     if hold and not (cand["kind"] == "care" or cand.get("support")):
         return False
+    if is_question(cand):
+        skip = (prefs.get("skips") or {}).get(question_family(cand))
+        if skip and skip["count"] >= SKIP_LIMIT and (today - date.fromisoformat(skip["at"])).days < SKIP_HOLD_DAYS:
+            return False
     until = (prefs.get("snooze") or {}).get(cand["ref"])
     if until and date.fromisoformat(until) > today:
         return False

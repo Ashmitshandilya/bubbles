@@ -13,6 +13,8 @@ import json
 import os
 import re
 
+import personal_lexicon
+
 MAX_ADDED = 8
 
 # key spellings (lowercase) -> English alternatives separated by '|'; words inside one alternative stay together (AND)
@@ -136,14 +138,16 @@ def _synonym_terms(text: str, have: set[str], budget: int) -> list[list[str]]:
     return out
 
 
-def terms(query: str) -> list[list[str]]:
-    """English alternatives (each a list of words) for the lay terms in the query; capped at MAX_ADDED words in total."""
+def terms(query: str, personal: dict[str, str] | None = None) -> list[list[str]]:
+    """English alternatives (each a list of words) for the lay terms in the query; capped at MAX_ADDED words in total.
+    ``personal`` is the person's own confirmed words (``personal_lexicon.active``); their meanings are added first."""
     if not query or not query.strip():
         return []
+    own = personal_lexicon.terms_for(query, personal) if personal else []
     text = " ".join(query.lower().split())
     have = set(re.findall(r"[\wऀ-ॿ]+", text))
-    out: list[list[str]] = []
-    total = 0
+    out: list[list[str]] = list(own)
+    total = sum(len(a) for a in own)
     for pattern, key, alts in _RULES:
         if not pattern.search(text):
             continue
@@ -159,13 +163,13 @@ def terms(query: str) -> list[list[str]]:
     return out
 
 
-def expand(query: str) -> str:
+def expand(query: str, personal: dict[str, str] | None = None) -> str:
     """The query plus the English words (for the embedding / meaning search); unchanged when nothing matches."""
-    added = [w for alt in terms(query) for w in alt]
+    added = [w for alt in terms(query, personal) for w in alt]
     return f"{query.strip()} {' '.join(added)}" if added else query
 
 
-def lexical(query: str) -> str:
+def lexical(query: str, personal: dict[str, str] | None = None) -> str:
     """The query plus the English alternatives joined with 'or' (for the keyword search); unchanged when nothing matches."""
-    alts = terms(query)
+    alts = terms(query, personal)
     return query.strip() + "".join(f" or {' '.join(a)}" for a in alts) if alts else query
