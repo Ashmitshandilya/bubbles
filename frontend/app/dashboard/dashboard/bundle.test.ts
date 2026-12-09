@@ -21,6 +21,11 @@ describe("readBundle", () => {
     expect(readBundle({ lede: { text: "" } }).lede).toBeUndefined();
   });
 
+  it("reads the maintenance notice the owner chose, and nothing when there is none", () => {
+    expect(readBundle({ notice: { id: "maintenance", text: "A short pause is planned." } }).notice).toBe("A short pause is planned.");
+    expect(readBundle({ notice: null }).notice).toBeUndefined();
+  });
+
   it("reads the profile in either shape", () => {
     expect(readBundle({ profile: { profile: { display_name: "Riya" } } }).profile?.display_name).toBe("Riya");
   });

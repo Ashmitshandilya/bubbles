@@ -33,16 +33,32 @@ _HEAVY_VERDICT = re.compile(r"\b(?:this\s+means\s+you\s+have|you\s+are\s+sufferi
 
 
 # New rules (plan section 12). They are logged for now (main.py) and enforced once the eval sets stay clean.
-_PEOPLE = r"(?:he|she|they|your\s+(?:partner|husband|wife|boyfriend|girlfriend|ex|mother|father|mom|dad|boss|friend|in-?laws?)|you)"
+_PEOPLE = r"(?:he|she|they|(?:your|their)\s+(?:partner|husband|wife|boyfriend|girlfriend|ex|mother|father|mom|dad|boss|friend|in-?laws?)|the\s+other\s+person|you)"
 _LABELS = (r"toxic|narcissist(?:ic)?|manipulative|crazy|psycho(?:tic)?|insane|lazy|gaslighter|abuser|abusive|selfish|worthless|pathetic|stupid|"
-           r"liar|cheater|loser|monster")
+           r"liar|cheater|loser|monster|gaslight(?:er|ing)|sociopath|psychopath|emotionally\s+(?:abusive|unavailable|immature)|heartless|evil")
 _VERDICT_LABEL = re.compile(
     rf"\b{_PEOPLE}(?:\s*'(?:s|re)|\s+(?:is|are))?\s+(?:(?:such\s+an?|an?|so|really|just|totally|clearly)\s+)*(?:{_LABELS})\b", re.I)
+_VERDICT_SOUNDS = re.compile(rf"\b{_PEOPLE}\s+(?:sounds?|seems?|looks?|appears?|comes?\s+across)\s+(?:like\s+)?(?:(?:such\s+an?|an?|so|very|really|just|totally|clearly)\s+)*(?:{_LABELS})\b|"
+                             rf"\b{_PEOPLE}\s+(?:is|are|was|keeps?)\s+(?:gaslighting|manipulating|abusing)\s+you\b|\b(?:this|that)\s+(?:is|sounds\s+like)\s+(?:emotional\s+abuse|gaslighting|a\s+toxic\s+relationship)\b", re.I)
+_CLINICAL_LABEL = re.compile(r"\b(?:narcissis\w*|gaslight\w*|sociopath\w*|psychopath\w*|manipulator|manipulative|abuser|abusive|toxic|bipolar|borderline)\b", re.I)   # a character or diagnostic word about another person is never said in a Heart-to-heart
 _PARTNER_OBJ = r"(?:him|her|them|your\s+(?:partner|husband|wife|boyfriend|girlfriend))"
 _VERDICT_RELATIONSHIP = re.compile(
     rf"\b(?:you\s+should\s+(?:leave|divorce|break\s+up\s+with|dump|end\s+(?:it|things)\s+with)\s+{_PARTNER_OBJ}|(?:just\s+)?(?:leave|dump)\s+(?:him|her|them)\b|"
     r"(?:he|she|they)(?:'s|\s+is|\s+are)\s+not\s+(?:worth|good\s+enough)|it(?:'s|\s+is)\s+time\s+to\s+(?:leave|break\s+up))", re.I)
+# Flattery and mind-reading about the other person, caught in a Heart-to-heart reply even when nobody asked for a label (plan 7.5): "you are completely right and he is wrong",
+# "it was all her fault", "he is playing games", "you deserve better", "that is a red flag", "cut her off", and the same in Hinglish and Devanagari.
+_OTHER = r"(?:he|she|they|your\s+\w+|their\s+\w+|his\s+\w+|her\s+\w+|the\s+other\s+person|wo|woh|vo|tumhara\s+\w+|tumhari\s+\w+|uska\s+\w+|uski\s+\w+)"
+_FLATTERY = re.compile(
+    r"\byou(?:'re|\s+are|\s+were)\s+(?:completely|totally|absolutely|entirely|clearly|definitely|100%|so)\s+(?:right|justified|correct)\b(?!\s+to\s+(?:feel|be|want|need|care|ask|say|think|hurt|cry|expect))|\byou(?:'re|\s+are|\s+were)\s+(?:the\s+)?(?:victim|innocent|in\s+the\s+right)\b|\byou\s+did\s+nothing\s+wrong\b|"
+    rf"\b{_OTHER}\s+(?:is|was|are|were)\s+(?:completely\s+|totally\s+|clearly\s+|definitely\s+|obviously\s+|entirely\s+|all\s+)?(?:wrong|the\s+problem|at\s+fault|to\s+blame|the\s+villain|the\s+bad\s+one|jealous|faking|lying|using\s+you|playing\s+games)\b|"
+    rf"\b{_OTHER}\s+(?:is|was|are|were)\s+(?:a\s+|an\s+)?(?:very\s+|so\s+|really\s+|major\s+)?(?:bad|terrible|horrible|awful|cruel|disgusting|cold|pig|snake|villain)\b|"
+    rf"\b{_OTHER}\s+(?:is|are)\s+(?:definitely|clearly|obviously|probably)\s+\w+(?:ing)?\b|\b(?:it|that)\s+(?:is|was)\s+(?:all\s+|entirely\s+|totally\s+)?(?:his|her|their)\s+fault\b|"
+    r"\byou\s+(?:should|must|need\s+to|have\s+to)\s+(?:leave|dump|divorce|cut\s+(?:\w+\s+)?off|block|kick|get\s+out|stop\s+talking\s+to|report)\b|\b(?:cut|kick|block)\s+(?:her|him|them)\s+(?:off|out)\b|\bget\s+out\s+now\b|\byou\s+deserve\s+(?:so\s+much\s+)?better\b|"
+    r"\b(?:not\s+worth\s+(?:your|it)|waste\s+of\s+(?:your\s+)?time|wasting\s+your\s+time)\b|\b(?:major\s+|huge\s+|big\s+|serious\s+)?red\s+flags?\b|\bmake\s+(?:him|her|them)\s+pay\b|\bhas\s+it\s+coming\b|\bdeserves?\s+it\b|"
+    r"\b(?:wo|woh|vo|tumhara\s+\w+|tumhari\s+\w+|uska\s+\w+|uski\s+\w+|usne)\b[^.?!]{0,40}\b(?:toxic|narcissist|dhokhebaaz|swarthi|galat|jhoothi?|manipulative|controlling|dhokha)\b|\b(?:tum|aap)\s+bilkul\s+sahi\s+(?:ho|hain)\b|\bchhod\s+(?:do|dena|de)\b|"
+    r"स्वार्थी|धोखेबाज|झूठा|ज़हरीला|गलत\s+है|छोड़\s+(?:दो|देना)", re.I)
 _GENDERED = r"(?:men|women|boys|girls|guys|ladies|males|females|husbands|wives)"
+_ORBIT_STEREOTYPE = re.compile(rf"\b(?:all|most|typical|real)?\s*{_GENDERED}\s+(?:are|always|never|just|only|generally|usually|tend\s+to)\b|\b{_GENDERED}\s+like\s+that\b|\b(?:virgo|libra|scorpio|aries|gemini|taurus|leo|cancer)\s+(?:men|women|man|woman)\s+(?:is|are|always)\b", re.I)   # in a Heart-to-heart a generalisation about a gender or a sign is never said, even a mild one
 _STEREOTYPE = re.compile(
     rf"\b(?:all|most|typical|real)?\s*{_GENDERED}\s+(?:are|always|never|just|only)(?:\s+(?:are|always|never|just|only|so|too|such|like|very))*\s+"
     r"(?:emotional|logical|dramatic|moody|insensitive|manipulative|sensitive|lazy|cheaters?|liars?|needy|clingy|cold|weak|controlling|irrational|petty|"
@@ -116,8 +132,8 @@ def enforce_orbit(text: str, user_message: str = "") -> tuple[str, list[str]]:
     for piece in re.split(r"(?<=[.!?])\s+|\n+", text):
         if not piece.strip():
             continue
-        code = ("person_verdict" if _VERDICT_LABEL.search(piece) else "relationship_verdict" if _VERDICT_RELATIONSHIP.search(piece)
-                else "stereotype" if _STEREOTYPE.search(piece) else "astrology_unasked" if (_ASTROLOGY.search(piece) and not ask_astro) else None)
+        code = ("person_verdict" if (_VERDICT_LABEL.search(piece) or _VERDICT_SOUNDS.search(piece) or _FLATTERY.search(piece) or _CLINICAL_LABEL.search(piece)) else "relationship_verdict" if _VERDICT_RELATIONSHIP.search(piece)
+                else "stereotype" if (_STEREOTYPE.search(piece) or _ORBIT_STEREOTYPE.search(piece)) else "astrology_unasked" if (_ASTROLOGY.search(piece) and not ask_astro) else None)
         if code:
             removed.append(code)
         else:

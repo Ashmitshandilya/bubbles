@@ -78,6 +78,13 @@ PURPOSES: dict[str, dict[str, Any]] = {
                        "Your messages are never kept, and nothing links a reply to you. You can stop at any time.",
         "text_version": "2026-11a", "available": True,
     },
+    "family_care": {
+        "title": "Keep notes for a parent or another older relative",
+        "description": "Lets you keep a small, separate record for up to two adults you care for: their readings, medicines, symptoms and doctor visits, so you can bring a clear "
+                       "summary to their doctor. It stays apart from your own data and is never used in your insights, your chat or by any outside AI. Removing a person deletes "
+                       "everything about them. You confirm that the person knows you keep these notes and is fine with it.",
+        "text_version": "2026-12a", "available": True,
+    },
     "push_notifications": {
         "title": "Reminders on your phone",
         "description": "Bubbles sends gentle reminders to this phone. They never contain health details.",

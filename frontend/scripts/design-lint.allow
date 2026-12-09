@@ -6,3 +6,6 @@ app/admin/panels.tsx tile-grid  internal admin console: data panels, outside the
 app/hydration/HydrationClient.tsx tile-grid  amount choices in the log form (a pick-one control, not a tile summary)
 app/login/page.tsx tile-grid  segmented sign-in control (a pick-one tab list, not a tile summary)
 components/cycle/YearView.tsx tile-grid  the year view is twelve months of a calendar, not stat tiles
+app/admin/panels-insights.tsx tile-grid  internal admin console: data panels, outside the signed-in product restyle
+app/admin/panels-lab.tsx tile-grid  internal admin console: data panels, outside the signed-in product restyle
+app/admin/panels-wording.tsx tile-grid  internal admin console: data panels, outside the signed-in product restyle

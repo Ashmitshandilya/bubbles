@@ -20,6 +20,7 @@ Environment (names are `BUBBLES_*`; old `COCO_*` names are still mapped by `env_
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Server only. Never put the secret key in the frontend. |
 | `BUBBLES_FRONTEND_ORIGINS` | `https://heybubbles.in,https://www.heybubbles.in` (also the built-in default) |
 | `BUBBLES_DOC_SIGNING_KEY` | **Do not change it** once users have saved plans (signatures would stop verifying). If you used `COCO_DOC_SIGNING_KEY` or relied on the fallback to the service key, keep the same value. |
+| `BUBBLES_WEBAUTHN_RP_ID` | Optional. The app lock's relying-party id. Unset, it is the site's own domain without `www.` (`heybubbles.in`). **Do not change it** once people have set up a device lock: every lock would stop working. Keep it the same as the relying party in Supabase's passkey settings. |
 | `ALLOW_PAID_AI`, `ALLOW_KEYLESS_AI`, `ALLOW_KEYLESS_HEALTH_DATA` | Keep `false` (the $0 AI policy). |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3-flash-preview`), `GEMINI_TIMEOUT_S` (default 9) | Gemini answers chat first. **Allowlist asymmetry:** the Groq, NVIDIA and Mistral models are checked against `FREE_MODEL_ALLOWLIST` in `ai_provider.py`; the Gemini model is not, so use a free-tier key and a model you verified as free. |
 | `GROQ_*` / `NVIDIA_*` / `MISTRAL_*` | Only providers you verified as free. |

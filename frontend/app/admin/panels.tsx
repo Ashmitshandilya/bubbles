@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, ErrorCard } from "../../components/hub/HubKit";
+import { BTN_SECONDARY, CARD, ErrorCard } from "../../components/hub/HubKit";
 import { responseFailure } from "../../lib/api";
 import {
   DOT_TONE, NONE, ago, clock, duration, eventSentence, healthTone, healthWords, humanize, kindLabel, ms, num, pct, providerTone,
@@ -57,8 +57,6 @@ type RouteRow = {
 };
 type ApiView = Meta & { summary: ApiSummary; routes: RouteRow[] };
 type EventsView = Meta & { events: OpsEvent[]; next_before: string | null };
-type Setting = { key: string; type: "bool" | "int"; label: string; min?: number; max?: number; default: boolean | number; value: boolean | number; updated_at: string | null; updated_by: string | null };
-type SettingsView = { settings: Setting[]; persisted: boolean | null; chain: ChainStep[] };
 
 const TH = "px-3 py-2 text-left text-label text-ink-soft";
 const TD = "border-t border-line px-3 py-3 align-top";
@@ -578,139 +576,3 @@ export function RequestDialog({ id, onClose }: { id: string; onClose: () => void
     </dialog>
   );
 }
-
-/* ── Settings and audit ──────────────────────────────────── */
-
-function Confirm({ question, yes, onYes, onNo }: { question: string; yes: string; onYes: () => void; onNo: () => void }) {
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-tint-sun px-4 py-3 text-body-sm text-bubbles-sun-deep">
-      <span className="font-bold">{question}</span>
-      <button type="button" className={BTN_PRIMARY} onClick={onYes}>{yes}</button>
-      <button type="button" className={BTN_SECONDARY} onClick={onNo}>Cancel</button>
-    </div>
-  );
-}
-
-function SettingRow({ s, onSave }: { s: Setting; onSave: (key: string, value: boolean | number) => Promise<string | null> }) {
-  const [asking, setAsking] = useState(false);
-  const [draft, setDraft] = useState(String(s.value));
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const save = async (value: boolean | number) => {
-    setBusy(true);
-    setErr(await onSave(s.key, value));
-    setBusy(false);
-    setAsking(false);
-  };
-  const provider = s.key.startsWith("provider_paused.") ? s.key.split(".")[1] : null;
-  return (
-    <li className="border-t border-line py-4 first:border-t-0">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-[12rem] flex-1">
-          <p id={`label-${s.key}`} className="m-0 font-extrabold">{s.label}</p>
-          <p className="m-0 text-body-sm text-muted">{s.updated_at ? `Changed ${ago(s.updated_at)}` : "Default"}</p>
-        </div>
-        {s.type === "bool" ? (
-          <button type="button" role="switch" aria-labelledby={`label-${s.key}`} aria-checked={provider ? s.value !== true : s.value === true} disabled={busy}
-            onClick={() => (provider && s.value !== true ? setAsking(true) : void save(!(s.value as boolean)))}
-            className={`min-h-[44px] rounded-full border px-4 text-body-sm font-extrabold ${(provider ? s.value !== true : s.value === true) ? "border-bubbles-grape bg-tint-grape text-bubbles-grape-deep" : "border-line bg-surface text-ink-soft"}`}>
-            {provider ? (s.value ? "Paused" : "Running") : s.value ? "On" : "Off"}
-          </button>
-        ) : (
-          <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); void save(Number(draft)); }}>
-            <input type="number" min={s.min} max={s.max} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={s.label}
-              className="min-h-[44px] w-24 rounded-2xl border border-line bg-surface px-3" />
-            <button type="submit" className={BTN_SECONDARY} disabled={busy}>Save</button>
-          </form>
-        )}
-      </div>
-      {asking && provider && (
-        <Confirm question={`Pause ${provider}? Bubbles will skip it and ask the next one.`} yes="Yes, pause" onYes={() => void save(true)} onNo={() => setAsking(false)} />
-      )}
-      {err && <p role="alert" className="m-0 mt-2 text-body-sm text-bubbles-urgent">{err}</p>}
-    </li>
-  );
-}
-
-export function SettingsPanel() {
-  const { adminFetch } = useAdmin();
-  const [settings, reload] = useAdminQuery<SettingsView>("/admin/settings");
-  const [audit, reloadAudit] = useAdminQuery<EventsView>("/admin/audit?range=30d&limit=100");
-  const [clearing, setClearing] = useState<"idle" | "asking" | "done">("idle");
-  const [clearFailure, setClearFailure] = useState<string | null>(null);
-
-  const save = useCallback(async (key: string, value: boolean | number): Promise<string | null> => {
-    const res = await adminFetch("/admin/settings", { method: "PUT", body: JSON.stringify({ key, value }) });
-    if (!res.ok) return (await responseFailure(res)).message;
-    reload();
-    reloadAudit();
-    return null;
-  }, [adminFetch, reload, reloadAudit]);
-
-  const groups: [string, (s: Setting) => boolean][] = [
-    ["AI providers", (s) => s.key.startsWith("provider_paused.")],
-    ["Caches", (s) => s.key.startsWith("cache_enabled.")],
-    ["Logs", (s) => s.key === "telemetry_retention_days"],
-  ];
-  return (
-    <>
-      <Panel title="Settings" id="settings-title">
-        <LoadState state={settings} title="Couldn't load settings" retry={reload}>
-          {(d) => (
-            <div className="space-y-6">
-              {d.persisted === false && <p className="m-0 rounded-2xl bg-tint-sky px-4 py-3 text-body-sm text-bubbles-sky-deep">Changes apply now but are not saved, so a restart resets them. Apply 20261013_bubbles_ops.sql to keep them.</p>}
-              {d.chain.every((c) => c.paused) && <p role="alert" className="m-0 rounded-2xl bg-tint-urgent px-4 py-3 text-body-sm font-bold text-bubbles-urgent">Every provider is paused. Everyone gets the calm message.</p>}
-              {groups.map(([title, match]) => (
-                <section key={title} aria-label={title}>
-                  <h3 className="m-0 mb-1 text-label text-ink-soft">{title}</h3>
-                  <ul className="m-0 list-none p-0">{d.settings.filter(match).map((s) => <SettingRow key={`${s.key}-${String(s.value)}`} s={s} onSave={save} />)}</ul>
-                </section>
-              ))}
-              <section aria-label="Server caches">
-                <h3 className="m-0 mb-2 text-label text-ink-soft">Server caches</h3>
-                {clearing === "asking" ? (
-                  <Confirm question="Clear every server cache? The next requests will be a little slower." yes="Yes, clear"
-                    onYes={async () => {
-                      try {
-                        const r = await adminFetch("/admin/cache/clear", { method: "POST" });
-                        if (r.ok) setClearing("done");
-                        else { setClearFailure((await responseFailure(r)).message); setClearing("idle"); }
-                      } catch (e) {
-                        setClearFailure(e instanceof Error ? e.message : "Bubbles did not answer.");
-                        setClearing("idle");
-                      }
-                      reloadAudit();
-                    }}
-                    onNo={() => setClearing("idle")} />
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <button type="button" className={BTN_SECONDARY} onClick={() => setClearing("asking")}>Clear caches</button>
-                    {clearing === "done" && <span className="text-body-sm text-muted">Cleared.</span>}
-                    {clearFailure && clearing === "idle" && <span role="alert" className="text-body-sm text-bubbles-urgent">{clearFailure}</span>}
-                  </div>
-                )}
-              </section>
-              <p className="m-0 text-body-sm text-muted">Secrets, safety rules, clinical numbers, sign-in, the database rules and the paid or keyless AI switches cannot be changed here.</p>
-            </div>
-          )}
-        </LoadState>
-      </Panel>
-      <Panel title="Admin activity" id="audit-title">
-        <LoadState state={audit} title="Couldn't load admin activity" retry={reloadAudit}>
-          {(a) => a.events.length === 0 ? <Empty>No admin activity in the last 30 days.</Empty> : (
-            <ol className="m-0 list-none divide-y-2 divide-line p-0">
-              {a.events.map((e) => (
-                <li key={`${e.seq ?? e.id}-${e.at}`} className="flex flex-wrap items-baseline gap-x-3 py-3 text-body-sm">
-                  <span className="tabular-nums text-muted">{new Date(e.at).toLocaleString("en-GB", { hour12: false })}</span>
-                  <span>{eventSentence(e)}</span>
-                  {typeof e.data.actor === "string" && <span className="text-muted">by {shortId(e.data.actor)}</span>}
-                </li>
-              ))}
-            </ol>
-          )}
-        </LoadState>
-      </Panel>
-    </>
-  );
-}
-

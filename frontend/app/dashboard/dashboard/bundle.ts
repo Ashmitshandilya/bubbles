@@ -14,6 +14,8 @@ interface TodayLede { kind: string; text: string }
 export interface TodayBundle {
   lede?: TodayLede;
   checked?: string;
+  /** The maintenance notice chosen in the admin console (fixed wording), shown at the top of Today. */
+  notice?: string;
   trackers: Partial<Record<SignalSlug, TrackerResponse>>;
   visits?: TrackerEntry[];
   brief?: IntelligenceBrief;
@@ -39,6 +41,7 @@ export function readBundle(raw: unknown): TodayBundle {
   return {
     lede: typeof lede?.text === "string" && lede.text ? { kind: String(lede.kind ?? "warm"), text: lede.text } : undefined,
     checked: typeof (object(body.learned)?.checked) === "string" ? String(object(body.learned)?.checked) : undefined,
+    notice: typeof object(body.notice)?.text === "string" ? String(object(body.notice)?.text) : undefined,
     trackers,
     visits: object(body.visits) ? readTracker(body.visits).entries : undefined,
     brief: object(body.brief) as IntelligenceBrief | undefined,

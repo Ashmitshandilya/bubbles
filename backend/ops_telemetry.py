@@ -44,13 +44,15 @@ FIELDS: dict[str, frozenset[str]] = {
                              "input_tokens", "output_tokens", "total_tokens", "cached_tokens"}),
     "ai_reply": frozenset({"provider", "model", "outcome", "attempts", "fallback_used", "total_ms"}),
     "error": frozenset({"category", "component", "route", "error_class", "severity"}),
-    "audit": frozenset({"action", "target", "old", "new", "outcome", "actor"}),   # actor: the administrator, never a user
+    "audit": frozenset({"action", "target", "old", "new", "outcome", "actor", "reason"}),   # actor: the administrator, never a user; reason: what the administrator typed
     "funnel": frozenset({"step"}),   # first-run setup: which step a person reached (a fixed name, never an answer)
     "client": frozenset({"code"}),   # the website or app reporting that something broke (a fixed code, never a message)
     # the daily inspector: a batch's counts, or one person's reaction to an item (a fixed name), never who or what
-    "inspector": frozenset({"event", "action", "item_kind", "people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms"}),
+    "inspector": frozenset({"event", "action", "item_kind", "people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms",
+                            "tripped", "partial", "canary_people", "canary_false"}),
 }
-INSPECTOR_NUMBERS = frozenset({"people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms"})
+INSPECTOR_NUMBERS = frozenset({"people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms",
+                               "tripped", "partial", "canary_people", "canary_false"})
 _MAX_COUNT = 10_000_000
 
 _request_id: ContextVar[str | None] = ContextVar("bubbles_request_id", default=None)
@@ -123,7 +125,7 @@ NOTE_VALUES: dict[str, frozenset] = {
 # Events whose one field may only be one of these fixed names; anything else drops the whole event (no free text can arrive this way).
 FUNNEL_STEPS = ("core", "extras", "later", "completed", "under_18")
 CLIENT_CODES = ("render_error", "unhandled_rejection", "chunk_load_failed", "api_unreachable", "sign_in_refresh_failed", "stream_fallback")
-INSPECTOR_EVENTS = ("batch", "feedback")
+INSPECTOR_EVENTS = ("batch", "feedback", "canary")
 INSPECTOR_ACTIONS = ("useful", "later", "fewer", "answered")
 INSPECTOR_ITEM_KINDS = ("insight", "question", "nudge", "milestone", "care", "review")
 FIELD_ENUMS: dict[str, dict[str, frozenset]] = {"funnel": {"step": frozenset(FUNNEL_STEPS)}, "client": {"code": frozenset(CLIENT_CODES)},
@@ -345,6 +347,25 @@ def stored_events(since: datetime, kinds: list[str] | None = None, *, request_id
             and (not before or e["at"] < before) and (not until or e["at"] < until.isoformat())]
     rows.reverse()
     return rows[:cap], len(rows) > cap, "memory"
+
+
+def last_api(route: str, *, status: int = 200) -> str | None:
+    """When the newest request to one route (a route template) with this status was recorded: the stored events first, then memory. None when never seen."""
+    if _persist_enabled() and status_ok_to_read():
+        try:
+            rows = (_db().table(TABLE).select("at").eq("kind", "api").eq("data->>route", route).eq("data->>status", str(status))
+                    .order("at", desc=True).limit(1).execute().data or [])
+            if rows:
+                return str(rows[0]["at"])
+        except Exception:  # noqa: BLE001 - memory below still answers
+            pass
+    mine = [e["at"] for e in memory_events(datetime.fromtimestamp(0, timezone.utc))
+            if e["kind"] == "api" and e["data"].get("route") == route and e["data"].get("status") == status]
+    return max(mine) if mine else None
+
+
+def status_ok_to_read() -> bool:
+    return status["mode"] != "not_set_up"
 
 
 def reset_for_tests() -> None:

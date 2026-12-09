@@ -11,6 +11,7 @@ import { warmApi } from "../../lib/warm-api";
 import { cleanCode, friendlyMfaError, isValidCode, needsSecondStep, verifiedTotp, type FactorLike } from "../../lib/mfa";
 import { BubblesMascot } from "../../components/BubblesMascot";
 import { isNativeApp } from "../../lib/native";
+import { friendlyPasskeyError, passkeysEnabled } from "../../lib/passkey";
 import { ackStore, rememberAcknowledgement } from "../lib/acknowledgement";
 
 type Mode = "login" | "signup" | "magic" | "reset";
@@ -142,6 +143,22 @@ function LoginForm() {
     setCode("");
     setMessage(null);
     await supabase.auth.signOut();
+  }
+
+  /** Sign in with a passkey (Supabase Auth). The same steps follow as after a password: an account with two-step sign-in still gets its code form. */
+  async function signInWithPasskey() {
+    setLoading(true);
+    setMessage(null);
+    setKeepSignedIn(keepSignedIn);
+    try {
+      const { error } = await supabase.auth.signInWithPasskey();
+      if (error) setMessage({ kind: "error", text: friendlyPasskeyError(error) });
+      else if (!(await askForSecondStepIfNeeded())) router.replace("/dashboard");
+    } catch (error) {
+      setMessage({ kind: "error", text: friendlyPasskeyError(error) });
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -387,6 +404,16 @@ function LoginForm() {
             )}
           </button>
         </form>
+        {passkeysEnabled && !isNativeApp && mode === "login" && (
+          <button
+            type="button"
+            onClick={() => void signInWithPasskey()}
+            disabled={loading || !isSupabaseConfigured}
+            className="bubbles-press mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-line bg-surface px-5 text-body-sm font-extrabold text-ink disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Sign in with a passkey
+          </button>
+        )}
         </div>
         </>
         )}

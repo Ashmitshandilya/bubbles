@@ -1,15 +1,22 @@
 import type { MetadataRoute } from "next";
+import { PAGE_UPDATED, SITE } from "../lib/seo";
 
-// Only the public pages. Everything behind sign-in and the private share links stay out of the sitemap.
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://heybubbles.in").replace(/\/+$/, "");
-const UPDATED = new Date("2026-10-11");
-
+// Only the public pages, each with the date it last changed (lib/seo.ts). Everything behind sign-in and the private share links stay out.
 export default function sitemap(): MetadataRoute.Sitemap {
+  const page = (path: string, key: keyof typeof PAGE_UPDATED, changeFrequency: "monthly" | "yearly", priority: number) => ({
+    url: `${SITE}${path}`,
+    lastModified: new Date(PAGE_UPDATED[key]),
+    changeFrequency,
+    priority,
+  });
   return [
-    { url: `${SITE}/`, lastModified: UPDATED, changeFrequency: "monthly", priority: 1 },
-    { url: `${SITE}/login`, lastModified: UPDATED, changeFrequency: "yearly", priority: 0.5 },
-    { url: `${SITE}/privacy`, lastModified: UPDATED, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${SITE}/terms`, lastModified: UPDATED, changeFrequency: "yearly", priority: 0.3 },
+    page("/", "home", "monthly", 1),
+    page("/features", "features", "monthly", 0.8),
+    page("/safety", "safety", "monthly", 0.7),
+    page("/android", "android", "monthly", 0.6),
+    page("/login", "login", "yearly", 0.5),
+    page("/privacy", "privacy", "yearly", 0.3),
+    page("/terms", "terms", "yearly", 0.3),
   ];
 }
 

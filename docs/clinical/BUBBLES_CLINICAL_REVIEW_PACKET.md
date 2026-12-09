@@ -606,6 +606,35 @@ Added to `backend/data/knowledge_cards.json` (now 79 cards in all): focus_study,
 - **Quiet and support:** at most 3 items a day, 1 question, 2 care; for 7 days after a positive PHQ-2 or GAD-2, a hard Orbit day or a safety pause, only support items; push is generic text and is never sent for mind, symptoms, Orbit, cycle or quit.
 - **Gaps:** a missing log is shown as a gap and never as healthy.
 
+
+## Body clock (2026-12-09), awaiting clinician sign-off
+
+`backend/body_clock.py`, `GET /me/body-clock`. A person's chronotype from their own logged bedtimes and wake times, in words, never a score. No model. Please review:
+
+- **Method:** the Munich ChronoType Questionnaire idea (Roenneberg et al., J Biol Rhythms 2003): the middle of sleep on free days, with half of any extra free-day sleep taken off (sleep-debt correction). Medians, so one late night does not move it. Free days are Saturday and Sunday unless the person picks others.
+- **The gate:** no answer under 14 nights that have both a bedtime and a wake time, or under 4 of them ending on a free day. It then says "N more nights to go". The setup answer "when do you feel most like yourself" is shown only beside that gap and never sets the word.
+- **The word:** corrected mid-sleep on free days before 03:00 is "early", 05:00 or later is "late", otherwise "in between" (`EARLY_BELOW`, `LATE_FROM`). These two numbers are our own choice: please confirm or change them.
+- **Social jet lag:** spoken only when free-day and work-day mid-sleep differ by more than an hour (`JET_LAG_OVER_MIN`).
+- **Caffeine:** "a last coffee or tea by about HH:MM" is 8 hours before the usual bedtime, rounded down to a quarter hour (`CAFFEINE_HOURS_BEFORE_BED`). A 2023 meta-analysis (Gardiner et al., Sleep Med Rev) suggests about 8.8 hours; 8 is the plain round number. No amounts and no doses.
+- **Morning light:** "daylight soon after you wake" at their usual wake time, fixed wording, no claim about illness.
+- **Workouts:** only the times a person logged a workout and, when there are enough days with a workout in both groups (evening, 18:00 or later, and earlier), how the next night's sleep differed, always "a pattern in your own logs, not proof of a cause".
+- **Not claimed:** no sleep disorder is detected or named; the page ends with the same "ask a clinician if sleep problems keep going" line as the Sleep page.
+## Caring for a parent (2026-12-09), awaiting clinician sign-off
+
+`backend/family_care.py`, `backend/clinical_constants.py` (section "CARING FOR A PARENT"), `backend/consent.py`. A carer keeps notes for up to two adults. Bubbles never diagnoses and never calls a reading healthy. **Every value below is new and needs review.** Please review:
+
+- **Third-person urgent copy** (shown on a reading past an urgent threshold, or an urgent symptom): title "This may need urgent care"; action "Call 112 or take {name} to the nearest emergency department now."; then "Stay with {name} until help arrives." / "Tell the doctor the reading and the time it was taken." / "Bubbles cannot tell what is causing this, and one reading is only part of the picture." The carer's own safety copy is unchanged.
+- **"Soon" line:** "Worth mentioning to {name}'s doctor soon. Bubbles cannot tell what is causing a reading."
+- **Blood pressure:** urgent at 180 or more on top or 120 or more on bottom (the same numbers as the existing very-high band), or a top number below 80; soon at 140/90 or more, or a top number below 90.
+- **Blood sugar (mg/dL, mmol/L converted at 18.0):** urgent below 54 or at 400 or more; soon below 70 or at 250 or more, at any time of day.
+- **Pulse:** urgent below 40 or at 150 or more; soon below 50 or above 120.
+- **Typing-slip limits** (a number outside is refused, not judged): top 50 to 300, bottom 30 to 200, sugar 20 to 800 mg/dL, weight 20 to 300 kg, pulse 20 to 250.
+- **Urgent symptoms** (same urgent copy): chest pain or tightness, trouble breathing, fainting or collapse, face drooping / weakness on one side / sudden confusion or trouble speaking. Fourteen more symptoms (dizziness, a fall, unusually tired, not eating much, very thirsty, swollen feet or legs, pain, cough, fever, vomiting or loose stools, poor sleep, low mood or withdrawn, more forgetful than usual, trouble passing urine) are only recorded.
+- **Conditions list** (what the family has been told, never inferred): high blood pressure, diabetes, a heart condition, a kidney condition, a thyroid condition, arthritis or joint pain, a breathing condition, memory problems, a past stroke, weak bones, cancer treatment, something else.
+- **Age bands:** 18-49, 50-64, 65-74, 75-84, 85+ (18 and over only; no birth date is kept).
+- **Doctor summary:** a trend sentence needs 4 or more readings, otherwise "Not enough ... readings to show a trend (n so far)"; a dose with no tick is "not recorded", never "missed"; the medicine note says the prescriber decides the dose.
+- **Consent wording** (purpose `family_care`, version 2026-12a): "Keep notes for a parent or another older relative. Lets you keep a small, separate record for up to two adults you care for: their readings, medicines, symptoms and doctor visits, so you can bring a clear summary to their doctor. It stays apart from your own data and is never used in your insights, your chat or by any outside AI. Removing a person deletes everything about them. You confirm that the person knows you keep these notes and is fine with it."
+- **Known limit:** free text is screened for the carer's own emergency or crisis wording only; a free-text description of the parent's emergency is not judged, so the screen tells the carer to pick it from the symptom list or call 112.
 ## Small tests, reviews, visit note and shortcuts (2026-12-09), awaiting clinician sign-off
 
 `backend/experiments.py`, `backend/reviews.py`, `backend/care_draft.py`, `backend/routines.py`, `backend/question_chooser.py`. All wording is fixed text, no model. Please review:

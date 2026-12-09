@@ -20,6 +20,7 @@ import { withoutLede, type Inbox } from "./inbox";
 import { Shortcuts } from "./Shortcuts";
 import type { Shortcut } from "./shortcuts";
 import { LastUpdatedCard } from "./LastUpdatedCard";
+import { WrappedLine } from "./WrappedLine";
 import { pickLastUpdate } from "../../lib/data-sync";
 import { buildWeekRecap } from "./recap";
 import { TODAY_PATH, bubbleSignals, readBundle } from "./bundle";
@@ -32,6 +33,7 @@ const LivingSignalMap = dynamic(() => import("./LivingSignalMap").then((m) => m.
 const WholeHealthCards = dynamic(() => import("./WholeHealthCards").then((m) => m.WholeHealthCards), { ssr: false });
 const PartnerCard = dynamic(() => import("./WholeHealthCards").then((m) => m.PartnerCard), { ssr: false });
 const NutrientNudges = dynamic(() => import("./NutrientNudges").then((m) => m.NutrientNudges), { ssr: false });
+const BodyClockView = dynamic(() => import("../../../components/body-clock/BodyClock").then((m) => m.BodyClockView), { ssr: false });
 const WeekRecapCard = dynamic(() => import("./WeekRecapCard").then((m) => m.WeekRecapCard), { ssr: false });
 
 // Only brand-new accounts see the tour, so its code loads on demand instead of with the Today screen.
@@ -76,6 +78,7 @@ export function DashboardClient() {
   const [nudges, setNudges] = useState<Nudge[]>([]);
   const [lede, setLede] = useState<string | null>(null);
   const [checked, setChecked] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [inbox, setInbox] = useState<Inbox | null>(null);
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [orbitQuestion, setOrbitQuestion] = useState<{ text?: string; answered?: boolean } | null>(null);
@@ -109,7 +112,7 @@ export function DashboardClient() {
       if (earlier.brief) setBrief({ status: "ready", data: earlier.brief });
       if (earlier.weekly) setWeekly({ status: "ready", data: earlier.weekly });
       if (earlier.livingMap) setLivingMap({ status: "ready", data: earlier.livingMap });
-      setNudges(earlier.nudges); setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null); setShortcuts(earlier.shortcuts);
+      setNudges(earlier.nudges); setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setNotice(earlier.notice ?? null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null); setShortcuts(earlier.shortcuts);
     }
     const get = async <T,>(path: string, init?: RequestInit): Promise<T> => {
       const response = await fetchRef.current(path, init, TODAY_LIMITS);
@@ -136,7 +139,7 @@ export function DashboardClient() {
     settle(part((b) => b.weekly), setWeekly);
     settle(part((b) => b.livingMap), setLivingMap);
     bundle.then(
-      (b) => { if (alive) { setNudges(b.nudges); setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); setShortcuts(b.shortcuts); } },
+      (b) => { if (alive) { setNudges(b.nudges); setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setNotice(b.notice ?? null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); setShortcuts(b.shortcuts); } },
       () => { /* every part above shows its own error; the greeting and lede fall back to neutral */ },
     );
     get<{ last_update?: string | null; summary?: { last_update?: string } }>("/health/summary?last_only=true").then(
@@ -261,9 +264,12 @@ export function DashboardClient() {
             {lede ? <Lede>{lede}</Lede> : brief.status === "error" && trackers.sleep.status === "error" ? (
               <Lede>Bubbles couldn&apos;t load today. Your data is safe. <button type="button" onClick={reload} className="pearl-link">Try again</button></Lede>
             ) : null}
+            {notice ? <InlineNote>{notice}</InlineNote> : null}
             {checked ? <InlineNote>{checked}</InlineNote> : null}
 
             {inbox?.enabled && withoutLede(inbox.items, lede).length > 0 && <ForYou key={inbox.items.map((i) => i.id).join("|")} items={withoutLede(inbox.items, lede)} />}
+
+            <WrappedLine />
 
             <Section label="Today's signals">
               <LivingBubbles signals={bubbles} onOpen={(id) => router.push(SIGNAL_META[id as SignalSlug].href)} />
@@ -301,6 +307,9 @@ export function DashboardClient() {
             )}
             <MoreFold title="Your week">
               <WeekRecapCard state={weekly.status} recap={weekly.status === "ready" ? buildWeekRecap(weekly.data) : null} onRetry={reload} />
+            </MoreFold>
+            <MoreFold title="Your body clock">
+              <BodyClockView bare />
             </MoreFold>
             <MoreFold title="Coming up">
               <ComingUp
