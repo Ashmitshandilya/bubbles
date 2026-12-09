@@ -18,13 +18,17 @@ export function PrivacyNotice() {
   // Only on the pages a new visitor sees. Signed-in screens are full of controls the notice would cover, and nearly everyone reaches them through the sign-in page.
   if (!open || !noticeBelongsOn(pathname)) return null;
 
+  // On the front page the notice is a slim bar along the bottom edge on wide screens, so it never sits over the hero's buttons.
+  const slim = pathname === "/";
   return (
     <section
       aria-label="Privacy notice"
-      className="bubbles-rise fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-4 right-4 z-50 rounded-[20px] border border-line bg-surface p-4 shadow-md sm:right-auto sm:max-w-sm lg:bottom-4"
+      className={`bubbles-rise fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-4 right-4 z-50 rounded-[20px] border border-line bg-surface p-4 shadow-md sm:right-auto sm:max-w-sm lg:bottom-4 ${
+        slim ? "md:left-4 md:right-4 md:flex md:max-w-none md:items-center md:justify-between md:gap-6 md:py-3" : ""
+      }`}
     >
       <p className="m-0 text-body-sm font-semibold text-ink-soft">{NOTICE_TEXT}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${slim ? "md:mt-0 md:shrink-0 md:flex-nowrap" : ""}`}>
         <button
           type="button"
           onClick={() => {
