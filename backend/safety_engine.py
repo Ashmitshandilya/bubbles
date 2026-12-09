@@ -255,6 +255,11 @@ _NET = {
 }
 
 
+#: Said after the usual urgent copy when the signs came after stopping alcohol (Quit support; pending clinician review). One copy, also in quit_safety.
+WITHDRAWAL_EMERGENCY = ("Shaking with sweating, confusion, seeing things, a racing heart or a seizure after stopping alcohol can be withdrawal, and withdrawal "
+                        "can be dangerous. Please call 112 or get to the nearest emergency department now, and tell them you have stopped drinking.")
+
+
 def emergency_response(assessment: SafetyAssessment, country: Any = None) -> str:
     """Hard-gate copy: deterministic, never sent through a model."""
     if assessment.crisis:
@@ -278,6 +283,7 @@ def emergency_response(assessment: SafetyAssessment, country: Any = None) -> str
         "- If someone is nearby, tell them what is happening and ask them to stay with you.\n"
         "- Bubbles cannot safely determine the cause of a red-flag symptom from chat alone.\n\n"
         "If I've misread you, tell me and I'll correct it straight away."
+        + (f"\n\n{WITHDRAWAL_EMERGENCY}" if "alcohol_withdrawal" in assessment.concepts else "")
     )
 
 

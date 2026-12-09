@@ -80,7 +80,7 @@ One table, `bubbles_ops_events(id, at, kind, request_id, data jsonb)`. `data` ma
 
 | kind | fields |
 |---|---|
-| `api` | method, route (template such as `/partner/{token}`, or `unmatched`; never the raw path or query), status, latency_ms; chat adds route_kind, safety_level, ai_called (fixed value lists only) and the numbers `stage_pre_ms`, `stage_ctx_ms`, `stage_rag_ms`, `stage_ai_ms`, `stage_post_ms` (see below) |
+| `api` | method, route (template such as `/partner/{token}`, or `unmatched`; never the raw path or query), status, latency_ms; chat adds route_kind, safety_level, ai_called (fixed value lists only) and the numbers `stage_pre_ms`, `stage_ctx_ms`, `stage_rag_ms`, `stage_ai_ms`, `stage_post_ms` (see below); a streamed chat turn adds `stream_first_ms` (time to the first checked sentence, a number) and `stream_replaced` (true or false: the finished reply differed from what was streamed) |
 | `ai_attempt` | provider, model, position (1 = first tried), outcome (`success`, `error`, `timeout`, `budget_spent`, `invalid_json`), error_category, latency_ms, token counts (`input_tokens`, `output_tokens`, `total_tokens`, `cached_tokens`) |
 | `ai_reply` | outcome (`answered` or `degraded`), provider, model, attempts, fallback_used, total_ms. Written only after the answer passed validation. |
 | `error` | category (auth, authorization, validation, rate_limit, database, rag, ai_provider, timeout, network, cache, internal), component, route, error_class, severity. Never the message. |

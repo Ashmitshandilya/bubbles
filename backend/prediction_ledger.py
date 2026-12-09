@@ -21,6 +21,9 @@ LINKS: list[tuple[str, str, int, str, str, str]] = [
     ("mood", "sleep_hours", 1, "sleep", "a low day", "a good day"),
     ("mood", "activity_minutes", 1, "movement", "a low day", "a good day"),
     ("screen_hours", "sleep_hours", 1, "sleep", "a light screen day", "a long screen day"),
+    ("caffeine_drinks", "sleep_hours", 1, "sleep", "a day with little tea or coffee", "a day with more tea or coffee"),
+    ("steps", "mood", 0, "mood", "a low-step day", "a high-step day"),
+    ("calm_minutes", "sleep_hours", 1, "sleep", "a short calm evening", "a long calm evening"),
 ]
 MIN_PAIRS = 14
 MIN_GROUP = 5

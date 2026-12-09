@@ -90,6 +90,9 @@ def test_every_card_is_well_formed_and_names_a_way_out_or_is_clearly_harmless():
     for c in kc.cards():
         assert c["answer"].strip() and c["tips"] and len(c["triggers"]) >= 3, c["id"]
         assert all(len(_t.split()) >= 2 for _t in c["triggers"]), c["id"]   # a trigger is a phrase, never a single common word
+        if c.get("kind") == "app":
+            assert not c.get("clinician") and c.get("tips"), c["id"]   # an app card explains a screen: no clinician line, but steps
+            continue
         assert c.get("clinician") or c["id"] in {"sleep_how_much", "protein_veg", "post_meal_walk", "screen_before_bed", "healthy_snacks"}, c["id"]
 
 
@@ -98,3 +101,14 @@ def test_no_trigger_of_one_card_swallows_another_cards_question():
         for trigger in c["triggers"]:
             hit = kc.match(f"how to {trigger}?", ())
             assert hit is None or hit["id"] == c["id"], (c["id"], trigger, hit and hit["id"])
+
+
+def test_an_app_card_explains_a_screen_with_no_health_disclaimer_and_no_medical_words():
+    card = kc.match("how do I edit a weight?", ())
+    assert card and card["kind"] == "app" and card["id"] == "app_edit_weight"
+    text = kc.reply(card, seed="x")
+    assert "not a diagnosis" not in text and "Edit this entry" in text
+    medical = re.compile(r"\b(?:mg|dose|tablet|disease|symptom|medicine|treat\w*|cure\w*)\b", re.I)
+    for c in kc.cards():
+        if c.get("kind") == "app":
+            assert not medical.search(" ".join([c["answer"], *c["tips"]])), c["id"]

@@ -49,3 +49,6 @@ storybook-static
 *.jks
 *.keystore
 keystore.properties
+
+# the lab report reader's files, copied from node_modules by scripts/copy-reader-assets.mjs after npm install
+/public/reader/

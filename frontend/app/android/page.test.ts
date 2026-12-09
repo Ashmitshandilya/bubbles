@@ -43,6 +43,15 @@ describe("/android", () => {
     expect(html).not.toContain("download=");
   });
 
+  it("offers the Google Play waitlist on the website, with the consent words, whether or not a file is published", async () => {
+    for (const release of [PUBLISHED, { ...PUBLISHED, published: false }]) {
+      const html = await render(release);
+      expect(html).toContain("Waiting for Google Play?");
+      expect(html).toContain("then deletes it");
+      expect(html).toContain('type="checkbox"');
+    }
+  });
+
   it("describes the published file from the manifest", async () => {
     const html = await render(PUBLISHED);
     expect(html).toMatch(/<a href="\/android\/bubbles\.apk" download=""/);
@@ -58,5 +67,6 @@ describe("/android", () => {
     const html = await render(PUBLISHED, true);
     expect(html).toContain("already using the app");
     expect(html).not.toContain("download=");
+    expect(html).not.toContain("Waiting for Google Play?");
   });
 });

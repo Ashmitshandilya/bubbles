@@ -3,7 +3,7 @@
 //   - lays out mapped children in grid-cols-3 / grid-cols-4 (a tile grid)
 //   - writes "score" next to a percent in visible copy
 //   - puts an emoji in visible copy
-// Night Scan kit rules (renovation plan 3.7), only for files under components/scan/ and app/dev/scan/:
+// Night Scan kit rules (renovation plan 3.7), only for files under components/scan/ and app/dev/scan/ (and quit-shame, for app/quit/):
 //   - scan-raw-hex: a hex colour outside the tokens (app/tokens.css)
 //   - scan-pearl: a Pearl or hub component inside a scan screen
 //   - scan-glow-body: the neon glow class on body text (paragraphs, list items, labels), not a display word
@@ -30,6 +30,8 @@ export const SCAN_RULES = {
   "scan-raw-hex": (src, rel) => inScan(rel) && (/#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b/.test(noComments(src)) || /["'(\s:]#[0-9a-fA-F]{3}["')\s;]/.test(noComments(src))),
   "scan-pearl": (src, rel) => inScan(rel) && /from\s+["'][^"']*\/(pearl|hub\/HubKit|tracking\/kit)["']/.test(src),
   "scan-glow-body": (src, rel) => inScan(rel) && src.split(/\r?\n/).some((line) => /\bsc-neon\b/.test(line) && /<(p|li|span|label|td|dd|dt|a|button)\b/.test(line)),
+  // Quit copy never shames (plan 6.4): no "failed", "relapsed", "reset", "clean", "dirty" and the like in what the Quit screen says
+  "quit-shame": (src, rel) => rel.startsWith("app/quit/") && /(?:"[^"\n]*|'[^'\n]*|`[^`\n]*|(?<![=-])>[^<>{}=\n]*)\b(?:failed|failure|relapse[sd]?|reset|clean|dirty|weak|pathetic|disgusting)\b/i.test(noComments(src)),
   "confetti-import": (src, rel) => rel !== "components/scan/Milestone.tsx" && /from\s+["'][^"']*\/Confetti["']/.test(src),
 };
 

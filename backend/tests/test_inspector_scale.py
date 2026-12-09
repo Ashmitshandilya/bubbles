@@ -24,6 +24,7 @@ import association_loader  # noqa: E402
 import doc_store  # noqa: E402
 import inbox_rank as rank  # noqa: E402
 import inspector  # noqa: E402
+import reviews  # noqa: E402
 import ops_telemetry  # noqa: E402
 from fake_db import FakeDB  # noqa: E402
 
@@ -34,6 +35,14 @@ TODAY = NOW.date()
 
 def uid_of(i: int) -> str:
     return f"00000000-0000-0000-0000-{i:012d}"
+
+
+@pytest.fixture(autouse=True)
+def _no_reviews_here(monkeypatch):
+    """These tests are about the first phase's inbox and run on whatever day it is today: the weekly review and monthly letter (tested in test_loop.py with
+    fixed dates) would add a card on some weekdays and not on others."""
+    monkeypatch.setattr(reviews, "week_due", lambda *a, **k: False)
+    monkeypatch.setattr(reviews, "month_due", lambda *a, **k: False)
 
 
 @pytest.fixture()

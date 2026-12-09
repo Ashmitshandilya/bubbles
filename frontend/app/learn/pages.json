@@ -1,0 +1,516 @@
+[
+ {
+  "slug": "sleep",
+  "title": "Sleep: how much and what gets in the way",
+  "lead": "Sleep is when the body restores itself. Here is what a trusted health source says about how much adults need and what tends to disturb it.",
+  "sections": [
+   {
+    "h": "What it says",
+    "items": [
+     "Adults aged 18 and older need 7 to 9 hours of sleep a day.",
+     "Quality matters as well as hours: frequent interruptions can mean you miss some sleep stages.",
+     "Too little sleep can affect thinking, reaction time and memory, and it is linked to low mood, anxiety, high blood pressure and other long-term health problems."
+    ]
+   },
+   {
+    "h": "What often disturbs sleep",
+    "items": [
+     "Caffeine, nicotine and alcohol close to bedtime.",
+     "Large meals late in the evening, and naps late in the afternoon.",
+     "Light and noise from screens. Shift work, ageing and the body-clock shift of the teen years can also make sleep harder."
+    ]
+   },
+   {
+    "h": "Habits the source suggests",
+    "items": [
+     "A steady bedtime and wake time.",
+     "Regular exercise, but not close to bedtime.",
+     "A cool, dark, quiet bedroom, some daytime sunlight, and getting up to do something calm if you cannot fall asleep within about 20 minutes."
+    ]
+   }
+  ],
+  "see": [
+   "Sleep problems that keep going. A health professional can check for conditions such as insomnia or sleep apnoea."
+  ],
+  "sources": [
+   {
+    "name": "MedlinePlus (US National Library of Medicine): Healthy sleep",
+    "url": "https://medlineplus.gov/healthysleep.html"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "hydration",
+  "title": "Water and staying hydrated",
+  "lead": "Fluid helps the body work normally. A trusted source gives a guide, not a rule, because needs change from person to person and day to day.",
+  "sections": [
+   {
+    "h": "What it says",
+    "items": [
+     "The UK Eatwell Guide suggests 6 to 8 cups or glasses of fluid a day. It is a guide: you may need more if you are pregnant or breastfeeding, in a hot place, active for long periods, or ill.",
+     "Water, lower-fat milk and lower-sugar drinks, including tea and coffee, all count, and some fluid also comes from food."
+    ]
+   },
+   {
+    "h": "Drinks to go easy on",
+    "items": [
+     "High-sugar drinks are high in calories and can damage teeth, so they are best not too often.",
+     "Fruit juice and smoothies are best limited to one small glass a day, with a meal.",
+     "Caffeine is best in moderation, because sensitivity varies from person to person."
+    ]
+   },
+   {
+    "h": "A simple check",
+    "items": [
+     "The page points to urine colour: most people should aim for a clear, pale yellow.",
+     "Drinking regularly through the day, and a little extra after sweating or illness, helps."
+    ]
+   }
+  ],
+  "see": [
+   "Illness with vomiting or diarrhoea that will not settle, or if you are unsure how much fluid is right for you with a health condition."
+  ],
+  "sources": [
+   {
+    "name": "NHS: Water, drinks and hydration",
+    "url": "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "iron",
+  "title": "Iron: what it does and where it comes from",
+  "lead": "Iron helps carry oxygen around the body. This page covers what it does, where it comes from and what can change how well you absorb it.",
+  "sections": [
+   {
+    "h": "What it does",
+    "items": [
+     "Iron is used to make haemoglobin, which carries oxygen in red blood cells, and myoglobin, which supplies oxygen to muscles.",
+     "The body also needs it to make some hormones."
+    ]
+   },
+   {
+    "h": "Where it comes from",
+    "items": [
+     "Lean meat, seafood and poultry; iron-fortified cereals and breads.",
+     "White beans, lentils, spinach, kidney beans and peas; nuts and some dried fruit such as raisins.",
+     "Iron from plants is absorbed less well than iron from animal foods. Eating plant sources with meat, seafood or vitamin C foods such as citrus helps. People who eat no meat, poultry or seafood need about twice as much, the source says."
+    ]
+   },
+   {
+    "h": "Too little, and too much",
+    "items": [
+     "Low iron often causes no clear signs at first. Later it can bring tiredness, weakness, low energy and trouble concentrating.",
+     "Iron supplements are a leading cause of poisoning in young children, so keep them out of reach."
+    ]
+   }
+  ],
+  "see": [
+   "Tiredness or weakness that does not go away, before you start any supplement.",
+   "If you are pregnant, ask your provider whether you need extra iron.",
+   "If you take other medicines, ask a doctor or pharmacist, because some change how iron is absorbed."
+  ],
+  "sources": [
+   {
+    "name": "NIH Office of Dietary Supplements: Iron, consumer fact sheet",
+    "url": "https://ods.od.nih.gov/factsheets/Iron-Consumer/"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "ferritin-test",
+  "title": "The ferritin blood test",
+  "lead": "Ferritin is a protein that stores iron. A ferritin test is one way a clinician checks how much iron the body is storing.",
+  "sections": [
+   {
+    "h": "What it is for",
+    "items": [
+     "It shows how much iron the body is storing, and is often ordered with other iron tests.",
+     "It can help look into iron deficiency, iron overload, liver disease and some other conditions.",
+     "It can also check whether iron treatment is working."
+    ]
+   },
+   {
+    "h": "How it is done",
+    "items": [
+     "A health professional takes a small blood sample from a vein in your arm. It usually takes under five minutes.",
+     "You may be asked not to eat for 12 hours before. Tell the clinician about every medicine you take, and do not stop any unless they say so."
+    ]
+   },
+   {
+    "h": "About the result",
+    "items": [
+     "Low and high results can each have more than one cause, such as inflammation, liver disease or some medicines.",
+     "An unusual result does not always mean something needs treatment. Your clinician reads it with your history and other tests."
+    ]
+   }
+  ],
+  "see": [
+   "Every result, so someone who knows you can say what it means for you."
+  ],
+  "sources": [
+   {
+    "name": "MedlinePlus (US National Library of Medicine): Ferritin blood test",
+    "url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "vitamin-d",
+  "title": "Vitamin D: sun, food and who may get too little",
+  "lead": "Vitamin D helps the body absorb calcium for strong bones. Here is where it comes from and who is more likely to run low.",
+  "sections": [
+   {
+    "h": "What it does",
+    "items": [
+     "It helps the body absorb calcium, which supports bones, and it supports muscles, nerves and the immune system."
+    ]
+   },
+   {
+    "h": "Where it comes from",
+    "items": [
+     "The skin makes it when bare skin is in sunlight. Clouds, smog, older age and darker skin reduce this, and window glass blocks it.",
+     "Few foods contain it naturally: oily fish such as salmon, trout and mackerel are among the best, and egg yolks, cheese and some mushrooms hold smaller amounts.",
+     "Many countries add it to milk, plant milks, cereals and spreads."
+    ]
+   },
+   {
+    "h": "Who is more likely to get too little",
+    "items": [
+     "Breastfed babies, older adults and people who rarely get sunshine.",
+     "People with darker skin, and people with conditions that limit how fat is absorbed, such as Crohn's disease or coeliac disease.",
+     "Too much almost always comes from supplements, not from sunshine, and can be harmful."
+    ]
+   }
+  ],
+  "see": [
+   "Bone pain or muscle weakness that does not settle.",
+   "Before you start any supplement, especially if you take other medicines."
+  ],
+  "sources": [
+   {
+    "name": "NIH Office of Dietary Supplements: Vitamin D, consumer fact sheet",
+    "url": "https://ods.od.nih.gov/factsheets/VitaminD-Consumer/"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "vitamin-d-test",
+  "title": "The vitamin D blood test",
+  "lead": "A vitamin D test measures how much vitamin D is in your blood. It is not a routine test for everyone.",
+  "sections": [
+   {
+    "h": "What it is for",
+    "items": [
+     "Most often the test measures a form called 25(OH)D, which the liver makes from vitamin D.",
+     "Clinicians usually order it when they suspect a bone or other condition linked to very low vitamin D, or for people at high risk of low levels.",
+     "Routine testing is not recommended for everyone, so a clinician decides whether it makes sense for you."
+    ]
+   },
+   {
+    "h": "How it is done",
+    "items": [
+     "It is a standard blood draw from a vein in the arm. No special preparation is needed.",
+     "Tell the clinician about all medicines and supplements, and do not stop any unless told to."
+    ]
+   },
+   {
+    "h": "About the result",
+    "items": [
+     "Labs report it in bands, and what a band means depends on the person. A clinician should read it with you."
+    ]
+   }
+  ],
+  "see": [
+   "Every result, before you change what you take."
+  ],
+  "sources": [
+   {
+    "name": "MedlinePlus (US National Library of Medicine): Vitamin D test",
+    "url": "https://medlineplus.gov/lab-tests/vitamin-d-test/"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "vitamin-b12",
+  "title": "Vitamin B12: food, risk groups and signs",
+  "lead": "B12 keeps blood and nerve cells healthy. It comes almost entirely from animal foods, so some groups need to pay it more attention.",
+  "sections": [
+   {
+    "h": "What it does",
+    "items": [
+     "It helps keep blood and nerve cells healthy and helps make DNA."
+    ]
+   },
+   {
+    "h": "Where it comes from",
+    "items": [
+     "Fish, meat, poultry, eggs, milk and dairy. Plant foods contain none unless they are fortified, as some cereals and nutritional yeasts are."
+    ]
+   },
+   {
+    "h": "Who is more at risk of low B12",
+    "items": [
+     "Adults over 50, people who eat no animal foods, and the breastfed babies of mothers who eat none.",
+     "People with some stomach or bowel conditions or surgery, and people on some medicines, including some stomach-acid medicines and metformin."
+    ]
+   },
+   {
+    "h": "Signs of too little",
+    "items": [
+     "Tiredness, weakness, pale skin, numbness or tingling in hands and feet, balance problems, mood changes and memory problems.",
+     "These can take years to appear, and nerve damage can happen even without anaemia, so early attention matters."
+    ]
+   }
+  ],
+  "see": [
+   "Any of these signs, or any of the risk factors above. A doctor can test your B12 level and talk through medicines and supplements."
+  ],
+  "sources": [
+   {
+    "name": "NIH Office of Dietary Supplements: Vitamin B12, consumer fact sheet",
+    "url": "https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "folate",
+  "title": "Folate: what it does and where it comes from",
+  "lead": "Folate is a B vitamin the body needs for new cells. Folic acid is the form added to fortified foods and most supplements.",
+  "sections": [
+   {
+    "h": "What it does",
+    "items": [
+     "The body needs folate to make DNA and for cells to divide."
+    ]
+   },
+   {
+    "h": "Where it comes from",
+    "items": [
+     "Beef liver, leafy and other vegetables, citrus fruit and juice, nuts, beans and peas.",
+     "Some countries add folic acid to flour, bread, pasta, rice and cereals. The label shows whether it is included."
+    ]
+   },
+   {
+    "h": "Who needs to pay attention",
+    "items": [
+     "Teen girls, women who could become pregnant, and people who drink a lot of alcohol may find it harder to get enough.",
+     "People with conditions that reduce how nutrients are absorbed, such as coeliac disease or inflammatory bowel disease.",
+     "Women who could become pregnant are advised to get folic acid every day, on top of food folate, to help prevent neural tube defects."
+    ]
+   },
+   {
+    "h": "Signs of too little",
+    "items": [
+     "Anaemia, tiredness, weakness, irritability and mouth sores."
+    ]
+   }
+  ],
+  "see": [
+   "These signs, before you start a high-strength supplement, if your B12 is low, or if you take medicines such as methotrexate or some anti-seizure medicines."
+  ],
+  "sources": [
+   {
+    "name": "NIH Office of Dietary Supplements: Folate, consumer fact sheet",
+    "url": "https://ods.od.nih.gov/factsheets/Folate-Consumer/"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "blood-pressure",
+  "title": "Blood pressure basics",
+  "lead": "Blood pressure is the force of blood pushing on your artery walls. The only reliable way to know yours is to have it measured.",
+  "sections": [
+   {
+    "h": "What it says",
+    "items": [
+     "Two numbers are given: the higher one is measured as the heart beats, the lower one as it rests between beats.",
+     "High blood pressure usually has no signs, so regular checks are the only reliable way to find it.",
+     "Over time it raises the risk of heart attack, stroke, heart failure and kidney failure.",
+     "A health professional checks it with a cuff, and it takes two or more readings at separate appointments to confirm it."
+    ]
+   },
+   {
+    "h": "What can help",
+    "items": [
+     "Heart-healthy eating, regular exercise and less salt.",
+     "Some people also need blood pressure medicine, sometimes more than one kind, if these steps are not enough."
+    ]
+   }
+  ],
+  "see": [
+   "Regular blood pressure checks, and to make a plan with a clinician if yours has been high.",
+   "Sudden chest pain, trouble breathing, weakness or numbness on one side, a change in vision or trouble speaking is an emergency. In India call 112."
+  ],
+  "sources": [
+   {
+    "name": "MedlinePlus (US National Library of Medicine): High blood pressure",
+    "url": "https://medlineplus.gov/highbloodpressure.html"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "cycle-basics",
+  "title": "The menstrual cycle: what is typical",
+  "lead": "The cycle is counted from the first day of one period to the first day of the next. Here is what a trusted source calls common, and when to ask someone.",
+  "sections": [
+   {
+    "h": "What is typical",
+    "items": [
+     "Most cycles last about 28 days, though shorter or longer cycles can still be normal.",
+     "A period usually lasts 3 to 7 days and can be light or heavy.",
+     "Most girls start between ages 9 and 15, and it can take a few years for periods to become regular. Periods usually continue until menopause, most often between 45 and 55."
+    ]
+   },
+   {
+    "h": "Common symptoms",
+    "items": [
+     "Cramps, lower back pain, bloating, sore breasts, cravings, mood swings, headaches and tiredness. Many people have these before a period and they usually stop once it starts."
+    ]
+   },
+   {
+    "h": "Things worth asking about",
+    "items": [
+     "Missed periods, periods that become less frequent, very heavy bleeding, bleeding for more than 8 days, or painful periods."
+    ]
+   }
+  ],
+  "see": [
+   "A big change in your cycle, very heavy bleeding or severe pain, because these can point to other health problems."
+  ],
+  "sources": [
+   {
+    "name": "MedlinePlus (US National Library of Medicine): Menstruation",
+    "url": "https://medlineplus.gov/menstruation.html"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "stress",
+  "title": "Stress and what can help",
+  "lead": "Stress is the body and mind's response to something outside you, such as a test, an illness or a big change. It can be brief or last a long time.",
+  "sections": [
+   {
+    "h": "Common signs",
+    "items": [
+     "Worry, unease and tension, headaches or body pain, and lost sleep."
+    ]
+   },
+   {
+    "h": "What may help",
+    "items": [
+     "Keeping a journal, relaxation or mindfulness exercises, and regular exercise.",
+     "Regular healthy meals, a steady sleep routine and less caffeine.",
+     "Talking with people who support you. Finding what works for you often takes some trial and error."
+    ]
+   },
+   {
+    "h": "Signs you may want more help",
+    "items": [
+     "Stress feels impossible to manage, gets in the way of daily life, makes you avoid things or seems always there."
+    ]
+   }
+  ],
+  "see": [
+   "Anyone who is struggling to cope, or whose symptoms keep going. If you are in distress or thinking about harming yourself, call Tele-MANAS on 14416, or 112 in an emergency."
+  ],
+  "sources": [
+   {
+    "name": "NIMH: I'm so stressed out",
+    "url": "https://www.nimh.nih.gov/health/publications/so-stressed-out-fact-sheet/index.shtml"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "prediabetes-and-hba1c",
+  "title": "Prediabetes and the HbA1c test",
+  "lead": "Prediabetes means blood sugar is higher than usual but not yet in the range of type 2 diabetes. HbA1c is one of the tests used to check it.",
+  "sections": [
+   {
+    "h": "What it says",
+    "items": [
+     "With insulin resistance, muscle, fat and liver cells do not respond well to insulin, so more glucose stays in the blood.",
+     "Prediabetes usually causes no signs.",
+     "Risk is higher with extra weight, family history, inactivity, smoking, a past pregnancy with high blood sugar, and conditions such as PCOS."
+    ]
+   },
+   {
+    "h": "How it is checked",
+    "items": [
+     "The A1C test, the fasting plasma glucose test and the oral glucose tolerance test.",
+     "The HbA1c test shows your average blood sugar over about two to three months. A clinician draws a small blood sample.",
+     "Anaemia, kidney or liver disease and some medicines can affect it. Result ranges are a guide, and a clinician should read them."
+    ]
+   },
+   {
+    "h": "What the source says people can do",
+    "items": [
+     "Eat well, be active, manage weight and get enough sleep. In one large study, losing 5 to 7 percent of starting weight cut the risk of diabetes."
+    ]
+   }
+  ],
+  "see": [
+   "Testing, if you are 35 or older, or have extra weight and other risk factors. Ask how often to be re-tested."
+  ],
+  "sources": [
+   {
+    "name": "NIDDK: Prediabetes and insulin resistance",
+    "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance"
+   },
+   {
+    "name": "MedlinePlus (US National Library of Medicine): HbA1c test",
+    "url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+   }
+  ],
+  "updated": "2026-12-09"
+ },
+ {
+  "slug": "tsh-test",
+  "title": "The TSH thyroid test",
+  "lead": "TSH is a hormone that tells the thyroid how much thyroid hormone to make. A TSH test is often the first check of how the thyroid is working.",
+  "sections": [
+   {
+    "h": "What it is for",
+    "items": [
+     "It checks how well the thyroid is working and can point toward too much or too little thyroid hormone, though not what is causing it.",
+     "It is ordered for symptoms, to check thyroid lumps, and to keep track of people on thyroid medicine."
+    ]
+   },
+   {
+    "h": "How it is done",
+    "items": [
+     "A small blood sample is taken from a vein in the arm, usually in under five minutes. Fasting is needed only if other tests are ordered.",
+     "Tell the clinician about all your medicines and do not stop any unless told to."
+    ]
+   },
+   {
+    "h": "About the result",
+    "items": [
+     "An unusual result usually leads to other thyroid tests to find the cause.",
+     "TSH can shift with some other illnesses, with age over 80 and during pregnancy, so a clinician reads it with your whole picture."
+    ]
+   }
+  ],
+  "see": [
+   "Every result, so someone who knows you can say what it means."
+  ],
+  "sources": [
+   {
+    "name": "MedlinePlus (US National Library of Medicine): TSH test",
+    "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+   }
+  ],
+  "updated": "2026-12-09"
+ }
+]

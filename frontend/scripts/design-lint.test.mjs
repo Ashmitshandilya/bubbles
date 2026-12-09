@@ -47,3 +47,12 @@ describe("design lint Night Scan rules", () => {
     expect(lintSource(`.a { color: var(--scan-ink); }`, "components/scan/scan.css")).toEqual([]);
   });
 });
+
+describe("design lint Quit rule", () => {
+  it("flags a shame word in what the Quit screen says, and nothing else", () => {
+    expect(lintSource(`<p>You failed today</p>`, "app/quit/PlanPanel.tsx")).toEqual(["quit-shame"]);
+    expect(lintSource(`const a = "Start clean";`, "app/quit/PlanPanel.tsx")).toEqual(["quit-shame"]);
+    expect(lintSource(`const [failed, setFailed] = useState(false); useEffect(() => setS(0), [reset]);`, "app/quit/QuitClient.tsx")).toEqual([]);
+    expect(lintSource(`<p>You failed today</p>`, "app/sleep/page.tsx")).toEqual([]);
+  });
+});

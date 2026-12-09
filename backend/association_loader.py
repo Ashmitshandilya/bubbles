@@ -10,6 +10,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+import air_weather
 import association_insights as ai
 import mind_checkins as Mind
 import pattern_notices
@@ -51,6 +52,53 @@ def _daily(db: Any, uid: str, slug: str, days: int, off: int, field: str, how: s
     return {d: round(agg(xs), 2) for d, xs in per.items()}
 
 
+CAFFEINE = ("coffee", "tea")
+ALCOHOL = ("alcohol",)
+
+
+def _drink_counts(db: Any, uid: str, days: int, off: int, kinds: tuple[str, ...]) -> dict[date, float | None]:
+    """Per local day, how many logged drinks were of these kinds. Only days with some drink logged are counted: a day with no drink log at all is
+    missing, never zero (a day with drinks logged and none of this kind is a real zero)."""
+    import hydration_engine as H
+    try:
+        entries = list_domain(db, "hydration", DOMAINS["hydration"], uid, days)["entries"]
+    except Exception:  # noqa: BLE001 - an unreadable domain is an empty series
+        return {}
+    per: dict[date, float] = {}
+    for e in entries:
+        d = W.local_date_of(e.get("date"), off)
+        if not d:
+            continue
+        try:
+            day = date.fromisoformat(d[:10])
+        except ValueError:
+            continue
+        per[day] = per.get(day, 0.0) + (1.0 if H.normalize_type(e.get("type")) in kinds else 0.0)
+    return per
+
+
+HEADACHE = ("headache", "migraine")
+
+
+def headache_days(db: Any, uid: str, days: int, off: int, series: dict[str, dict[date, float | None]]) -> dict[date, float | None]:
+    """1 on a day a headache or migraine was logged and 0 on any other day the person logged sleep, mood, drinks or movement; a day with nothing logged is
+    missing. Used only by the water test, which says plainly that a day without a logged symptom is counted as a day without one."""
+    try:
+        entries = list_domain(db, "symptoms", DOMAINS["symptoms"], uid, days)["entries"]
+    except Exception:  # noqa: BLE001
+        return {}
+    hit: set[date] = set()
+    for e in entries:
+        name, d = str(e.get("symptom") or "").lower(), W.local_date_of(e.get("date"), off)
+        if d and any(h in name for h in HEADACHE):
+            try:
+                hit.add(date.fromisoformat(d[:10]))
+            except ValueError:
+                continue
+    logged = {d for name in ("sleep_hours", "mood", "hydration_ml", "activity_minutes") for d, v in (series.get(name) or {}).items() if v is not None}
+    return {d: 1.0 if d in hit else 0.0 for d in logged | hit}
+
+
 def _orbit_series(db: Any, uid: str, today: date, days: int) -> dict[str, dict[date, float | None]]:
     """Two 0/1 series from Orbit, covering the days since the person first used it (before that nothing is known, so nothing is compared).
     Only dates are read here, never what anyone wrote."""
@@ -77,13 +125,29 @@ def _orbit_series(db: Any, uid: str, today: date, days: int) -> dict[str, dict[d
     return {"orbit_tension": {d: 1.0 if d in tension else 0.0 for d in span}, "orbit_connection": {d: 1.0 if d in connection else 0.0 for d in span}}
 
 
+def _calm_series(db: Any, uid: str, now_local: datetime, days: int) -> dict[str, dict[date, float | None]]:
+    """Evening minutes of calm time (breathing, wind-down, sounds) per night, from the day of the first session. A night without one is 0: before the first
+    session nothing is known, so nothing is compared. Tonight is left out until 21:00, so a guess is never made about an evening that has not happened."""
+    import calm_api
+    try:
+        per = calm_api.minutes_by_night(db, uid)
+    except Exception:  # noqa: BLE001 - unreadable: no calm series, the other links still work
+        return {}
+    if not per:
+        return {}
+    today = now_local.date()
+    last = today if now_local.hour >= 21 else today - timedelta(days=1)
+    start = max(min(per), today - timedelta(days=days))
+    return {"calm_minutes": {start + timedelta(days=i): per.get(start + timedelta(days=i), 0.0) for i in range((last - start).days + 1)}}
+
+
 def local_today(tz_offset_minutes: int | None = None) -> date:
     off = W.tz_offset(tz_offset_minutes) if tz_offset_minutes is not None else (W.request_tz() or 0)
     return W.local_now(datetime.now(timezone.utc), off).date()
 
 
 def load_some(db: Any, uid: str, names: set[str], days: int = 60, tz_offset_minutes: int | None = None) -> tuple[dict[str, dict[date, float | None]], date]:
-    """Only the named daily series (sleep_hours, mood, hydration_ml, activity_minutes), read side by side, and the person's local today. For a chat
+    """Only the named daily series (sleep_hours, mood, hydration_ml, activity_minutes, caffeine_drinks, steps, screen_hours, calm_minutes), read side by side, and the person's local today. For a chat
     question about one thing: it should not wait for a dozen reads it does not need. A series that cannot be read is simply absent."""
     from parallel import together
     off = W.tz_offset(tz_offset_minutes) if tz_offset_minutes is not None else (W.request_tz() or 0)
@@ -99,7 +163,10 @@ def load_some(db: Any, uid: str, names: set[str], days: int = 60, tz_offset_minu
     jobs = {"sleep_hours": sleep, "mood": mood,
             "activity_minutes": lambda: {"activity_minutes": _daily(db, uid, "activity", days, off, "duration", "sum")},
             "screen_hours": lambda: {"screen_hours": _daily(db, uid, "eyes", days, off, "screen_hours", "max")},
-            "hydration_ml": lambda: {"hydration_ml": _daily(db, uid, "hydration", days, off, "volume", "sum")}}
+            "hydration_ml": lambda: {"hydration_ml": _daily(db, uid, "hydration", days, off, "volume", "sum")},
+            "caffeine_drinks": lambda: {"caffeine_drinks": _drink_counts(db, uid, days, off, CAFFEINE)},
+            "steps": lambda: {"steps": _daily(db, uid, "activity", days, off, "steps", "sum")},
+            "calm_minutes": lambda: _calm_series(db, uid, W.local_now(datetime.now(timezone.utc), off), days)}
 
     def safe(job):
         def run():
@@ -133,6 +200,9 @@ def load_series(db: Any, uid: str, days: int = 90, tz_offset_minutes: int | None
         pass
     out["activity_minutes"] = _daily(db, uid, "activity", days, off, "duration", "sum")
     out["hydration_ml"] = _daily(db, uid, "hydration", days, off, "volume", "sum")
+    out["caffeine_drinks"] = _drink_counts(db, uid, days, off, CAFFEINE)   # tea and coffee a day, on days a drink was logged
+    out["alcohol_drinks"] = _drink_counts(db, uid, days, off, ALCOHOL)
+    out["steps"] = _daily(db, uid, "activity", days, off, "steps", "sum")
     out["calories"] = _daily(db, uid, "nutrition", days, off, "calories", "sum")
     out["symptom_severity"] = _daily(db, uid, "symptoms", days, off, "severity", "max")
     out["resting_hr"] = _daily(db, uid, "vitals", days, off, "heart_rate", "mean")
@@ -144,6 +214,16 @@ def load_series(db: Any, uid: str, days: int = 90, tz_offset_minutes: int | None
     except Exception:  # noqa: BLE001
         pass
     out.update(_orbit_series(db, uid, today, days))
+    try:   # Quit support (only with the person's yes): urges per day and alcohol units, on days they checked in
+        import quit as quit_support
+        out.update(quit_support.daily_series(db, uid, today, days))
+    except Exception:  # noqa: BLE001
+        pass
+    out.update(_calm_series(db, uid, W.local_now(datetime.now(timezone.utc), off), days))
+    try:
+        out.update(air_weather.series(db, uid, today, days, W.tz_offset(tz_offset_minutes) if tz_offset_minutes is not None else (W.request_tz() or 0)))
+    except Exception:  # noqa: BLE001 - air and weather are optional; the other links still work
+        pass
     return {k: v for k, v in out.items() if v}
 
 

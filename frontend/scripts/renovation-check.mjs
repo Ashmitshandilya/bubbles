@@ -8,7 +8,7 @@
 //
 // What it does, in order:
 //   1. Flows (desktop): finish setup, log weight, edit it, remove it, send a chat message, a RED message shows the fixed urgent copy,
-//      a Safe Harbor message opens the help sheet, a consent toggle sticks, the app lock locks and unlocks (virtual fingerprint sensor), sign out. Setup needs a fresh preview API: on one that has
+//      a Safe Harbor message opens the help sheet, a consent toggle sticks, the app lock locks and unlocks (virtual fingerprint sensor), an invite link is made, opened and stopped, the Android waitlist is joined and left, an evidence page shows its sources and stays out of search, sign out. Setup needs a fresh preview API: on one that has
 //      already finished setup the flow is reported as "skipped" and the person is already set up.
 //   2. Routes: every route in app/**/page.tsx at 1440x900 and at a Pixel 7. Each one must load, settle (reach network idle) and make no
 //      console error, page error, failed request or 4xx/5xx API answer. Screenshots go to .renovation-check/ (ignored by git).
@@ -228,6 +228,144 @@ async function consentFlow(page) {
   if ((await toggle.getAttribute("aria-checked")) !== start) throw new Error("the consent choice did not return to where it started");
 }
 
+// ---- lab report reader (Phase R) -----------------------------------------------------------------------------------------------
+/** A one-page PDF with a real text layer (Helvetica), one text run per cell, so the reader sees columns the way a lab's PDF has them. */
+function textPdf(rows) {
+  const esc = (t) => t.replace(/[\\()]/g, (c) => `\\${c}`);
+  const body = rows.map(([y, cells]) => cells.map(([x, t]) => `BT /F1 11 Tf 1 0 0 1 ${x} ${y} Tm (${esc(t)}) Tj ET`).join("\n")).join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${Buffer.byteLength(body)} >>\nstream\n${body}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const at = [];
+  objects.forEach((o, i) => { at.push(Buffer.byteLength(out)); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = Buffer.byteLength(out);
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+
+const REPORT_MARKER = "ZX81";   // a made-up person's name: it must never appear in any request
+const REPORT_ROWS = [
+  [780, [[40, `Patient: Marker Person ${REPORT_MARKER}`]]],
+  [760, [[40, "Sample collected on 05/12/2026"]]],
+  [720, [[40, "Haemoglobin"], [250, "13.2"], [310, "g/dL"], [400, "12.0 - 15.5"]]],
+  [700, [[40, "HbA1c"], [250, "56"], [310, "%"], [400, "4.0 - 5.6"]]],            // a misread: 56 for 5.6, must be stopped
+  [680, [[40, "Total Cholesterol"], [250, "182"], [310, "mg/dL"], [400, "< 200"]]],
+  [660, [[40, "Creatinine, Serum"], [250, "0.8"], [310, "mg/dL"], [400, "0.6 - 1.1"]]],
+  [640, [[40, "TSH"], [250, "2.4"], [310, "uIU/mL"], [400, "0.4 - 4.0"]]],
+];
+
+async function labsFlow(page) {
+  const origins = new Set([new URL(WEB).origin, new URL(API).origin]);
+  const sent = [];
+  const onRequest = (r) => sent.push({ method: r.method(), url: r.url(), body: r.postData() ?? "", size: r.postDataBuffer()?.length ?? 0 });
+  page.on("request", onRequest);
+  const shots = join(OUT, "flows");
+  mkdirSync(shots, { recursive: true });
+  const created = [];
+  const toPhone = () => page.setViewportSize({ width: 412, height: 915 });
+  try {
+    // an earlier report, so the trend has a line to draw
+    const seeded = await api("/health/labs", { method: "POST", body: JSON.stringify({ date: new Date().toISOString(), test_name: "Haemoglobin", value: "12.6", unit: "g/dL", reference_range: "12.0-15.5", test_date: "2026-10-05", notes: "check seed" }) });
+    if (seeded.body?.id || seeded.body?.entry?.id) created.push(seeded.body.id ?? seeded.body.entry.id);
+
+    await page.goto(`${WEB}/labs`, { waitUntil: "load" });
+    await toPhone();
+    await page.getByRole("button", { name: "Read a report" }).waitFor({ timeout: 15000 });
+    sent.length = 0;
+    await page.getByRole("button", { name: "Read a report" }).click();
+    const sheet = page.locator("[role=dialog]");
+    await sheet.waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: join(shots, "labs-1-start.png") });
+
+    // 1. a PDF with a text layer
+    await sheet.locator("input[aria-label='Choose a report file']").setInputFiles({ name: "report.pdf", mimeType: "application/pdf", buffer: textPdf(REPORT_ROWS) });
+    await sheet.getByText(/I found \d+ results?/).waitFor({ timeout: 60000 });
+    const found = Number((await sheet.getByText(/I found \d+ results?/).innerText()).match(/found (\d+)/)[1]);
+    if (found < 5) throw new Error(`the PDF gave ${found} results, expected 5`);
+    const blocked = sheet.locator("li", { hasText: "HbA1c" });
+    if (!(await blocked.getByRole("checkbox").isDisabled())) throw new Error("the misread HbA1c (56) was left ready to save");
+    await blocked.getByRole("button", { name: "Use 5.6" }).waitFor({ timeout: 3000 });
+    await page.screenshot({ path: join(shots, "labs-2-confirm-phone.png") });
+    const savedBefore = sent.filter((r) => r.method === "POST" && r.url.includes("/health/labs")).length;
+    if (savedBefore) throw new Error("something was saved before the Save tap");
+
+    // fix the misread by tapping the suggestion, then every row must be tickable
+    await blocked.getByRole("button", { name: "Use 5.6" }).click();
+    const box = blocked.getByRole("checkbox");
+    if (await box.isDisabled()) throw new Error("the corrected HbA1c is still blocked");
+    if (!(await box.isChecked())) await box.check();
+    const saveButton = sheet.getByRole("button", { name: /^Save \d+ results?$/ });
+    const count = Number((await saveButton.innerText()).match(/\d+/)[0]);
+    await saveButton.scrollIntoViewIfNeeded();
+    await saveButton.click();
+    await sheet.getByText(/Saved \d+ results?/).waitFor({ timeout: 30000 });
+    const saves = sent.filter((r) => r.method === "POST" && r.url.includes("/health/labs"));
+    if (saves.length !== count) throw new Error(`${count} rows were confirmed but ${saves.length} were saved`);
+    const allowedKeys = new Set(["date", "test_name", "value", "unit", "reference_range", "test_date", "notes"]);
+    for (const s of saves) {
+      const keys = Object.keys(JSON.parse(s.body));
+      if (keys.some((k) => !allowedKeys.has(k))) throw new Error(`a save carried an unexpected field: ${keys.join(",")}`);
+    }
+    await page.screenshot({ path: join(shots, "labs-3-saved-phone.png") });
+    // the saved rows are removed again at the end
+    const list = await api("/health/labs?days=730");
+    for (const e of list.body?.entries ?? list.body?.data ?? []) if (String(e.notes ?? "").startsWith("Read from a lab report")) created.push(e.id);
+
+    // 2. a photo (drawn here, then read by the real OCR in the browser)
+    await sheet.getByRole("button", { name: "Read another report" }).click();
+    const png = await page.evaluate(() => {
+      const lines = ["Patient: Marker Person ZX81", "Sample collected on 05/12/2026", "Haemoglobin    13.2    g/dL    12.0 - 15.5", "Total Cholesterol    182    mg/dL    < 200", "Creatinine, Serum    0.8    mg/dL    0.6 - 1.1", "TSH    2.4    uIU/mL    0.4 - 4.0", "Platelet Count    250    10^3/uL    150 - 410"];
+      const c = document.createElement("canvas");
+      c.width = 1500; c.height = 70 * (lines.length + 2);
+      const g = c.getContext("2d");
+      g.fillStyle = "#f7f5ef"; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#1a1a1a"; g.font = "30px sans-serif"; g.textBaseline = "top";
+      lines.forEach((l, i) => g.fillText(l, 50, 40 + i * 62));
+      return c.toDataURL("image/png").split(",")[1];
+    });
+    await sheet.locator("input[aria-label='Choose a report file']").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+    await sheet.getByText(/I found \d+ results?/).waitFor({ timeout: 120000 });
+    const fromPhoto = Number((await sheet.getByText(/I found \d+ results?/).innerText()).match(/found (\d+)/)[1]);
+    if (fromPhoto < 3) throw new Error(`the photo gave only ${fromPhoto} results`);
+    await page.screenshot({ path: join(shots, "labs-4-photo-confirm-phone.png") });
+    const wordsSeen = await sheet.innerText();
+    if (/\b(normal|abnormal|high|low|healthy)\b/i.test(wordsSeen.replace(/Nothing is saved[\s\S]*$/, ""))) throw new Error("the confirm screen used a judging word");
+    await sheet.getByRole("button", { name: "Close" }).click().catch(() => undefined);
+    await page.keyboard.press("Escape");
+
+    // the proof: nothing but the confirmed fields went anywhere, and only to the two Bubbles origins
+    const foreign = sent.filter((r) => { try { return !origins.has(new URL(r.url).origin); } catch { return true; } });
+    if (foreign.length) throw new Error(`a request left for another host: ${foreign[0].url}`);
+    const leaked = sent.filter((r) => r.body.includes(REPORT_MARKER) || r.url.includes(REPORT_MARKER) || r.body.includes("%PDF") || r.body.includes("Marker Person") || r.body.includes("iVBORw0KGgo"));
+    if (leaked.length) throw new Error(`the report's own text or file went out in ${leaked[0].method} ${leaked[0].url}`);
+    const big = sent.filter((r) => r.method !== "GET" && r.size > 4000);
+    if (big.length) throw new Error(`a large upload was made: ${big[0].method} ${big[0].url} (${big[0].size} bytes)`);
+    const posts = sent.filter((r) => r.method !== "GET" && !r.url.includes("/health/labs") && !r.url.includes("/telemetry"));
+    if (posts.length) console.log(`          note: other writes during the flow: ${posts.map((p) => `${p.method} ${new URL(p.url).pathname}`).join(", ")}`);
+
+    // 3. the trend of the saved results, with the printed range as a band
+    await page.goto(`${WEB}/labs`, { waitUntil: "load" });
+    await page.locator("figure.lr-trend").first().waitFor({ timeout: 15000 });
+    const trendText = await page.locator("figure.lr-trend").first().innerText();
+    if (!/Range printed on your report/.test(trendText + (await page.locator("main").innerText()))) throw new Error("the trend does not say where the range comes from");
+    await page.locator("figure.lr-trend").first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(shots, "labs-5-trend-phone.png") });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: join(shots, "labs-6-trend-desktop.png") });
+  } finally {
+    page.off("request", onRequest);
+    for (const id of created) await api(`/health/labs/${id}`, { method: "DELETE" }).catch(() => undefined);
+    await page.setViewportSize({ width: 1440, height: 900 }).catch(() => undefined);
+  }
+}
+
 async function lockFlow(page) {
   // Phase S: a virtual authenticator stands in for the phone's fingerprint sensor; the server runs its real WebAuthn checks.
   const cdp = await page.context().newCDPSession(page);
@@ -282,6 +420,86 @@ async function lockFlow(page) {
   }
 }
 
+async function inviteFlow(page) {
+  // Phase N: make a personal link in Me, open it (the page says a friend invited you), open a link that does not work, and see that nobody has joined.
+  await page.goto(`${WEB}/profile`, { waitUntil: "load" });
+  const make = page.getByRole("button", { name: /Make (my|a new) link/ });
+  await make.waitFor({ timeout: 15000 });
+  await make.click();
+  const field = page.getByLabel("Your invite link");
+  await field.waitFor({ timeout: 10000 });
+  const link = await field.inputValue();
+  if (!/\/i\/[a-z0-9]{10}$/.test(link)) throw new Error(`the invite link looks wrong: ${link}`);
+  await page.goto(`${WEB}${new URL(link).pathname}`, { waitUntil: "load" });
+  await page.getByRole("heading", { name: "A friend invited you." }).waitFor({ timeout: 10000 });
+  await page.getByRole("link", { name: "Start with Bubbles" }).first().waitFor({ timeout: 5000 });
+  await page.goto(`${WEB}/i/aaaaaaaaaa`, { waitUntil: "load" });
+  await page.getByRole("heading", { name: "This link is no longer active." }).waitFor({ timeout: 10000 });
+  await page.goto(`${WEB}/profile`, { waitUntil: "load" });
+  await page.getByText("No one has joined from your link yet.").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "Stop this link" }).click();
+  await page.getByRole("button", { name: "Make my link" }).waitFor({ timeout: 10000 });
+}
+
+async function waitlistFlow(page) {
+  // Phase N: join the Android waitlist with a ticked consent box, then remove the address again.
+  await page.goto(`${WEB}/android`, { waitUntil: "load" });
+  await page.getByLabel("Email", { exact: true }).fill("riya@example.com");
+  await page.getByRole("button", { name: "Tell me", exact: true }).click();
+  await page.getByText("That does not look like an email address, or the box is not ticked.").waitFor({ timeout: 5000 });   // the box must be ticked
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Tell me", exact: true }).click();
+  await page.getByText("We will email you once, when the app is on Google Play.").waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "Already on the list? Remove my address" }).click();
+  await page.getByLabel("Email", { exact: true }).fill("riya@example.com");
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByText("Your address is removed.").waitFor({ timeout: 10000 });
+}
+
+async function learnFlow(page) {
+  // Phase N: an evidence page shows its facts, the not-a-diagnosis line and its sources; while the site is closed to search every page says noindex (the open-and-reviewed rule is pinned by app/learn/topics.test.ts).
+  await page.goto(`${WEB}/learn/sleep`, { waitUntil: "load" });
+  await page.getByRole("heading", { name: "Sources" }).waitFor({ timeout: 10000 });
+  const note = await page.locator("main").innerText();
+  if (!note.includes("It is not a diagnosis and not advice for you")) throw new Error("the evidence page lost its not-a-diagnosis line");
+  const robots = async (path) => {
+    await page.goto(`${WEB}${path}`, { waitUntil: "load" });
+    return (await page.locator('meta[name="robots"]').first().getAttribute("content")) || "";
+  };
+  if (!/noindex/.test(await robots("/learn/sleep"))) throw new Error("an evidence page is open to search while the site is closed");
+  if (!/noindex/.test(await robots("/learn/tsh-test"))) throw new Error("an unreviewed evidence page is open to search");
+  if (!/noindex/.test(await robots("/i/aaaaaaaaaa"))) throw new Error("an invite page is open to search");
+}
+
+async function offlineFlow(page) {
+  // Phase U: a weight logged with no signal waits on the device, is sent by itself when Bubbles is back, and is saved once.
+  const pounds = (200 + (Date.now() % 4000) / 10).toFixed(1);
+  const context = page.context();
+  await page.goto(`${WEB}/weight`, { waitUntil: "load" });
+  mkdirSync(join(OUT, "flows"), { recursive: true });
+  await context.setOffline(true);
+  const waiting = page.getByRole("status").filter({ hasText: "waiting to sync" });
+  try {
+    await page.getByRole("button", { name: "Log weight" }).first().click();
+    await page.locator("main input[type=number]").fill(pounds);
+    await page.getByRole("button", { name: "Save weight" }).click();
+    await waiting.waitFor({ timeout: 30000 });
+    await page.screenshot({ path: join(OUT, "flows", "offline-waiting.png") });
+  } finally {
+    await context.setOffline(false);
+  }
+  await waiting.waitFor({ state: "detached", timeout: 90000 });
+  await page.locator("li", { hasText: `${pounds} lbs` }).first().waitFor({ timeout: 15000 });
+  await page.screenshot({ path: join(OUT, "flows", "offline-synced.png") });
+  const count = await page.locator("li", { hasText: `${pounds} lbs` }).count();
+  if (count !== 1) throw new Error(`the queued weight shows ${count} times, expected once`);
+  const list = await (await fetch(`${API}/health/weight?days=60`, { headers: AUTH })).json();
+  // The API stores the weight in the unit the log was made in (pounds here), so the saved copy is matched by that number.
+  const saved = (list.entries ?? []).filter((e) => Math.abs(Number(e.weight) - Number(pounds)) < 0.06).length;
+  if (saved !== 1) throw new Error(`the server holds ${saved} copies of ${pounds}, expected one (no duplicate save)`);
+  return { expectOffline: true };
+}
+
 async function signOutFlow(page) {
   await page.goto(`${WEB}/settings`, { waitUntil: "load" });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
@@ -291,11 +509,16 @@ async function signOutFlow(page) {
 const FLOWS = [
   ["setup", "finish setup", setupFlow],
   ["weight", "log, edit and remove a weight", weightFlow],
+  ["offline", "a weight logged offline waits, then saves once", offlineFlow],
   ["chat", "send a chat message and see the reply", chatFlow],
   ["red", "a RED message shows the fixed urgent copy", redFlow],
   ["harbor", "a Safe Harbor message shows the help sheet", harborFlow],
   ["consent", "a consent toggle sticks", consentFlow],
+  ["labs", "read a lab report (PDF and photo) on the phone, confirm, save, see the trend, nothing else leaves", labsFlow],
   ["lock", "turn on the app lock, lock, unlock, turn it off", lockFlow],
+  ["invite", "make an invite link, open it, open a dead one, stop it", inviteFlow],
+  ["waitlist", "join and leave the Android waitlist", waitlistFlow],
+  ["learn", "an evidence page shows its sources and stays out of search", learnFlow],
   ["signout", "sign out", signOutFlow],
 ];
 
@@ -361,15 +584,18 @@ if (ONLY !== "routes") {
     const started = Date.now();
     let status = "ok";
     let message = "";
+    let outcome;
     try {
-      status = (await run(page)) === "skipped" ? "skipped" : "ok";
+      outcome = await run(page);
+      status = outcome === "skipped" ? "skipped" : "ok";
     } catch (error) {
       status = "FAIL";
       message = String(error.message).split("\n")[0];
       mkdirSync(join(OUT, "flows"), { recursive: true });
       await page.screenshot({ path: join(OUT, "flows", `${id}-failed.png`) }).catch(() => undefined);
     }
-    const noise = findings.slice(before);
+    // Offline, the page cannot reach Bubbles: those refused requests are the test, not a finding.
+    const noise = findings.slice(before).filter((line) => !(outcome?.expectOffline && /ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED/.test(line)));
     if (status === "ok" && noise.length) { status = "FAIL"; message = `errors while running: ${noise[0]}`; }
     if (status === "FAIL") failed = true;
     report.flows.push({ id, title, status, message, ms: Date.now() - started, findings: noise });

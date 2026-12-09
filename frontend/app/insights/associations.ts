@@ -63,6 +63,9 @@ const TOPIC: Record<string, string> = {
   orbit_tension: "tension at home",
   orbit_connection: "connection moments",
   eye_comfort: "eye comfort",
+  caffeine_drinks: "tea and coffee",
+  alcohol_drinks: "alcohol",
+  steps: "steps",
 };
 
 export const topic = (key: string) => TOPIC[key] ?? key.replaceAll("_", " ");

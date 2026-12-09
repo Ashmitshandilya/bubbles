@@ -11,8 +11,12 @@ import {
   shareInFlight, type DatabaseStatus, type HealthPayload,
 } from "../app/lib/connection";
 import { createApiCache } from "../app/lib/api-cache";
+import { redeemPending } from "../app/lib/invite";
 import { gateDecision, needsProviders, readExperience, readSetupState, type Experience, type SetupState } from "../app/lib/experience";
 import { ackStore, flushAcknowledgement } from "../app/lib/acknowledgement";
+import { CLIENT_KEY_HEADER, clearQueue, hasRoom, indexedQueueStore, isQueueable, liveItems, newClientKey, type QueuedWrite } from "../app/lib/offline-queue";
+import { flushQueue, type FlushResult, type ReplayOutcome } from "../app/lib/offline-sync";
+import { registerOfflineShell } from "../app/lib/offline-shell";
 import { BubblesMascot } from "./BubblesMascot";
 import { AppLockProvider } from "./AppLock";
 import dynamic from "next/dynamic";
@@ -175,6 +179,7 @@ function AuthProviderOwn({ children }: { children: ReactNode }) {
 
   async function signOut() {
     apiCache.clear();
+    if (queueStore) await clearQueue(queueStore).catch(() => undefined);
     resetExperience();
     // The app deletes this phone's notification token first, so the next person to sign in here never gets these reminders.
     if (isNativeApp) {
@@ -302,10 +307,32 @@ type ApiContextType = {
   dataVersion: number;
   /** The newest change this browser knows of, or null. */
   lastUpdate: LastUpdate | null;
+  /** Logs made without signal that wait on this device to be sent. */
+  waitingToSync: number;
+  /** Waiting logs the server refused for good; they were removed, and the person is told. */
+  refusedToSync: number;
 };
 
 /** Short cache for repeated reads (rules in app/lib/api-cache.ts). One per tab; emptied on sign-out and user change. */
 const apiCache = createApiCache();
+/** Logs made without signal (app/lib/offline-queue.ts). Null on the server and where the browser has no IndexedDB. */
+const queueStore = indexedQueueStore();
+
+/** The answer given to a tracker log that was saved on this device instead of being sent. Its key is the one it will be sent with. */
+function queuedResponse(key: string): Response {
+  return new Response(JSON.stringify({ status: "queued", key }), { status: 202, headers: { "Content-Type": "application/json" } });
+}
+
+/** A failure with no answer from the server (offline, a timeout, or a dropped connection): the log is queued, not lost. */
+function isNetworkFailure(error: unknown): boolean {
+  const e = error as { networkError?: boolean; timedOut?: boolean } | null;
+  return Boolean(e && (e.networkError || e.timedOut));
+}
+
+/** Keeps a waiting log for a later try when the server is busy or the sign-in is stale; any other refusal will never succeed. */
+function replayOutcomeFor(status: number): ReplayOutcome {
+  return status === 401 || status === 403 || status === 408 || status === 429 || status >= 500 ? "later" : "rejected";
+}
 
 const ApiContext = createContext<ApiContextType | undefined>(undefined);
 
@@ -329,7 +356,10 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
   const [reconnects, setReconnects] = useState(0);
   const [dataVersion, setDataVersion] = useState(0);
   const [lastUpdate, setLastUpdate] = useState<LastUpdate | null>(null);
+  const [waitingToSync, setWaitingToSync] = useState(0);
+  const [refusedToSync, setRefusedToSync] = useState(0);
   const [waking, setWaking] = useState(false);
+  const syncing = useRef<Promise<FlushResult> | null>(null);
   const firstProbeDone = useRef(false);
   const lastProbeOkAt = useRef(0);
   const wasWaking = useRef(false);
@@ -417,11 +447,59 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
 
   /** rawFetch behind the short read cache: revisiting a screen is instant and identical reads in flight are shared. */
   const uid = session?.user?.id ?? null;
+  /** Saves one waiting log on this device. False when the queue is full (the caller then reports the failure as before). */
+  const queueWrite = useCallback(async (item: QueuedWrite): Promise<boolean> => {
+    if (!queueStore) return false;
+    const stored = await queueStore.list();
+    const now = Date.now();
+    if (!hasRoom(stored, now)) return false;
+    await queueStore.put(item);
+    setWaitingToSync(liveItems([...stored, item], now).filter((queued) => queued.uid === item.uid).length);
+    return true;
+  }, []);
+
+  /** Sends this person's waiting logs in order. Only one run at a time; a run stops at the first log that cannot go yet. */
+  const syncQueue = useCallback(async () => {
+    if (!queueStore || !uid) return;
+    const result = await shareInFlight(syncing, () =>
+      flushQueue(queueStore, uid, Date.now(), async (item) => {
+        try {
+          const response = await rawFetch(item.path, { method: "POST", body: item.body, headers: { [CLIENT_KEY_HEADER]: item.key } }, { retries: 0, timeoutMs: 15000 });
+          return response.ok ? "sent" : replayOutcomeFor(response.status);
+        } catch {
+          return "later";
+        }
+      }),
+    ).catch(() => null);
+    if (!result) return;
+    setWaitingToSync(result.waiting);
+    if (result.rejected > 0) setRefusedToSync((n) => n + result.rejected);
+    if (result.sent > 0) {
+      apiCache.clear();
+      const update = { label: "Waiting logs saved", at: Date.now() };
+      announceChange(uid, update);
+      setLastUpdate(update);
+      setDataVersion((n) => n + 1);
+    }
+  }, [uid, rawFetch]);
+
   const fetchBubbles = useCallback(
     async (path: string, options: RequestInit = {}, limits: FetchBubblesOptions = {}) => {
       // A read by POST is cached only when its body is plain text (the cache key); any other body is treated as a write.
       const read = limits.read && (options.body == null || typeof options.body === "string") ? { body: options.body ?? undefined } : undefined;
-      const response = await apiCache.fetch(uid, path, options.method || "GET", () => rawFetch(path, options, limits), read);
+      // A tracker log gets a key chosen here, sent with every try: if its answer is lost and the log is replayed later, the server
+      // answers with the first save and does not save it twice (backend/health_logs.py).
+      const key = !read && uid && queueStore && isQueueable(options.method, path) && typeof options.body === "string" ? newClientKey() : null;
+      const send = () => rawFetch(path, key ? { ...options, headers: { ...(options.headers as Record<string, string> | undefined), [CLIENT_KEY_HEADER]: key } } : options, limits);
+      let response: Response;
+      try {
+        if (key && typeof navigator !== "undefined" && !navigator.onLine) throw Object.assign(new Error("offline"), { networkError: true });
+        response = await apiCache.fetch(uid, path, options.method || "GET", send, read);
+      } catch (error) {
+        if (!key || !uid || !isNetworkFailure(error) || !(await queueWrite({ key, uid, path, body: options.body as string, queuedAt: Date.now() }))) throw error;
+        void syncQueue();
+        return queuedResponse(key);
+      }
       // A saved change: every open screen of this person (and other tabs) refetches, and the Today card remembers it.
       const label = response.ok && !read ? describeWrite(path, options.method) : null;
       if (label) {
@@ -432,8 +510,32 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
       }
       return response;
     },
-    [rawFetch, uid],
+    [rawFetch, uid, queueWrite, syncQueue],
   );
+
+  // Waiting logs: count the ones this person has on this device, and send them whenever Bubbles answers again.
+  useEffect(() => {
+    setRefusedToSync(0);
+    if (!queueStore || !uid) {
+      setWaitingToSync(0);
+      return;
+    }
+    let current = true;
+    queueStore.list().then((items) => {
+      if (current) setWaitingToSync(liveItems(items, Date.now()).filter((queued) => queued.uid === uid).length);
+    }).catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [uid]);
+
+  useEffect(() => {
+    if (apiStatus === "online") void syncQueue();
+  }, [apiStatus, reconnects, syncQueue]);
+
+  useEffect(() => {
+    registerOfflineShell(!isNativeApp && process.env.NODE_ENV === "production");
+  }, []);
 
   // Start from what this browser remembered, and follow changes made in other tabs.
   useEffect(() => {
@@ -572,7 +674,7 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
     <ApiContext.Provider
       value={{
         apiStatus, connectionError, fetchBubbles, checkApiHealth, health, databaseStatus: databaseStatusOf(health),
-        nextRetryAt, retrying, reconnects, waking, dataVersion, lastUpdate,
+        nextRetryAt, retrying, reconnects, waking, dataVersion, lastUpdate, waitingToSync, refusedToSync,
       }}
     >
       <ExperienceProvider>
@@ -639,6 +741,12 @@ function ExperienceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uid) return;
     void flushAcknowledgement(ackStore(), async (version) => (await fetchBubbles("/consents/acknowledgements", { method: "POST", body: JSON.stringify({ version }) })).ok);
+  }, [uid, fetchBubbles]);
+
+  // A friend's link opened before this account existed is counted now, once (nothing about the new person is sent: only the link's code).
+  useEffect(() => {
+    if (!uid) return;
+    void redeemPending(window.localStorage, (code) => fetchBubbles("/me/invite/redeem", { method: "POST", body: JSON.stringify({ code }) }));
   }, [uid, fetchBubbles]);
 
   // Android app: reconnect this phone for phone reminders if the person turned them on (no prompt; see lib/firebase-native.ts).

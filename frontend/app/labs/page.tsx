@@ -1,6 +1,8 @@
 import { Metadata } from "next";
 import { AuthProvider, ApiProvider } from "../../components/Providers";
 import { GenericTrackingClient } from "../../components/GenericTrackingClient";
+import { LabTrendsLoader } from "./LabTrends";
+import { ReadReport } from "./ReportReader";
 
 export const metadata: Metadata = {
   title: "Lab Results | Bubbles",
@@ -18,6 +20,8 @@ export default function LabsPage() {
           endpoint="/health/labs"
           signal="sky"
           icon="labs"
+          heroExtra={<ReadReport />}
+          afterStats={<LabTrendsLoader />}
           logLabel="Add result"
           sheetTitle="Add a lab result"
           submitLabel="Save result"

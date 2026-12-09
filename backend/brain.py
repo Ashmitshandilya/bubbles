@@ -12,9 +12,10 @@ from typing import Any, Iterable
 import companion_voice
 import data_answers
 import knowledge_cards
+import quit_talk
 import safe_harbor
 
-ROUTES = ("own_data", "knowledge", "companion")
+ROUTES = ("own_data", "knowledge", "companion", "quit")
 DEFAULT_STYLE = {"tone": "gentle_warm", "length": "balanced", "language": "en"}
 
 
@@ -26,6 +27,9 @@ def decide(text: str, concepts: Iterable[str], *, mode: str = "talk", harbor_tie
     if language == "hi":
         return None   # no reviewed Devanagari text yet: the model handles it, as before
     concepts = set(concepts)
+    q = quit_talk.detect(text)   # an urge, a slip or porn: fixed, kind words and a link, never a model (Phase Q); safety already ran
+    if q and not relationship:
+        return {"route": "quit", "intent": q["intent"], "key": f"quit:{q['intent']}", "detail": q}
     if not concepts:
         d = data_answers.detect(text)
         if d:
@@ -62,6 +66,9 @@ def respond(db: Any, uid: str, brain: dict[str, Any], text: str, *, name: str | 
     try:
         language = "hi-latn" if safe_harbor.detect_language(text) == "hi-latn" else "en"
         style = style_for(db, uid)
+        if brain["route"] == "quit":
+            d = brain["detail"]
+            return quit_talk.reply(d["intent"], d.get("habit"), seed=text, language=language)
         if brain["route"] == "own_data":
             import association_loader
             topic = brain["detail"]["topic"]
