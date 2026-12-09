@@ -122,7 +122,7 @@ Never commit `.env` files, real health records, API keys, `node_modules`, `.next
 - `/health-events/*/confirmation` — explicit user confirmation (promotion to memory happens in `memory_promotion.py` from there).
 - `/companion/daily` — personalized daily context.
 - `/medical/summary`, `/doctor/prepare` — care-preparation views.
-- `/admin/*` — the admin portal API (`admin_api.py`), gated in the middleware by `_admin_gate` before routing (fresh sign-in, two-step `aal2`, `BUBBLES_ADMIN_USER_IDS`); everyone else gets the same 404 as a missing path. See `docs/admin/README.md`.
+- `/admin/*` — the admin portal API (`admin_api.py`; Phase A adds Insights, Insight lab, Wording, Owner to-do, Alerts and typed, audited, rollback-able settings, all counts of 20 or more people), gated in the middleware by `_admin_gate` before routing (fresh sign-in, two-step `aal2`, `BUBBLES_ADMIN_USER_IDS`); everyone else gets the same 404 as a missing path. See `docs/admin/README.md`.
 
 The API convention is a Bearer access token on protected routes, JSON request bodies where state or a window is supplied, bounded `days` values, and FastAPI validation errors for malformed input. Keep request windows bounded and preserve explicit `status: "success"` responses for UI normalization.
 
