@@ -4,6 +4,7 @@
 // auth-gated page shell, one data-loading hook, tones, icons and small formatters.
 // Shared by the hub routes only; tracker pages use components/tracking/kit.tsx.
 
+import { ScanRoot } from "../scan/Root";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PulseMark } from "../scan/PulseMark";
@@ -32,19 +33,22 @@ export function HubPage({ title, children }: { title: string; children: ReactNod
     );
   }
 
+  // The scan scope (tokens, sheets, motion rules) wraps the area; the Pearl page keeps its blush paint until the theme switch.
   return (
-    <div className="flex min-h-dvh bg-blush text-ink">
-      <a href="#main" className="pearl-skip">Skip to content</a>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header apiStatus={apiStatus} currentPage={title} />
-        <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
-        <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-6 sm:px-8 sm:pt-7">
-          <SectionTabs />
-          {children}
-        </main>
-        <MobileNav />
+    <ScanRoot theme="light" aurora={false} bare>
+      <div className="flex min-h-dvh bg-blush text-ink">
+        <a href="#main" className="pearl-skip">Skip to content</a>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header apiStatus={apiStatus} currentPage={title} />
+          <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
+          <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-6 sm:px-8 sm:pt-7">
+            <SectionTabs />
+            {children}
+          </main>
+          <MobileNav />
+        </div>
       </div>
-    </div>
+    </ScanRoot>
   );
 }
 

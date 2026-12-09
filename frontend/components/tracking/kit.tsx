@@ -1,5 +1,6 @@
 "use client";
 
+import { ScanRoot } from "../scan/Root";
 import { buildEditBody, editableFields, isChanged } from "../../app/lib/entry-edit";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -115,7 +116,8 @@ export function TrackerShell({ title, children }: { title: string; children: Rea
   if (!session) return null;
 
   return (
-    // Same frame as HubPage: sidebar on the left, then header, notices and the page in one column.
+    // Same frame as HubPage: sidebar on the left, then header, notices and the page in one column. The scan scope wraps it, bare, so the Pearl look is unchanged.
+    <ScanRoot theme="light" aurora={false} bare>
     <div className="flex min-h-dvh bg-blush">
       <a href="#main" className="pearl-skip">Skip to content</a>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -130,6 +132,7 @@ export function TrackerShell({ title, children }: { title: string; children: Rea
         <MobileNav />
       </div>
     </div>
+    </ScanRoot>
   );
 }
 
