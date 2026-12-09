@@ -84,9 +84,9 @@ import `in`.heybubbles.app.data.Harbor
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.ChatBubbleIcon
 import `in`.heybubbles.app.ui.components.BubbleGradient
-import `in`.heybubbles.app.ui.components.Mascot
 import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.components.ScreenTitle
+import `in`.heybubbles.app.ui.components.Presence
 import `in`.heybubbles.app.ui.theme.Bubbles
 import java.util.UUID
 
@@ -383,7 +383,7 @@ private fun Typing() {
 @Composable
 private fun EmptyTalk(onPick: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Mascot(96.dp, title = "Bubbles the unicorn")
+        Presence()
         Text("Start with whatever's on your mind", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleLarge)
         Text("Log in plain words, in English, Hinglish or Hindi.", Modifier.padding(top = 4.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         listOf("Slept 7 hours", "2 rotis, dal and curd", "Cramps since morning", "Drank 2 glasses of water").forEach {
