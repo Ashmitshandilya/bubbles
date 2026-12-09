@@ -48,7 +48,9 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         ScreenTitle("Me", "Your space")
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("This device", Modifier.padding(top = 4.dp, start = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AppearanceCard()
+            LockCard()
             Row("Reminders", "Gentle nudges on this phone") { page = "reminders" }
             Row("How Bubbles understands you", "What it has noticed, and what to correct") { page = "understanding" }
             Row("Stars lens", "A traditional lens, off until you turn it on") { page = "stars" }
@@ -77,6 +79,64 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
                 "Bubbles ${BuildConfig.VERSION_NAME}",
                 Modifier.padding(top = 8.dp, start = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Off by default. Turning it on needs a fingerprint, face or screen lock already set up on this phone. */
+@Composable
+private fun LockCard() {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences(`in`.heybubbles.app.ui.theme.Appearance.PREF_FILE, android.content.Context.MODE_PRIVATE) }
+    var on by remember { mutableStateOf(prefs.getBoolean(`in`.heybubbles.app.MainActivity.LOCK_ON, false)) }
+    var after by remember { mutableStateOf(prefs.getInt(`in`.heybubbles.app.MainActivity.LOCK_AFTER, `in`.heybubbles.app.data.LockRules.DEFAULT_AFTER_MIN)) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val activity = ctx as? android.app.Activity
+    fun setSecure(secure: Boolean) {
+        val flag = android.view.WindowManager.LayoutParams.FLAG_SECURE
+        if (secure) activity?.window?.addFlags(flag) else activity?.window?.clearFlags(flag)
+    }
+    BubbleCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Lock Bubbles", style = MaterialTheme.typography.titleMedium)
+                    Text("Ask for your fingerprint, face or screen lock", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(
+                    checked = on,
+                    onCheckedChange = { want ->
+                        val can = androidx.biometric.BiometricManager.from(ctx).canAuthenticate(
+                            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                        ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+                        if (want && !can) {
+                            note = "Set a screen lock on this phone first, then turn this on."
+                        } else {
+                            note = null
+                            on = want
+                            prefs.edit().putBoolean(`in`.heybubbles.app.MainActivity.LOCK_ON, want).apply()
+                            setSecure(want)
+                        }
+                    },
+                )
+            }
+            if (on) {
+                Text("Lock after", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
+                androidx.compose.foundation.layout.Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    `in`.heybubbles.app.data.LockRules.AFTER_CHOICES.forEach { minutes ->
+                        androidx.compose.material3.FilterChip(
+                            selected = after == minutes,
+                            onClick = {
+                                after = minutes
+                                prefs.edit().putInt(`in`.heybubbles.app.MainActivity.LOCK_AFTER, minutes).apply()
+                            },
+                            label = { Text("$minutes min") },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
+                }
+            }
+            note?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         }
     }
 }

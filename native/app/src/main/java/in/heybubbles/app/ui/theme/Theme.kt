@@ -50,14 +50,15 @@ val LocalDark = staticCompositionLocalOf { true }
 val LocalAppearance = staticCompositionLocalOf<androidx.compose.runtime.MutableState<String>> { error("BubblesTheme not set") }
 
 @Composable
-fun BubblesTheme(content: @Composable () -> Unit) {
+fun BubblesTheme(dark: Boolean? = null, content: @Composable () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val choice = androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(ctx.getSharedPreferences(Appearance.PREF_FILE, android.content.Context.MODE_PRIVATE).getString(Appearance.PREF_KEY, Appearance.DARK) ?: Appearance.DARK)
     }
-    val dark = Appearance.isDark(choice.value, isSystemInDarkTheme())
-    androidx.compose.runtime.CompositionLocalProvider(LocalDark provides dark, LocalAppearance provides choice) {
-        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = BubblesTypography, shapes = BubblesShapes) {
+    // An explicit dark value (used by tests) wins; otherwise the saved choice decides.
+    val isDark = dark ?: Appearance.isDark(choice.value, isSystemInDarkTheme())
+    androidx.compose.runtime.CompositionLocalProvider(LocalDark provides isDark, LocalAppearance provides choice) {
+        MaterialTheme(colorScheme = if (isDark) Dark else Light, typography = BubblesTypography, shapes = BubblesShapes) {
             // Text outside a Material surface would default to black, which vanishes on the dark ground: every screen starts from the theme's text colour.
             androidx.compose.material3.Surface(color = androidx.compose.ui.graphics.Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground, content = content)
         }
