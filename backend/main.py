@@ -49,6 +49,7 @@ from understanding_api import build_router as build_understanding_router
 from prediction_api import build_router as build_prediction_router
 from wrapped import build_router as build_wrapped_router
 from app_lock_api import build_router as build_app_lock_router
+from calm_api import build_router as build_calm_router
 from inbox_api import build_router as build_inbox_router, build_cron_router as build_inspect_cron_router
 from body_clock_api import build_router as build_body_clock_router
 from family_api import build_router as build_family_router
@@ -494,6 +495,7 @@ app.include_router(build_chat_feedback_router(get_authenticated_user, supabase))
 app.include_router(build_understanding_router(get_authenticated_user, supabase))   # GET/PUT/DELETE /me/understanding: how Bubbles understands you
 app.include_router(build_prediction_router(get_authenticated_user, supabase))   # GET /me/predictions: Bubbles scores its own guesses against your logs
 app.include_router(build_wrapped_router(get_authenticated_user, supabase))   # GET /me/wrapped: "your year with Bubbles", open 15 December to 31 January
+app.include_router(build_calm_router(get_authenticated_user, supabase))   # POST /calm/sessions, GET /calm/overview: breathing, wind-down and sleep sounds
 app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET /me/inbox, POST /me/inbox/{id}, PUT /me/inbox/prefs: "For you"
 app.include_router(build_body_clock_router(get_authenticated_user, supabase))   # GET /me/body-clock, PUT /me/body-clock/prefs: your chronotype and best hours, from your own sleep logs
 app.include_router(build_app_lock_router(get_authenticated_user, supabase))   # /me/app-lock/*: unlock Bubbles on this device with its fingerprint, face or PIN
@@ -1648,20 +1650,21 @@ def today_bundle(authorization: str | None = Header(default=None), days: int = Q
             safe(lambda: orbit.home(supabase, uid)),
             safe(lambda: __import__("prediction_api").run(supabase, uid)),   # the self-checking loop runs by itself each time Today opens
             safe(lambda: __import__("inspector").today(supabase, uid, request_tz())),   # "For you": the first open of a day runs the cheap steps inline
+            safe(lambda: __import__("calm_api").evening_line(supabase, uid, request_tz())),   # the bedtime Bubbles knows, only in the evening
         )
     finally:
         _EVENT_MEMO.reset(token)
         _STATE_MEMO.reset(state_token)
     n = len(TODAY_TRACKERS)
     trackers = dict(zip(TODAY_TRACKERS, parts[:n]))
-    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox = parts[n:]
+    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox, calm = parts[n:]
     cached = association_loader.cached(uid)   # never waits: an empty cache simply means no pattern line today
     lines = association_insights.chat_lines(cached) if cached else []
     waiting = bool(orbit_home and (orbit_home.get("question") or {}).get("answered") is False)
     lede = today_brief.pick(uid=uid, day=datetime.now(timezone.utc).date().isoformat(), association=lines[0] if lines else None, orbit_waiting=waiting,
                            learned=((learned or {}).get("today") or [None])[0])
     return {"status": "success", "lede": lede, "trackers": trackers, "visits": visits, "brief": brief, "weekly": weekly,
-            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox,
+            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox, "calm": calm,
             "notice": admin_settings.banner()}   # the maintenance notice chosen in the admin console (fixed wording), or null
 
 

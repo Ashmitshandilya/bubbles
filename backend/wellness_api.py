@@ -105,17 +105,19 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
 
     def sleep_log(uid: str, body: dict, tz: int | None) -> dict:
         _s, _off, _now, local = clock(uid, tz)
-        day = pick_day(body.get("date"), local.date())
         notes = W.text(body.get("notes"), 1000, "notes")
         blocked = Mind.safety_gate(notes)
         if blocked:
             return blocked
         details = S.normalize_details(body)
         hours = W.number(body.get("duration"), 0.25, 24, "duration")
+        # "Lights out" on /calm saves tonight's bedtime on its own: the night is dated by the morning it ends, which can be tomorrow
+        bedtime_only = bool(details.get("bedtime")) and hours is None and not details.get("wake") and not details.get("nap_minutes")
+        day = pick_day(body.get("date"), local.date() + timedelta(days=1) if bedtime_only else local.date())
         if hours is None and details.get("bedtime") and details.get("wake"):
             hours = S.duration_hours(details["bedtime"], details["wake"])
         quality = W.number(body.get("quality"), 1, 10, "quality")
-        if hours is None and not details.get("nap_minutes"):
+        if hours is None and not details.get("nap_minutes") and not bedtime_only:
             raise InputError("add how long you slept (duration), or a bedtime and wake time, or a nap")
         entry = None
         if hours is not None:
@@ -125,8 +127,9 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
             if notes:
                 row["notes"] = notes
             entry = save_domain(db, "sleep", DOMAINS["sleep"], uid, row)["entry"]
-        if details:
-            doc_store.put(db, uid, "sleep_tags", day.isoformat(), details, when=f"{day.isoformat()}T12:00:00+00:00")
+        if details:   # kept beside what is already saved for that night, so a bedtime from last evening survives the morning's log
+            kept = {**(doc_store.get(db, uid, "sleep_tags", day.isoformat()) or {}), **details}
+            doc_store.put(db, uid, "sleep_tags", day.isoformat(), kept, when=f"{day.isoformat()}T12:00:00+00:00")
         return ok(entry=entry, details=details)
 
     @router.post("/wellness/sleep/log", status_code=201)

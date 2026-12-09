@@ -99,9 +99,9 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     id: "track", label: "Track", icon: "activity", href: "/sleep",
-    match: ["/sleep", "/hydration", "/symptoms", "/eyes", "/vitals", "/weight", "/activity", "/nutrition"],
+    match: ["/sleep", "/calm", "/hydration", "/symptoms", "/eyes", "/vitals", "/weight", "/activity", "/nutrition"],
     tabs: [
-      { label: "Sleep", href: "/sleep" }, { label: "Water", href: "/hydration" }, 
+      { label: "Sleep", href: "/sleep" }, { label: "Calm", href: "/calm" }, { label: "Water", href: "/hydration" }, 
       { label: "Symptoms", href: "/symptoms" }, { label: "Eyes", href: "/eyes" }, { label: "Vitals", href: "/vitals" }, { label: "Weight", href: "/weight" },
       { label: "Activity", href: "/activity" }, { label: "Food", href: "/nutrition" },
     ],

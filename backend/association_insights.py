@@ -89,10 +89,11 @@ PAIRS: list[tuple[str, str, int, str, str, str]] = [
     ("orbit_connection", "mood", 1, "After days with a connection moment, your logged mood tended to be higher", "After days with a connection moment, your logged mood tended to be lower", "Connection moments are the days you answered Orbit's daily question or wrote a gratitude note."),
     ("luteal", "orbit_tension", 0, "In the luteal phase of your cycle, tension days were more common in your logs", "In the luteal phase of your cycle, tension days were less common in your logs", "Cycle phase is an estimate, not a measurement. This is shown only to you."),
     ("luteal", "symptom_severity", 0, "In the luteal phase of your cycle, your logged symptoms tended to be more severe", "In the luteal phase of your cycle, your logged symptoms tended to be milder", "Cycle phase is an estimate, not a measurement. Only days you logged a symptom are compared."),
+    ("calm_minutes", "sleep_hours", 1, "After evenings with more calm time, you tended to sleep longer", "After evenings with more calm time, you tended to sleep less", "Calm time is the breathing, wind-down and sounds you did on Bubbles from 5 pm; an evening without any counts as none."),
 ]
 TOPIC = {"sleep_hours": "sleep", "sleep_quality": "sleep ratings", "mood": "mood", "activity_minutes": "activity", "hydration_ml": "drinks",
          "symptom_severity": "symptoms", "calories": "meals", "resting_hr": "heart rate", "luteal": "cycle phase",
-         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments"}
+         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments", "calm_minutes": "calm time"}
 _LOG_MORE = "Log {x} and {y} on the same days to check this link (you have {n} of the {need} days needed)."
 
 
