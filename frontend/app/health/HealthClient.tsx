@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { PulseMark } from "../../components/scan/PulseMark";
+import { Panel, Readout } from "../../components/scan/Surfaces";
+import { ScanRoot } from "../../components/scan/Root";
 import { ErrorCard, HubPage, Icon, Skeleton, TONE, useBubblesQuery, type Query, type Tone } from "../../components/hub/HubKit";
 import { readHealthSummary, type HealthSummary } from "../lib/api-adapters";
 import { formatWhen } from "../lib/dates";
@@ -99,21 +101,23 @@ function Overview({ summary, onRetry }: { summary: Query<unknown>; onRetry: () =
     );
   }
 
-  const tiles: Array<{ label: string; value: string; tone: Tone }> = [
-    { label: "Trackers in use", value: `${data.categories} of ${DAILY.length + CARE.length}`, tone: "pink" },
-    { label: "Entries logged", value: String(data.entries), tone: "grape" },
-    { label: "Days with a log", value: String(data.days), tone: "mint" },
-    { label: "Last logged", value: data.lastUpdate ? formatWhen(data.lastUpdate) : "No date", tone: "sky" },
-  ];
+  const tracked = { label: "Trackers in use", value: data.categories, of: DAILY.length + CARE.length };
   return (
-    <dl className="bubbles-stagger m-0 flex flex-col">
-      {tiles.map((tile) => (
-        <div key={tile.label} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-[color:var(--hairline)] py-3">
-          <dt className={`text-body-sm font-extrabold ${TONE[tile.tone].ink}`}>{tile.label}</dt>
-          <dd className="m-0 font-display text-h4 text-ink">{tile.value}</dd>
+    <ScanRoot aurora={false} bare>
+      <Panel sweepOnMount label="Your logging so far">
+        <div className="flex flex-wrap gap-x-8 gap-y-5">
+          <Readout label={tracked.label} value={tracked.value} note={`of ${tracked.of}`} />
+          <Readout label="Entries logged" value={data.entries} />
+          <Readout label="Days with a log" value={data.days} />
         </div>
-      ))}
-    </dl>
+        <dl className="m-0 mt-4 flex flex-col">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-[color:var(--hairline)] py-3">
+            <dt className="text-body-sm font-extrabold text-muted">Last logged</dt>
+            <dd className="m-0 font-display text-h4 text-ink">{data.lastUpdate ? formatWhen(data.lastUpdate) : "No date"}</dd>
+          </div>
+        </dl>
+      </Panel>
+    </ScanRoot>
   );
 }
 
