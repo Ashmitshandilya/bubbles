@@ -341,7 +341,7 @@ app.add_middleware(
     allow_origin_regex=None if os.getenv("RENDER") else LOOPBACK_ORIGIN,
     allow_credentials=False,       # Bearer tokens in a header, no cookies
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Tz-Offset-Minutes"],
+    allow_headers=["Authorization", "Content-Type", "X-Tz-Offset-Minutes", "X-Bubbles-Client-Key"],
 )
 
 

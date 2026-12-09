@@ -711,7 +711,8 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
         ? FOLLOW_UPS
         : [];
   const resuming = resumeState === "loading";
-  const composerDisabled = sending || loadingConversation || conversationError !== null || resumeState !== "ready";
+  // Chat is online only: a safety answer needs the server, so it is never queued (see app/lib/offline-queue.ts).
+  const composerDisabled = sending || loadingConversation || conversationError !== null || resumeState !== "ready" || apiStatus === "offline";
   const nearLimit = input.length > MAX_MESSAGE - 1000;
   const loadProblem = resumeState === "error" ? "Bubbles couldn't open your latest chat." : conversationError;
   const retryLoad = () => {
@@ -936,6 +937,9 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                 }}
                 className="flex flex-col gap-1.5"
               >
+                {apiStatus === "offline" && (
+                  <p className="m-0 px-1 text-chip font-semibold text-ink-soft">Chat needs a connection, so it cannot send offline. Your logs still save on this device.</p>
+                )}
                 <div className="flex items-baseline justify-between gap-3 px-1">
                   <label htmlFor="bubbles-message" className="text-body-sm font-extrabold text-ink">
                     {mode === "orbit" ? "Tell Bubbles" : "Message Bubbles"}

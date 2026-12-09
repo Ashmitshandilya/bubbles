@@ -471,6 +471,35 @@ async function learnFlow(page) {
   if (!/noindex/.test(await robots("/i/aaaaaaaaaa"))) throw new Error("an invite page is open to search");
 }
 
+async function offlineFlow(page) {
+  // Phase U: a weight logged with no signal waits on the device, is sent by itself when Bubbles is back, and is saved once.
+  const pounds = (200 + (Date.now() % 4000) / 10).toFixed(1);
+  const context = page.context();
+  await page.goto(`${WEB}/weight`, { waitUntil: "load" });
+  mkdirSync(join(OUT, "flows"), { recursive: true });
+  await context.setOffline(true);
+  const waiting = page.getByRole("status").filter({ hasText: "waiting to sync" });
+  try {
+    await page.getByRole("button", { name: "Log weight" }).first().click();
+    await page.locator("main input[type=number]").fill(pounds);
+    await page.getByRole("button", { name: "Save weight" }).click();
+    await waiting.waitFor({ timeout: 30000 });
+    await page.screenshot({ path: join(OUT, "flows", "offline-waiting.png") });
+  } finally {
+    await context.setOffline(false);
+  }
+  await waiting.waitFor({ state: "detached", timeout: 90000 });
+  await page.locator("li", { hasText: `${pounds} lbs` }).first().waitFor({ timeout: 15000 });
+  await page.screenshot({ path: join(OUT, "flows", "offline-synced.png") });
+  const count = await page.locator("li", { hasText: `${pounds} lbs` }).count();
+  if (count !== 1) throw new Error(`the queued weight shows ${count} times, expected once`);
+  const list = await (await fetch(`${API}/health/weight?days=60`, { headers: AUTH })).json();
+  // The API stores the weight in the unit the log was made in (pounds here), so the saved copy is matched by that number.
+  const saved = (list.entries ?? []).filter((e) => Math.abs(Number(e.weight) - Number(pounds)) < 0.06).length;
+  if (saved !== 1) throw new Error(`the server holds ${saved} copies of ${pounds}, expected one (no duplicate save)`);
+  return { expectOffline: true };
+}
+
 async function signOutFlow(page) {
   await page.goto(`${WEB}/settings`, { waitUntil: "load" });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
@@ -480,6 +509,7 @@ async function signOutFlow(page) {
 const FLOWS = [
   ["setup", "finish setup", setupFlow],
   ["weight", "log, edit and remove a weight", weightFlow],
+  ["offline", "a weight logged offline waits, then saves once", offlineFlow],
   ["chat", "send a chat message and see the reply", chatFlow],
   ["red", "a RED message shows the fixed urgent copy", redFlow],
   ["harbor", "a Safe Harbor message shows the help sheet", harborFlow],
@@ -554,15 +584,18 @@ if (ONLY !== "routes") {
     const started = Date.now();
     let status = "ok";
     let message = "";
+    let outcome;
     try {
-      status = (await run(page)) === "skipped" ? "skipped" : "ok";
+      outcome = await run(page);
+      status = outcome === "skipped" ? "skipped" : "ok";
     } catch (error) {
       status = "FAIL";
       message = String(error.message).split("\n")[0];
       mkdirSync(join(OUT, "flows"), { recursive: true });
       await page.screenshot({ path: join(OUT, "flows", `${id}-failed.png`) }).catch(() => undefined);
     }
-    const noise = findings.slice(before);
+    // Offline, the page cannot reach Bubbles: those refused requests are the test, not a finding.
+    const noise = findings.slice(before).filter((line) => !(outcome?.expectOffline && /ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED/.test(line)));
     if (status === "ok" && noise.length) { status = "FAIL"; message = `errors while running: ${noise[0]}`; }
     if (status === "FAIL") failed = true;
     report.flows.push({ id, title, status, message, ms: Date.now() - started, findings: noise });

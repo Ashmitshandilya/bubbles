@@ -2,6 +2,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["scripts/*.mjs", "app/**/*.test.{ts,tsx}", "components/**/*.test.{ts,tsx}", "lib/**/*.test.{ts,tsx}"],
+  "ignore": [
+    "public/sw.js"                           // the offline shell worker: the browser fetches it at /sw.js (registered by string in app/lib/offline-shell.ts)
+  ],
   "ignoreDependencies": [
     "tailwindcss",                           // pulled in by `@import "tailwindcss"` in app/globals.css, installed beside @tailwindcss/postcss
     "@typescript-eslint/eslint-plugin",      // loaded by eslint-config-next through .eslintrc.js

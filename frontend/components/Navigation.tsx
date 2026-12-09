@@ -12,6 +12,7 @@ import { filterSections } from "../app/lib/experience";
 import { dockTabs } from "../app/lib/app-home";
 import { isNativeApp } from "../lib/native";
 import { connectionBanner, reconnectStatus } from "../app/lib/connection";
+import { OfflineQueueNote } from "./OfflineQueueNote";
 
 // Stroke-based 24x24 icon paths. One consistent set instead of platform-dependent
 // emoji, which render at different sizes and colors per OS.
@@ -587,6 +588,15 @@ function NoticeBanner({ kind, title, message, plain = false }: { kind: string; t
  * works, the database needs a one-time permission update) is a calm, dismissible note; healthy shows nothing.
  */
 export function ApiAlert({ connectionError, onRetry }: { connectionError?: string | null; onRetry?: () => void | Promise<void> }) {
+  return (
+    <>
+      <ConnectionBanner connectionError={connectionError} onRetry={onRetry} />
+      <OfflineQueueNote />
+    </>
+  );
+}
+
+function ConnectionBanner({ connectionError, onRetry }: { connectionError?: string | null; onRetry?: () => void | Promise<void> }) {
   const api = useApi();
   const banner = connectionBanner({
     apiStatus: api.apiStatus,
