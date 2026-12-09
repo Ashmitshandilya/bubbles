@@ -33,6 +33,7 @@ import experiments
 import feature_flags
 import inbox_rank as rank
 import inspector_loop
+import learning_pool
 import mind_checkins as Mind
 import open_threads
 import orbit_knowledge
@@ -722,6 +723,7 @@ def run_batch(db: Any, now: datetime | None = None, *, batch: int | None = None,
         out["items"] += int(r.get("items", 0))
         out["pushed"] += int(bool(r.get("pushed")))
         out["over_budget"] += int(bool(r.get("over_budget")))
+    learning_pool.refresh(people.values())   # the population prior for the next run: counts only, rebuilt from the people looked at tonight
     out["duration_ms"] = round((clock() - t0) * 1000)
     counts = {k: int(v) for k, v in out.items() if k in ops_telemetry.INSPECTOR_NUMBERS or k in ("tripped", "partial")}   # a stopped or partial run is a 1
     ops_telemetry.record("inspector", event="batch", **counts)

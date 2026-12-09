@@ -17,6 +17,8 @@ from math import sqrt
 from statistics import median
 from typing import Any
 
+import learning_pool
+
 MAX_ITEMS = 3
 MAX_QUESTIONS = 1
 MAX_CARE = 2
@@ -45,15 +47,17 @@ def default_prefs() -> dict[str, Any]:
 
 # --- learned interest -------------------------------------------------------------------------------------------------------------
 
-def _mean(counts: dict[str, int] | None) -> tuple[float, int]:
+def _mean(counts: dict[str, int] | None, prior: tuple[float, float] = (1.0, 1.0)) -> tuple[float, int]:
     u, d = int((counts or {}).get("useful", 0)), int((counts or {}).get("dismissed", 0))
-    return (u + 1) / (u + d + 2), u + d
+    a, b = prior
+    return (u + a) / (u + d + a + b), u + d
 
 
 def interest(prefs: dict[str, Any], kind: str, area: str | None) -> float:
-    """How much this person has found this kind (and area) useful: a Beta(useful + 1, dismissed + 1) mean, plus a bonus that shrinks with the count."""
+    """How much this person has found this kind (and area) useful: a Beta mean of their own answers, plus a bonus that shrinks with the count.
+    The prior is Beta(1, 1), or the population prior for the kind when the nightly run has pooled enough people (``learning_pool``)."""
     table = prefs.get("interest") or {}
-    mk, nk = _mean(table.get(f"kind:{kind}"))
+    mk, nk = _mean(table.get(f"kind:{kind}"), learning_pool.prior(kind))
     ma, _na = _mean(table.get(f"area:{area}")) if area else (0.5, 0)
     return 0.7 * mk + 0.3 * ma + EXPLORE / sqrt(1 + nk)
 
