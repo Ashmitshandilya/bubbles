@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { LegalPage } from "../legal/LegalPage";
+import { publicRobots } from "../../lib/seo";
 import { PRIVACY_NOTICE_VERSION } from "../lib/privacy-notice-version";
 
 export const metadata: Metadata = {
   title: "Privacy | Bubbles",
   description: "What Bubbles collects, why, where it is kept, who can see it and how to remove it.",
   alternates: { canonical: "/privacy" },
+  robots: publicRobots(),
 };
 
 export default function PrivacyPage() {

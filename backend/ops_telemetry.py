@@ -39,18 +39,22 @@ MAX_TEXT = 120             # any string in an event is cut to this: a row always
 FIELDS: dict[str, frozenset[str]] = {
     "api": frozenset({"method", "route", "status", "latency_ms", "route_kind", "safety_level", "ai_called",
                       # chat only: where the time went, in milliseconds (numbers only; see STAGES)
-                      "stage_pre_ms", "stage_ctx_ms", "stage_rag_ms", "stage_ai_ms", "stage_post_ms"}),
+                      "stage_pre_ms", "stage_ctx_ms", "stage_rag_ms", "stage_ai_ms", "stage_post_ms",
+                      # chat stream only: time to the first sentence, and whether the finished reply replaced what was streamed (Phase 5)
+                      "stream_first_ms", "stream_replaced"}),
     "ai_attempt": frozenset({"provider", "model", "position", "outcome", "error_category", "latency_ms",
                              "input_tokens", "output_tokens", "total_tokens", "cached_tokens"}),
     "ai_reply": frozenset({"provider", "model", "outcome", "attempts", "fallback_used", "total_ms"}),
     "error": frozenset({"category", "component", "route", "error_class", "severity"}),
-    "audit": frozenset({"action", "target", "old", "new", "outcome", "actor"}),   # actor: the administrator, never a user
+    "audit": frozenset({"action", "target", "old", "new", "outcome", "actor", "reason"}),   # actor: the administrator, never a user; reason: what the administrator typed
     "funnel": frozenset({"step"}),   # first-run setup: which step a person reached (a fixed name, never an answer)
     "client": frozenset({"code"}),   # the website or app reporting that something broke (a fixed code, never a message)
     # the daily inspector: a batch's counts, or one person's reaction to an item (a fixed name), never who or what
-    "inspector": frozenset({"event", "action", "item_kind", "people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms"}),
+    "inspector": frozenset({"event", "action", "item_kind", "people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms",
+                            "tripped", "partial", "canary_people", "canary_false"}),
 }
-INSPECTOR_NUMBERS = frozenset({"people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms"})
+INSPECTOR_NUMBERS = frozenset({"people", "inspected", "skipped", "over_budget", "failed", "items", "pushed", "duration_ms",
+                               "tripped", "partial", "canary_people", "canary_false"})
 _MAX_COUNT = 10_000_000
 
 _request_id: ContextVar[str | None] = ContextVar("bubbles_request_id", default=None)
@@ -117,13 +121,14 @@ NOTE_VALUES: dict[str, frozenset] = {
                              "small_talk", "safety_followup", "recall", "remembered", "own_data", "knowledge", "companion", "consent_needed", "empty"}),
     "safety_level": frozenset({"GREEN", "AMBER", "RED"}),
     "ai_called": frozenset({True, False}),
+    "stream_replaced": frozenset({True, False}),
 }
 
 
 # Events whose one field may only be one of these fixed names; anything else drops the whole event (no free text can arrive this way).
 FUNNEL_STEPS = ("core", "extras", "later", "completed", "under_18")
 CLIENT_CODES = ("render_error", "unhandled_rejection", "chunk_load_failed", "api_unreachable", "sign_in_refresh_failed", "stream_fallback")
-INSPECTOR_EVENTS = ("batch", "feedback")
+INSPECTOR_EVENTS = ("batch", "feedback", "canary")
 INSPECTOR_ACTIONS = ("useful", "later", "fewer", "answered")
 INSPECTOR_ITEM_KINDS = ("insight", "question", "nudge", "milestone", "care", "review")
 FIELD_ENUMS: dict[str, dict[str, frozenset]] = {"funnel": {"step": frozenset(FUNNEL_STEPS)}, "client": {"code": frozenset(CLIENT_CODES)},
@@ -137,7 +142,7 @@ NEW_KINDS = frozenset({"funnel", "client", "inspector"})
 # (saving). ctx and rag run side by side, so their sum can exceed the request's own time. Numbers only, a fixed set of names.
 STAGES = ("pre", "ctx", "rag", "ai", "post")
 STAGE_FIELDS = tuple(f"stage_{name}_ms" for name in STAGES)
-NOTE_NUMBERS = frozenset(STAGE_FIELDS)
+NOTE_NUMBERS = frozenset(STAGE_FIELDS) | {"stream_first_ms"}   # stream_first_ms: time to the first checked sentence (chat stream only)
 _MAX_STAGE_MS = 600_000.0
 
 
@@ -345,6 +350,25 @@ def stored_events(since: datetime, kinds: list[str] | None = None, *, request_id
             and (not before or e["at"] < before) and (not until or e["at"] < until.isoformat())]
     rows.reverse()
     return rows[:cap], len(rows) > cap, "memory"
+
+
+def last_api(route: str, *, status: int = 200) -> str | None:
+    """When the newest request to one route (a route template) with this status was recorded: the stored events first, then memory. None when never seen."""
+    if _persist_enabled() and status_ok_to_read():
+        try:
+            rows = (_db().table(TABLE).select("at").eq("kind", "api").eq("data->>route", route).eq("data->>status", str(status))
+                    .order("at", desc=True).limit(1).execute().data or [])
+            if rows:
+                return str(rows[0]["at"])
+        except Exception:  # noqa: BLE001 - memory below still answers
+            pass
+    mine = [e["at"] for e in memory_events(datetime.fromtimestamp(0, timezone.utc))
+            if e["kind"] == "api" and e["data"].get("route") == route and e["data"].get("status") == status]
+    return max(mine) if mine else None
+
+
+def status_ok_to_read() -> bool:
+    return status["mode"] != "not_set_up"
 
 
 def reset_for_tests() -> None:

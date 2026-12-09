@@ -78,6 +78,19 @@ PURPOSES: dict[str, dict[str, Any]] = {
                        "Your messages are never kept, and nothing links a reply to you. You can stop at any time.",
         "text_version": "2026-11a", "available": True,
     },
+    "family_care": {
+        "title": "Keep notes for a parent or another older relative",
+        "description": "Lets you keep a small, separate record for up to two adults you care for: their readings, medicines, symptoms and doctor visits, so you can bring a clear "
+                       "summary to their doctor. It stays apart from your own data and is never used in your insights, your chat or by any outside AI. Removing a person deletes "
+                       "everything about them. You confirm that the person knows you keep these notes and is fine with it.",
+        "text_version": "2026-12a", "available": True,
+    },
+    "quit_support": {
+        "title": "Keep a private plan to cut down or stop",
+        "description": "Lets Bubbles keep your plan, your check-ins and any urges you log for tobacco, alcohol or porn. It stays private to you: it is never shown to a partner, "
+                       "never sent to an outside AI, and never appears in a phone notification, an email or on a lock screen. Turning it off deletes all of it.",
+        "text_version": "2026-12a", "available": True,
+    },
     "push_notifications": {
         "title": "Reminders on your phone",
         "description": "Bubbles sends gentle reminders to this phone. They never contain health details.",
@@ -317,6 +330,9 @@ def _after_change(db: Any, uid: str, purpose: str, granted: bool) -> None:
             model = person_model.load(db, uid, fresh=True)
             stars_lens.clear_priors(model)
             person_model.save(db, uid, model)
+        elif purpose == "quit_support" and not granted:   # the plan, the check-ins and the urges go with the yes
+            import quit as quit_support
+            quit_support.delete_all(db, uid)
         elif purpose == "email_reminders":
             _mirror_channel(db, uid, "email", granted)
         elif purpose == "push_notifications":

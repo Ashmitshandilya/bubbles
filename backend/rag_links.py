@@ -24,7 +24,7 @@ LINK_DOCS: dict[str, list[str]] = {
     "activity-sleep": ["Regular exercise improves sleep quality", "Benefits of exercise: overview"],
     "hydration-symptom": ["Dehydration: overview", "Dehydration symptoms: thirst"],
     "sleep-symptom": ["10 headache triggers: overview", "Heart palpitations: causes, treatment and self-care"],
-    "food-sleep": ["Evidence-aligned sleep habits", "Alcohol may hasten sleep onset", "Up to 400 mg/day caffeine"],
+    "food-sleep": ["Evidence-aligned sleep habits", "Alcohol may hasten sleep onset", "Up to 400 mg/day caffeine", "Caffeine and sleep: how much is too much"],
     "heart-sleep": ["Heart palpitations: causes, treatment and self-care", "Adults need 7"],
     "cycle-mood": ["Mood changes before and during periods are common", "Common physical and emotional PMS symptoms"],
     "cycle-sleep": ["Sleep is often worse in the late luteal", "Women's sleep is affected"],
@@ -47,7 +47,10 @@ LINK_DOCS: dict[str, list[str]] = {
     "cycle-thyroid": ["Thyroxine (T4) test", "Triiodothyronine (T3) tests", "Iodine: a plain fact sheet", "Underactive thyroid (hypothyroidism): causes, treatment and self-care", "TSH (thyroid stimulating hormone) test",
                       "Hypothyroidism (underactive thyroid)", "Hyperthyroidism (overactive thyroid)", "Common reasons periods become irregular or stop"],
     "cycle-hormones": ["Testosterone test", "Estrogen test", "Progesterone test", "Prolactin test", "FSH (follicle stimulating hormone) test",
-                       "PCOS (polycystic ovary syndrome)", "Common reasons periods become irregular or stop"],
+                       "PCOS (polycystic ovary syndrome)", "Polycystic ovary syndrome (PCOS): symptoms", "Common reasons periods become irregular or stop"],
+    # evidence reading list (documents added by rag_nutrient_ingest.py --manifest rag_evidence_manifest.json)
+    "air-cough": ["Outdoor air pollution and health", "Household air pollution and health"],
+    "cycle-hotflush": ["Menopause and perimenopause symptoms", "Perimenopause and menopause"],
 }
 LINK_QUERY = {
     "mood-sleep": "sleep and mood link", "activity-mood": "exercise and mood", "activity-sleep": "exercise and sleep",
@@ -56,11 +59,13 @@ LINK_QUERY = {
     "sleep-weight": "sleep and weight", "stress-weight": "stress and weight appetite", "cycle-stress": "stress and periods",
     "fatigue-sleep": "tiredness and sleep", "cycle-fatigue": "heavy periods tiredness iron",
     "fatigue-labs": "tiredness anaemia thyroid", "labs-weight": "underactive thyroid weight gain", "cycle-labs": "periods anaemia thyroid",
+    "air-cough": "air pollution and cough", "cycle-hotflush": "menopause hot flushes and sleep",
     "fatigue-nutrient": "tiredness vitamin or mineral deficiency blood test", "hair-iron": "hair fall iron ferritin",
     "mood-vitamind": "vitamin D and mood", "b12-diet": "vitamin B12 vegetarian vegan diet", "cycle-thyroid": "thyroid and periods", "cycle-hormones": "hormones and periods pcos",
 }
 SERIES_DOMAIN = {"sleep_hours": "sleep", "sleep_quality": "sleep", "mood": "mood", "activity_minutes": "activity", "hydration_ml": "hydration",
-                 "symptom_severity": "symptom", "calories": "food", "resting_hr": "heart", "luteal": "cycle"}
+                 "symptom_severity": "symptom", "calories": "food", "resting_hr": "heart", "luteal": "cycle",
+                 "caffeine_drinks": "food", "alcohol_drinks": "food", "steps": "activity"}
 _WORDS = {   # English + common Hinglish
     "sleep": r"sleep|slept|insomnia|bedtime|neend|\bnaps?\b",
     "mood": r"mood|depress|\bsad\b|anxi|udaas|mental health",
@@ -74,6 +79,9 @@ _WORDS = {   # English + common Hinglish
     "weight": r"weight|obes|overweight|\bbmi\b",
     "fatigue": r"\btired|fatigue|exhaust|low energy|thakan|kamzori|weakness",
     "labs": r"thyroid|anaemi|anemi|\biron\b|vitamin d|\bb12\b|haemoglobin|hemoglobin|\bhb\b",
+    "air": r"pollut|air quality|\baqi\b|smog|pm ?2\.?5|\bair\b",
+    "cough": r"cough|khansi|khasi|खांसी|खाँसी",
+    "hotflush": r"hot flush|hot flash|night sweat",
 }
 _RX = {k: re.compile(v, re.I) for k, v in _WORDS.items()}
 

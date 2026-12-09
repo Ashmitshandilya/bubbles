@@ -9,7 +9,8 @@ import NotFound from "../not-found";
 import { useApi, useAuth } from "../../components/Providers";
 import { ApiAlert } from "../../components/Navigation";
 import { BubblesMascot } from "../../components/BubblesMascot";
-import { OVERALL_RANGES, RANGES, TABS, parseView, rangeFor, viewSearch, type TabId, type ViewRange } from "./format";
+import { INSIGHT_RANGES, OVERALL_RANGES, RANGES, TABS, parseView, rangeFor, viewSearch, type TabId, type ViewRange } from "./format";
+import { AlertsStrip } from "./alerts-strip";
 import { AdminContext, Pill, type AdminCtx, type Me, type Persistence } from "./kit";
 import { RequestDialog } from "./panels";
 import { PANELS } from "./registry";
@@ -146,7 +147,7 @@ export function AdminClient() {
   if (loading || me === null) return <Opening />;
 
   const spec = PANELS[view.tab];
-  const ctx: AdminCtx = { me, adminFetch, openRequest: (id) => go({ request: id }) };
+  const ctx: AdminCtx = { me, adminFetch, openRequest: (id) => go({ request: id }), openTab: (tab) => go({ tab }) };
   return (
     <AdminContext.Provider value={ctx}>
       <div className="min-h-dvh bg-blush text-ink">
@@ -163,10 +164,11 @@ export function AdminClient() {
         <ApiAlert onRetry={checkApiHealth} />
         <main id="main" className="mx-auto w-full max-w-content px-4 pb-16 pt-5 sm:px-8">
           <MemoryBanner persistence={me.persistence} />
-          <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <AlertsStrip />
+          <div className="mb-5 flex flex-col gap-3">
             <Tabs tab={view.tab} onTab={(tab, push = true) => go({ tab }, push)} />
             {spec.ranges !== "none" && (
-              <RangePicker range={view.range} ranges={spec.ranges === "overall" ? OVERALL_RANGES : RANGES} onRange={(range) => go({ range }, false)} />
+              <RangePicker range={view.range} ranges={spec.ranges === "overall" ? OVERALL_RANGES : spec.ranges === "insights" ? INSIGHT_RANGES : RANGES} onRange={(range) => go({ range }, false)} />
             )}
           </div>
           <div id="admin-panel" role="tabpanel" aria-labelledby={`tab-${view.tab}`} className="space-y-5">

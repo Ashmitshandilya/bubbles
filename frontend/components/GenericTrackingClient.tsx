@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useApi } from "./Providers";
 import {
   Choices, DateField, DetailChips, Disclaimer, EmptyState, EntryNote, EntryRow, History, LastLogged, LogButton, LogSheet, SavedToast, SIGNALS,
@@ -76,6 +76,10 @@ interface GenericTrackingClientProps {
   historyTitle?: string;
   /** A note shown above the history that is not part of the form (for example when to seek urgent care). */
   callout?: { title: string; text: string };
+  /** A second button beside the hero's log button (the Labs page offers "Read a report"). */
+  heroExtra?: ReactNode;
+  /** Shown between the summary and the history (the Labs page shows each test's trend). */
+  afterStats?: ReactNode;
 }
 
 export function GenericTrackingClient(props: GenericTrackingClientProps) {
@@ -123,7 +127,7 @@ function humanize(key: string): string {
 
 function GenericTracker({
   title, kicker, description, endpoint, signal, icon, fields, stats, logLabel, sheetTitle, submitLabel,
-  emptyTitle, entryLabel, titleField, requireOneOf, historyTitle, callout,
+  emptyTitle, entryLabel, titleField, requireOneOf, historyTitle, callout, heroExtra, afterStats,
 }: GenericTrackingClientProps) {
   const { entries: storedEntries, status, error, retry, save, remove, update, freshId } = useTracker(endpoint, 30);
   const { databaseStatus } = useApi();
@@ -298,7 +302,7 @@ function GenericTracker({
 
   return (
     <>
-      <TrackerHero signal={signal} icon={icon} kicker={kicker} title={title} why={description} action={log} />
+      <TrackerHero signal={signal} icon={icon} kicker={kicker} title={title} why={description} action={heroExtra ? <div className="flex flex-col gap-2 sm:flex-row">{log}{heroExtra}</div> : log} />
       {callout && (
         <aside role="note" className="rounded-3xl border-2 border-[#FFD3C2] bg-tint-urgent p-4 sm:p-5">
           <h2 className="m-0 text-body font-extrabold text-bubbles-urgent">{callout.title}</h2>
@@ -327,6 +331,7 @@ function GenericTracker({
         </div>
       )}
       {status === "ready" && entries.length > 0 && <StatGrid signal={signal} stats={shownStats.map((spec) => computeStat(spec, entries))} />}
+      {status === "ready" && afterStats}
       <History
         onDelete={remove}
         onEdit={editEntry}

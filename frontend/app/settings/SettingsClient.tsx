@@ -8,6 +8,8 @@ import { COMPAT_FIX_FILE, MESSAGES, databaseSummary } from "../lib/connection";
 import type { PartnerSharingStatus } from "../lib/partner-sharing";
 import { VeilSwitch } from "../../components/PrivacyVeil";
 import { KeepSignedInRow, TwoStepCard } from "../../components/settings/SignInSecurity";
+import { PasskeyRow } from "../../components/settings/PasskeyRow";
+import { AppLockRow } from "../../components/settings/AppLockRow";
 import { AppearanceRow } from "../../components/settings/AppearanceRow";
 import { CrashReportsRow } from "../../components/settings/CrashReportsRow";
 import { DailyLookRow } from "../../components/settings/DailyLookRow";
@@ -104,6 +106,9 @@ function Settings() {
           </li>
         </ul>
         <TwoStepCard />
+        <dl className="m-0 divide-y-2 divide-line empty:hidden">
+          <PasskeyRow rowClass={ROW} />
+        </dl>
       </Group>
 
       <Group id="notifications" title="Reminders">
@@ -164,6 +169,7 @@ function Settings() {
                 <VeilSwitch labelledBy="veil-label" describedBy="veil-hint" />
               </dd>
             </div>
+            <AppLockRow rowClass={ROW} />
             <AppearanceRow rowClass={ROW} />
             <CrashReportsRow rowClass={ROW} />
           </dl>

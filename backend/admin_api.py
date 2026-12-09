@@ -12,9 +12,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+import admin_alerts
+import admin_insights
+import admin_lab
 import admin_settings
+import admin_todo
+import admin_wording
 import ops_metrics
 import ops_telemetry
 import ops_rollups
@@ -25,6 +30,7 @@ RANGES = {"15m": timedelta(minutes=15), "1h": timedelta(hours=1), "6h": timedelt
           "7d": timedelta(days=7), "30d": timedelta(days=30)}
 RANGE_PATTERN = "^(15m|1h|6h|24h|7d|30d)$"
 OVERALL_RANGE_PATTERN = "^(1h|24h|7d|30d|all)$"
+INSIGHT_RANGE_PATTERN = "^(24h|7d|30d)$"
 NOW_WINDOW = timedelta(minutes=5)
 LIVE_REFRESH_SECONDS = 3
 PAGE_MAX = 200
@@ -77,14 +83,39 @@ def _keyless_health_pool() -> bool:
     return ai_provider.ALLOW_KEYLESS_AI and ai_provider.ALLOW_KEYLESS_HEALTH_DATA
 
 
+class LearnReview(BaseModel):
+    slug: str = Field(max_length=60)
+    reviewed: bool
+
+
+class WaitlistSend(BaseModel):
+    confirm: bool
+
+
 class PlaybookChange(BaseModel):
     action: str
     guidance_text: str | None = None
 
 
 class SettingChange(BaseModel):
-    key: str
-    value: bool | int
+    key: str = Field(max_length=80)
+    value: bool | int | float | str
+    reason: str = Field(min_length=3, max_length=120)   # every change says why (it is kept with who, when, old and new)
+
+
+class SettingRollback(BaseModel):
+    key: str = Field(max_length=80)
+    reason: str = Field(min_length=3, max_length=120)
+
+
+class SettingPreview(BaseModel):
+    key: str = Field(max_length=80)
+    value: bool | int | float | str
+
+
+class LabRun(BaseModel):
+    persona: str = Field(max_length=60)
+    proposed: dict[str, bool | int | float] | None = Field(default=None, max_length=8)
 
 
 def build_admin_router(database_report: Callable[[], dict[str, Any]], db: Any = None) -> APIRouter:
@@ -229,18 +260,97 @@ def build_admin_router(database_report: Callable[[], dict[str, Any]], db: Any = 
                 "users": people, "consent": ops_snapshots.consent_rates(db), "community": ops_snapshots.community(db),
                 "push": ops_snapshots.push(db), "rollups": got["rollups"], "persistence": _persistence()}
 
+    PREVIEWS = ("link_gate_t", "inbox_items", "inbox_push_per_week")
+
     @router.get("/settings")
     def settings():
-        return {"status": "success", "generated_at": _now().isoformat(), "settings": admin_settings.describe(),
+        rows = [{**row, "preview": row["key"] in PREVIEWS} for row in admin_settings.describe()]
+        return {"status": "success", "generated_at": _now().isoformat(), "settings": rows, "groups": list(admin_settings.GROUPS),
                 "persisted": admin_settings.state["persisted"], "chain": _chain()}
 
     @router.put("/settings")
     def change_setting(change: SettingChange, admin_id: str = Depends(_admin)):
         try:
-            result = admin_settings.update(change.key, change.value, actor=admin_id)
+            result = admin_settings.update(change.key, change.value, actor=admin_id, reason=change.reason)
         except ValueError as error:
             raise HTTPException(status_code=422, detail={"code": str(error), "message": "That setting or value is not allowed."}) from error
         return {"status": "success", **result}
+
+    @router.post("/settings/rollback")
+    def rollback_setting(change: SettingRollback, admin_id: str = Depends(_admin)):
+        try:
+            result = admin_settings.rollback(change.key, actor=admin_id, reason=change.reason)
+        except ValueError as error:
+            code = str(error)
+            raise HTTPException(status_code=409 if code == "nothing_to_roll_back" else 422,
+                                detail={"code": code, "message": "There is no earlier value to go back to." if code == "nothing_to_roll_back" else "That setting is not allowed."}) from error
+        return {"status": "success", **result}
+
+    @router.get("/settings/history")
+    def setting_history(key: str = Query(..., max_length=80)):
+        if admin_settings.spec_for(key) is None:
+            raise HTTPException(status_code=422, detail={"code": "unknown_setting", "message": "That setting is not allowed."})
+        return {"status": "success", "key": key, "changes": admin_settings.history(key)}
+
+    @router.post("/settings/preview")
+    def preview_setting(body: SettingPreview):
+        """What a proposed value would do, in one sentence, where it can be worked out (synthetic people, or counts of groups of 20 or more)."""
+        if body.key not in PREVIEWS:
+            raise HTTPException(status_code=422, detail={"code": "no_preview", "message": "This setting has no preview."})
+        try:
+            value = admin_settings._validate(body.key, body.value)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail={"code": str(error), "message": "That value is not allowed."}) from error
+        if body.key == "link_gate_t":
+            text = admin_lab.preview_gate(float(value))
+        elif body.key == "inbox_items":
+            text = admin_lab.preview_items(int(value))
+        else:
+            text = admin_insights.push_preview(int(value), admin_insights.collect(db)["prefs"]["push_week"]) or "Not enough people got a notification last week to say (fewer than 20)."
+        return {"status": "success", "key": body.key, "value": value, "text": text}
+
+    @router.get("/insights")
+    def insights(range_: str = Query("7d", alias="range", pattern=INSIGHT_RANGE_PATTERN)):
+        """How the daily look and the learning loop are doing: runs, the canary, reactions by kind and area, phone notifications and the ledger. Groups of 20 or more."""
+        since, _until = _window(range_)
+        view = admin_insights.runs_view(since)
+        counts = admin_insights.collect(db)
+        return {"status": "success", **_meta(view["source"], view["capped"], range_), "min_group": admin_insights.MIN_GROUP, "runs": view["runs"], "canary": view["canary"],
+                "items": counts["items"], "prefs": counts["prefs"], "ledger": counts["ledger"], "counts_at": counts["generated_at"],
+                "inspector_on": admin_settings.get("inspector_enabled") is not False, "link_gate_t": admin_settings.get("link_gate_t")}
+
+    @router.get("/wording")
+    def wording():
+        """Every fixed wording the daily look can say, where it is used, how useful people found it (groups of 20 or more) and whether it is paused."""
+        counts = admin_insights.collect(db)["items"]
+        keys = [{**row, "paused": admin_settings.get(f"wording_paused.{row['key']}") is True or admin_settings.get(f"kind_paused.{row['kind']}") is True,
+                 "key_paused": admin_settings.get(f"wording_paused.{row['key']}") is True, "kind_paused": admin_settings.get(f"kind_paused.{row['kind']}") is True,
+                 "usage": counts["wording"].get(row["key"])} for row in admin_wording.KEYS.values()]
+        return {"status": "success", "generated_at": _now().isoformat(), "window_days": counts["window_days"], "min_group": admin_insights.MIN_GROUP,
+                "kinds": [{"kind": k, "paused": admin_settings.get(f"kind_paused.{k}") is True, "usage": next((c for c in counts["kinds"] if c["key"] == k), None)}
+                          for k in admin_wording.KINDS], "keys": keys}
+
+    @router.get("/lab/personas")
+    def lab_personas():
+        return {"status": "success", "personas": admin_lab.personas(), "synthetic": True}
+
+    @router.post("/lab/run")
+    def lab_run(body: LabRun):
+        try:
+            return {"status": "success", **admin_lab.run(body.persona, body.proposed)}
+        except LookupError as error:
+            raise HTTPException(status_code=404, detail="Not Found") from error
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail={"code": str(error), "message": "That setting or value is not allowed."}) from error
+
+    @router.get("/todo")
+    def todo():
+        return {"status": "success", **admin_todo.build(db)}
+
+    @router.get("/alerts")
+    def alerts():
+        found = admin_alerts.evaluate(database_report, _chain())
+        return {"status": "success", "generated_at": _now().isoformat(), "alerts": found, "phone": admin_settings.get("alerts_push") is True}
 
     @router.get("/audit")
     def audit(range_: str = Query("7d", alias="range", pattern=RANGE_PATTERN), limit: int = Query(100, ge=1, le=PAGE_MAX)):
@@ -264,6 +374,45 @@ def build_admin_router(database_report: Callable[[], dict[str, Any]], db: Any = 
             code = str(error)
             raise HTTPException(status_code=404 if code == "not_found" else 422, detail={"code": code, "message": "That change is not allowed."}) from error
         ops_telemetry.record("audit", action=f"playbook_{change.action}", target="playbook", new=1, outcome="done", actor=admin_id)
+        return {"status": "success", **result}
+
+    @router.get("/launch")
+    def launch():
+        import launch_kit
+        import learn_pages
+        import notifications
+        return {"status": "success", "generated_at": _now().isoformat(), "waitlist": launch_kit.waitlist_count(db),
+                "play_url_set": bool(os.getenv("PLAY_STORE_URL")), "email_ready": notifications.smtp_configured(),
+                "pages": learn_pages.admin_view(db)}
+
+    @router.post("/launch/learn")
+    def launch_learn(change: LearnReview, admin_id: str = Depends(_admin)):
+        import launch_kit
+        import learn_pages
+        if change.slug in learn_pages.slugs() and change.reviewed and not learn_pages.can_review(db, change.slug):
+            raise HTTPException(status_code=409, detail="Every source of this page must be in the evidence store first.")
+        try:
+            launch_kit.mark_reviewed(db, change.slug, change.reviewed, learn_pages.slugs())
+        except ValueError as error:
+            raise HTTPException(status_code=404, detail="Not Found") from error
+        except Exception as error:  # noqa: BLE001 - the table is not there yet
+            raise HTTPException(status_code=503, detail="Apply the launch kit migration first.") from error
+        ops_telemetry.record("audit", action="learn_reviewed" if change.reviewed else "learn_unreviewed", target="learn", new=1, outcome="done", actor=admin_id)
+        return {"status": "success", "pages": learn_pages.admin_view(db)}
+
+    @router.post("/launch/waitlist/send")
+    def launch_waitlist_send(body: WaitlistSend, admin_id: str = Depends(_admin)):
+        import launch_kit
+        import notifications
+        if not body.confirm:
+            raise HTTPException(status_code=422, detail="Confirm the send.")
+        if not notifications.smtp_configured():
+            raise HTTPException(status_code=409, detail="Email is not set up on the server (SMTP_HOST).")
+        try:
+            result = launch_kit.send_waitlist(db, os.getenv("PLAY_STORE_URL", ""), notifications.send_email)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail="Set PLAY_STORE_URL to the https Google Play page of the app first.") from error
+        ops_telemetry.record("audit", action="waitlist_sent", target="waitlist", new=result["sent"], outcome="done" if not result["failed"] else "error", actor=admin_id)
         return {"status": "success", **result}
 
     @router.post("/cache/clear")

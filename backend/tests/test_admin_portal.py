@@ -271,8 +271,8 @@ def test_everything_paused_gives_the_calm_fallback_message_without_calling_anyon
 def test_only_known_chain_names_can_be_paused(admin_env):
     c, h = admin_env.client, bearer(admin_env.tokens.admin)
     for key in ("provider_paused.KeylessAI", "provider_paused.Kilo", "ALLOW_PAID_AI", "safety.rules", "provider_paused.Groq "):
-        assert c.put("/admin/settings", json={"key": key, "value": True}, headers=h).status_code == 422
-    assert c.put("/admin/settings", json={"key": "provider_paused.Groq", "value": True}, headers=h).status_code == 200
+        assert c.put("/admin/settings", json={"key": key, "value": True, "reason": "test"}, headers=h).status_code == 422
+    assert c.put("/admin/settings", json={"key": "provider_paused.Groq", "value": True, "reason": "test"}, headers=h).status_code == 200
     assert admin_settings.is_paused("Groq")
 
 
@@ -280,14 +280,14 @@ def test_only_known_chain_names_can_be_paused(admin_env):
 
 def test_every_settings_change_is_audited_with_old_and_new_values(admin_env):
     c, h = admin_env.client, bearer(admin_env.tokens.admin)
-    assert c.put("/admin/settings", json={"key": "telemetry_retention_days", "value": 30}, headers=h).status_code == 200
+    assert c.put("/admin/settings", json={"key": "telemetry_retention_days", "value": 30, "reason": "keep a month"}, headers=h).status_code == 200
     assert ops_telemetry.retention_days == 30
-    assert c.put("/admin/settings", json={"key": "telemetry_retention_days", "value": 0}, headers=h).status_code == 422
+    assert c.put("/admin/settings", json={"key": "telemetry_retention_days", "value": 0, "reason": "too short"}, headers=h).status_code == 422
     changed = [e["data"] for e in _events("audit") if e["data"]["action"] == "setting_changed"]
     assert changed == [{"action": "setting_changed", "target": "telemetry_retention_days", "old": 14, "new": 30, "actor": ADMIN,
-                        "outcome": changed[0]["outcome"]}]
+                        "reason": "keep a month", "outcome": changed[0]["outcome"]}]
     assert any(e["data"]["action"] == "setting_rejected" for e in _events("audit"))
-    c.put("/admin/settings", json={"key": "my secret typed text", "value": True}, headers=h)
+    c.put("/admin/settings", json={"key": "my secret typed text", "value": True, "reason": "test"}, headers=h)
     assert "my secret typed text" not in json.dumps(_events("audit"))
     listed = {s["key"] for s in c.get("/admin/settings", headers=h).json()["settings"]}
     assert "telemetry_retention_days" in listed and "provider_paused.Gemini" in listed and "cache_enabled.sign_in" in listed
@@ -457,5 +457,5 @@ def test_every_event_field_and_kind_is_documented_in_the_admin_readme():
 
 def test_stage_numbers_are_on_the_api_allow_list_as_numbers_only():
     stages = {f"stage_{name}_ms" for name in ops_telemetry.STAGES}
-    assert stages <= ops_telemetry.FIELDS["api"] and stages == set(ops_telemetry.NOTE_NUMBERS)
+    assert stages <= ops_telemetry.FIELDS["api"] and stages <= set(ops_telemetry.NOTE_NUMBERS)
     assert not stages & set(ops_telemetry.NOTE_VALUES)   # no value list: a stage field can only ever hold a number

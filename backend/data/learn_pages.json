@@ -1,0 +1,94 @@
+[
+ {
+  "slug": "sleep",
+  "title": "Sleep: how much and what gets in the way",
+  "urls": [
+   "https://medlineplus.gov/healthysleep.html"
+  ]
+ },
+ {
+  "slug": "hydration",
+  "title": "Water and staying hydrated",
+  "urls": [
+   "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/"
+  ]
+ },
+ {
+  "slug": "iron",
+  "title": "Iron: what it does and where it comes from",
+  "urls": [
+   "https://ods.od.nih.gov/factsheets/Iron-Consumer/"
+  ]
+ },
+ {
+  "slug": "ferritin-test",
+  "title": "The ferritin blood test",
+  "urls": [
+   "https://medlineplus.gov/lab-tests/ferritin-blood-test/"
+  ]
+ },
+ {
+  "slug": "vitamin-d",
+  "title": "Vitamin D: sun, food and who may get too little",
+  "urls": [
+   "https://ods.od.nih.gov/factsheets/VitaminD-Consumer/"
+  ]
+ },
+ {
+  "slug": "vitamin-d-test",
+  "title": "The vitamin D blood test",
+  "urls": [
+   "https://medlineplus.gov/lab-tests/vitamin-d-test/"
+  ]
+ },
+ {
+  "slug": "vitamin-b12",
+  "title": "Vitamin B12: food, risk groups and signs",
+  "urls": [
+   "https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/"
+  ]
+ },
+ {
+  "slug": "folate",
+  "title": "Folate: what it does and where it comes from",
+  "urls": [
+   "https://ods.od.nih.gov/factsheets/Folate-Consumer/"
+  ]
+ },
+ {
+  "slug": "blood-pressure",
+  "title": "Blood pressure basics",
+  "urls": [
+   "https://medlineplus.gov/highbloodpressure.html"
+  ]
+ },
+ {
+  "slug": "cycle-basics",
+  "title": "The menstrual cycle: what is typical",
+  "urls": [
+   "https://medlineplus.gov/menstruation.html"
+  ]
+ },
+ {
+  "slug": "stress",
+  "title": "Stress and what can help",
+  "urls": [
+   "https://www.nimh.nih.gov/health/publications/so-stressed-out-fact-sheet/index.shtml"
+  ]
+ },
+ {
+  "slug": "prediabetes-and-hba1c",
+  "title": "Prediabetes and the HbA1c test",
+  "urls": [
+   "https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance",
+   "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  ]
+ },
+ {
+  "slug": "tsh-test",
+  "title": "The TSH thyroid test",
+  "urls": [
+   "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+  ]
+ }
+]

@@ -320,3 +320,22 @@ def test_companion_is_told_the_trackers_newest_values_and_nothing_stale():
     assert "weight: 68.0 kg (150.0 lbs)" in latest_values_block(db, "user-1")
     client.delete(f"/health/weight/{newest['id']}", headers=H)
     assert "weight: 74.8 kg (165.0 lbs)" in latest_values_block(db, "user-1")        # falls back to the older real entry
+
+
+def test_a_replayed_log_with_the_same_key_is_saved_once():
+    # The offline queue sends each log with a key chosen on the phone; a replay returns the first answer and saves nothing twice.
+    client, db = make_client()
+    key = {"X-Bubbles-Client-Key": "queue-key-0001", **H}
+    first = client.post("/health/hydration", json={"volume": 250}, headers=key)
+    again = client.post("/health/hydration", json={"volume": 250}, headers=key)
+    assert first.status_code == 201 and again.status_code == 201
+    assert again.json() == first.json()
+    assert len(db.rows["hydration_logs"]) == 1
+
+
+def test_a_key_is_checked_and_only_applies_to_its_own_person():
+    client, db = make_client()
+    assert client.post("/health/hydration", json={"volume": 250}, headers={"X-Bubbles-Client-Key": "bad key!", **H}).status_code == 422
+    assert client.post("/health/hydration", json={"volume": 250}, headers=H).status_code == 201
+    assert client.post("/health/hydration", json={"volume": 250}, headers=H).status_code == 201
+    assert len(db.rows["hydration_logs"]) == 2

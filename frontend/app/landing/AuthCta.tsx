@@ -6,9 +6,8 @@ import { isSupabaseConfigured, supabase } from "../../lib/supabase";
 import { warmApi } from "../../lib/warm-api";
 
 /**
- * Auth-aware call to action. Renders the signed-out version on the server and
- * on first paint (no hydration mismatch), then switches to "Open my Bubbles" when
- * a session exists.
+ * Auth-aware call to action. Renders the signed-out version on the server and on first paint (no hydration mismatch), then switches to
+ * "Open my Bubbles" when a session exists.
  */
 export function AuthCta({ variant }: { variant: "nav" | "hero" | "final" }) {
   const [signedIn, setSignedIn] = useState(false);
@@ -28,35 +27,43 @@ export function AuthCta({ variant }: { variant: "nav" | "hero" | "final" }) {
     };
   }, []);
 
-  const size = variant === "nav" ? "cw-btn--sm" : "cw-btn--lg";
-
+  const size = variant === "nav" ? "ld-btn--sm" : "";
   if (signedIn) {
     return (
-      <div className={`cw-cta cw-cta--${variant}`}>
-        <Link href="/dashboard" className={`cw-btn cw-btn--primary ${size}`}>
+      <div className={`ld-ctas ld-ctas--${variant}`}>
+        <Link href="/dashboard" className={`ld-btn ld-btn--hot ${size}`} data-cursor-label="">
           Open my Bubbles
-          <ArrowIcon />
+          <Arrow />
         </Link>
       </div>
     );
   }
-
   return (
-    <div className={`cw-cta cw-cta--${variant}`}>
-      {variant !== "hero" && (
-        <Link href="/login" className={`cw-btn cw-btn--ghost ${size}`}>
+    <div className={`ld-ctas ld-ctas--${variant}`}>
+      {variant === "nav" && (
+        <Link href="/login" className="ld-btn ld-btn--line ld-btn--sm">
           Sign in
         </Link>
       )}
-      <Link href="/login?mode=signup" className={`cw-btn cw-btn--primary ${size}`}>
-        Start with Bubbles
-        <ArrowIcon />
+      <Link href="/login?mode=signup" className={`ld-btn ld-btn--hot ${size}`}>
+        {variant === "nav" ? "Start" : "Start with Bubbles"}
+        {variant !== "nav" && <Arrow />}
       </Link>
+      {variant === "hero" && (
+        <a href="#scan" className="ld-btn ld-btn--line">
+          See how it reads you
+        </a>
+      )}
+      {variant === "final" && (
+        <Link href="/android" className="ld-btn ld-btn--line">
+          Get the Android app
+        </Link>
+      )}
     </div>
   );
 }
 
-function ArrowIcon() {
+function Arrow() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 12h14M13 6l6 6-6 6" />

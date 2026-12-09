@@ -513,6 +513,9 @@
 .pearl-chip { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .pearl-chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: #1E1B2E; }
 .dusk .pearl-chip[aria-pressed="true"] { background: #3B2F52; border-color: var(--dusk-accent); color: var(--dusk-text); }
+/* A word the draft studio underlines: a wavy line, not a colour alarm, so it reads as "look here" and never as "wrong". */
+.pearl-flag { background: transparent; color: inherit; text-decoration: underline wavy; text-decoration-color: var(--brand); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.dusk .pearl-flag { text-decoration-color: var(--dusk-accent); }
 .pearl-bubbles { display: flex; justify-content: space-between; align-items: flex-end; margin: 22px 0 0; padding: 0; list-style: none; width: 100%; }
 .pearl-bubble { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 4px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
 .pearl-bubble:focus-visible { outline: 3px solid var(--mind); outline-offset: 2px; border-radius: 12px; }
@@ -617,6 +620,12 @@ p, li { text-wrap: pretty; }
   --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.28);
   --scan-aurora: 0.26;
   --scan-grain: 0.07;
+  /* Steel for chains and the soap-film rim (plan 3.11): decoration only, never a status or a data colour. */
+  --scan-steel-hi: #EEF3FA;
+  --scan-steel-mid: #9AA5B6;
+  --scan-steel-lo: #4B5568;
+  --scan-film: conic-gradient(from 200deg, #FF9AD0, #FFE08A, #8AFFC8, #6AD7FF, #A89BFF, #FF9AD0);
+  --scan-film-alpha: 0.85;
 }
 
 [data-theme="scan-day"],
@@ -654,4 +663,9 @@ p, li { text-wrap: pretty; }
   --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.9);
   --scan-aurora: 0;
   --scan-grain: 0.035;
+  --scan-steel-hi: #AEB6C4;
+  --scan-steel-mid: #5A6372;
+  --scan-steel-lo: #2A303A;
+  --scan-film: conic-gradient(from 200deg, #C2477F, #A8791A, #0B7A52, #0F6FB0, #6A4FD6, #C2477F);
+  --scan-film-alpha: 0.7;
 }

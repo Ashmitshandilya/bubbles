@@ -32,13 +32,14 @@ function connectSources(): string[] {
 }
 
 /**
- * Content Security Policy for production pages. Scripts need 'unsafe-inline' because Next.js streams small inline scripts to hydrate each page;
- * everything else is closed: no plugins, no framing, no other form targets, no other base address, nothing loaded over plain http.
+ * Content Security Policy for production pages. Scripts need 'unsafe-inline' because Next.js streams small inline scripts to hydrate each page,
+ * and 'wasm-unsafe-eval' so the lab report reader's own WebAssembly (the text reader for photos, served from /reader) can start; that allows
+ * compiling WebAssembly only, never eval() or new Function(). Everything else is closed: no plugins, no framing, no other form targets, no other base address, nothing loaded over plain http.
  */
 export function contentSecurityPolicy(): string {
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -100,6 +101,7 @@ const nextConfig: NextConfig = {
             { source: "/:path*", headers: production ? [...SECURITY_HEADERS, { key: "Content-Security-Policy", value: contentSecurityPolicy() }] : SECURITY_HEADERS.filter((h) => h.key !== "Strict-Transport-Security") },
             // The 3D body model is a fixed 6 MB file: cache it for a week and let a stale copy serve while it refreshes.
             { source: "/models/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
+            { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
             // Share links carry a secret token in the address: never send it to another site as a referrer.
             { source: "/partner/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
             { source: "/cycle/partner/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },

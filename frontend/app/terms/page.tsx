@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { publicRobots } from "../../lib/seo";
 import { LegalPage } from "../legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Terms | Bubbles",
   description: "The rules for using Bubbles, in plain words.",
   alternates: { canonical: "/terms" },
+  robots: publicRobots(),
 };
 
 export default function TermsPage() {

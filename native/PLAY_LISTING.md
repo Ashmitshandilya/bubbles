@@ -94,3 +94,9 @@ any of them may keep or train on the text. Partner sharing sends summaries only 
 - [ ] Privacy policy URL live and mentions the Android app and in-app deletion (done on the site once PR #52's privacy edit is merged)
 - [ ] Tested on a real phone: sign-in, setup, offline log then sync, Fitness (including the strict-plan screening), Partner sharing, body map speed, Delete my account on a throwaway account
 - [ ] Closed test with 12 testers for 14 days
+
+## 7. Launch kit (Phase N, 2026-12-09)
+
+- **Waitlist:** the website's /android page has an email form for "Email me when it is on Google Play". The consent words are `frontend/app/android/waitlist.fixture.json` (version `2026-12a`). The owner sends the one "app is live" email from the admin Launch tab, after setting `PLAY_STORE_URL` (the https Play Store page) and `SMTP_HOST` on the server. Each address is deleted when its email has gone.
+- **Feature graphic:** `native/play/feature-graphic.png` (1024 x 500), drawn from the Night Scan look; generated from `native/play/feature-graphic.html` by `native/play/render-feature-graphic.mjs`.
+- **Screenshots:** synthetic demo data only; see `native/play/` for the set rendered from the preview server.

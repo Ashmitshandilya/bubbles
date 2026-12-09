@@ -16,6 +16,7 @@ import {
   useBubblesQuery,
 } from "../../components/hub/HubKit";
 import { formatWhen } from "../lib/dates";
+import { ConnectionsMap, ReviewsSection, TestsSection } from "./Loop";
 import { DetailsButton, InsightSheetProvider, useOpenItemFromUrl } from "./InsightDetailSheet";
 import { toDetail } from "./detail";
 import {
@@ -117,7 +118,13 @@ function Patterns() {
         ))}
       </div>
 
+      <ReviewsSection />
+
       <LinksSection />
+
+      <ConnectionsMap />
+
+      <TestsSection />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-labelledby="pattern-list-title" aria-busy={patterns.status === "loading"}>

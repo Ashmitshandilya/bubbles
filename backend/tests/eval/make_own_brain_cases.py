@@ -218,6 +218,32 @@ add("other",
     "tell me about my day", "what did i eat yesterday", "summarize my health", "what should i do today", "give me a tip", "good afternoon", "hey bubbles",
     "i feel something is wrong", "i'm not okay", "help", "i don't feel good")
 
+# ---- round 6 (Phase K, 2026-12-09): plain questions about how the app works. Answered from fixed cards written for each feature (kind "app"). ----
+add("knowledge",
+    "how do I edit a weight?", "how do I remove a weigh-in?", "how can I change a weight I logged wrongly?", "where do I edit my weight?",
+    "how do I delete a weight entry?", "how do I fix a wrong weight?", "what does the For you section do?", "what is the inbox?",
+    "what does the For you part on Today show?", "how do I turn off the daily look?", "how do I stop Bubbles looking at my logs each day?",
+    "how do I switch off the For you notes?", "how is my body clock worked out?", "what is my body clock?", "how does the body clock work?",
+    "how is body clock calculated?", "how do I turn on app lock?", "how does app lock work?", "what is app lock?",
+    "how do I lock Bubbles with my fingerprint?", "what is caring for a parent?", "how does caring for a parent work?",
+    "what does the caring for a parent page do?", "what is Bubbles Wrapped?", "when does Wrapped open?", "where do I find my Wrapped?",
+    "how do I add a lab result?", "how do I log a lab result?", "how do I add lab results?", "what is the understanding page?",
+    "what is understanding?", "how does Bubbles learn about me?",
+    "weight kaise edit karu?", "galat weight kaise theek karun?", "weight entry delete karni hai, kaise karu?", "weight badalna hai, kaise karu?",
+    "for you kya hai?", "inbox kya karta hai?", "for you mein kya aata hai?", "daily look band kaise karu?", "for you notes band karna hai, kya karu?",
+    "body clock kya hai?", "body clock kaise nikalte hain?", "body clock kaise banta hai?", "app lock kaise on karu?", "app lock kya hai?",
+    "fingerprint lock kaise lagau?", "caring for a parent kya hai?", "parents ka dhyan kaise rakhun app mein?", "wrapped kya hai?",
+    "wrapped kab khulega?", "wrapped kahan milega?", "lab result kaise add karu?", "lab result kaise daalun?", "understanding kya hai?",
+    "bubbles mujhe kaise samajhta hai?")
+add("other",
+    # medical or care questions that mention an app feature: never a card
+    "my body clock is off, is it a sign of a disease?", "why is my body clock so late?", "my heart is racing, how do I edit my weight?",
+    "is my lab result normal?", "is my lab photo uploaded?", "should I turn on app lock?", "can you delete all my data?",
+    "is my wrapped ready?", "my mother has diabetes, how do I care for her?", "how do I edit a weight, I have a heart condition?",
+    "what does understanding say about my health?", "why did my weight go up this week?", "my weight is 61 kg how do I log it",
+    "what should I do with my lab results?", "I have a fever, how do I add a lab result?", "for you says I should see a doctor, what do I do?",
+    "app lock is locking me out and I am scared", "mujhe kuch bhi samajh nahi aa raha, weight wala kya hai?")
+
 out = Path(__file__).with_name("own_brain_cases.jsonl")
 out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf8")
 print(Counter(r["expect"] for r in rows), len(rows))

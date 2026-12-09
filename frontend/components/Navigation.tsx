@@ -12,6 +12,7 @@ import { filterSections } from "../app/lib/experience";
 import { dockTabs } from "../app/lib/app-home";
 import { isNativeApp } from "../lib/native";
 import { connectionBanner, reconnectStatus } from "../app/lib/connection";
+import { OfflineQueueNote } from "./OfflineQueueNote";
 
 // Stroke-based 24x24 icon paths. One consistent set instead of platform-dependent
 // emoji, which render at different sizes and colors per OS.
@@ -24,6 +25,7 @@ const ICON_PATHS: Record<string, string> = {
   people: "M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 20v-1.5a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6",
   care: "M9 3h6v4h4v6h-4v4H9v-4H5V7h4z",
   cycle: "M20 11a8 8 0 1 0-1.5 5.5M20 4v7h-7",
+  quit: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8",
   symptoms: "M12 4 2.5 20h19L12 4zM12 10v4M12 17.3v.1",
   sleep: "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z",
   hydration: "M12 3s6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 12 3 12 3z",
@@ -99,9 +101,9 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     id: "track", label: "Track", icon: "activity", href: "/sleep",
-    match: ["/sleep", "/hydration", "/symptoms", "/eyes", "/vitals", "/weight", "/activity", "/nutrition"],
+    match: ["/sleep", "/calm", "/hydration", "/symptoms", "/eyes", "/vitals", "/weight", "/activity", "/nutrition"],
     tabs: [
-      { label: "Sleep", href: "/sleep" }, { label: "Water", href: "/hydration" }, 
+      { label: "Sleep", href: "/sleep" }, { label: "Calm", href: "/calm" }, { label: "Water", href: "/hydration" }, 
       { label: "Symptoms", href: "/symptoms" }, { label: "Eyes", href: "/eyes" }, { label: "Vitals", href: "/vitals" }, { label: "Weight", href: "/weight" },
       { label: "Activity", href: "/activity" }, { label: "Food", href: "/nutrition" },
     ],
@@ -114,6 +116,7 @@ export const SECTIONS: readonly Section[] = [
   {
     id: "cycle", label: "Cycle", icon: "cycle", href: "/cycle", match: ["/cycle"],
   },
+  { id: "quit", label: "Quit", icon: "quit", href: "/quit", match: ["/quit"] },
   {
     id: "fitness", label: "Fitness", icon: "fitness", href: "/fitness", match: ["/fitness"],
     tabs: [
@@ -133,8 +136,8 @@ export const SECTIONS: readonly Section[] = [
 
 /** Account pages: reached from the bottom of the menu and the profile button, not a main place. */
 export const ME: Section = {
-  id: "me", label: "Me", icon: "profile", href: "/profile", match: ["/profile", "/settings", "/notifications"],
-  tabs: [{ label: "Me", href: "/profile" }, { label: "Settings", href: "/settings" }, { label: "Reminders", href: "/notifications" }],
+  id: "me", label: "Me", icon: "profile", href: "/profile", match: ["/profile", "/settings", "/notifications", "/family"],
+  tabs: [{ label: "Me", href: "/profile" }, { label: "Settings", href: "/settings" }, { label: "Reminders", href: "/notifications" }, { label: "Family", href: "/family" }],
 };
 
 function isActive(pathname: string, href: string, exact = false) {
@@ -351,7 +354,9 @@ export function MobileNav(_props: { activeView?: string; onNavigate?: (id: strin
   const { experience } = useExperience();
   const current = sectionFor(pathname);
   // Android 2.0: a personal dock (Today, Body or Cycle or Mind, Talk, Track); the website keeps its fixed tabs.
-  const tabs = isNativeApp ? dockTabs(experience) : MOBILE_TABS;
+  // On the website the fixed tabs hold Cycle's slot for Quit when this profile has no Cycle and has Quit in the menu
+  const webTabs = experience && !experience.cycleVisible && experience.quit.shown ? MOBILE_TABS.map((t) => (t.id === "cycle" ? { id: "quit", label: experience.quit.name, href: "/quit", icon: "quit" } : t)) : MOBILE_TABS;
+  const tabs = isNativeApp ? dockTabs(experience) : webTabs;
   const onTab = tabs.some((tab) => (tab.href === "/body" ? pathname.startsWith("/body") : tab.id === current?.id));
   const tabLink = (item: (typeof tabs)[number]) => {
     const active = item.href === "/body" ? pathname.startsWith("/body") : current?.id === item.id && !(isNativeApp && pathname.startsWith("/body"));
@@ -583,6 +588,15 @@ function NoticeBanner({ kind, title, message, plain = false }: { kind: string; t
  * works, the database needs a one-time permission update) is a calm, dismissible note; healthy shows nothing.
  */
 export function ApiAlert({ connectionError, onRetry }: { connectionError?: string | null; onRetry?: () => void | Promise<void> }) {
+  return (
+    <>
+      <ConnectionBanner connectionError={connectionError} onRetry={onRetry} />
+      <OfflineQueueNote />
+    </>
+  );
+}
+
+function ConnectionBanner({ connectionError, onRetry }: { connectionError?: string | null; onRetry?: () => void | Promise<void> }) {
   const api = useApi();
   const banner = connectionBanner({
     apiStatus: api.apiStatus,

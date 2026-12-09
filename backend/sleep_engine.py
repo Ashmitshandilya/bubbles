@@ -251,7 +251,7 @@ def nap_summary(nights: list[dict], window_days: int) -> dict[str, Any]:
             "note": "Naps are shown separately and are not counted in your night score or sleep debt."}
 
 
-def _compare(label: str, with_: list[float], without: list[float]) -> dict[str, Any] | None:
+def compare(label: str, with_: list[float], without: list[float]) -> dict[str, Any] | None:
     if len(with_) < K.SLEEP_INSIGHT_MIN_PER_GROUP or len(without) < K.SLEEP_INSIGHT_MIN_PER_GROUP:
         return None
     if len(with_) + len(without) < K.SLEEP_INSIGHT_MIN_NIGHTS:
@@ -271,12 +271,12 @@ def tag_insights(nights: list[dict]) -> list[dict[str, Any]]:
     tagged = [n for n in nights if n["has_details"]]
     out = []
     for tag in K.SLEEP_TAGS:
-        found = _compare(TAG_LABELS[tag], [n["hours"] for n in tagged if tag in n["tags"]], [n["hours"] for n in tagged if tag not in n["tags"]])
+        found = compare(TAG_LABELS[tag], [n["hours"] for n in tagged if tag in n["tags"]], [n["hours"] for n in tagged if tag not in n["tags"]])
         if found:
             out.append({"tag": tag, **found})
     phased = [n for n in tagged if n["cycle_phase"]]
     for phase in PHASES:
-        found = _compare(f"the {phase} phase of your cycle", [n["hours"] for n in phased if n["cycle_phase"] == phase],
+        found = compare(f"the {phase} phase of your cycle", [n["hours"] for n in phased if n["cycle_phase"] == phase],
                          [n["hours"] for n in phased if n["cycle_phase"] != phase])
         if found:
             out.append({"tag": f"cycle_phase:{phase}", **found})

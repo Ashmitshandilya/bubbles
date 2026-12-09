@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CARD, ErrorCard, Skeleton } from "../../components/hub/HubKit";
 import { responseFailure } from "../../lib/api";
-import { DOT_TONE, PILL_TONE, type PillTone } from "./format";
+import { DOT_TONE, PILL_TONE, type PillTone, type TabId } from "./format";
 
 export type ChainStep = { provider: string; position: number; paused: boolean; key_configured: boolean };
 export type Persistence = { mode: string; written: number; dropped: number; write_errors: number; last_write_at: string | null; retention_days: number };
@@ -18,6 +18,7 @@ export type AdminCtx = {
   me: Me;
   adminFetch: (path: string, init?: RequestInit) => Promise<Response>;
   openRequest: (id: string) => void;
+  openTab: (tab: TabId) => void;
 };
 export const AdminContext = createContext<AdminCtx | null>(null);
 export function useAdmin(): AdminCtx {

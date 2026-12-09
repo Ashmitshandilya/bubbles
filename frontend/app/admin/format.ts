@@ -5,6 +5,9 @@
 
 export const TABS = [
   { id: "overview", label: "Overview" },
+  { id: "insights", label: "Insights" },
+  { id: "lab", label: "Insight lab" },
+  { id: "wording", label: "Wording" },
   { id: "overall", label: "Overall" },
   { id: "ai", label: "AI providers" },
   { id: "live", label: "Live" },
@@ -12,7 +15,9 @@ export const TABS = [
   { id: "logs", label: "Logs" },
   { id: "moderation", label: "Moderation" },
   { id: "playbook", label: "Playbook" },
+  { id: "launch", label: "Launch" },
   { id: "settings", label: "Settings" },
+  { id: "todo", label: "Owner to-do" },
 ] as const;
 export type TabId = (typeof TABS)[number]["id"];
 
@@ -37,12 +42,20 @@ export const OVERALL_RANGES = [
 type OverallRangeId = (typeof OVERALL_RANGES)[number]["id"];
 export type ViewRange = RangeId | OverallRangeId;
 
-/** The range a tab can really ask for: Overall has no 15 min or 6 h, every other tab has no "all". */
+/** Insights counts whole days of nightly runs, so it offers a day, a week and a month. */
+export const INSIGHT_RANGES = [
+  { id: "24h", label: "24 h" },
+  { id: "7d", label: "7 days" },
+  { id: "30d", label: "30 days" },
+] as const;
+
+/** The range a tab can really ask for: Overall has no 15 min or 6 h, Insights only whole days, every other tab has no "all". */
 export function rangeFor(tab: TabId, range: ViewRange): ViewRange {
   if (tab === "overall") return OVERALL_RANGES.some((r) => r.id === range) ? range : range === "15m" ? "1h" : "24h";
+  if (tab === "insights") return INSIGHT_RANGES.some((r) => r.id === range) ? range : "7d";
   return range === "all" ? "30d" : range;
 }
-const defaultRange = (tab: TabId): ViewRange => (tab === "overall" ? "all" : "1h");
+const defaultRange = (tab: TabId): ViewRange => (tab === "overall" ? "all" : tab === "insights" ? "7d" : "1h");
 
 export const NONE = "None yet";
 
@@ -172,7 +185,7 @@ export type OpsEvent = {
   seq?: number;
   id?: number;
   at: string;
-  kind: "api" | "ai_attempt" | "ai_reply" | "error" | "audit" | "funnel" | "client";
+  kind: "api" | "ai_attempt" | "ai_reply" | "error" | "audit" | "funnel" | "client" | "inspector";
   feature?: string;   // live api rows: the product area of the route
   uid?: string;   // only on live rows for api and ai_attempt, from the in-memory ring
   request_id: string | null;
@@ -190,6 +203,7 @@ export function kindLabel(kind: OpsEvent["kind"]): { word: string; tone: PillTon
     case "error": return { word: "Error", tone: "urgent" };
     case "funnel": return { word: "Step", tone: "mint" };
     case "client": return { word: "App crash", tone: "urgent" };
+    case "inspector": return { word: "Daily look", tone: "sky" };
     default: return { word: "Admin", tone: "grape" };
   }
 }
@@ -218,10 +232,12 @@ export function eventSentence(e: OpsEvent): string {
       return `${humanize(str(d.category))} error${where}${d.route ? ` on ${str(d.route)}` : ""}`;
     }
     case "funnel": return `Setup step: ${words(str(d.step))}`;
+    case "inspector": return `Daily look ${words(str(d.event))}`;
     case "client": return `${humanize(str(d.code))} on ${str(d.surface) || "web"}`;
     case "audit":
       if (d.action === "admin_denied") return `Someone was refused the admin portal (${words(str(d.target))})`;
-      if (d.action === "setting_changed") return settingSentence(str(d.target), d.old, d.new);
+      if (d.action === "setting_changed") return settingSentence(str(d.target), d.old, d.new, str(d.reason));
+      if (d.action === "setting_rolled_back") return `${settingSentence(str(d.target), d.old, d.new, "")} (undone)${d.reason ? `: ${str(d.reason)}` : ""}`;
       if (d.action === "setting_rejected") return `A change to ${str(d.target)} was refused`;
       if (d.action === "caches_cleared") return "Server caches were cleared";
       return humanize(str(d.action));
@@ -229,15 +245,23 @@ export function eventSentence(e: OpsEvent): string {
 }
 
 /** An audited settings change in words: "Groq paused", "Consent cache turned off", "Log retention changed from 14 to 30 days". */
-function settingSentence(key: string, from: unknown, to: unknown): string {
+function settingSentence(key: string, from: unknown, to: unknown, reason = ""): string {
   const [group, name] = key.split(".");
-  if (group === "provider_paused" && name) return `${name} ${to === true ? "paused" : "running again"}`;
-  if (group === "cache_enabled" && name) return `${humanize(name)} cache turned ${to === true ? "on" : "off"}`;
-  if (key === "telemetry_retention_days") return `Log retention changed from ${str(from)} to ${str(to)} days`;
-  return `${humanize(key)} changed`;
+  const why = reason ? `: ${reason}` : "";
+  if (group === "provider_paused" && name) return `${name} ${to === true ? "paused" : "running again"}${why}`;
+  if (group === "cache_enabled" && name) return `${humanize(name)} cache turned ${to === true ? "on" : "off"}${why}`;
+  if (group === "kind_paused" && name) return `${humanize(name)} items ${to === true ? "paused" : "running again"}${why}`;
+  if (group === "wording_paused" && name) return `Wording "${name}" ${to === true ? "paused" : "running again"}${why}`;
+  if (key === "telemetry_retention_days") return `Log retention changed from ${str(from)} to ${str(to)} days${why}`;
+  return `${humanize(key)} changed from ${str(from)} to ${str(to)}${why}`;
 }
 
 /** Gives a new live page: newest first, at most `cap` rows. */
 export function mergeLive(current: OpsEvent[], incoming: OpsEvent[], cap = 200): OpsEvent[] {
   return [...[...incoming].reverse(), ...current].slice(0, cap);
+}
+
+/** What the owner is told about one source: never "ok" for a source the store could not be asked about. */
+export function storeWord(value: boolean | null): string {
+  return value === true ? "in the store" : value === false ? "not in the store" : "store not reachable";
 }

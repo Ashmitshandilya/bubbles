@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  storeWord,
   NONE, ago, duration, eventSentence, humanize, words, mergeLive, ms, num, parseView, pct, providerTone, sampleNote, viewSearch, type OpsEvent,
 } from "./format";
 
@@ -75,5 +76,13 @@ describe("admin console wording", () => {
     const old = [ev("api", {}, 2), ev("api", {}, 1)];
     const merged = mergeLive(old, [ev("api", {}, 3), ev("api", {}, 4)], 3);
     expect(merged.map((e) => e.seq)).toEqual([4, 3, 2]);
+  });
+});
+
+describe("storeWord", () => {
+  it("never says a source is fine when the store could not be asked", () => {
+    expect(storeWord(true)).toBe("in the store");
+    expect(storeWord(false)).toBe("not in the store");
+    expect(storeWord(null)).toBe("store not reachable");
   });
 });

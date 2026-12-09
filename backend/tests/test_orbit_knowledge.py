@@ -1,8 +1,8 @@
 """Orbit pattern cards (plan 7.4, WP2.1): schema, retrieval, and the honest numbers.
 
-``orbit_cards.jsonl`` and ``orbit_cards_heldout.jsonl`` were written first and then used to tune the signals, so their scores are an upper bound.
-``orbit_cards_blind.jsonl`` was written afterwards and never tuned against; its recall (about a third strict, about half loose) is the number to
-believe about messages Bubbles has not seen. Strict matching keeps false positives near zero; loose matching is for talk already about a relationship.
+``data/orbit_examples.jsonl`` holds the labelled messages the signals were tuned on and the meaning matcher learns from, so their scores are an upper
+bound. ``orbit_cards_blind.jsonl`` was the first blind set (the dev set for the meaning matcher). ``orbit_cards_blind2.jsonl`` was written after the
+matcher was frozen and never tuned against: its numbers (``test_orbit_meaning.py``) are the ones to believe about messages Bubbles has not seen.
 """
 from __future__ import annotations
 
@@ -17,10 +17,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import orbit_knowledge as ok  # noqa: E402
 
 EVAL = Path(__file__).parent / "eval"
+DATA = Path(__file__).resolve().parents[1] / "data"
 
 
 def rows(name):
-    return [json.loads(l) for l in (EVAL / f"{name}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    path = DATA / "orbit_examples.jsonl" if name == "orbit_examples" else EVAL / f"{name}.jsonl"
+    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def score(name, loose=False):
@@ -34,7 +36,7 @@ def score(name, loose=False):
 
 def test_the_card_file_is_well_formed():
     assert ok.validate() == []
-    assert 28 <= len(ok.cards()) <= 40
+    assert 40 <= len(ok.cards()) <= 60
 
 
 def test_every_starter_card_from_the_plan_exists():
@@ -61,11 +63,10 @@ def test_cards_with_thin_research_say_so_and_none_claims_to_be_strong_without_a_
     assert {"in_laws_and_family", "situationship_uncertainty", "trust_after_lie", "sexual_mismatch"} <= set(practice)
 
 
-def test_the_first_eval_sets_meet_the_plan_targets_but_are_tuned():
-    for name in ("orbit_cards", "orbit_cards_heldout"):
-        recall, quiet, npos, nneg = score(name)
-        assert recall >= 0.90 and quiet >= 0.95, (name, recall, quiet)
-    assert score("orbit_cards")[2] >= 90 and score("orbit_cards")[3] >= 25
+def test_the_tuned_examples_are_matched_by_the_word_signals_but_are_an_upper_bound():
+    recall, quiet, npos, nneg = score("orbit_examples")
+    assert recall >= 0.65 and quiet >= 0.95, (recall, quiet)   # the 14 newest cards were not tuned against their examples, so this is lower than the old 0.90
+    assert npos >= 200 and nneg >= 60
 
 
 def test_unseen_messages_the_honest_numbers():

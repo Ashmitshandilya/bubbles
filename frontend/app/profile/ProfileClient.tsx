@@ -20,6 +20,8 @@ import {
 } from "../../components/hub/HubKit";
 import { formatWhen, parseWhen } from "../lib/dates";
 import { countLabel, memoryItems, type MemoryItem, type MemoryRow } from "./memory";
+import { useWrappedOpen } from "../wrapped/useWrappedOpen";
+import { InviteSection } from "../../components/invite/InviteSection";
 
 interface Profile {
   display_name?: string | null;
@@ -61,6 +63,7 @@ function Me() {
   const { user } = useAuth();
   const { fetchBubbles } = useApi();
   const { experience } = useExperience();
+  const wrappedOpen = useWrappedOpen();
   const [profileQuery, reloadProfile] = useBubblesQuery<{ profile?: Profile }>("/profile");
   const [memoryQuery, reloadMemory] = useBubblesQuery<MemoryResponse>("/memory/diagnostics");
   const [busy, setBusy] = useState<string | null>(null);
@@ -171,8 +174,19 @@ function Me() {
           <Link href="/profile/understanding" className={`${BTN_SECONDARY} no-underline`}>
             How Bubbles understands you
           </Link>
+          {wrappedOpen && (
+            <Link href="/wrapped" className={`${BTN_SECONDARY} no-underline`}>
+              Your Wrapped {wrappedOpen.year}
+            </Link>
+          )}
           <Link href="/profile/stars" className={`${BTN_SECONDARY} no-underline`}>
             Stars lens
+          </Link>
+          <Link href="/quit" className={`${BTN_SECONDARY} no-underline`}>
+            {experience?.quit.name ?? "Quit"} support
+          </Link>
+          <Link href="/family" className={`${BTN_SECONDARY} no-underline`}>
+            Caring for a parent
           </Link>
           <Link href="/settings" className={`${BTN_SECONDARY} no-underline`}>
             Settings
@@ -180,6 +194,8 @@ function Me() {
           <SignOutButton />
         </div>
       </header>
+
+      <InviteSection />
 
       <section aria-labelledby="details-title" className={`${SECTION}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">

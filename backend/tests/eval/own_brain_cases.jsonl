@@ -660,3 +660,77 @@
 {"text": "i'm not okay", "expect": "other"}
 {"text": "help", "expect": "other"}
 {"text": "i don't feel good", "expect": "other"}
+{"text": "how do I edit a weight?", "expect": "knowledge"}
+{"text": "how do I remove a weigh-in?", "expect": "knowledge"}
+{"text": "how can I change a weight I logged wrongly?", "expect": "knowledge"}
+{"text": "where do I edit my weight?", "expect": "knowledge"}
+{"text": "how do I delete a weight entry?", "expect": "knowledge"}
+{"text": "how do I fix a wrong weight?", "expect": "knowledge"}
+{"text": "what does the For you section do?", "expect": "knowledge"}
+{"text": "what is the inbox?", "expect": "knowledge"}
+{"text": "what does the For you part on Today show?", "expect": "knowledge"}
+{"text": "how do I turn off the daily look?", "expect": "knowledge"}
+{"text": "how do I stop Bubbles looking at my logs each day?", "expect": "knowledge"}
+{"text": "how do I switch off the For you notes?", "expect": "knowledge"}
+{"text": "how is my body clock worked out?", "expect": "knowledge"}
+{"text": "what is my body clock?", "expect": "knowledge"}
+{"text": "how does the body clock work?", "expect": "knowledge"}
+{"text": "how is body clock calculated?", "expect": "knowledge"}
+{"text": "how do I turn on app lock?", "expect": "knowledge"}
+{"text": "how does app lock work?", "expect": "knowledge"}
+{"text": "what is app lock?", "expect": "knowledge"}
+{"text": "how do I lock Bubbles with my fingerprint?", "expect": "knowledge"}
+{"text": "what is caring for a parent?", "expect": "knowledge"}
+{"text": "how does caring for a parent work?", "expect": "knowledge"}
+{"text": "what does the caring for a parent page do?", "expect": "knowledge"}
+{"text": "what is Bubbles Wrapped?", "expect": "knowledge"}
+{"text": "when does Wrapped open?", "expect": "knowledge"}
+{"text": "where do I find my Wrapped?", "expect": "knowledge"}
+{"text": "how do I add a lab result?", "expect": "knowledge"}
+{"text": "how do I log a lab result?", "expect": "knowledge"}
+{"text": "how do I add lab results?", "expect": "knowledge"}
+{"text": "what is the understanding page?", "expect": "knowledge"}
+{"text": "what is understanding?", "expect": "knowledge"}
+{"text": "how does Bubbles learn about me?", "expect": "knowledge"}
+{"text": "weight kaise edit karu?", "expect": "knowledge"}
+{"text": "galat weight kaise theek karun?", "expect": "knowledge"}
+{"text": "weight entry delete karni hai, kaise karu?", "expect": "knowledge"}
+{"text": "weight badalna hai, kaise karu?", "expect": "knowledge"}
+{"text": "for you kya hai?", "expect": "knowledge"}
+{"text": "inbox kya karta hai?", "expect": "knowledge"}
+{"text": "for you mein kya aata hai?", "expect": "knowledge"}
+{"text": "daily look band kaise karu?", "expect": "knowledge"}
+{"text": "for you notes band karna hai, kya karu?", "expect": "knowledge"}
+{"text": "body clock kya hai?", "expect": "knowledge"}
+{"text": "body clock kaise nikalte hain?", "expect": "knowledge"}
+{"text": "body clock kaise banta hai?", "expect": "knowledge"}
+{"text": "app lock kaise on karu?", "expect": "knowledge"}
+{"text": "app lock kya hai?", "expect": "knowledge"}
+{"text": "fingerprint lock kaise lagau?", "expect": "knowledge"}
+{"text": "caring for a parent kya hai?", "expect": "knowledge"}
+{"text": "parents ka dhyan kaise rakhun app mein?", "expect": "knowledge"}
+{"text": "wrapped kya hai?", "expect": "knowledge"}
+{"text": "wrapped kab khulega?", "expect": "knowledge"}
+{"text": "wrapped kahan milega?", "expect": "knowledge"}
+{"text": "lab result kaise add karu?", "expect": "knowledge"}
+{"text": "lab result kaise daalun?", "expect": "knowledge"}
+{"text": "understanding kya hai?", "expect": "knowledge"}
+{"text": "bubbles mujhe kaise samajhta hai?", "expect": "knowledge"}
+{"text": "my body clock is off, is it a sign of a disease?", "expect": "other"}
+{"text": "why is my body clock so late?", "expect": "other"}
+{"text": "my heart is racing, how do I edit my weight?", "expect": "other"}
+{"text": "is my lab result normal?", "expect": "other"}
+{"text": "is my lab photo uploaded?", "expect": "other"}
+{"text": "should I turn on app lock?", "expect": "other"}
+{"text": "can you delete all my data?", "expect": "other"}
+{"text": "is my wrapped ready?", "expect": "other"}
+{"text": "my mother has diabetes, how do I care for her?", "expect": "other"}
+{"text": "how do I edit a weight, I have a heart condition?", "expect": "other"}
+{"text": "what does understanding say about my health?", "expect": "other"}
+{"text": "why did my weight go up this week?", "expect": "other"}
+{"text": "my weight is 61 kg how do I log it", "expect": "other"}
+{"text": "what should I do with my lab results?", "expect": "other"}
+{"text": "I have a fever, how do I add a lab result?", "expect": "other"}
+{"text": "for you says I should see a doctor, what do I do?", "expect": "other"}
+{"text": "app lock is locking me out and I am scared", "expect": "other"}
+{"text": "mujhe kuch bhi samajh nahi aa raha, weight wala kya hai?", "expect": "other"}

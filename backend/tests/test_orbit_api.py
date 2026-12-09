@@ -299,7 +299,7 @@ def test_the_throttle(env):
 
 def test_cooldown_only_steps_in_when_the_draft_is_heated(env):
     calm = env.client.post("/orbit/cooldown", json={"draft": "Can we talk tonight about the weekend plans?"}, headers=HA).json()
-    assert calm == {"status": "success", "heated": False, "rewrite": None, "pause_minutes": 0}
+    assert {k: calm[k] for k in ("status", "heated", "rewrite", "pause_minutes", "tone")} == {"status": "success", "heated": False, "rewrite": None, "pause_minutes": 0, "tone": "gentle"}
     for draft in ("YOU NEVER LISTEN TO ME AT ALL", "I hate how you always do this!!!", "tum bewakoof ho aur main tang aa gaya", "are you serious?! again?!"):
         r = env.client.post("/orbit/cooldown", json={"draft": draft}, headers=HA).json()
         assert r["heated"] is True and r["pause_minutes"] == 20 and r["rewrite"] and r["source"] == "template", draft

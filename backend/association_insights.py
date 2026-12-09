@@ -88,11 +88,26 @@ PAIRS: list[tuple[str, str, int, str, str, str]] = [
     ("orbit_tension", "sleep_hours", 1, "On days with tension at home, your sleep that night tended to be longer in your logs", "On days with tension at home, your sleep that night was shorter in your logs", "Tension days are the days you used After a fight in Orbit; days without it are counted as calm, which may not always be true."),
     ("orbit_connection", "mood", 1, "After days with a connection moment, your logged mood tended to be higher", "After days with a connection moment, your logged mood tended to be lower", "Connection moments are the days you answered Orbit's daily question or wrote a gratitude note."),
     ("luteal", "orbit_tension", 0, "In the luteal phase of your cycle, tension days were more common in your logs", "In the luteal phase of your cycle, tension days were less common in your logs", "Cycle phase is an estimate, not a measurement. This is shown only to you."),
+    ("pm25", "headache_day", 0, "On days with more air pollution in your city, you logged headaches more often", "On days with more air pollution in your city, you logged headaches less often", "Air is the city's measure from published sources, not measured where you are. Only days you logged a symptom are compared."),
+    ("pm25", "cough_day", 0, "On days with more air pollution in your city, you logged a cough more often", "On days with more air pollution in your city, you logged a cough less often", "Air is the city's measure from published sources, not measured where you are. Only days you logged a symptom are compared."),
+    ("heat", "sleep_hours", 1, "After hotter days in your city, you tended to sleep less", "After hotter days in your city, you tended to sleep longer", "The city's temperature, not the temperature where you sleep. Only nights you logged sleep are compared."),
     ("luteal", "symptom_severity", 0, "In the luteal phase of your cycle, your logged symptoms tended to be more severe", "In the luteal phase of your cycle, your logged symptoms tended to be milder", "Cycle phase is an estimate, not a measurement. Only days you logged a symptom are compared."),
+    # Quit support (Phase Q): private to the person, never sent to chat (PRIVATE_SERIES); every row makes the engine stricter
+    ("sleep_hours", "craving", 1, "After longer sleep, you tended to log more urges the next day", "After longer sleep, you tended to log fewer urges the next day", "Only days you checked in on Quit are compared."),
+    ("mood", "craving", 1, "On days your mood was higher, you tended to log more urges the next day", "On days your mood was higher, you tended to log fewer urges the next day", "Only days you checked in on Quit are compared."),
+    ("alcohol_units", "craving", 1, "After days you drank more, you tended to log more urges the next day", "After days you drank more, you tended to log fewer urges the next day", "Only days you checked in on Quit and logged units are compared."),
+    # Phase I2 (plan 5.9). Cycle phase with sleep and with mood was already here (luteal -> sleep_quality, luteal -> mood).
+    ("caffeine_drinks", "sleep_hours", 1, "After days you logged more tea or coffee, you tended to sleep longer", "After days you logged more tea or coffee, you tended to sleep less", "Only tea and coffee you logged are counted, on days you logged a drink; caffeine in other things is not."),
+    ("alcohol_drinks", "sleep_quality", 1, "After days you logged alcohol, your next sleep rating tended to be better", "After days you logged alcohol, your next sleep rating tended to be worse", "Only drinks you logged are counted, on days you logged a drink."),
+    ("alcohol_drinks", "mood", 1, "After days you logged alcohol, your logged mood tended to be higher the next day", "After days you logged alcohol, your logged mood tended to be lower the next day", "Only drinks you logged are counted, on days you logged a drink."),
+    ("steps", "mood", 0, "On days you logged more steps, your logged mood tended to be higher", "On days you logged more steps, your logged mood tended to be lower", "Only steps you logged are counted, and only on days you logged them."),
+    ("calm_minutes", "sleep_hours", 1, "After evenings with more calm time, you tended to sleep longer", "After evenings with more calm time, you tended to sleep less", "Calm time is the breathing, wind-down and sounds you did on Bubbles from 5 pm; an evening without any counts as none."),
 ]
+#: Series that are never put into a prompt: ``chat_lines`` skips any link that names one.
+PRIVATE_SERIES = frozenset({"craving", "alcohol_units"})
 TOPIC = {"sleep_hours": "sleep", "sleep_quality": "sleep ratings", "mood": "mood", "activity_minutes": "activity", "hydration_ml": "drinks",
          "symptom_severity": "symptoms", "calories": "meals", "resting_hr": "heart rate", "luteal": "cycle phase",
-         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments"}
+         "screen_hours": "screen time", "eye_comfort": "eye comfort", "orbit_tension": "tension at home", "orbit_connection": "connection moments", "craving": "urges", "alcohol_units": "alcohol units", "caffeine_drinks": "tea and coffee", "alcohol_drinks": "alcohol", "steps": "steps", "calm_minutes": "calm time", "pm25": "air pollution", "heat": "heat", "headache_day": "headache days", "cough_day": "cough days"}
 _LOG_MORE = "Log {x} and {y} on the same days to check this link (you have {n} of the {need} days needed)."
 
 
@@ -147,4 +162,5 @@ def analyze(series: dict[str, dict[date, float | None]], pairs: list[tuple[str, 
 
 def chat_lines(result: dict[str, Any], k: int = 3) -> list[str]:
     """Short sentences for the assistant's context. Derived text only, never raw values."""
+    result = {**result, "insights": [i for i in result.get("insights", []) if not PRIVATE_SERIES & set(i.get("domains") or [])]}
     return [f"{i['text'].split(' (')[0]} ({i['n_days']} days; an association in their logs, not a cause)" for i in result.get("insights", [])[:k]]

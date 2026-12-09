@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { applyPaused } from "../../landing/story/motion";
+import { applyPaused } from "../../landing/pause";
 import { ScanCursor } from "../../../components/scan/Cursor";
 import { Constellation, BodyScan, ScanChart } from "../../../components/scan/Data";
 import { ScanButton, ScanChip, ScanLink, SoundToggle } from "../../../components/scan/Controls";
@@ -22,7 +22,9 @@ const NODES = [
 ];
 const LINKS = [
   { from: "sleep", to: "mood", earned: true },
-  { from: "mood", to: "move", earned: false },
+  { from: "mood", to: "move", earned: false, held: 3, guesses: 4 },
+  { from: "move", to: "water", earned: false },
+  { from: "sleep", to: "move", earned: false },
 ];
 const ORGANS = [
   { id: "brain", label: "Brain", x: 100, y: 30, state: "data" as const },

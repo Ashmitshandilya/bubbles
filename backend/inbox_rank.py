@@ -35,7 +35,7 @@ LATE_MIN = 180            # ...and a phone notification is not sent later than t
 KINDS = ("insight", "question", "nudge", "milestone", "care", "review")
 # How long the same thing stays quiet after it was shown. A milestone is said once, a symptom that persists is mentioned weekly.
 QUIET_DAYS = {"care": 7, "insight": 14, "question": 3, "nudge": 7, "milestone": 100_000, "review": 6}
-SENSITIVE_AREAS = frozenset({"mind", "symptoms", "orbit", "cycle", "quit"})   # never named on a lock screen; a phone notification is generic anyway
+SENSITIVE_AREAS = frozenset({"mind", "symptoms", "orbit", "cycle", "quit", "alcohol"})   # never named on a lock screen; a phone notification is generic anyway
 ACTIONS = ("useful", "later", "fewer")
 
 
@@ -91,6 +91,11 @@ def feedback(prefs: dict[str, Any], item: dict[str, Any], action: str, today: da
 
 # --- choosing the day --------------------------------------------------------------------------------------------------------------
 
+def is_question(cand: dict[str, Any]) -> bool:
+    """A question for the day's budget: a question, or any item that asks the person to answer (a daily step of a test, an offer to start one)."""
+    return cand["kind"] == "question" or bool(cand["kind"] == "nudge" and (cand.get("ask") or {}).get("options"))
+
+
 def eligible(prefs: dict[str, Any], cand: dict[str, Any], today: date, hold: bool) -> bool:
     if hold and not (cand["kind"] == "care" or cand.get("support")):
         return False
@@ -103,24 +108,26 @@ def eligible(prefs: dict[str, Any], cand: dict[str, Any], today: date, hold: boo
 
 
 def select(prefs: dict[str, Any], cands: list[dict[str, Any]], today: date, *, hold: bool = False,
-           pinned: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """The day's items, in the order shown. ``pinned`` are items already answered today: they keep their place and use up the budget."""
+           pinned: list[dict[str, Any]] | None = None, limit: int = MAX_ITEMS) -> list[dict[str, Any]]:
+    """The day's items, in the order shown. ``pinned`` are items already answered today: they keep their place and use up the budget.
+    ``limit`` is the number of items a day (at most 3: an administrator can only lower it)."""
+    limit = max(1, min(MAX_ITEMS, int(limit)))
     chosen: list[dict[str, Any]] = list(pinned or [])
     have = {c["ref"] for c in chosen}
     pool = [c for c in cands if c["ref"] not in have and eligible(prefs, c, today, hold)]
     ranked = sorted(pool, key=lambda c: (-score(prefs, c, today), not c.get("closes_loop"), c["ref"]))
     care = sum(1 for c in chosen if c["kind"] == "care")
-    questions = sum(1 for c in chosen if c["kind"] == "question")
+    questions = sum(1 for c in chosen if is_question(c))
     for cand in [c for c in ranked if c["kind"] == "care"]:   # a care item always wins its day
-        if len(chosen) < MAX_ITEMS and care < MAX_CARE:
+        if len(chosen) < limit and care < MAX_CARE:
             chosen.append(cand)
             care += 1
     for cand in ranked:
-        if len(chosen) >= MAX_ITEMS:
+        if len(chosen) >= limit:
             break
         if cand["kind"] == "care" or cand in chosen:
             continue
-        if cand["kind"] == "question":
+        if is_question(cand):
             if questions >= MAX_QUESTIONS:
                 continue
             questions += 1
@@ -169,13 +176,13 @@ def due_window(prefs: dict[str, Any]) -> tuple[int, int]:
     return max(0, usual - EARLY_MIN), min(24 * 60 - 1, usual + LATE_MIN)
 
 
-def push_allowed(prefs: dict[str, Any], today: date) -> bool:
+def push_allowed(prefs: dict[str, Any], today: date, per_week: int = PUSH_PER_WEEK) -> bool:
     days = [date.fromisoformat(d) for d in prefs.get("pushes") or []]
-    return not any(d == today for d in days) and sum(1 for d in days if 0 <= (today - d).days < 7) < PUSH_PER_WEEK
+    return not any(d == today for d in days) and sum(1 for d in days if 0 <= (today - d).days < 7) < min(PUSH_PER_WEEK, per_week)
 
 
-def pick_push(prefs: dict[str, Any], items: list[dict[str, Any]], today: date) -> dict[str, Any] | None:
+def pick_push(prefs: dict[str, Any], items: list[dict[str, Any]], today: date, per_week: int = PUSH_PER_WEEK) -> dict[str, Any] | None:
     """The one item the phone notification is for, or None. Items about the mind, symptoms, Orbit, the cycle or Quit are never the reason for one."""
-    if not push_allowed(prefs, today):
+    if not push_allowed(prefs, today, per_week):
         return None
     return next((it for it in items if not it.get("sensitive") and it.get("area") not in SENSITIVE_AREAS), None)

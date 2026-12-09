@@ -1,0 +1,76 @@
+/* Caring for a parent: form fields, list rows, the attention card and the printed summary. Colours and radii come only from the scan tokens. */
+
+.fam { display: grid; gap: 0; }
+.fam :where(h2, h3) { margin: 0; }
+.fam-h { font-family: var(--font-anybody), "Arial Narrow", sans-serif; font-variation-settings: "wdth" 100; font-weight: 700; font-size: 1.3rem; letter-spacing: -0.01em; }
+.fam-sub { color: var(--scan-muted); font-size: 0.92rem; line-height: 1.5; margin: 0.35rem 0 0; }
+.fam-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.fam-people { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding: 0.5rem 0 0.25rem; }
+.fam-back { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; color: var(--scan-muted); text-decoration: none; font-weight: 600; }
+.fam-back:hover { color: var(--scan-accent); }
+
+/* fields */
+.fam-form { display: grid; gap: 1rem; padding-top: 0.25rem; }
+.fam-field { display: grid; gap: 0.35rem; }
+.fam-field > span, .fam-field > legend { font-size: 0.85rem; font-weight: 650; color: var(--scan-ink); }
+.fam-field small { color: var(--scan-muted); font-size: 0.8rem; }
+.fam-input, .fam-select, .fam-text { width: 100%; min-height: 48px; padding: 0.6rem 0.9rem; border-radius: 14px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); color: var(--scan-ink); font: inherit; }
+.fam-text { min-height: 5.5rem; resize: vertical; }
+.fam-input::placeholder, .fam-text::placeholder { color: var(--scan-muted); }
+.fam-input:focus-visible, .fam-select:focus-visible, .fam-text:focus-visible { outline: 2px solid var(--scan-accent); outline-offset: 2px; }
+.fam-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+fieldset.fam-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.fam-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.fam-check { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem 0.9rem; border-radius: 14px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); cursor: pointer; line-height: 1.4; }
+.fam-check input { width: 22px; height: 22px; margin: 0.1rem 0 0; flex: none; accent-color: var(--scan-accent); }
+.fam-error { color: var(--scan-urgent); font-weight: 600; margin: 0; }
+.fam-error::before { content: "! "; font-weight: 800; }
+
+/* rows: a hairline between, no boxes */
+.fam-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.fam-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.75rem 0; border-bottom: 1px solid var(--scan-line); }
+.fam-row:last-child { border-bottom: 0; }
+.fam-row b { font-weight: 650; }
+.fam-row .fam-sub { margin: 0.1rem 0 0; }
+.fam-row-main { min-width: 0; flex: 1 1 14rem; }
+.fam-row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.fam-mini { min-height: 44px; padding: 0 1rem; }
+.fam-gapline { display: flex; align-items: center; gap: 0.6rem; color: var(--scan-muted); margin: 0.75rem 0 0; }
+.fam-gapline::before { content: ""; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px dashed var(--scan-gap); flex: none; }
+.fam-readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 1.25rem 1.5rem; margin-top: 1rem; }
+.fam-readouts .sc-readout-value { font-size: clamp(1.5rem, 4vw, 2rem); }
+.fam-when { font-size: 0.8rem; color: var(--scan-muted); margin: 0.15rem 0 0; }
+.fam-done { color: var(--scan-accent); font-weight: 650; display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* the attention card: a shape and words as well as colour, never a pulse */
+.fam-alert { margin: 1rem 0 0; padding: 1rem 1.1rem; border-radius: 18px; border: 1px solid var(--scan-urgent); border-left-width: 6px; background: color-mix(in srgb, var(--scan-urgent) 10%, var(--scan-surface)); }
+.fam-alert[data-level="soon"] { border-color: var(--scan-watch); background: color-mix(in srgb, var(--scan-watch) 9%, var(--scan-surface)); }
+.fam-alert h3 { font-size: 1.05rem; font-weight: 750; display: flex; align-items: center; gap: 0.5rem; }
+.fam-alert h3::before { content: "!"; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--scan-urgent); color: var(--scan-on-accent); font-size: 0.85rem; font-weight: 800; flex: none; }
+.fam-alert[data-level="soon"] h3::before { content: "i"; background: var(--scan-watch); }
+.fam-alert .fam-do { font-size: 1.1rem; font-weight: 700; margin: 0.6rem 0 0; line-height: 1.35; }
+.fam-alert[data-level="soon"] .fam-do { font-size: 1rem; font-weight: 600; }
+.fam-alert ul { margin: 0.6rem 0 0; padding-left: 1.2rem; color: var(--scan-ink); line-height: 1.5; }
+.fam-alert .fam-why { margin: 0.5rem 0 0; color: var(--scan-muted); font-size: 0.88rem; }
+
+/* the printed summary: light, plain, one column */
+.fam-sheet { max-width: 46rem; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
+.fam-sheet h1 { font-size: 1.7rem; margin: 0; }
+.fam-sheet h2 { font-size: 1.15rem; margin: 1.6rem 0 0.4rem; padding-top: 0.9rem; border-top: 1px solid var(--scan-line-strong); }
+.fam-sheet table { width: 100%; border-collapse: collapse; margin-top: 0.4rem; font-size: 0.92rem; }
+.fam-sheet th, .fam-sheet td { text-align: left; padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid var(--scan-line); vertical-align: top; }
+.fam-sheet th { color: var(--scan-muted); font-weight: 600; }
+.fam-sheet p { margin: 0.35rem 0; line-height: 1.5; }
+.fam-sheet .fam-flag { font-weight: 650; }
+.fam-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: space-between; padding: 0.75rem 0; }
+
+@media (max-width: 480px) { .fam-pair { grid-template-columns: 1fr; } }
+
+@media print {
+  .fam-bar, .fam-noprint, .sc-aurora, .sc-atmos, .sc-grain { display: none !important; }
+  .sc-root, .sc-root * { background: #fff !important; color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
+  .fam-sheet { padding: 0; max-width: none; }
+  .fam-sheet h2 { break-after: avoid; border-color: #888 !important; }
+  .fam-sheet table, .fam-sheet li { break-inside: avoid; }
+  .fam-sheet th, .fam-sheet td { border-color: #bbb !important; }
+}
