@@ -89,6 +89,18 @@ TRAITS: dict[str, dict[str, Any]] = {
     "drains": {
         "multi": True, "values": {k: f"{v[0].upper()}{v[1:]} tends to drain you." for k, v in _DRAINS.items()}, "prompt": {k: f"drained by {v}" for k, v in _DRAINS.items()},
         "learns": "what tends to drain you"},
+    "areas_used": {
+        "multi": True, "values": {"sleep": "You log your sleep regularly.", "mood": "You log your mood regularly.", "move": "You log your movement regularly.",
+                                  "water": "You log your drinks regularly.", "food": "You log your meals regularly."},
+        "prompt": {"sleep": "logs sleep regularly", "mood": "logs mood regularly", "move": "logs movement regularly", "water": "logs drinks regularly",
+                   "food": "logs meals regularly"},
+        "learns": "which parts of Bubbles you use"},
+    "useful_kinds": {
+        "multi": True, "values": {"insight": "You find links and changes in your logs useful.", "question": "You like the questions Bubbles asks you.",
+                                  "nudge": "You find small tests and shortcuts useful.", "review": "You find your weekly and monthly reviews useful."},
+        "prompt": {"insight": "finds links in their own logs useful", "question": "likes being asked a short question", "nudge": "likes small tests and shortcuts",
+                   "review": "reads their weekly review"},
+        "learns": "which things Bubbles brings you are useful"},
     "support_people": {
         "multi": True, "values": {k: f"You usually turn to {v} when something is on your mind." for k, v in _SUPPORT.items()},
         "prompt": {k: f"usually turns to {v}" for k, v in _SUPPORT.items()}, "learns": "who you turn to"},
@@ -106,6 +118,9 @@ NOTES: dict[str, tuple[str, str]] = {
     "stress_phrase": ("you said so", "you have said so {n} times"),
     "orbit_checkin": ("you said so in a check-in", "you said so in {n} check-ins"),
     "association": ("your own logs show it", "your own logs show it"),
+    "app_opens": ("you open Bubbles at these times", "you open Bubbles at these times"),
+    "regular_logs": ("you log it on most weeks", "you log it on most weeks"),
+    "found_useful": ("you marked it useful", "you marked {n} of them useful"),
     "confirmed": ("you told us it is right", "you told us it is right"),
     "stars": ("it is a traditional association in your Stars lens", "it is a traditional association in your Stars lens"),
 }
@@ -256,9 +271,20 @@ def _label(tid: str, values: list[str], key: str) -> str:
     return TRAITS[tid][key][values[0]]
 
 
+# Traits the daily look learns (Phase I2), said in one sentence when several values hold at once.
+_JOINED = {"areas_used": ({"sleep": "sleep", "mood": "mood", "move": "movement", "water": "drinks", "food": "meals"}, "You log your {} regularly."),
+           "useful_kinds": ({"insight": "links and changes in your logs", "question": "the questions Bubbles asks", "nudge": "small tests and shortcuts",
+                             "review": "your weekly and monthly reviews"}, "You find {} useful.")}
+
+
 def line_for(tid: str, values: list[str]) -> str:
     """The sentence the person reads. A multi-valued trait joins its values into one sentence."""
     spec = TRAITS[tid]
+    if spec.get("multi") and len(values) > 1 and tid in _JOINED:
+        names, template = _JOINED[tid]
+        parts = [names[v] for v in values]
+        joined = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+        return template.format(joined)
     if spec.get("multi") and len(values) > 1:
         names = {"drains": _DRAINS, "support_people": _SUPPORT, "cared_for_by": _CARED}[tid]
         parts = [names[v] for v in values]
@@ -275,7 +301,7 @@ def why_for(entry: dict[str, Any], values: list[str]) -> str:
         if e["value"] in values and not e.get("prior"):
             counts[e["note"]] = counts.get(e["note"], 0) + 1
     parts = []
-    for note in ("setup", "confirmed", "too_long", "worried_me", "unclear", "stress_phrase", "orbit_checkin", "association", "message_language", "message_time"):
+    for note in ("setup", "confirmed", "too_long", "worried_me", "unclear", "stress_phrase", "orbit_checkin", "association", "message_language", "message_time", "app_opens", "regular_logs", "found_useful"):
         n = counts.get(note, 0)
         if n:
             single, many = NOTES[note]
@@ -480,6 +506,26 @@ def observe_turn(db: Any, uid: str, text: str, offset_min: int = 0,  now: dateti
     def change(model: dict[str, Any]) -> None:
         for tid, value, note, weight in signals_from_message(str(text or "")[:1500], hour):
             add_evidence(model, tid, value, "chat", note, weight, now)
+
+    _apply(db, uid, change)
+
+
+def observe_learned(db: Any, uid: str, items: list[tuple[str, str, str, str, float]], now: datetime | None = None, *, replace: tuple[tuple[str, str], ...] = ()) -> None:
+    """For what the daily look learns by watching (when the app is opened, which areas are logged, which items were useful): ``(trait, value, source, note,
+    weight)`` items. What each ``(trait, source)`` in ``replace`` held before is replaced, so the same fact looked at every day does not pile up, a fact that
+    stopped being true is taken out, and nothing is written when nothing changed."""
+    now = now or datetime.now(timezone.utc)
+
+    def held(model: dict[str, Any]) -> set[tuple[str, str, str, float]]:
+        return {(tid, e["value"], e["source"], float(e.get("weight", 0))) for tid, source in replace for e in (model["traits"].get(tid) or {}).get("evidence", []) if e.get("source") == source}
+
+    def change(model: dict[str, Any]) -> None:
+        if held(model) == {(t, v, s, float(w)) for t, v, s, _n, w in items}:
+            return
+        for tid, source in replace:
+            forget_source(model, tid, source)
+        for t, v, s, n, w in items:
+            add_evidence(model, t, v, s, n, w, now)
 
     _apply(db, uid, change)
 

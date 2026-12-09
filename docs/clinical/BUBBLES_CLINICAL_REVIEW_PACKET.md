@@ -606,3 +606,13 @@ Added to `backend/data/knowledge_cards.json` (now 79 cards in all): focus_study,
 - **Quiet and support:** at most 3 items a day, 1 question, 2 care; for 7 days after a positive PHQ-2 or GAD-2, a hard Orbit day or a safety pause, only support items; push is generic text and is never sent for mind, symptoms, Orbit, cycle or quit.
 - **Gaps:** a missing log is shown as a gap and never as healthy.
 
+## Small tests, reviews, visit note and shortcuts (2026-12-09), awaiting clinician sign-off
+
+`backend/experiments.py`, `backend/reviews.py`, `backend/care_draft.py`, `backend/routines.py`, `backend/question_chooser.py`. All wording is fixed text, no model. Please review:
+
+- **Tests on yourself:** five habit-only tests (screens away before bed, a short walk after lunch, water by noon, no tea or coffee after 2 pm, a set wind-down time). Nothing about medicine, supplements, fasting, doses or diet. The water test is never offered when the care team restricts fluids. Results say "a little" or "somewhat", always "One test is not proof", and never a cause. Stopping is always allowed and is described as fine.
+- **Weekly review and monthly letter:** counts of what was logged, a check of Bubbles' own guesses against the logs, one change from the person's own usual, one small non-medical step. A quiet period is a gap, never good or bad.
+- **Note for a visit:** built only from the symptom log (what, since when, how often, how strong). "What helped" is left blank for the person to fill in. It names no cause and gives no advice, and nothing is sent.
+- **Shortcuts and reminders:** repeat yesterday's drinks or meals is a draft saved only on a tap; alcohol is never repeated; no drink shortcuts for someone with a fluid plan. Water and wind-down reminders can move or pause; medicine reminders never do.
+- **Question about a hard day:** asked only when sleep and mood are both well below the person's own usual; the answers (a busy day, travelling, a late night, nothing special) are kept as a note about that day and never as a health record.
+

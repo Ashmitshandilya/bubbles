@@ -41,3 +41,12 @@ describe("bubbleSignals", () => {
     expect(mood.trend).toBeNull();
   });
 });
+
+describe("the shortcuts in the Today bundle", () => {
+  it("reads them, and a bundle without them has none", () => {
+    const sent = readBundle({ shortcuts: [{ id: "0a1b2c3d4e5f", kind: "repeat", label: "Repeat yesterday's drinks", detail: "d" }, { id: "x" }] });
+    expect(sent.shortcuts.map((s) => s.id)).toEqual(["0a1b2c3d4e5f"]);
+    expect(readBundle({}).shortcuts).toEqual([]);
+    expect(readBundle(null).shortcuts).toEqual([]);
+  });
+});

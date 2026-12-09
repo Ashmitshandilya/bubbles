@@ -303,7 +303,8 @@ DOMAINS: dict[str, dict[str, Any]] = {
     "symptoms": dict(table="symptoms", date="started_at", windowed=True, to_row=_symptom_row,
                      to_entry=lambda r: {"symptom": r.get("symptom_name"), "severity": r.get("severity"), "notes": r.get("notes")}),
     "activity": dict(table="activity_logs", date="activity_date", windowed=True, to_row=_activity_row,
-                     to_entry=lambda r: {"type": r.get("activity_type"), "duration": r.get("duration_minutes"), "intensity": r.get("intensity"), "notes": r.get("notes")}),
+                     to_entry=lambda r: {"type": r.get("activity_type"), "duration": r.get("duration_minutes"), "intensity": r.get("intensity"), "notes": r.get("notes"),
+                                        **({"steps": r["steps"]} if r.get("steps") is not None else {})}),
     "cycle": dict(table="menstrual_cycles", date="start_date", windowed=True, to_row=_cycle_row,
                   # symptoms defaults to a JSON array in the live table; only our own dict rows carry a phase.
                   to_entry=lambda r: {"phase": r["symptoms"].get("phase", "period") if isinstance(r.get("symptoms"), dict) else "period", "notes": r.get("flow_notes")}),

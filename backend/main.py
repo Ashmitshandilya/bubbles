@@ -48,6 +48,7 @@ from chat_feedback import build_router as build_chat_feedback_router
 from understanding_api import build_router as build_understanding_router
 from prediction_api import build_router as build_prediction_router
 from inbox_api import build_router as build_inbox_router, build_cron_router as build_inspect_cron_router
+from loop_api import build_router as build_loop_router
 from orbit import build_router as build_orbit_router
 import doc_store
 import brain
@@ -493,6 +494,7 @@ app.include_router(build_chat_feedback_router(get_authenticated_user, supabase))
 app.include_router(build_understanding_router(get_authenticated_user, supabase))   # GET/PUT/DELETE /me/understanding: how Bubbles understands you
 app.include_router(build_prediction_router(get_authenticated_user, supabase))   # GET /me/predictions: Bubbles scores its own guesses against your logs
 app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET /me/inbox, POST /me/inbox/{id}, PUT /me/inbox/prefs: "For you"
+app.include_router(build_loop_router(get_authenticated_user, supabase))   # /me/reviews, /me/experiments, /me/shortcuts/{id}: reviews, tests on yourself, one-tap logs
 app.include_router(build_orbit_router(get_authenticated_user, supabase))   # /orbit/*: relationship support, shared rituals, partner weather
 app.include_router(build_consent_router(get_authenticated_user, supabase))
 app.include_router(build_client_telemetry_router())   # POST /telemetry/client: a fixed problem code, nothing else
@@ -1603,20 +1605,21 @@ def today_bundle(authorization: str | None = Header(default=None), days: int = Q
             safe(lambda: orbit.home(supabase, uid)),
             safe(lambda: __import__("prediction_api").run(supabase, uid)),   # the self-checking loop runs by itself each time Today opens
             safe(lambda: __import__("inspector").today(supabase, uid, request_tz())),   # "For you": the first open of a day runs the cheap steps inline
+            safe(lambda: __import__("loop_api").shortcuts_for_today(supabase, uid, request_tz())),   # one-tap "repeat yesterday" and "your usual"
         )
     finally:
         _EVENT_MEMO.reset(token)
         _STATE_MEMO.reset(state_token)
     n = len(TODAY_TRACKERS)
     trackers = dict(zip(TODAY_TRACKERS, parts[:n]))
-    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox = parts[n:]
+    visits, brief, weekly, living, nudges, profile, orbit_home, learned, inbox, shortcuts = parts[n:]
     cached = association_loader.cached(uid)   # never waits: an empty cache simply means no pattern line today
     lines = association_insights.chat_lines(cached) if cached else []
     waiting = bool(orbit_home and (orbit_home.get("question") or {}).get("answered") is False)
     lede = today_brief.pick(uid=uid, day=datetime.now(timezone.utc).date().isoformat(), association=lines[0] if lines else None, orbit_waiting=waiting,
                            learned=((learned or {}).get("today") or [None])[0])
     return {"status": "success", "lede": lede, "trackers": trackers, "visits": visits, "brief": brief, "weekly": weekly,
-            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox}
+            "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox, "shortcuts": shortcuts or []}
 
 
 app.include_router(build_insights_router(get_authenticated_user, supabase))   # GET /insights/{id}; after /insights/weekly so that path wins

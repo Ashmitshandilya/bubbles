@@ -3,6 +3,7 @@
 import type { BubbleSignal, Domain } from "../../lib/bubbles-layout";
 import { readNudges, type Nudge } from "../../lib/nutrients";
 import { readInbox, type Inbox } from "./inbox";
+import { readShortcuts, type Shortcut } from "./shortcuts";
 import { readTracker, SIGNAL_META, type SignalSummary } from "./today";
 import type { IntelligenceBrief, LivingMapData, ProfileData, SignalSlug, TrackerEntry, TrackerResponse, WeeklyInsights } from "./types";
 
@@ -22,6 +23,7 @@ export interface TodayBundle {
   profile?: ProfileData;
   orbit?: { question?: { text?: string; answered?: boolean } };
   inbox?: Inbox;
+  shortcuts: Shortcut[];
 }
 
 const object = (value: unknown): Record<string, unknown> | undefined =>
@@ -46,6 +48,7 @@ export function readBundle(raw: unknown): TodayBundle {
     profile: (object(profile?.profile) ?? profile) as ProfileData | undefined,
     orbit: object(body.orbit) as TodayBundle["orbit"],
     inbox: readInbox(body.inbox),
+    shortcuts: readShortcuts(body.shortcuts),
   };
 }
 

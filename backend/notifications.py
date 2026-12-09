@@ -33,6 +33,7 @@ import consent
 import doc_store
 import hydration_engine as H
 import med_schedule as M
+import routines
 import sleep_engine as S
 import wellness_common as W
 from condition_rules import _pattern
@@ -292,6 +293,7 @@ def generate_due(db: Any, uid: str, now: datetime | None = None, *, email: str |
     if in_quiet_hours(settings, now_min) or settings["daily_cap"] <= 0:
         return []
     made: list[dict] = []
+    adapted = routines.load_state(db, uid)   # reminders ignored five times in a row are paused until the person answers; water follows their first drink
 
     def emit(kind: str, key: str) -> None:
         n = create_notification(db, uid, kind, dedupe_key=key, now=now, settings=settings, email=email, mailer=mailer)
@@ -304,7 +306,7 @@ def generate_due(db: Any, uid: str, now: datetime | None = None, *, email: str |
             docs = M.dose_docs_for_day(M.load_dose_docs(db, uid, 1, local.date()), day)   # the window follows `now`, not the wall clock
             for time in sorted({i["time"] for i in M.due_list(schedules, docs, local)["items"] if i["status"] == "due" and not i["placebo"]}):
                 emit("med", f"med:{day}:{time}")
-    if settings["types"].get("winddown", True):
+    if settings["types"].get("winddown", True) and not routines.is_paused(adapted, "winddown"):
         profile = W.load_profile(db, uid)
         goal = S.resolve_goal(profile["age"], S.load_goal(db, uid))
         details = S.load_details(db, uid, 30)
@@ -312,7 +314,7 @@ def generate_due(db: Any, uid: str, now: datetime | None = None, *, email: str |
         wd = parse_hhmm(S.winddown(goal["hours"], bedtime=goal.get("bedtime"), wake=goal.get("wake_time"), recent_bedtimes=beds)["winddown"])
         if 0 <= (now_min - wd) % 1440 < WINDDOWN_WINDOW_MIN:
             emit("winddown", f"winddown:{day}")
-    if settings["types"].get("water", True):
+    if settings["types"].get("water", True) and not routines.is_paused(adapted, "water"):
         profile = W.load_profile(db, uid)
         flags = W.load_condition_flags(db, uid, profile)
         goal = H.daily_goal(profile["weight_kg"], H.exercise_minutes_on(db, uid, day, settings["tz_offset_minutes"]),
@@ -321,6 +323,9 @@ def generate_due(db: Any, uid: str, now: datetime | None = None, *, email: str |
             totals = H.day_totals(H.load_entries(db, uid, 2), day, settings["tz_offset_minutes"])
             q = settings["quiet_hours"]
             wake, sleep = (parse_hhmm(q["end"]), parse_hhmm(q["start"])) if q.get("enabled") else (7 * 60, 22 * 60)
+            learned = routines.learned_wake(adapted)
+            if learned is not None:
+                wake = max(wake, min(learned, sleep - 60))   # about 15 minutes before their own first drink, never earlier than before and never past the evening
             slot = H.reminder_plan(goal["goal_ml"], totals["effective_ml"], now_min, wake, sleep, due_window_min=WATER_WINDOW_MIN)["due_now"]
             if slot:
                 emit("water", f"water:{day}:{slot}")

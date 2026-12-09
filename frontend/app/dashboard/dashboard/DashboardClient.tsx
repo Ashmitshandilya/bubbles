@@ -17,6 +17,8 @@ import { type Nudge } from "../../lib/nutrients";
 import { InsightSheetProvider } from "../../insights/InsightDetailSheet";
 import { ForYou } from "./ForYou";
 import { withoutLede, type Inbox } from "./inbox";
+import { Shortcuts } from "./Shortcuts";
+import type { Shortcut } from "./shortcuts";
 import { LastUpdatedCard } from "./LastUpdatedCard";
 import { pickLastUpdate } from "../../lib/data-sync";
 import { buildWeekRecap } from "./recap";
@@ -75,6 +77,7 @@ export function DashboardClient() {
   const [lede, setLede] = useState<string | null>(null);
   const [checked, setChecked] = useState<string | null>(null);
   const [inbox, setInbox] = useState<Inbox | null>(null);
+  const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [orbitQuestion, setOrbitQuestion] = useState<{ text?: string; answered?: boolean } | null>(null);
   const [water, setWater] = useState<WaterState>("idle");
   const [serverLastUpdate, setServerLastUpdate] = useState<string | null>(null);
@@ -106,7 +109,7 @@ export function DashboardClient() {
       if (earlier.brief) setBrief({ status: "ready", data: earlier.brief });
       if (earlier.weekly) setWeekly({ status: "ready", data: earlier.weekly });
       if (earlier.livingMap) setLivingMap({ status: "ready", data: earlier.livingMap });
-      setNudges(earlier.nudges); setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null);
+      setNudges(earlier.nudges); setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null); setShortcuts(earlier.shortcuts);
     }
     const get = async <T,>(path: string, init?: RequestInit): Promise<T> => {
       const response = await fetchRef.current(path, init, TODAY_LIMITS);
@@ -133,7 +136,7 @@ export function DashboardClient() {
     settle(part((b) => b.weekly), setWeekly);
     settle(part((b) => b.livingMap), setLivingMap);
     bundle.then(
-      (b) => { if (alive) { setNudges(b.nudges); setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); } },
+      (b) => { if (alive) { setNudges(b.nudges); setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); setShortcuts(b.shortcuts); } },
       () => { /* every part above shows its own error; the greeting and lede fall back to neutral */ },
     );
     get<{ last_update?: string | null; summary?: { last_update?: string } }>("/health/summary?last_only=true").then(
@@ -265,6 +268,8 @@ export function DashboardClient() {
             <Section label="Today's signals">
               <LivingBubbles signals={bubbles} onOpen={(id) => router.push(SIGNAL_META[id as SignalSlug].href)} />
             </Section>
+
+            <Shortcuts items={shortcuts} />
 
             <LogInput />
             <QuickLog onAddWater={addWater} waterBusy={water === "saving"} status={waterStatus} cycle={showCycle} />

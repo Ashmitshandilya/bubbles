@@ -16,6 +16,7 @@ for p in (str(BACKEND), str(BACKEND / "tests")):
 import doc_store  # noqa: E402
 import inbox_rank as rank  # noqa: E402
 import inspector  # noqa: E402
+import reviews  # noqa: E402
 import notifications  # noqa: E402
 import open_threads  # noqa: E402
 import push_fcm  # noqa: E402
@@ -26,6 +27,14 @@ from test_chat_http_flow import H, USER, env  # noqa: E402,F401
 U1, U2 = "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"
 NOW = datetime.now(timezone.utc).replace(hour=19, minute=0, second=0, microsecond=0)   # inside the default evening window; the logs are dated from it
 TODAY = NOW.date()
+
+
+@pytest.fixture(autouse=True)
+def _no_reviews_here(monkeypatch):
+    """These tests are about the first phase's inbox and run on whatever day it is today: the weekly review and monthly letter (tested in test_loop.py with
+    fixed dates) would add a card on some weekdays and not on others."""
+    monkeypatch.setattr(reviews, "week_due", lambda *a, **k: False)
+    monkeypatch.setattr(reviews, "month_due", lambda *a, **k: False)
 
 
 @pytest.fixture()

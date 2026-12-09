@@ -35,7 +35,7 @@ LATE_MIN = 180            # ...and a phone notification is not sent later than t
 KINDS = ("insight", "question", "nudge", "milestone", "care", "review")
 # How long the same thing stays quiet after it was shown. A milestone is said once, a symptom that persists is mentioned weekly.
 QUIET_DAYS = {"care": 7, "insight": 14, "question": 3, "nudge": 7, "milestone": 100_000, "review": 6}
-SENSITIVE_AREAS = frozenset({"mind", "symptoms", "orbit", "cycle", "quit"})   # never named on a lock screen; a phone notification is generic anyway
+SENSITIVE_AREAS = frozenset({"mind", "symptoms", "orbit", "cycle", "quit", "alcohol"})   # never named on a lock screen; a phone notification is generic anyway
 ACTIONS = ("useful", "later", "fewer")
 
 
@@ -91,6 +91,11 @@ def feedback(prefs: dict[str, Any], item: dict[str, Any], action: str, today: da
 
 # --- choosing the day --------------------------------------------------------------------------------------------------------------
 
+def is_question(cand: dict[str, Any]) -> bool:
+    """A question for the day's budget: a question, or any item that asks the person to answer (a daily step of a test, an offer to start one)."""
+    return cand["kind"] == "question" or bool(cand["kind"] == "nudge" and (cand.get("ask") or {}).get("options"))
+
+
 def eligible(prefs: dict[str, Any], cand: dict[str, Any], today: date, hold: bool) -> bool:
     if hold and not (cand["kind"] == "care" or cand.get("support")):
         return False
@@ -110,7 +115,7 @@ def select(prefs: dict[str, Any], cands: list[dict[str, Any]], today: date, *, h
     pool = [c for c in cands if c["ref"] not in have and eligible(prefs, c, today, hold)]
     ranked = sorted(pool, key=lambda c: (-score(prefs, c, today), not c.get("closes_loop"), c["ref"]))
     care = sum(1 for c in chosen if c["kind"] == "care")
-    questions = sum(1 for c in chosen if c["kind"] == "question")
+    questions = sum(1 for c in chosen if is_question(c))
     for cand in [c for c in ranked if c["kind"] == "care"]:   # a care item always wins its day
         if len(chosen) < MAX_ITEMS and care < MAX_CARE:
             chosen.append(cand)
@@ -120,7 +125,7 @@ def select(prefs: dict[str, Any], cands: list[dict[str, Any]], today: date, *, h
             break
         if cand["kind"] == "care" or cand in chosen:
             continue
-        if cand["kind"] == "question":
+        if is_question(cand):
             if questions >= MAX_QUESTIONS:
                 continue
             questions += 1
