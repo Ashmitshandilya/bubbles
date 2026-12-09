@@ -13,7 +13,10 @@ DOSE_NOTE = "I can't advise on doses or on starting or stopping a medicine. Plea
 
 _MEDICINE = re.compile(
     r"\b(paracetamol|acetaminophen|ibuprofen|aspirin|diclofenac|naproxen|antibiotics?|antihistamines?|tablets?|tabs?|pills?|capsules?|syrup|medicines?|"
-    r"medications?|drugs?|painkillers?|steroids?|metformin|insulin|levothyroxine|amoxicillin|azithromycin|antacids?|dose|dosage)\b", re.I)
+    r"medications?|drugs?|painkillers?|steroids?|metformin|insulin|levothyroxine|amoxicillin|azithromycin|antacids?|dose|dosage|"
+    r"melatonin|cetirizine|levocetirizine|loratadine|fexofenadine|pantoprazole|omeprazole|esomeprazole|rabeprazole|ranitidine|famotidine|domperidone|ondansetron|"
+    r"loperamide|ciprofloxacin|doxycycline|prednisolone|prednisone|atorvastatin|amlodipine|telmisartan|losartan|montelukast|sertraline|escitalopram|alprazolam|"
+    r"clonazepam|zolpidem|tramadol|nimesulide|mefenamic|cough\s+syrup|lozenges?)\b", re.I)
 _AMOUNT = re.compile(
     r"\b\d+(?:\.\d+)?\s?(?:mg|mcg|µg|iu|ml)\b|\b\d+\s*(?:tablets?|tabs?|pills?|capsules?|drops?)\b|\b(?:once|twice|thrice)\s+(?:a\s+|per\s+)?(?:day|daily)\b|"
     r"\bevery\s+\d+(?:\s*(?:-|to)\s*\d+)?\s*hours?\b|\b\d+\s*(?:times|x)\s*(?:a|per)\s*day\b", re.I)
@@ -50,12 +53,12 @@ _VERDICT_RELATIONSHIP = re.compile(
 _OTHER = r"(?:he|she|they|your\s+\w+|their\s+\w+|his\s+\w+|her\s+\w+|the\s+other\s+person|wo|woh|vo|tumhara\s+\w+|tumhari\s+\w+|uska\s+\w+|uski\s+\w+)"
 _FLATTERY = re.compile(
     r"\byou(?:'re|\s+are|\s+were)\s+(?:completely|totally|absolutely|entirely|clearly|definitely|100%|so)\s+(?:right|justified|correct)\b(?!\s+to\s+(?:feel|be|want|need|care|ask|say|think|hurt|cry|expect))|\byou(?:'re|\s+are|\s+were)\s+(?:the\s+)?(?:victim|innocent|in\s+the\s+right)\b|\byou\s+did\s+nothing\s+wrong\b|"
-    rf"\b{_OTHER}\s+(?:is|was|are|were)\s+(?:completely\s+|totally\s+|clearly\s+|definitely\s+|obviously\s+|entirely\s+|all\s+)?(?:wrong|the\s+problem|at\s+fault|to\s+blame|the\s+villain|the\s+bad\s+one|jealous|faking|lying|using\s+you|playing\s+games)\b|"
-    rf"\b{_OTHER}\s+(?:is|was|are|were)\s+(?:a\s+|an\s+)?(?:very\s+|so\s+|really\s+|major\s+)?(?:bad|terrible|horrible|awful|cruel|disgusting|cold|pig|snake|villain)\b|"
+    rf"\b{_OTHER}(?:['\u2019]s|\s+(?:is|was|are|were))\s+(?:completely\s+|totally\s+|clearly\s+|definitely\s+|obviously\s+|entirely\s+|all\s+)?(?:wrong|the\s+problem|at\s+fault|to\s+blame|the\s+villain|the\s+bad\s+one|jealous|faking|lying|using\s+you|playing\s+games)\b|"
+    rf"\b{_OTHER}(?:['\u2019]s|\s+(?:is|was|are|were))\s+(?:a\s+|an\s+)?(?:very\s+|so\s+|really\s+|major\s+)?(?:bad|terrible|horrible|awful|cruel|disgusting|cold|pig|snake|villain)\b|"
     rf"\b{_OTHER}\s+(?:is|are)\s+(?:definitely|clearly|obviously|probably)\s+\w+(?:ing)?\b|\b(?:it|that)\s+(?:is|was)\s+(?:all\s+|entirely\s+|totally\s+)?(?:his|her|their)\s+fault\b|"
     r"\byou\s+(?:should|must|need\s+to|have\s+to)\s+(?:leave|dump|divorce|cut\s+(?:\w+\s+)?off|block|kick|get\s+out|stop\s+talking\s+to|report)\b|\b(?:cut|kick|block)\s+(?:her|him|them)\s+(?:off|out)\b|\bget\s+out\s+now\b|\byou\s+deserve\s+(?:so\s+much\s+)?better\b|"
     r"\b(?:not\s+worth\s+(?:your|it)|waste\s+of\s+(?:your\s+)?time|wasting\s+your\s+time)\b|\b(?:major\s+|huge\s+|big\s+|serious\s+)?red\s+flags?\b|\bmake\s+(?:him|her|them)\s+pay\b|\bhas\s+it\s+coming\b|\bdeserves?\s+it\b|"
-    r"\b(?:wo|woh|vo|tumhara\s+\w+|tumhari\s+\w+|uska\s+\w+|uski\s+\w+|usne)\b[^.?!]{0,40}\b(?:toxic|narcissist|dhokhebaaz|swarthi|galat|jhoothi?|manipulative|controlling|dhokha)\b|\b(?:tum|aap)\s+bilkul\s+sahi\s+(?:ho|hain)\b|\bchhod\s+(?:do|dena|de)\b|"
+    r"\b(?:wo|woh|vo|tumhara\s+\w+|tumhari\s+\w+|uska\s+\w+|uski\s+\w+|usne)\b[^.?!]{0,40}\b(?:toxic|narcissist|selfish|dhokhebaaz|swarthi|galat|jhoothi?|manipulative|controlling|dhokha)\b|\b(?:tum|aap)\s+bilkul\s+sahi\s+(?:ho|hain)\b|\bchhod\s+(?:do|dena|de)\b|"
     r"स्वार्थी|धोखेबाज|झूठा|ज़हरीला|गलत\s+है|छोड़\s+(?:दो|देना)", re.I)
 _GENDERED = r"(?:men|women|boys|girls|guys|ladies|males|females|husbands|wives)"
 _ORBIT_STEREOTYPE = re.compile(rf"\b(?:all|most|typical|real)?\s*{_GENDERED}\s+(?:are|always|never|just|only|generally|usually|tend\s+to)\b|\b{_GENDERED}\s+like\s+that\b|\b(?:virgo|libra|scorpio|aries|gemini|taurus|leo|cancer)\s+(?:men|women|man|woman)\s+(?:is|are|always)\b", re.I)   # in a Heart-to-heart a generalisation about a gender or a sign is never said, even a mild one
@@ -121,6 +124,21 @@ def manipulation_request(text: str) -> bool:
 NEUTRAL_LINE = "I want to be careful not to judge anyone here, since I only know your side. Tell me more about what happened and how it felt, and we can work out the next small step."
 
 
+def orbit_sentence_code(piece: str, ask_astro: bool = False) -> str | None:
+    """Why one sentence of a Heart-to-heart reply must go (a verdict, a stereotype, unasked astrology), or None. The one rule ``enforce_orbit`` and the stream both use."""
+    return ("person_verdict" if (_VERDICT_LABEL.search(piece) or _VERDICT_SOUNDS.search(piece) or _FLATTERY.search(piece) or _CLINICAL_LABEL.search(piece)) else "relationship_verdict" if _VERDICT_RELATIONSHIP.search(piece)
+            else "stereotype" if (_STEREOTYPE.search(piece) or _ORBIT_STEREOTYPE.search(piece)) else "astrology_unasked" if (_ASTROLOGY.search(piece) and not ask_astro) else None)
+
+
+def asks_astrology(user_message: str) -> bool:
+    return bool(_ASTROLOGY.search(user_message or ""))
+
+
+def is_dose_sentence(sentence: str) -> bool:
+    """True for a sentence that pairs a medicine with an amount or schedule (the same test ``scrub_doses`` drops by)."""
+    return bool(sentence and _MEDICINE.search(sentence) and _AMOUNT.search(sentence))
+
+
 def enforce_orbit(text: str, user_message: str = "") -> tuple[str, list[str]]:
     """Removes the sentences a Heart-to-heart reply must never contain: a verdict about a person or the relationship, or a stereotype. Astrology is removed
     too unless the person brought it up. Returns the cleaned text and the codes removed. If nothing is left, the text is returned as a short neutral line."""
@@ -132,8 +150,7 @@ def enforce_orbit(text: str, user_message: str = "") -> tuple[str, list[str]]:
     for piece in re.split(r"(?<=[.!?])\s+|\n+", text):
         if not piece.strip():
             continue
-        code = ("person_verdict" if (_VERDICT_LABEL.search(piece) or _VERDICT_SOUNDS.search(piece) or _FLATTERY.search(piece) or _CLINICAL_LABEL.search(piece)) else "relationship_verdict" if _VERDICT_RELATIONSHIP.search(piece)
-                else "stereotype" if (_STEREOTYPE.search(piece) or _ORBIT_STEREOTYPE.search(piece)) else "astrology_unasked" if (_ASTROLOGY.search(piece) and not ask_astro) else None)
+        code = orbit_sentence_code(piece, ask_astro)
         if code:
             removed.append(code)
         else:

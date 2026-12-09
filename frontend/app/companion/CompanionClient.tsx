@@ -20,6 +20,7 @@ import {
   upsertById,
 } from "../lib/bubbles-events";
 import { readAsk } from "../lib/ask-handoff";
+import { parseBlocks } from "./blocks";
 import { adaptHarbor } from "../lib/safe-harbor";
 import { chatErrorMessage, isTimeoutError, needsFreshMessageId, resetsConversation } from "../lib/chat-flow";
 import { clearDecline, readDecline, writeDecline } from "./decline";
@@ -281,6 +282,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
               ].slice(0, 4)
             : [],
           healthEvents: adaptHealthEvents(body?.health_events, body?.health_event_ids),
+          blocks: parseBlocks(body?.blocks),
           consentRequired: body?.consent_required === true && body?.consent_ask !== false, // a recent "No" gets a calm line, not the card again
           harbor: adaptHarbor(body?.harbor) ?? undefined,
         };
