@@ -15,6 +15,13 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-09 · Renovation 2, Phase 7a: the Android app
+- What:  native Kotlin/Compose app, version 3.3.0 (13). Night Scan theme (dark by default; Me has Dark / Light / Match my device). Presence dot replaces the mascot. Lock Bubbles (biometric or device lock, 1/5/15 min, FLAG_SECURE while on), with the crisis block on the lock screen. Talk streams replies over /chat/stream and falls back to /chat.
+- Why:   Phase 7a of Renovation 2: the native app needs the new look, a lock for shared phones, and streamed replies.
+- Use:   people on Android, including on a shared phone.
+- Where: native/app (ui/theme, ui/components/Presence.kt, CrisisHelp.kt, ui/screens/LockScreen.kt, MainActivity.kt, data/LockRules.kt, data/SseParser.kt, data/Api.kt chatStream).
+- Notes: NOT done: new screens 6a-6g and offline queue (step 7). Their server routes (/me/wrapped, /me/body-clock, /family, /calm/*, /quit, /labs/catalog, fasting, challenges) are not on main, and the phase rule forbids backend changes here. Emulator UI tests and screenshots not run in this PR. Talk blocks draw only link, sure and save; the server does not send blocks yet. Not merged; not published to Google Play.
+
 ### 2026-12-08 · Renovation 2 plan: realistic soap-film bubbles and steel chains (section 3.11)
 - What:  the plan gains section 3.11. Bubbles become real soap film (a small shader: thin-film interference at eight wavelengths, thickness that drains down and swirls, water Fresnel so the centre is clear and the rim carries the rainbow, both walls) around a pastel light that is the data, in a studio and night ground built in code; a gap has no film. The first prototype used `MeshPhysicalMaterial` iridescence and looked like glass marbles, so the owner asked for better. Links become steel chains built in code (stadium-shaped tube links, one `InstancedMesh`, holographic ghost links, a Verlet chain with Jakobsen relaxation that sleeps when still) whose form follows how sure Bubbles is: a thread for an association, a forming chain (one steel link per guess that held, the rest ghost links) while `prediction_ledger` tests it, a full chain once earned, ghosts again if it stops holding. A matching 2D version (conic-gradient film rim, SVG links on a catenary) for the kit, the static tier, Patterns, inbox cards and Talk. Phase 2 builds both first; Phases 3 and 4 use them with real data. Prototype: `docs/renovation-2/prototype/bubbles-chain.html`.
 - Why:   the owner asked for more realistic bubbles and a better way to show and connect them: "a more realistic metal chain, all built in code, to make it smoother".
