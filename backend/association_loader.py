@@ -10,6 +10,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+import air_weather
 import association_insights as ai
 import mind_checkins as Mind
 import pattern_notices
@@ -144,6 +145,10 @@ def load_series(db: Any, uid: str, days: int = 90, tz_offset_minutes: int | None
     except Exception:  # noqa: BLE001
         pass
     out.update(_orbit_series(db, uid, today, days))
+    try:
+        out.update(air_weather.series(db, uid, today, days, W.tz_offset(tz_offset_minutes) if tz_offset_minutes is not None else (W.request_tz() or 0)))
+    except Exception:  # noqa: BLE001 - air and weather are optional; the other links still work
+        pass
     return {k: v for k, v in out.items() if v}
 
 
