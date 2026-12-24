@@ -862,6 +862,7 @@ def _context_stage(user_id: str, user_message: str, first_message: bool = False)
                        fallback_action="continuing_without_metrics")
 
     try:  # the user's own log patterns (cached; never waits on a computation)
+        import association_loader
         parts.append(("associations", association_loader.chat_block(supabase, user_id), 9))
     except Exception as error:  # noqa: BLE001
         from logging_util import logger

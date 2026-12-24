@@ -982,3 +982,14 @@ Docs: `docs/admin/README.md` (named exception, Add another admin, rollup and cro
 - Rules kept: only the city's coordinates (rounded to one decimal) and fixed parameters leave the server; no user id, name or header. Calls are cached per city per hour and the cache holds no personal data. No city or no consent means no air series, never zero.
 - Changed from the plan: Open-Meteo gives no Indian AQI, so the series is PM2.5 (micrograms per cubic metre) and the words describe it plainly; humidity is not used by any link so it is not fetched. The city comes only from the Stars lens because setup stores no city. The "Air today" line for `/today` is not built: it would be code nothing calls, and Phase 4a can add it when it places the parts.
 - Where: `backend/air_weather.py`, `backend/association_loader.py` (`load_series`), `backend/association_insights.py`, `backend/tests/test_air_weather.py`.
+## 2026-12-25: Chat quality fixes — association block and flattery scrubbing
+
+Three bugs found in the chat pipeline and fixed in one PR.
+
+**Bug 1 (association_loader NameError):** `_context_stage` in `main.py` imported `association_loader` conditionally inside `if names:` but referenced it unconditionally in a later try/except block. When the user's message matched no tracked health series (the common case for emotional / conversational messages), `association_loader` was never imported and the `NameError` was silently swallowed, so the associations context block was always missing from those turns. Fix: add `import association_loader` inside the second try block so it is imported whenever it is used.
+
+**Bug 2 (flattery not stripped on ai route):** `talk_plan.finish()` called `response_quality.enforce_orbit()` only when `orbit=True` (the Heart-to-heart route). For the standard `ai` route handling relationship-need turns (`vent`, `understand`, `skill`, `draft`, `decide`), flattery sentences — "you're completely right", "you deserve better", "that's a red flag" — were never removed from replies. The coordinator's own test confirmed about half of a 30-reply set was affected. Fix: also call `enforce_orbit` when `plan.need in RELATIONSHIP_NEEDS`, not only when `orbit=True`.
+
+**Bug 3 (lint missing _FLATTERY):** `response_quality.lint()` checked `_VERDICT_LABEL`, `_VERDICT_RELATIONSHIP`, `_STEREOTYPE` and others, but never `_FLATTERY`. Flattery issues went unlogged. Fix: add `_FLATTERY` to the lint checks so they appear in logs and eval scores.
+
+Files changed: `backend/main.py`, `backend/talk_plan.py`, `backend/response_quality.py`.

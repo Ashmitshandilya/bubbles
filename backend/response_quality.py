@@ -211,6 +211,8 @@ def lint(text: str, *, user_message: str = "", max_words: int = 150, grounding: 
         issues.append("relationship_verdict")
     if _STEREOTYPE.search(t):
         issues.append("stereotype")
+    if _FLATTERY.search(t):
+        issues.append("flattery")
     if _ASTROLOGY.search(t) and not _ASTROLOGY.search(user_message or ""):
         issues.append("astrology_unasked")
     if grounding is not None and ungrounded_numbers(t, grounding + " " + (user_message or "")):
