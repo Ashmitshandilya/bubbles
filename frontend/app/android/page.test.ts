@@ -22,17 +22,15 @@ const PUBLISHED = {
   signingCertSha256: Array(32).fill("CD").join(":"),
 };
 
-async function render(release: object, native = false) {
+async function render(release: object) {
   vi.resetModules();
   vi.doMock("../../public/android/latest.json", () => ({ default: release }));
-  vi.doMock("../../lib/native", () => ({ isNativeApp: native }));
   const { default: AndroidPage } = await import("./page");
   return renderToStaticMarkup(createElement(AndroidPage));
 }
 
 afterEach(() => {
   vi.doUnmock("../../public/android/latest.json");
-  vi.doUnmock("../../lib/native");
 });
 
 describe("/android", () => {
@@ -61,12 +59,5 @@ describe("/android", () => {
     expect(html).toContain("Android 7.0 or newer");
     expect(html).toContain(PUBLISHED.sha256);
     expect(html).toContain(PUBLISHED.signingCertSha256);
-  });
-
-  it("never offers the download inside the app", async () => {
-    const html = await render(PUBLISHED, true);
-    expect(html).toContain("already using the app");
-    expect(html).not.toContain("download=");
-    expect(html).not.toContain("Waiting for Google Play?");
   });
 });

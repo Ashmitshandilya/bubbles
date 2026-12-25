@@ -9,18 +9,10 @@
     "lint": "eslint . && node scripts/design-lint.mjs",
     "e2e:refetch": "node scripts/e2e-refetch-guard.mjs",
     "check:renovation": "node scripts/renovation-check.mjs",
-    "android:release": "node scripts/build-android.mjs",
     "deadcode": "knip",
     "postinstall": "node scripts/copy-reader-assets.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "^8.5.3",
-    "@capacitor/app": "^8.1.2",
-    "@capacitor/core": "^8.5.3",
-    "@capacitor/filesystem": "^8.1.4",
-    "@capacitor/push-notifications": "^8.1.3",
-    "@capacitor/share": "^8.0.3",
-    "@capacitor/splash-screen": "^8.0.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@supabase/supabase-js": "^2.117.3",
@@ -35,7 +27,6 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.5.3",
     "@napi-rs/canvas": "1.2.1",
     "@types/node": "22.20.5",
     "@types/react": "19.3.0",

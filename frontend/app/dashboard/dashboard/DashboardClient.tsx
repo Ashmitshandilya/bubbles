@@ -1,7 +1,5 @@
 "use client";
 
-import { isNativeApp } from "../../../lib/native";
-import { AppHome } from "../../../components/AppHome";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -257,8 +255,6 @@ export function DashboardClient() {
 
           <InsightSheetProvider>
 
-          {isNativeApp && <AppHome />}
-
           <div className="pearl-page wide" style={{ padding: 0, maxWidth: 720, margin: "0 auto", width: "100%" }}>
             <p className="pearl-eyebrow">{date}{cycle?.day ? ` · Cycle day ${cycle.day}` : ""}</p>
             <h1 className="pearl-title">{name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}</h1>
@@ -328,7 +324,7 @@ export function DashboardClient() {
             <MoreFold title="What Bubbles picked up from chat">
               <LivingSignalMap state={livingMap.status} map={livingMap.status === "ready" ? livingMap.data : null} onRetry={reload} />
             </MoreFold>
-            {showBodyMap && !isNativeApp && <BodyMapRow />}
+            {showBodyMap && <BodyMapRow />}
           </div>
           </div>
           </InsightSheetProvider>

@@ -10,7 +10,6 @@
 
 import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { isNativeApp } from "../lib/native";
 import {
   LOCK_OFF, deviceLabel, readLockSetting, readSeen, shouldLock, writeLockSetting, writeSeen,
   hasDeviceCheck, hasWebAuthn, lockSupport, type LockMinutes, type LockSetting, type LockSupport,
@@ -78,8 +77,8 @@ export function AppLockProvider({
   useEffect(() => {
     setSetting(readLockSetting(local()));
     let cancelled = false;
-    const base = { native: isNativeApp, hasWebAuthn: hasWebAuthn() };
-    if (isNativeApp || !base.hasWebAuthn) setSupport(lockSupport({ ...base, platformCheck: null }));
+    const base = { hasWebAuthn: hasWebAuthn() };
+    if (!base.hasWebAuthn) setSupport(lockSupport({ ...base, platformCheck: null }));
     else void hasDeviceCheck().then((platformCheck) => !cancelled && setSupport(lockSupport({ ...base, platformCheck })));
     return () => {
       cancelled = true;

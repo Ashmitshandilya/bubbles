@@ -5,9 +5,9 @@ export type ClientCode = "render_error" | "unhandled_rejection" | "chunk_load_fa
 
 const sent = new Set<ClientCode>();
 
-/** The website calls the API through its own address on https (see next.config.ts); the app and local development call it directly. */
-export function reportUrl(env: string | undefined, here: { protocol: string; origin: string }, native = process.env.NEXT_PUBLIC_BUBBLES_NATIVE === "1"): string {
-  if (here.protocol === "https:" && !native) return `${here.origin}/bubbles-api/telemetry/client`;
+/** The website calls the API through its own address on https (see next.config.ts); local development calls it directly. */
+export function reportUrl(env: string | undefined, here: { protocol: string; origin: string }): string {
+  if (here.protocol === "https:") return `${here.origin}/bubbles-api/telemetry/client`;
   return `${(env || "http://127.0.0.1:8000").replace(/\/+$/, "")}/telemetry/client`;
 }
 

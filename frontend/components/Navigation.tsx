@@ -10,8 +10,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { BubblesMascot } from "./BubblesMascot";
 import { useApi, useExperience } from "./Providers";
 import { filterSections } from "../app/lib/experience";
-import { dockTabs, webDockTabs } from "../app/lib/app-home";
-import { isNativeApp } from "../lib/native";
+import { webDockTabs } from "../app/lib/dock";
 import { connectionBanner, reconnectStatus } from "../app/lib/connection";
 import { OfflineQueueNote } from "./OfflineQueueNote";
 
@@ -49,7 +48,7 @@ const ICON_PATHS: Record<string, string> = {
   settings: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1",
 };
 
-export function NavIcon({ id, size = 18 }: { id: string; size?: number }) {
+function NavIcon({ id, size = 18 }: { id: string; size?: number }) {
   const d = ICON_PATHS[id];
   if (!d) return null;
   return (
@@ -343,11 +342,11 @@ export function MobileNav() {
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const { experience } = useExperience();
   const current = sectionFor(pathname);
-  // Android 2.0: a personal dock (Today, Body or Cycle or Mind, Talk, Track). The website's second tab follows the profile too.
-  const tabs = isNativeApp ? dockTabs(experience) : webDockTabs(experience);
-  const onTab = tabs.some((tab) => (tab.href === "/body" ? pathname.startsWith("/body") : tab.id === current?.id));
+  // The second tab follows the profile, so nobody gets a tab the menu hides.
+  const tabs = webDockTabs(experience);
+  const onTab = tabs.some((tab) => tab.id === current?.id);
   const tabLink = (item: (typeof tabs)[number]) => {
-    const active = item.href === "/body" ? pathname.startsWith("/body") : current?.id === item.id && !(isNativeApp && pathname.startsWith("/body"));
+    const active = current?.id === item.id;
     return (
       <li key={item.id}>
         <Link

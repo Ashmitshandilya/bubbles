@@ -1,28 +1,24 @@
 # Firebase in Bubbles
 
-Firebase adds three things to the **Android app** (`docs/ANDROID.md`). Supabase, Render and Vercel stay as they are; nothing on
-the website changes except one Settings switch that only appears inside the app.
+Firebase adds phone reminders to the **Android app** (`native/`, `docs/ANDROID.md`). Supabase, Render and Vercel stay as they are;
+nothing on the website changes.
 
 | Feature | What it does | Where |
 |---|---|---|
-| **Cloud Messaging (FCM)** | Phone reminders (water, medicine check-in, wind-down) while the app is closed | `backend/push_fcm.py`, `frontend/lib/firebase-native.ts`, Settings → Reminders → **On this phone** |
-| **Crashlytics** | Reports native crashes of the Android app | `BubblesFirebasePlugin.java`, Settings → This device → **Send crash reports** |
-| **App Distribution** | Sends a new APK to testers before it goes on the website | `npm run android:release -- --distribute` |
+| **Cloud Messaging (FCM)** | Phone reminders (water, medicine check-in, wind-down) while the app is closed | `backend/push_fcm.py`, `native/app/src/main/java/in/heybubbles/app/push/`, Reminders → **On this phone** |
 
-All three cost nothing on the free **Spark** plan. Everything is **dormant until you add the two files below**: without them the
-APK builds and works exactly as before, the switches stay hidden and the server never contacts Google.
+It costs nothing on the free **Spark** plan. Everything is **dormant until you add the two files below**: without them the
+APK builds and works exactly as before, the switch stays hidden and the server never contacts Google.
 
 ## Privacy rules (do not break)
 
-- **Off until the person turns it on.** No notification token exists before someone turns on *On this phone*. Crash reports
-  are off by default (`firebase_crashlytics_collection_enabled=false`), and reports stored while they were off are deleted.
+- **Off until the person turns it on.** No notification token exists before someone turns on *On this phone*.
 - **Two yeses for phone reminders.** The server sends only when the reminder switch is on **and** the consent log has a
   current yes for `push_notifications` (`consent_ledger.py`; the switch records it, Privacy choices can withdraw it).
 - **Plain text only.** Notifications use the fixed templates in `notifications.py` (`sanitise`), never what someone logged.
   The message data carries only the reminder kind, and the notification is marked private on the lock screen.
 - **No Google Analytics, ever** (the standing "no analytics" rule in `DECISIONS.md`). Do not add `firebase-analytics`; the
   manifest switches Analytics collection off as a second guard.
-- **Nothing personal in crash reports.** No user id, no custom keys, and web (JavaScript) errors are never forwarded.
 - **One owner per phone.** Registering a token removes it from every other account; signing out deletes the token on the phone.
 - **Not a safety system.** Urgent answers never depend on a notification.
 
@@ -33,26 +29,20 @@ APK builds and works exactly as before, the switches stay hidden and the server 
 2. **Android app.** Project settings → General → *Add app* → Android. Package name **`in.heybubbles.app`** (it must match
    exactly). Add the release certificate SHA-256 from `docs/ANDROID.md`
    (`FB:70:A3:F3:FE:DF:FF:A9:4B:65:15:C1:79:5F:E7:9F:18:AD:8D:5F:93:13:BE:99:B6:D8:8D:CC:21:C2:06:56`).
-   Download **`google-services.json`** and put it at `frontend/android/app/google-services.json` on the build PC. It is
-   gitignored on purpose; keep a copy with the signing keystore. The release script refuses a file for another package.
+   Download **`google-services.json`** and put it at `native/app/google-services.json` on the build PC. It is
+   gitignored on purpose; keep a copy with the signing keystore.
 3. **Server key.** Project settings → Service accounts → *Generate new private key*. On Render (service `bubbles`) add
    `FIREBASE_SERVICE_ACCOUNT_JSON` and paste the whole file (or its base64). **This is a secret**: never put it in the
    frontend, the APK or git. The release script fails if it ever appears in the app bundle.
    Optional: `PUSH_SWEEP_SECONDS` (default 300) and `BUBBLES_PUSH_SWEEP=0` to stop the background check.
-4. **Crashlytics.** Firebase console → Crashlytics → *Enable*. (The first report only shows after someone turns crash
-   reports on and the app crashes once.)
-5. **Testers (optional).** App Distribution → *Get started* → Testers & Groups → create a group with alias **`testers`** and
-   add tester emails. On the build PC run `npx firebase-tools login` once.
-6. **Build.** `cd frontend`, `npm ci`, bump `versionCode`/`versionName` in `android/app/build.gradle`, then
-   `npm run android:release` (website download) and/or `npm run android:release -- --no-publish --distribute` (testers
-   only). The script prints `Firebase: project …` when the file was picked up.
+4. **Build.** Raise `versionCode`/`versionName` in `native/app/build.gradle.kts`, then `cd native` and `node publish.mjs`.
+   It prints `Firebase: on` when the file was picked up.
 
 Only APKs built **after** step 2 have Firebase. People on an older APK keep everything they had; they get phone reminders after
 installing the new one.
 
 ## How phone reminders flow
 
-0. In the app, right after setup, a one-time full-screen step shows a sample reminder and asks to turn them on (and, in a separate box, crash reports). Android's own prompt only follows "Turn on reminders".
 1. In the app, Settings → Reminders → **On this phone** asks Android for notification permission (Android 13+; never at launch,
    only from that tap) and gets the FCM token, but sends nothing yet. **Save** stores the switch and logs the consent
    (`push_notifications`); only then does the app hand the token to `POST /notifications/devices`, which answers 422 while
@@ -76,9 +66,8 @@ when someone opens the app.
 
 ## Versions
 
-`frontend/android/variables.gradle` pins `firebaseBomVersion` (Crashlytics) and `firebaseMessagingVersion` (used by
-`@capacitor/push-notifications`); `frontend/android/build.gradle` pins the Crashlytics Gradle plugin. Android Studio flags
-newer versions; bump them together and rebuild.
+`native/build.gradle.kts` pins the Google services Gradle plugin and `native/app/build.gradle.kts` the Firebase libraries. Bump them
+together and rebuild.
 
 ## Not used (and why)
 
