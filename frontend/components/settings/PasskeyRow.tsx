@@ -7,7 +7,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { friendlyPasskeyError, passkeysEnabled } from "../../lib/passkey";
-import { isNativeApp } from "../../lib/native";
 import { BTN_SECONDARY } from "../hub/HubKit";
 
 interface Passkey {
@@ -30,10 +29,10 @@ export function PasskeyRow({ rowClass }: { rowClass: string }) {
   }, []);
 
   useEffect(() => {
-    if (passkeysEnabled && !isNativeApp) void load();
+    if (passkeysEnabled) void load();
   }, [load]);
 
-  if (!passkeysEnabled || isNativeApp) return null;
+  if (!passkeysEnabled) return null;
 
   async function add() {
     setBusy(true);

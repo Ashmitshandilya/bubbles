@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { isNativeApp } from "../../lib/native";
 import { publicRobots } from "../../lib/seo";
 import { Waitlist } from "./Waitlist";
-// Written by scripts/build-android.mjs next to the signed APK, so this page always describes the file it serves.
+// Written by native/publish.mjs next to the signed APK, so this page always describes the file it serves.
 import release from "../../public/android/latest.json";
 
 export const metadata: Metadata = {
@@ -45,26 +44,22 @@ export default function AndroidPage() {
           </p>
         </header>
 
-        {isNativeApp ? <InApp /> : release.published ? <Published /> : <NotPublished />}
+        {release.published ? <Published /> : <NotPublished />}
 
-        {!isNativeApp && (
-          <Section title="Waiting for Google Play?">
-            <p className="m-0">If you would rather get Bubbles from Google Play, leave your email and we will tell you once, when it is there.</p>
-            <Waitlist />
-          </Section>
-        )}
+        <Section title="Waiting for Google Play?">
+          <p className="m-0">If you would rather get Bubbles from Google Play, leave your email and we will tell you once, when it is there.</p>
+          <Waitlist />
+        </Section>
 
-        {!isNativeApp && (
-          <Section title="On an iPhone?">
-            <p className="m-0">
-              The app is Android-only. On an iPhone or iPad, use Bubbles in your browser at{" "}
-              <Link href="/" className={LINK}>
-                heybubbles.in
-              </Link>
-              : it&apos;s the same Bubbles and the same account.
-            </p>
-          </Section>
-        )}
+        <Section title="On an iPhone?">
+          <p className="m-0">
+            The app is Android-only. On an iPhone or iPad, use Bubbles in your browser at{" "}
+            <Link href="/" className={LINK}>
+              heybubbles.in
+            </Link>
+            : it&apos;s the same Bubbles and the same account.
+          </p>
+        </Section>
 
         <p className="m-0 text-center text-body-sm font-semibold text-ink-soft">
           Bubbles is a wellness companion, not a medical device, and it does not diagnose. The app is the same Bubbles as the website, with the same
@@ -72,16 +67,6 @@ export default function AndroidPage() {
         </p>
       </div>
     </main>
-  );
-}
-
-/* The APK bundles a copy of this page, so it never offers itself for download (its copy of the manifest may be older). */
-function InApp() {
-  return (
-    <div className={`${CARD} text-center`}>
-      <p className="m-0 text-h4 font-extrabold text-ink">You&apos;re already using the app.</p>
-      <p className="mb-0 mt-2 text-body text-ink-soft">To get a newer version, open heybubbles.in/android in your phone&apos;s browser.</p>
-    </div>
   );
 }
 

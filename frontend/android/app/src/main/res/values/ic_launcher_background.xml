@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Deep grape-pink, the flat stand-in for the app badge (mipmap ic_launcher_background.png, scripts/android-assets.mjs). -->
-    <color name="ic_launcher_background">#B2367F</color>
-</resources>

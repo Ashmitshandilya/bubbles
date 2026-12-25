@@ -156,7 +156,7 @@ Chat persistence is backend-owned. The browser sends the optional conversation I
 `firebase-admin`). It is dormant until `FIREBASE_SERVICE_ACCOUNT_JSON` is set; it then starts a background sweep that creates due
 reminders for people with a phone registered. It sends only with the "On this phone" switch on **and** a consent-log yes for
 `push_notifications`, and only `notifications.sanitise` text. Device tokens are signed `push_device` documents (one owner per
-phone). Crashlytics is native-only and opt-in per phone (`BubblesFirebasePlugin.java`). Never add Firebase/Google Analytics. See
+phone). The Android app is `native/` (`docs/ANDROID.md`). Never add Firebase/Google Analytics. See
 `docs/FIREBASE.md`.
 
 ### Health data and reasoning

@@ -90,11 +90,10 @@ describe("when the app locks", () => {
 
 describe("support and failures", () => {
   it("says what the device can do", () => {
-    expect(lockSupport({ native: true, hasWebAuthn: true, platformCheck: true })).toBe("app");
-    expect(lockSupport({ native: false, hasWebAuthn: false, platformCheck: null })).toBe("no-browser");
-    expect(lockSupport({ native: false, hasWebAuthn: true, platformCheck: false })).toBe("no-device-check");
-    expect(lockSupport({ native: false, hasWebAuthn: true, platformCheck: true })).toBe("ready");
-    expect(lockSupport({ native: false, hasWebAuthn: true, platformCheck: null })).toBe("ready");   // the browser could not say: let the person try
+    expect(lockSupport({ hasWebAuthn: false, platformCheck: null })).toBe("no-browser");
+    expect(lockSupport({ hasWebAuthn: true, platformCheck: false })).toBe("no-device-check");
+    expect(lockSupport({ hasWebAuthn: true, platformCheck: true })).toBe("ready");
+    expect(lockSupport({ hasWebAuthn: true, platformCheck: null })).toBe("ready");   // the browser could not say: let the person try
   });
 
   it("reads an unlock failure from the status", () => {
