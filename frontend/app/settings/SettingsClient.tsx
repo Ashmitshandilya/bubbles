@@ -11,7 +11,6 @@ import { KeepSignedInRow, TwoStepCard } from "../../components/settings/SignInSe
 import { PasskeyRow } from "../../components/settings/PasskeyRow";
 import { AppLockRow } from "../../components/settings/AppLockRow";
 import { AppearanceRow } from "../../components/settings/AppearanceRow";
-import { CrashReportsRow } from "../../components/settings/CrashReportsRow";
 import { DailyLookRow } from "../../components/settings/DailyLookRow";
 import { NotificationSettingsCard } from "../../components/wellness/NotificationSettingsCard";
 import { YourDataCard } from "../../components/wellness/YourDataCard";
@@ -171,7 +170,6 @@ function Settings() {
             </div>
             <AppLockRow rowClass={ROW} />
             <AppearanceRow rowClass={ROW} />
-            <CrashReportsRow rowClass={ROW} />
           </dl>
 
           {(apiStatus === "offline" || (apiStatus === "online" && (databaseStatus === "permission_denied" || databaseStatus === "unreachable"))) && (

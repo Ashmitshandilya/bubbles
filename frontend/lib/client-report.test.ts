@@ -4,10 +4,9 @@ import { codeForError, reportClientProblem, reportUrl } from "./client-report";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("client problem reports", () => {
-  it("goes through the website's own route on https, directly in the app and in development", () => {
-    expect(reportUrl("https://api.x.test/", { protocol: "https:", origin: "https://heybubbles.in" }, false)).toBe("https://heybubbles.in/bubbles-api/telemetry/client");
-    expect(reportUrl("https://api.x.test/", { protocol: "https:", origin: "https://localhost" }, true)).toBe("https://api.x.test/telemetry/client");
-    expect(reportUrl(undefined, { protocol: "http:", origin: "http://localhost:3000" }, false)).toBe("http://127.0.0.1:8000/telemetry/client");
+  it("goes through the website's own route on https, directly in development", () => {
+    expect(reportUrl("https://api.x.test/", { protocol: "https:", origin: "https://heybubbles.in" })).toBe("https://heybubbles.in/bubbles-api/telemetry/client");
+    expect(reportUrl(undefined, { protocol: "http:", origin: "http://localhost:3000" })).toBe("http://127.0.0.1:8000/telemetry/client");
   });
 
   it("names a failed script download and any other crash, from the error's kind only", () => {

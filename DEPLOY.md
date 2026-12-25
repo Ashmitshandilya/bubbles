@@ -49,7 +49,7 @@ Point `heybubbles.in` and `www` at the frontend host and `api` at the backend ho
 4. Try an emergency phrase in chat: the reply must be the emergency message, not a model answer.
 
 ## Android app
-See `docs/ANDROID.md`. `cd frontend && npm run android:release` builds, signs and copies the APK to `frontend/public/android/`; deploying the website publishes it at `https://heybubbles.in/android`. Back up `%USERPROFILE%\.bubbles-signing` — without that key no update can be installed.
+See `docs/ANDROID.md`. `cd native && node publish.mjs` builds, signs and copies the APK to `frontend/public/android/`; pushing that to main publishes it at `https://heybubbles.in/android`. Back up `%USERPROFILE%\.bubbles-signing` — without that key no update can be installed.
 
 ## 6. Not done / needs a person
 - Trademark clearance and a decision on the logo and mascot (file and component names changed to Bubbles; the artwork itself did not).

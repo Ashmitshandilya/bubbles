@@ -758,7 +758,8 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
               {!urgent && !caution && !harborVoice && mode !== "orbit" && <BubblesMascot size={44} animated={false} />}
               <h1 className="m-0 font-display text-h3 font-semibold leading-tight text-ink lg:text-h2">{mode === "orbit" ? "Heart-to-heart" : "Bubbles"}</h1>
             </div>
-            <div className="flex items-center gap-2">
+            {/* On a wide screen Talk already shows History and New chat in the side list, so the header does not repeat them */}
+            <div className={`flex items-center gap-2 ${mode === "orbit" ? "" : "lg:hidden"}`}>
               {mode === "orbit" ? (
                 <>
                   <Link href="/orbit" className={`${headerButton} no-underline`}>

@@ -1,4 +1,3 @@
-import { isNativeApp } from "../../lib/native";
 import { indexingOpen } from "../../lib/seo";
 import pages from "./pages.json";
 
@@ -19,9 +18,8 @@ export function findTopic(slug: string): Topic | undefined {
 /** Said under every page, in these words. */
 export const LEARN_NOTE = "This page is general information from the sources below. It is not a diagnosis and not advice for you. Bubbles does not diagnose and does not replace a doctor.";
 
-/** The pages the owner has reviewed, asked of the server at most every five minutes. Unknown (server asleep, offline, the app build) means none, so a page is never opened by mistake. */
+/** The pages the owner has reviewed, asked of the server at most every five minutes. Unknown (server asleep, offline) means none, so a page is never opened by mistake. */
 export async function reviewedSlugs(): Promise<string[]> {
-  if (isNativeApp) return [];
   const api = (process.env.NEXT_PUBLIC_API_URL || "https://bubbles-dk3v.onrender.com").replace(/\/+$/, "");
   try {
     const res = await fetch(`${api}/learn/reviewed`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(8000) });

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { BubblesMascot } from "../../components/BubblesMascot";
-import { isNativeApp } from "../../lib/native";
 
 // Set or change the account password: reached from a password-recovery email (via /callback?next=password) or from
 // Settings. Needs a signed-in session; a password is what signs you in to the Android app.
@@ -61,9 +60,7 @@ export default function PasswordPage() {
           <h1 className="m-0 font-display text-h1">{saved ? "Password saved" : "Choose a password"}</h1>
           <p className="m-0 text-body text-ink-soft">
             {saved
-              ? isNativeApp
-                ? "You're all set."
-                : "You can now sign in with your email and this password, on the website and in the Android app."
+              ? "You can now sign in with your email and this password, on the website and in the Android app."
               : "Use it to sign in with your email, on the website and in the Android app."}
           </p>
         </div>

@@ -1,6 +1,6 @@
 # Bubbles native (Kotlin + Jetpack Compose)
 
-Replaces the Capacitor wrapper (`frontend/android`) with a real Android app. Same backend, same Supabase accounts, same
+Replaced the Capacitor wrapper of the website (removed from the repository in December 2026) with a real Android app. Same backend, same Supabase accounts, same
 consent and safety rules. The website stays as it is.
 
 ## Identity and release

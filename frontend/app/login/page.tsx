@@ -10,7 +10,6 @@ import { keepSignedInChoice, setKeepSignedIn } from "../../lib/auth-storage";
 import { warmApi } from "../../lib/warm-api";
 import { cleanCode, friendlyMfaError, isValidCode, needsSecondStep, verifiedTotp, type FactorLike } from "../../lib/mfa";
 import { BubblesMascot } from "../../components/BubblesMascot";
-import { isNativeApp } from "../../lib/native";
 import { friendlyPasskeyError, passkeysEnabled } from "../../lib/passkey";
 import { ackStore, rememberAcknowledgement } from "../lib/acknowledgement";
 
@@ -19,8 +18,7 @@ type Mode = "login" | "signup" | "magic" | "reset";
 const MODES: Array<{ id: Mode; label: string }> = [
   { id: "login", label: "Sign in" },
   { id: "signup", label: "Create account" },
-  // In the Android app an emailed sign-in link opens the website in the phone's browser, not the app.
-  ...(isNativeApp ? [] : [{ id: "magic" as const, label: "Email link" }]),
+  { id: "magic", label: "Email link" },
 ];
 
 const HEADINGS: Record<Mode, { title: string; body: string }> = {
@@ -52,14 +50,13 @@ function LoginForm() {
   const [code, setCode] = useState("");
 
   useEffect(() => {
-    // An app on your own phone stays signed in until you sign out, like any other app.
-    setKeepSignedInChoice(isNativeApp || keepSignedInChoice());
+    setKeepSignedInChoice(keepSignedInChoice());
     warmApi(); // start waking a sleeping API while the person signs in
   }, []);
 
   useEffect(() => {
     const requested = searchParams?.get("mode");
-    if (requested === "signup" || (requested === "magic" && !isNativeApp) || requested === "login") setMode(requested);
+    if (requested === "signup" || requested === "magic" || requested === "login") setMode(requested);
   }, [searchParams]);
 
   useEffect(() => {
@@ -183,9 +180,7 @@ function LoginForm() {
             ? { kind: "error", text: friendlyAuthError(error.message, (error as { code?: string }).code).text }
             : {
                 kind: "info",
-                text: isNativeApp
-                  ? "If an account exists for that email, we've sent a link. It opens in your browser: set your password there, then come back to the app and sign in."
-                  : "If an account exists for that email, we've sent a link to set a new password.",
+                text: "If an account exists for that email, we've sent a link to set a new password.",
               },
         );
       } else if (mode === "magic") {
@@ -214,9 +209,7 @@ function LoginForm() {
           rememberAcknowledgement(ackStore());
           setMessage({
             kind: "info",
-            text: isNativeApp
-              ? "Account created! Open the link we emailed you to confirm it (it opens in your browser), then come back to the app and sign in."
-              : "Account created! Please open the link we emailed you to confirm it, then sign in. Check spam if you can't see it.",
+            text: "Account created! Please open the link we emailed you to confirm it, then sign in. Check spam if you can't see it.",
           });
           setCanResend(true);
         }
@@ -282,7 +275,7 @@ function LoginForm() {
           </form>
         ) : (
         <>
-        <div role="tablist" aria-label="How would you like to continue?" className={`mb-6 grid ${isNativeApp ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-full border border-[color:var(--hairline)] bg-blush p-1`}>
+        <div role="tablist" aria-label="How would you like to continue?" className={`mb-6 grid grid-cols-3 gap-1 rounded-full border border-[color:var(--hairline)] bg-blush p-1`}>
           {MODES.map((item) => (
             <button
               key={item.id}
@@ -361,7 +354,7 @@ function LoginForm() {
             </label>
           )}
 
-          {!isNativeApp && mode !== "reset" && (
+          {mode !== "reset" && (
           <label className="flex min-h-[44px] items-start gap-3 text-body-sm font-bold text-ink-soft">
             <input
               type="checkbox"
@@ -404,7 +397,7 @@ function LoginForm() {
             )}
           </button>
         </form>
-        {passkeysEnabled && !isNativeApp && mode === "login" && (
+        {passkeysEnabled && mode === "login" && (
           <button
             type="button"
             onClick={() => void signInWithPasskey()}
