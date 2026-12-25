@@ -410,9 +410,25 @@ def analyze_turn(text: str, history: list[dict[str, Any]], *, now: datetime | No
     return turn
 
 
+# Where one statement ends and another may begin: a sentence end, a comma or semicolon, or a joining word (English and Hinglish).
+_FACT_PART_BREAK = re.compile(r"[.!;,\n]+|\b(?:and|but|so|because|cause|though|although|also|plus|aur|lekin|par|magar|kyunki|kyuki|toh)\b", re.I)
+_FACT_FILLER = re.compile(r"^(?:btw|fyi|ok|okay|hi|hey|hello|just so you know|by the way|haan|ha|na|bas)?$", re.I)
+
+
 def _only_tells_a_fact(text: str) -> bool:
-    """A short statement that only tells Bubbles something about the person or their people (no question, nothing else to answer)."""
-    return "?" not in text and len(text.split()) <= 18 and bool(extract_explicit_personal_facts(text))
+    """A short statement that ONLY tells Bubbles something about the person or their people: no question, and every part of it is a fact.
+
+    "my sister is Priya" is only a fact. "my mom is Sunita. she fell down the stairs" is a fact and then something to answer, so it must reach the
+    real reply, never the cheerful "noted" line."""
+    if "?" in text or len(text.split()) > 18 or not extract_explicit_personal_facts(text):
+        return False
+    if _TROUBLE.search(text):
+        return False
+    for part in _FACT_PART_BREAK.split(text):
+        part = part.strip()
+        if not _FACT_FILLER.match(part) and not extract_explicit_personal_facts(part):
+            return False
+    return True
 
 
 _TROUBLE = re.compile(r"\b(?:upset|angry|mad at|sad|hurt|hurting|fight|fighting|fought|argu\w*|cheat\w*|lie[sd]?|lying|trust|jealous|miss(?:ing)?|break\s?up|broke up|ignor\w*|silent|distant|distance|"

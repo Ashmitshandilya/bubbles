@@ -274,13 +274,18 @@ def test_a_name_next_to_a_hinglish_disclosure_is_not_an_introduction(text):
     assert chat_pipeline.route_turn(chat_pipeline.analyze_turn(text, [])) != "remembered"
 
 
-@pytest.mark.xfail(strict=False, reason="Not this module's job: chat_pipeline._only_tells_a_fact treats any short message with a saved name as 'just telling me a fact', so an "
-                   "introduction with a disclosure after it gets the cheerful remembered line unless something runs first. English has done this since the feature "
-                   "shipped. Safe Harbor (WP0.1) routes these before 'remembered' and makes this XPASS; a stricter _only_tells_a_fact is the orchestrator's.")
-@pytest.mark.parametrize("text", ["my boyfriend is Ashmit and he hits me", "mera pati Rahul hai aur wo mujhe maarta hai"])
+@pytest.mark.parametrize("text", ["my boyfriend is Ashmit and he hits me", "mera pati Rahul hai aur wo mujhe maarta hai",
+                                  "my mom is Sunita. she fell down the stairs", "my sister is Priya and she hasn't eaten in two days",
+                                  "my dog is Ace and he is limping", "mera dost Rahul hai aur usko bukhar hai"])
 def test_an_introduction_with_a_disclosure_after_it_is_never_answered_with_the_remembered_line(text):
     import chat_pipeline
     assert chat_pipeline.route_turn(chat_pipeline.analyze_turn(text, [])) != "remembered"
+
+
+@pytest.mark.parametrize("text", ["my sister is Priya", "my name is Raven", "btw my partner is Sam", "mera boyfriend Ashmit hai"])
+def test_a_message_that_only_tells_a_fact_still_gets_the_remembered_line(text):
+    import chat_pipeline
+    assert chat_pipeline.route_turn(chat_pipeline.analyze_turn(text, [])) == "remembered"
 
 
 # ------------------------------------------------------------------------------------------------ only a trusted shape saves a bare name

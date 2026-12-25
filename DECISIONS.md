@@ -15,6 +15,13 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-25 · A fact followed by something to answer no longer gets the canned "noted" reply
+- What:  `chat_pipeline._only_tells_a_fact` now needs every part of the message (split at sentence ends, commas and joining words, English and Hinglish) to be a fact, and no trouble word. Before, any short message with a saved name counted, so "my mom is Sunita. she fell down the stairs" or "my dog is Ace and he is limping" got the cheerful remembered line and no real answer.
+- Why:   the overhaul audit of evals and the backend; a real person on the live app saw empty deflections. The old xfail in `test_people_memory.py` named this exact gap.
+- Use:   anyone who introduces someone and says what is wrong in the same message.
+- Where: `backend/chat_pipeline.py`, `backend/tests/test_people_memory.py` (the xfail is now a real test, plus cases that must still get the remembered line).
+- Notes: the facts are still saved on every route (`main.py` saves them before routing). Security pass found nothing to fix: dependency audit clean, no secrets in the repo, admin gate and rate limits in place, dead-code checks clean.
+
 ### 2026-12-25 · Flattery scrubbing on ai-route relationship turns
 - What:  `talk_plan.finish` now calls `enforce_orbit` (the flattery scrubber) for any turn whose `plan.need` is in `RELATIONSHIP_NEEDS`, not only the Heart-to-heart (orbit) route. `lint()` in `response_quality.py` now checks `_FLATTERY` alongside the other quality codes so flattery shows up in logged issues.
 - Why:   the original `if orbit:` guard left `vent`, `understand`, `skill`, `draft` and `decide` turns on the `ai` route unscrubbed; they were the most common source of compliments.
