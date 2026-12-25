@@ -15,6 +15,13 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-25 · Chat replies keep their lists, and Talk shows History and New chat once
+- What:  (1) The tone and safety filters (`enforce_orbit`, `trim_questions`, `_without_claims_about_the_other`) rebuilt a reply with spaces between sentences, so a list became "• a • b" in one paragraph. They now share `response_quality.keep_sentences`, which works line by line. (2) The web chat turns an inline "• a • b" into a real list, so replies already saved that way read properly. (3) On a wide screen the Talk header no longer repeats the side list's History and New chat.
+- Why:   the owner reported both from their PC.
+- Use:   everyone who chats; relationship turns most, since #147 runs the filter on all of them.
+- Where: `backend/response_quality.py`, `backend/talk_plan.py`, `backend/tests/test_reply_shape.py`, `frontend/app/lib/bubbles-events.ts` (+ test), `frontend/app/companion/CompanionClient.tsx`.
+- Notes: no wording changed. Phones keep the two header buttons, their only way to reach history.
+
 ### 2026-12-25 · The old Capacitor Android wrapper is gone; the Kotlin app in native/ is the only Android app
 - What:  removed `frontend/android`, `capacitor.config.ts`, the seven `@capacitor/*` packages, `scripts/build-android.mjs` and `android-assets.mjs`, and every app-build branch in the website (`lib/native.ts` and `isNativeApp`, `NativeEntry`, `NativeWelcome`, `IntroSlides`, `NativeBridge`, `AppHome`, `PhoneReminderPrompt`, `CrashReportsRow`, `lib/firebase-native.ts`, `app/lib/phone-reminders.ts`, the `html[data-native]` styles, the static-export switch in `next.config.ts`). The phone dock logic moved to `app/lib/dock.ts`. New `native/publish.mjs` builds, checks and publishes the Kotlin APK on `/android` (the job the wrapper's script did); `docs/ANDROID.md` and `docs/FIREBASE.md` now describe `native/`.
 - Why:   the owner chose the Kotlin app (Dec 25). It replaced the wrapper in October (same id and key) and is what `/android` serves, so the wrapper code was unused.

@@ -367,27 +367,21 @@ _SENTENCE = re.compile(r"(?<=[.!?।])\s+|\n+")
 
 def trim_questions(text: str) -> tuple[str, bool]:
     """Keep the first question and drop later question sentences (a second question makes a reply feel like a form). ``(text, trimmed)``."""
-    pieces = [p for p in re.split(r"(?<=[.!?।])(\s+)", text) if p != ""]
-    out: list[str] = []
-    seen = False
-    trimmed = False
-    i = 0
-    while i < len(pieces):
-        piece = pieces[i]
-        sep = pieces[i + 1] if i + 1 < len(pieces) and pieces[i + 1].isspace() else ""
-        if piece.isspace():
-            i += 1
-            continue
-        if piece.rstrip().endswith("?"):
-            if seen:
-                trimmed = True
-                i += 2 if sep else 1
-                continue
-            seen = True
-        out.append(piece + sep)
-        i += 2 if sep else 1
-    result = "".join(out).rstrip()
-    return (result or text, trimmed and bool(result))
+    import response_quality
+    seen = trimmed = False
+
+    def keep(sentence: str) -> bool:
+        nonlocal seen, trimmed
+        if not sentence.rstrip().endswith("?"):
+            return True
+        if seen:
+            trimmed = True
+            return False
+        seen = True
+        return True
+
+    result = response_quality.keep_sentences(text, keep)
+    return (result, True) if trimmed and result else (text.rstrip(), False)
 
 
 def issues(reply: str, plan: Plan) -> list[str]:
@@ -417,9 +411,9 @@ GENTLE_ASK = {"en": "What happened, and what would feel most helpful from me rig
 def _without_claims_about_the_other(text: str, lang: str) -> str:
     """When someone asked for a verdict or a side, the reply keeps what it says about them and their feelings and asks about what happened; a statement about the other person
     (what they are, mean, feel or want) is dropped, whatever words it uses. Questions are kept."""
-    kept = [piece for piece in _SENTENCE.split(text.strip()) if piece.strip() and (piece.strip().endswith("?") or not _ABOUT_OTHER.search(normalized(piece)))]
-    out = " ".join(kept).strip()
-    return out if out else GENTLE_ASK["hinglish" if lang == "hinglish" else "en"]
+    import response_quality
+    out = response_quality.keep_sentences(text, lambda s: s.endswith("?") or not _ABOUT_OTHER.search(normalized(s)))
+    return out or GENTLE_ASK["hinglish" if lang == "hinglish" else "en"]
 
 
 def finish(text: str, plan: Plan | None, user_message: str, *, orbit: bool) -> tuple[str, list[str], list[str]]:
