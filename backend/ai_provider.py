@@ -179,6 +179,9 @@ def _stream_openai_compatible(provider: str, url: str, api_key: str, model: str,
             raise ProviderError(f"{provider}: HTTP {response.status_code}: {response.text[:300]}")
         parts: list[str] = []
         usage: dict[str, Any] | None = None
+        # Provider streams are UTF-8. requests guesses ISO-8859-1 for a text/event-stream with no charset, which turned every
+        # curly quote and dash into "â€™" in the reply the person read.
+        response.encoding = "utf-8"
         for raw in response.iter_lines(decode_unicode=True):
             if not raw or not raw.startswith("data:"):
                 continue
