@@ -129,7 +129,6 @@ export function CheckIn({ overview, onSaved }: { overview: MindOverview; onSaved
           options={overview.activities.map((a) => ({ value: a, label: humanizeKey(a) }))}
           selected={acts}
           onToggle={(a) => setActs((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]))}
-          signal="sun"
           optional
         />
         <details className="rounded-2xl border border-line px-4 py-2">

@@ -65,14 +65,12 @@ function Symptoms() {
   }
 
   const top = topSymptoms(entries);
-  const log = <LogButton signal="pink" onClick={() => openSheet()}>Log symptom</LogButton>;
+  const log = <LogButton onClick={() => openSheet()}>Log symptom</LogButton>;
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
 
   return (
     <>
       <TrackerHero
-        signal="pink"
-        icon="symptoms"
         kicker="HOW YOU FEEL"
         title="Symptoms"
         why="Symptoms often cluster around your period, poor sleep or stress. Logging them lets Bubbles find your patterns."
@@ -134,7 +132,7 @@ function Symptoms() {
           <EmptyState
             title="No symptoms logged yet"
             text="When something feels off, log it here. Over time Bubbles can spot what tends to come with it."
-            action={<LogButton signal="pink" onClick={() => openSheet()} wide>Log a symptom</LogButton>}
+            action={<LogButton onClick={() => openSheet()} wide>Log a symptom</LogButton>}
           />
         }
       />
@@ -165,7 +163,6 @@ function Symptoms() {
           value={severity}
           onChange={setSeverity}
           columns={5}
-          signal="pink"
           optional
         />
         <TextArea id="symptom-notes" label="Notes" value={notes} onChange={setNotes} placeholder="When it started, what helps…" maxLength={2000} optional />

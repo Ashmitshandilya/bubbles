@@ -73,12 +73,10 @@ function Mood() {
   return (
     <>
       <TrackerHero
-        signal="sun"
-        icon="mood"
         kicker="EMOTIONAL WELLBEING"
         title="Mood"
         why="A quick check-in helps Bubbles see how mood moves with your cycle, sleep and activity."
-        action={<LogButton signal="sun" onClick={openSheet}>Check in</LogButton>}
+        action={<LogButton onClick={openSheet}>Check in</LogButton>}
       />
       <p className="m-0 rounded-2xl bg-tint-sun px-4 py-3 text-body-sm font-bold text-ink">
         Want one-tap check-ins, a year in pixels, a private journal and calm breathing tools?{" "}
@@ -119,13 +117,13 @@ function Mood() {
             </EntryRow>
           );
         }}
-        empty={<EmptyState title="No check-ins yet" text="A quick check-in helps Bubbles see how mood moves with your cycle, sleep and activity." action={<LogButton signal="sun" onClick={openSheet} wide>Check in</LogButton>} />}
+        empty={<EmptyState title="No check-ins yet" text="A quick check-in helps Bubbles see how mood moves with your cycle, sleep and activity." action={<LogButton onClick={openSheet} wide>Check in</LogButton>} />}
       />
       <Disclaimer />
       <LogSheet open={open} onClose={() => setOpen(false)} signal="sun" icon="mood" title="How are you feeling?" subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })} submitLabel="Save check-in" onSubmit={submit}>
-        <Choices id="mood-value" legend="Mood" options={MOODS} value={mood} onChange={(v) => { setMood(v); setMoodError(""); }} columns={5} signal="sun" error={moodError || undefined} />
-        <Choices id="mood-stress" legend="Stress" options={LEVELS} value={stress} onChange={setStress} columns={5} signal="sun" optional />
-        <Choices id="mood-anxiety" legend="Anxiety" options={LEVELS} value={anxiety} onChange={setAnxiety} columns={5} signal="sun" optional />
+        <Choices id="mood-value" legend="Mood" options={MOODS} value={mood} onChange={(v) => { setMood(v); setMoodError(""); }} columns={5} error={moodError || undefined} />
+        <Choices id="mood-stress" legend="Stress" options={LEVELS} value={stress} onChange={setStress} columns={5} optional />
+        <Choices id="mood-anxiety" legend="Anxiety" options={LEVELS} value={anxiety} onChange={setAnxiety} columns={5} optional />
         <TextArea id="mood-notes" label="What's on your mind?" value={notes} onChange={setNotes} placeholder="What shaped your mood today…" maxLength={2000} optional />
       </LogSheet>
       <SavedToast trigger={freshId} message="Saved! Bubbles will use this to learn your baseline." />

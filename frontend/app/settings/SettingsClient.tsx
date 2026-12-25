@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useApi, useAuth } from "../../components/Providers";
-import { BTN_SECONDARY, HubPage, Icon, PILL, SignOutButton, Skeleton, useBubblesQuery } from "../../components/hub/HubKit";
+import { BTN_SECONDARY, HubPage, Icon, PILL, SignOutButton, Skeleton, useBubblesQuery, PageHead } from "../../components/hub/HubKit";
 import { COMPAT_FIX_FILE, MESSAGES, databaseSummary } from "../lib/connection";
 import type { PartnerSharingStatus } from "../lib/partner-sharing";
 import { VeilSwitch } from "../../components/PrivacyVeil";
@@ -80,7 +80,7 @@ function Settings() {
 
   return (
     <div className="max-w-3xl space-y-8">
-      <h1 className="bubbles-rise text-h1 text-ink">Settings</h1>
+      <PageHead eyebrow="Me" title="Settings" />
 
       <Group id="account" title="Account" open>
         <ul className="m-0 list-none divide-y-2 divide-line overflow-hidden p-0">

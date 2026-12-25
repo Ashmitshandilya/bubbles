@@ -16,7 +16,7 @@ import {
   TONE,
   humanize,
   useBubblesQuery,
-  type Tone,
+  type Tone, PageHead,
 } from "../../components/hub/HubKit";
 import { formatWhen, parseWhen } from "../lib/dates";
 import { countLabel, memoryItems, type MemoryItem, type MemoryRow } from "./memory";
@@ -156,8 +156,7 @@ function Me() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <header className="bubbles-rise">
-        <h1 className="text-h1 text-ink">{name ? `Hi, ${name}` : "Me"}</h1>
+      <PageHead eyebrow="Your account" title={name ? `Hi, ${name}` : "Me"}>
         <p className="mt-1 break-words text-body-sm font-semibold text-muted">
           {user?.email}
           {user?.created_at ? ` · since ${formatWhen(user.created_at, true)}` : ""}
@@ -193,7 +192,7 @@ function Me() {
           </Link>
           <SignOutButton />
         </div>
-      </header>
+      </PageHead>
 
       <InviteSection />
 

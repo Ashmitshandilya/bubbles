@@ -178,7 +178,7 @@ function DoseRow({ item, today, suggestedSite, onChanged, onSaid }: { item: DueI
         </div>
       ) : (
         <div className="mt-3 flex flex-col gap-3" role="group" aria-label={`Where did you inject ${item.name}`}>
-          <Choices id={`site-${item.schedule_id}`} legend="Where did you inject?" hint="Rotating the spot each time is usually suggested. Follow the instructions you were given." options={Object.entries(SITE_LABELS).map(([value, label]) => ({ value, label }))} value={site} onChange={(v) => v && setSite(v)} signal="sky" allowDeselect={false} />
+          <Choices id={`site-${item.schedule_id}`} legend="Where did you inject?" hint="Rotating the spot each time is usually suggested. Follow the instructions you were given." options={Object.entries(SITE_LABELS).map(([value, label]) => ({ value, label }))} value={site} onChange={(v) => v && setSite(v)} allowDeselect={false} />
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void record("taken", { site })} className={BTN_PRIMARY}>
               Mark as taken

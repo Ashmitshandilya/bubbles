@@ -17,7 +17,6 @@ import { discardResponse } from "../../app/lib/discard-response";
 export function HubPage({ title, children }: { title: string; children: ReactNode }) {
   const router = useRouter();
   const { loading, session } = useAuth();
-  const { apiStatus, connectionError, checkApiHealth } = useApi();
 
   useEffect(() => {
     if (!loading && !session) router.replace("/login");
@@ -32,17 +31,38 @@ export function HubPage({ title, children }: { title: string; children: ReactNod
   }
 
   return (
+    <AppShell title={title}>
+      <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-4 sm:px-8 sm:pt-7">
+        {/* space under the tabs; the wrapper disappears when a section has no tabs */}
+        <div className="mb-5 empty:hidden"><SectionTabs /></div>
+        {children}
+      </main>
+    </AppShell>
+  );
+}
+
+/** The frame every signed-in screen stands in: the top bar, notices, the page and the phone dock. */
+export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+  const { apiStatus, connectionError, checkApiHealth } = useApi();
+  return (
     <div className="flex min-h-dvh flex-col bg-blush text-ink">
       <a href="#main" className="pearl-skip">Skip to content</a>
-        <Header apiStatus={apiStatus} currentPage={title} />
-        <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
-        <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-4 sm:px-8 sm:pt-7">
-          {/* space under the tabs; the wrapper disappears when a section has no tabs */}
-          <div className="mb-5 empty:hidden"><SectionTabs /></div>
-          {children}
-        </main>
-        <MobileNav />
+      <Header apiStatus={apiStatus} currentPage={title} />
+      <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
+      {children}
+      <MobileNav />
     </div>
+  );
+}
+
+/** The top of a page, as on the Quit page: a small label with the accent dot, the large title, then whatever one line belongs to it. */
+export function PageHead({ eyebrow, title, id, children }: { eyebrow: string; title: string; id?: string; children?: ReactNode }) {
+  return (
+    <header className="bubbles-rise">
+      <p className="pearl-eyebrow">{eyebrow}</p>
+      <h1 id={id} className="pearl-title break-words">{title}</h1>
+      {children}
+    </header>
   );
 }
 

@@ -115,13 +115,11 @@ function Sleep() {
     return null;
   }
 
-  const log = <LogButton signal="grape" onClick={openSheet}>Log sleep</LogButton>;
+  const log = <LogButton onClick={openSheet}>Log sleep</LogButton>;
 
   return (
     <>
       <TrackerHero
-        signal="grape"
-        icon="sleep"
         kicker="REST & RECOVERY"
         title="Sleep"
         why="Your nights shape mood, energy and cravings. Logging sleep lets Bubbles see how they connect across your cycle."
@@ -196,7 +194,7 @@ function Sleep() {
           <EmptyState
             title="No nights logged yet"
             text="Log last night's sleep and Bubbles will start learning your usual rhythm."
-            action={<LogButton signal="grape" onClick={openSheet} wide>Log last night</LogButton>}
+            action={<LogButton onClick={openSheet} wide>Log last night</LogButton>}
           />
         }
       />
@@ -234,13 +232,12 @@ function Sleep() {
           <TimeField id="sleep-bed" label="Bedtime" value={bedtime} onChange={setBedtime} optional error={errors.times || undefined} />
           <TimeField id="sleep-wake" label="Wake time" value={wake} onChange={setWake} optional />
         </div>
-        <Choices id="sleep-quality" legend="How rested do you feel?" options={RESTED} value={quality} onChange={setQuality} columns={5} signal="grape" optional />
+        <Choices id="sleep-quality" legend="How rested do you feel?" options={RESTED} value={quality} onChange={setQuality} columns={5} optional />
         <ToggleChips
           legend="Anything that might have affected the night?"
           options={tagOptions}
           selected={tags}
           onToggle={(t) => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))}
-          signal="grape"
           hint="Tags are optional. After a few nights Bubbles can look for patterns, always as tendencies, never causes."
           optional
         />

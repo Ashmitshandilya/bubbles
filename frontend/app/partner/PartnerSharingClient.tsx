@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { BTN_PRIMARY, BTN_SECONDARY, SECTION, HubPage, PILL, Skeleton } from "../../components/hub/HubKit";
+import { BTN_PRIMARY, BTN_SECONDARY, SECTION, HubPage, PILL, Skeleton, PageHead } from "../../components/hub/HubKit";
 import { ErrorNotice, INPUT, LiveRegion, QueryView } from "../../components/wellness/ui";
 import { useWellnessQuery, useWellnessSend } from "../../components/wellness/useWellness";
 import {
@@ -44,12 +44,11 @@ function PartnerSharing() {
   );
   return (
     <div className="space-y-6">
-      <header className="bubbles-rise">
-        <h1 className="text-h1 text-ink">Partner sharing</h1>
-        <p className="mt-1 text-body font-semibold text-muted">
+      <PageHead eyebrow="Private" title="Partner sharing">
+        <p className="pearl-lede">
           Choose exactly what one trusted person can see, connect them to Bubbles, and stop whenever you like. Nothing is shared until you say so.
         </p>
-      </header>
+      </PageHead>
 
       {/* Your own settings come first unless someone is already sharing with you. */}
       {hasShares && withYou}

@@ -67,7 +67,7 @@ export function ScheduleSheet({ target, suggestions, onClose, onSaved }: { targe
     >
       <TextField id="med-name" label="Medicine name" value={form.name} onChange={(v) => set("name", v)} error={errors.name} maxLength={120} placeholder="Name on the box" suggestions={suggestions.slice(0, 6)} signal="sky" />
       <TextField id="med-dose" label="Dose, as written on your prescription" value={form.dose_label} onChange={(v) => set("dose_label", v)} maxLength={80} placeholder="For example 500 mg" optional hint="Bubbles only displays this. It never suggests or changes a dose." />
-      <Choices id="med-kind" legend="How do you take it?" options={KIND_OPTIONS.map((k) => ({ value: k.value, label: k.label }))} value={form.kind} onChange={(v) => v && set("kind", v as MedKind)} signal="sky" allowDeselect={false} hint={kindHint} />
+      <Choices id="med-kind" legend="How do you take it?" options={KIND_OPTIONS.map((k) => ({ value: k.value, label: k.label }))} value={form.kind} onChange={(v) => v && set("kind", v as MedKind)} allowDeselect={false} hint={kindHint} />
 
       {showTimes && (
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={errors.times ? "med-times-error" : undefined}>
@@ -100,7 +100,6 @@ export function ScheduleSheet({ target, suggestions, onClose, onSaved }: { targe
           options={WEEKDAY_SHORT.map((label, value) => ({ value, label }))}
           selected={form.weekdays}
           onToggle={(d) => set("weekdays", singleDay ? (form.weekdays.includes(d) ? [] : [d]) : form.weekdays.includes(d) ? form.weekdays.filter((x) => x !== d) : [...form.weekdays, d])}
-          signal="sky"
           hint={singleDay ? "Choose the day of your weekly dose." : "Leave empty for every day."}
           error={errors.weekdays}
           optional={!singleDay}
@@ -133,7 +132,7 @@ export function ScheduleSheet({ target, suggestions, onClose, onSaved }: { targe
 
       {form.kind === "cycle_pill" && (
         <>
-          <Choices id="med-pack" legend="Pack type" options={[{ value: "21_7", label: "21 days on, 7 off" }, { value: "28", label: "28-day pack" }]} value={form.cycle_pattern} onChange={(v) => v && set("cycle_pattern", v as "21_7" | "28")} signal="sky" allowDeselect={false} />
+          <Choices id="med-pack" legend="Pack type" options={[{ value: "21_7", label: "21 days on, 7 off" }, { value: "28", label: "28-day pack" }]} value={form.cycle_pattern} onChange={(v) => v && set("cycle_pattern", v as "21_7" | "28")} allowDeselect={false} />
           <DateField id="med-pack-start" label="First pill of this pack" value={form.cycle_pack_start} onChange={(v) => set("cycle_pack_start", v)} error={errors.cycle} />
         </>
       )}

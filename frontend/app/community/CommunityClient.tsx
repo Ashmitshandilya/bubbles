@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BubblesMascot } from "../../components/BubblesMascot";
-import { BTN_PRIMARY, BTN_SECONDARY, SECTION, Skeleton } from "../../components/hub/HubKit";
+import { BTN_PRIMARY, BTN_SECONDARY, SECTION, Skeleton, PageHead } from "../../components/hub/HubKit";
 import { TrackerShell } from "../../components/tracking/kit";
 import { useWellnessSend } from "../../components/wellness/useWellness";
 import { ErrorNotice, INPUT, LiveRegion, Notice, Switch } from "../../components/wellness/ui";
@@ -27,7 +27,7 @@ const NO_TZ = { tz: false };
 export function CommunityClient() {
   return (
     <TrackerShell title="Community">
-      <h1 className="sr-only">Community</h1>
+      <PageHead eyebrow="Together" title="Community" />
       <Community />
     </TrackerShell>
   );
