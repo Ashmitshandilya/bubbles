@@ -3,6 +3,7 @@
 //   - lays out mapped children in grid-cols-3 / grid-cols-4 (a tile grid)
 //   - writes "score" next to a percent in visible copy
 //   - puts an emoji in visible copy
+//   - uses a named spacing class (px-gutter) that Tailwind does not know: it builds no CSS, so the padding silently is 0
 // Night Scan kit rules (renovation plan 3.7), only for files under components/scan/ and app/dev/scan/ (and quit-shame, for app/quit/):
 //   - scan-raw-hex: a hex colour outside the tokens (app/tokens.css)
 //   - scan-pearl: a Pearl or hub component inside a scan screen
@@ -15,10 +16,15 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(fileURLToPath(import.meta.url), "..", "..");
 
+// Tailwind 4 makes p-<name>, gap-<name> and the like only from a --spacing-<name> in @theme (app/globals.css).
+const THEME_SPACING = new Set([...readFileSync(join(ROOT, "app", "globals.css"), "utf8").matchAll(/--spacing-([a-z][a-z-]*)\s*:/g)].map((m) => m[1]));
+const NAMED_SPACING = /(?:^|[\s"'`{:])-?(?:p[xytrblse]?|m[xytrbl]?|gap(?:-[xy])?|space-[xy])-(?!(?:auto|px)(?=[\s"'`}]|$))([a-z][a-z-]*)(?=[\s"'`}]|$)/gm;
+
 export const RULES = {
   "nested-card": (src) => src.split(/\r?\n/).some((line) => (line.match(/\bCARD\b/g) ?? []).length > 1),
   "tile-grid": (src) => /grid-cols-[34]\b/.test(src) && /\.map\(/.test(src),
   "score-percent": (src) => /score[^\n"'`]{0,24}\d+\s?%|\d+\s?%[^\n"'`]{0,12}score/i.test(src),
+  "unknown-spacing": (src) => [...src.matchAll(NAMED_SPACING)].some((m) => !THEME_SPACING.has(m[1])),
   emoji: (src) => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{2728}\u{274C}\u{2764}\u{FE0F}]/u.test(src.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "")),
 };
 

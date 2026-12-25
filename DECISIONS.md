@@ -15,6 +15,12 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-25 · Phone layout fixes: app bar padding, the dock follows the profile, space under page tabs
+- What:  (1) The app bar used `px-gutter`, a class Tailwind 4 never built (no `--spacing-gutter` in `@theme`), so it had no side padding and its buttons touched the screen edge on every page; it now uses the page's own `px-4 sm:px-8` and is a little shorter on phones (`py-2`). `app/loading.tsx` had the same class. A new design-lint rule, `unknown-spacing`, fails on any named spacing class that `@theme` does not define. (2) The website's phone dock showed Cycle to a profile without cycle features unless Quit was in its menu; `webDockTabs` (tested) now picks Cycle, else Quit or Habits, else Mind, else Patterns, so the dock never offers a section the menu hides. (3) On Patterns, My health, Body map and other `HubPage` screens the page heading sat against the tab line; the tabs now have space under them and the page starts 8px higher on phones. (4) Talk on a phone: the "Message Bubbles" line above the box is for screen readers only (the box's placeholder says the same) until the length warning shows.
+- Why:   the owner asked for a slimmer, cleaner phone layout. Found by looking at every screen at Pixel 7 size on the preview pair.
+- Where: `components/Navigation.tsx`, `app/loading.tsx`, `app/lib/app-home.ts` (+ test), `components/hub/HubKit.tsx`, `components/tracking/kit.tsx`, `app/companion/CompanionClient.tsx`, `scripts/design-lint.mjs` (+ test).
+- Notes: the unused `activeView`/`onNavigate` props of `MobileNav` were removed (nobody passed them).
+
 ### 2026-12-25 · Flattery scrubbing on ai-route relationship turns
 - What:  `talk_plan.finish` now calls `enforce_orbit` (the flattery scrubber) for any turn whose `plan.need` is in `RELATIONSHIP_NEEDS`, not only the Heart-to-heart (orbit) route. `lint()` in `response_quality.py` now checks `_FLATTERY` alongside the other quality codes so flattery shows up in logged issues.
 - Why:   the original `if orbit:` guard left `vent`, `understand`, `skill`, `draft` and `decide` turns on the `ai` route unscrubbed; they were the most common source of compliments.

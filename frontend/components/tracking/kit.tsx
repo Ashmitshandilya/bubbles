@@ -122,7 +122,7 @@ export function TrackerShell({ title, children }: { title: string; children: Rea
       <div className="flex min-w-0 flex-1 flex-col">
         <Header apiStatus={apiStatus} currentPage={title} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
-        <main id="main" className="min-w-0 flex-1 px-4 pb-10 pt-6 sm:px-8 sm:pt-7">
+        <main id="main" className="min-w-0 flex-1 px-4 pb-10 pt-4 sm:px-8 sm:pt-7">
           <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6">
             <SectionTabs />
             {children}
