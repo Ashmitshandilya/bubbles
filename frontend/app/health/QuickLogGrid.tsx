@@ -88,13 +88,13 @@ export function QuickLog({ items }: { items: QuickItem[] }) {
 
 function TodayStrip({ items, pulses, onRetry }: { items: QuickItem[]; pulses: PulseMap | null; onRetry: () => void }) {
   if (!pulses) {
-    return <Skeleton className="h-[120px] rounded-[26px]" />;
+    return <Skeleton className="h-[126px] rounded-[26px]" />;
   }
   const roll = rollupToday(items.map((i) => ({ label: i.title, pulse: pulses[i.id] ?? null })));
 
   if (roll.checked === 0) {
     return (
-      <div role="status" className="flex flex-wrap items-center gap-3 py-2">
+      <div role="status" className="flex min-h-[126px] flex-wrap items-center gap-3 py-2">
         <p className="m-0 min-w-[12rem] flex-1 text-body-sm text-muted">
           Couldn&apos;t check today&apos;s logs just now.
         </p>
@@ -107,15 +107,16 @@ function TodayStrip({ items, pulses, onRetry }: { items: QuickItem[]; pulses: Pu
 
   const openItems = items.filter((i) => roll.open.includes(i.title));
   return (
-    <section aria-labelledby="today-title" className={`${CARD} p-5`}>
+    <section aria-labelledby="today-title" className={`${CARD} min-h-[126px] p-5`}>
       <h2 id="today-title" className="m-0 font-display text-h4 text-ink">
         Today: {roll.done.length} of {roll.checked} logged
       </h2>
       {openItems.length > 0 ? (
         <div className="mt-3">
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {/* One row that scrolls sideways: the card keeps its height however many are left, so the grid below never moves. */}
+          <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {openItems.map((i) => (
-              <li key={i.id}>
+              <li key={i.id} className="shrink-0">
                 <Link
                   href={`/${i.id}?log=1`}
                   className={`bubbles-press inline-flex min-h-[44px] items-center rounded-full px-4 text-body-sm font-extrabold no-underline ${TONE[i.tone].chip}`}

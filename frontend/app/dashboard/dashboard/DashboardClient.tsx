@@ -257,7 +257,8 @@ export function DashboardClient() {
           <header className="bubbles-rise">
             <p className="pearl-eyebrow">{date}{cycle?.day ? ` · Cycle day ${cycle.day}` : ""}</p>
             <h1 className="pearl-title">{name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}</h1>
-            {lede ? <Lede>{lede}</Lede> : brief.status === "error" && trackers.sleep.status === "error" ? (
+            {/* Two lines are held for the lede while it loads, so the cards below don't jump when it arrives. */}
+            {lede || brief.status === "loading" ? <div className="min-h-[68px]">{lede && <Lede>{lede}</Lede>}</div> : brief.status === "error" && trackers.sleep.status === "error" ? (
               <Lede>Bubbles couldn&apos;t load today. Your data is safe. <button type="button" onClick={reload} className="pearl-link">Try again</button></Lede>
             ) : null}
             {notice ? <InlineNote>{notice}</InlineNote> : null}
