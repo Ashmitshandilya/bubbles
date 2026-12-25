@@ -117,10 +117,12 @@ def client():
 
     def no_network(*a, **k):
         raise RuntimeError("network disabled in smoke test")
-    for name in dir(ai_provider):
-        if name.startswith("call_") or name == "_post_json":
-            setattr(ai_provider, name, no_network)
+    real = {name: getattr(ai_provider, name) for name in dir(ai_provider) if name.startswith("call_") or name == "_post_json"}
+    for name in real:
+        setattr(ai_provider, name, no_network)
     yield TestClient(main.app, raise_server_exceptions=False), main.app
+    for name, function in real.items():   # ai_provider stays imported for the rest of the run: leave it as it was found
+        setattr(ai_provider, name, function)
     if saved is not None:
         sys.modules["supabase_client"] = saved
     else:
