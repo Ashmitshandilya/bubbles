@@ -1,7 +1,7 @@
 // The answer behind "Why do I feel like this today?" (GET /me/why, backend why_today.py). The server words and counts everything;
 // the card only shows it, so this reads the response tolerantly and computes nothing.
 
-export interface WhyChange { key: string; name: string; today: string; usual: string; level: "low" | "usual" | "high"; at: number | null }
+interface WhyChange { key: string; name: string; today: string; usual: string; level: "low" | "usual" | "high"; at: number | null }
 
 export interface Why {
   state: "ready" | "thin" | "safety";

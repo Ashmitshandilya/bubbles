@@ -109,11 +109,11 @@ function Overview({ summary, onRetry }: { summary: Query<unknown>; onRetry: () =
     { label: "Last logged", value: data.lastUpdate ? formatWhen(data.lastUpdate) : "No date", tone: "sky" },
   ];
   return (
-    <dl className="bubbles-stagger m-0 grid grid-cols-2 gap-3 md:grid-cols-4">
+    <dl className={`${CARD} bubbles-stagger m-0 flex flex-col px-5 py-1`}>
       {tiles.map((tile) => (
-        <div key={tile.label} className={`${CARD} flex min-w-0 flex-col gap-1 p-4`}>
+        <div key={tile.label} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-[color:var(--hairline)] py-3 last:border-b-0">
           <dt className={`text-body-sm font-semibold ${TONE[tile.tone].ink}`}>{tile.label}</dt>
-          <dd className="m-0 font-display text-h3 text-ink">{tile.value}</dd>
+          <dd className="m-0 font-display text-h4 text-ink">{tile.value}</dd>
         </div>
       ))}
     </dl>
