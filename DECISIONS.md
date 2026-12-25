@@ -15,6 +15,13 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-25 · The rest of the web app takes the Quit page's look
+- What:  every web page outside Today, Talk, Patterns, Track and the landing page now opens the same way: a small label with the accent dot, the large title, then the page. `PageHead` and `AppShell` (HubKit) are the shared pieces. Tracker pages lose their round icon beside the title, and their purple buttons, switches, pressed choices and admin tabs use the one accent. Quit, Family and Calm stand under the shared top bar and phone dock, which replaces Calm's own dock. Orbit and Heart-to-heart follow the day and night looks: the separate plum "dusk" theme is gone.
+- Why:   the owner asked for the whole site in the Quit page's design (2026-12-25).
+- Use:   everyone; the app reads as one product and every page has the same way out.
+- Where: `frontend/components/hub/HubKit.tsx`, `components/tracking/kit.tsx`, `components/wellness/ui.tsx`, `app/tokens.css`, the page headers in `app/*`.
+- Notes: no sentence of safety or legal wording changed. New page labels are short words ("Private", "Check in", "Your account"). Measured on a production build in headless Chromium with software graphics, desktop and a phone-sized window with the CPU slowed 4 times (not a real phone): pages scroll at 60 frames a second in both looks, except the 3D body map, which drops frames without a graphics chip. The weight flows in the renovation check now match whole numbers as the screen writes them.
+
 ### 2026-12-25 · The app screens: one navigation, Today answers "why", Track is a hub
 - What:  (1) The sidebar, the floating "Ask Bubbles" button and the phone's "More" tab are gone. One list of places (Today, Talk, Patterns, Track and the person's own: Cycle, else Quit or Habits, else Mind) is the top bar on a computer and the dock on a phone; a menu button holds every other page, Me first. (2) Today opens with the "Why do I feel like this today?" card (`GET /me/why`), with the day's numbers, logging and "Worth a look" beside it. (3) Track's overview (`/health`, was "My health" under Patterns) is one card per tracker with its own log button. (4) Patterns and Today group their parts on cards with the landing page's soft background.
 - Why:   the owner asked for one design system inside and outside the app, and said the app looked basic.
