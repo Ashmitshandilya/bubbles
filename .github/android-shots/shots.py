@@ -138,10 +138,13 @@ def run(mode):
 
     tab("Me")
     shot(p("11-me"))
+    swipe()
+    shot(p("11-me-more"))
+    if mode == "day" and tap("Dark", scrolls=2):
+        shot(p("17-chosen-dark-on-a-day-phone"))
+        tap("Match my device", scrolls=2)
     for label, name in (("Reminders", "12-reminders"), ("How Bubbles understands you", "13-understanding"), ("Stars lens", "14-stars"),
-                        ("Partner sharing", "15-partner"), ("Your choices", "16-choices"), ("Appearance", "17-appearance")):
-        if label == "Appearance" and not find("Appearance"):
-            continue
+                        ("Partner sharing", "15-partner"), ("Your choices", "16-choices")):
         top()
         if tap(label):
             time.sleep(3)

@@ -14,10 +14,13 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -50,9 +53,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,7 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -83,11 +86,12 @@ import `in`.heybubbles.app.data.ChatEvent
 import `in`.heybubbles.app.data.Harbor
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.ChatBubbleIcon
-import `in`.heybubbles.app.ui.components.BubbleGradient
+import `in`.heybubbles.app.ui.components.ButtonKind
 import `in`.heybubbles.app.ui.components.Mascot
-import `in`.heybubbles.app.ui.components.Pill
+import `in`.heybubbles.app.ui.components.PillButton
 import `in`.heybubbles.app.ui.components.ScreenTitle
-import `in`.heybubbles.app.ui.theme.Bubbles
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.theme.look
 import java.util.UUID
 
 data class Msg(
@@ -224,7 +228,7 @@ fun TalkScreen(api: Api, mode: String = "talk", onBack: (() -> Unit)? = null) {
         s.notice?.let {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
                 Text(it, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                Pill("Try again", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer) { if (s.msgs.isEmpty()) vm.load() else vm.send(s.msgs.last { m -> m.fromUser }.text, again = true) }
+                PillButton("Try again", kind = ButtonKind.Secondary) { if (s.msgs.isEmpty()) vm.load() else vm.send(s.msgs.last { m -> m.fromUser }.text, again = true) }
             }
         }
         Composer(draft, { draft = it }, enabled = !s.sending) {
@@ -265,14 +269,14 @@ private fun HarborReply(m: Msg, harbor: Harbor, showChoices: Boolean, onHelp: ()
         }
         HelpPill(onHelp)
         if (showChoices) harbor.actions.forEach { a ->
-            Pill(a.label, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface, Modifier.heightIn(min = 48.dp)) { onPick(a.label) }
+            PillButton(a.label, kind = ButtonKind.Secondary) { onPick(a.label) }
         }
     }
 }
 
 @Composable
 private fun HelpPill(onClick: () -> Unit) {
-    Pill("People who can help", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.heightIn(min = 48.dp), onClick)
+    PillButton("People who can help", kind = ButtonKind.Secondary, onClick = onClick)
 }
 
 /** Every resource with a Call button that opens the dialler. A row with no number (a local number, a person you trust) is words only. */
@@ -301,43 +305,41 @@ private fun HelpSheet(harbor: Harbor, onClose: () -> Unit) {
 @Composable
 private fun Bubble(m: Msg) {
     val mine = m.fromUser
-    val shape = if (mine) RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp) else RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp)
+    val look = look
+    val shape = if (mine) RoundedCornerShape(20.dp, 20.dp, 8.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 8.dp)
     val bg = when {
-        m.urgent -> Modifier.background(MaterialTheme.colorScheme.errorContainer, shape)
-        mine -> Modifier.background(BubbleGradient, shape)
-        else -> Modifier.background(MaterialTheme.colorScheme.surface, shape)
-    }
-    val ink = when {
-        m.urgent -> MaterialTheme.colorScheme.onErrorContainer
-        mine -> Color.White
-        else -> MaterialTheme.colorScheme.onSurface
+        m.urgent -> Modifier.background(MaterialTheme.colorScheme.errorContainer, shape).border(1.dp, look.urgent, shape)
+        mine -> Modifier.background(look.wash(look.of(Hue.Violet)).compositeOver(look.bg), shape)
+        else -> Modifier.background(look.surface, shape).border(1.dp, look.line, shape)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         Text(
             m.text,
             Modifier.widthIn(max = 320.dp).then(bg).padding(horizontal = 16.dp, vertical = 12.dp)
                 .semantics { contentDescription = (if (mine) "You said: " else if (m.urgent) "Urgent, Bubbles said: " else "Bubbles said: ") + m.text },
-            style = MaterialTheme.typography.bodyLarge, color = ink,
+            style = MaterialTheme.typography.bodyLarge, color = look.ink,
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EventAsk(items: List<ChatEvent>, onSave: () -> Unit, onSkip: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-        Text("Save to your record: " + items.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Save", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, onClick = onSave)
-            Pill("Skip", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, onClick = onSkip)
+        Text("Save to your record: " + items.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodyMedium, color = look.muted)
+        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton("Save", kind = ButtonKind.Secondary, onClick = onSave)
+            PillButton("Skip", kind = ButtonKind.Quiet, onClick = onSkip)
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConsentRow(onYes: () -> Unit, onNo: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill("Yes, use outside AI", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, onClick = onYes)
-        Pill("Not now", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, onClick = onNo)
+    FlowRow(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PillButton("Yes, use outside AI", kind = ButtonKind.Secondary, onClick = onYes)
+        PillButton("Not now", kind = ButtonKind.Quiet, onClick = onNo)
     }
 }
 
@@ -345,22 +347,19 @@ private fun ConsentRow(onYes: () -> Unit, onNo: () -> Unit) {
 private fun Composer(value: String, onChange: (String) -> Unit, enabled: Boolean, onSend: () -> Unit) {
     val can = enabled && value.isNotBlank()
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextField(
+        OutlinedTextField(
             value, onChange, Modifier.weight(1f).heightIn(min = 52.dp),
             placeholder = { Text("Tell me anything…", style = MaterialTheme.typography.bodyLarge) },
             shape = RoundedCornerShape(26.dp), maxLines = 5,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface, unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-            ),
+            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = look.surface, unfocusedContainerColor = look.surface),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
         )
         Box(
-            Modifier.size(52.dp).background(if (can) BubbleGradient else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surfaceVariant), CircleShape)
+            Modifier.size(52.dp).background(if (can) look.accent else look.raised, CircleShape)
                 .clickable(enabled = can, role = Role.Button, onClickLabel = "Send", onClick = onSend),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = if (can) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = if (can) look.onAccent else look.muted)
         }
     }
 }
@@ -368,14 +367,15 @@ private fun Composer(value: String, onChange: (String) -> Unit, enabled: Boolean
 @Composable
 private fun Typing() {
     val t = rememberInfiniteTransition(label = "typing")
+    val dot = look.accent
     Row(
-        Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 16.dp)
+        Modifier.background(look.surface, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 16.dp)
             .semantics { contentDescription = "Bubbles is typing" },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         repeat(3) { i ->
             val a by t.animateFloat(0.25f, 1f, infiniteRepeatable(tween(600, delayMillis = i * 150), RepeatMode.Reverse), label = "dot$i")
-            Box(Modifier.size(8.dp).background(Bubbles.Pink.copy(alpha = a), CircleShape))
+            Box(Modifier.size(8.dp).background(dot.copy(alpha = a), CircleShape))
         }
     }
 }
@@ -385,9 +385,9 @@ private fun EmptyTalk(onPick: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Mascot(96.dp, title = "Bubbles the unicorn")
         Text("Start with whatever's on your mind", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleLarge)
-        Text("Log in plain words, in English, Hinglish or Hindi.", Modifier.padding(top = 4.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Log in plain words, in English, Hinglish or Hindi.", Modifier.padding(top = 4.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = look.muted)
         listOf("Slept 7 hours", "2 rotis, dal and curd", "Cramps since morning", "Drank 2 glasses of water").forEach {
-            Pill(it, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface, Modifier.padding(vertical = 4.dp)) { onPick(it) }
+            PillButton(it, kind = ButtonKind.Secondary) { onPick(it) }
         }
     }
 }

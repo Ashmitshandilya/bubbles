@@ -1,9 +1,9 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.components.Heading
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,12 +23,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import `in`.heybubbles.app.BubblesApp
 import `in`.heybubbles.app.BuildConfig
 import `in`.heybubbles.app.data.Api
+import `in`.heybubbles.app.data.Appearance
 import `in`.heybubbles.app.data.Session
 import `in`.heybubbles.app.push.Push
-import `in`.heybubbles.app.ui.components.BubbleCard
+import `in`.heybubbles.app.ui.components.ChoiceChips
+import `in`.heybubbles.app.ui.components.ListRow
+import `in`.heybubbles.app.ui.components.Rule
 import `in`.heybubbles.app.ui.components.ScreenTitle
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.theme.look
 
 @Composable
 fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, onReplayTour: () -> Unit = {}) {
@@ -42,26 +48,28 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
         "stars" -> { StarsScreen(api, onBack = { page = null }); return }
     }
     val context = LocalContext.current
+    val appearance = (context.applicationContext as BubblesApp).appearance
     val scope = rememberCoroutineScope()
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         ScreenTitle("Me", "Your space")
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row("Reminders", "Gentle nudges on this phone") { page = "reminders" }
-            Row("How Bubbles understands you", "What it has noticed, and what to correct") { page = "understanding" }
-            Row("Stars lens", "A traditional lens, off until you turn it on") { page = "stars" }
-            Row("Partner sharing", "Choose what one trusted person can see") { page = "partner" }
-            Row("Your choices", "What Bubbles may do with your data, and Delete my data") { page = "choices" }
-            Row("Replay the tour", "A quick look at what is where") { onReplayTour() }
-            Row("Privacy policy", "How your health data is handled") { open("https://heybubbles.in/privacy") }
-            Row("Terms", "The rules of using Bubbles") { open("https://heybubbles.in/terms") }
+        Column(Modifier.padding(horizontal = 24.dp)) {
+            Rule()
+            ListRow("Reminders", subtitle = "Gentle nudges on this phone") { page = "reminders" }
+            ListRow("How Bubbles understands you", subtitle = "What it has noticed, and what to correct") { page = "understanding" }
+            ListRow("Stars lens", subtitle = "A traditional lens, off until you turn it on") { page = "stars" }
+            ListRow("Partner sharing", subtitle = "Choose what one trusted person can see") { page = "partner" }
+            ListRow("Your choices", subtitle = "What Bubbles may do with your data, and Delete my data") { page = "choices" }
+            ListRow("Replay the tour", subtitle = "A quick look at what is where") { onReplayTour() }
+            ListRow("Privacy policy", subtitle = "How your health data is handled") { open("https://heybubbles.in/privacy") }
+            ListRow("Terms", subtitle = "The rules of using Bubbles") { open("https://heybubbles.in/terms") }
             val waiting by repo.pending.collectAsState()
             var confirmSignOut by remember { mutableStateOf(false) }
             fun signOut() {
                 // Take this phone off the server's list first, so the next person on a shared phone gets nothing of yours.
                 scope.launch { Push.disconnect(context.applicationContext, api, session); api.signOut() }
             }
-            Row("Sign out", if (waiting > 0) "$waiting entries have not reached Bubbles yet" else "You can sign back in any time") {
+            ListRow("Sign out", subtitle = if (waiting > 0) "$waiting entries have not reached Bubbles yet" else "You can sign back in any time") {
                 if (waiting > 0) confirmSignOut = true else signOut()
             }
             if (confirmSignOut) androidx.compose.material3.AlertDialog(
@@ -71,20 +79,11 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
                 confirmButton = { androidx.compose.material3.TextButton({ confirmSignOut = false; signOut() }) { Text("Sign out anyway") } },
                 dismissButton = { androidx.compose.material3.TextButton({ confirmSignOut = false }) { Text("Stay signed in") } },
             )
-            Text(
-                "Bubbles ${BuildConfig.VERSION_NAME}",
-                Modifier.padding(top = 8.dp, start = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun Row(title: String, subtitle: String, onClick: () -> Unit) {
-    BubbleCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(subtitle, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Section(Modifier.padding(top = 24.dp)) {
+                Heading("Appearance")
+                ChoiceChips("", Appearance.entries.map { it.name to it.label }, appearance.choice.name, { appearance.choose(Appearance.valueOf(it)) })
+            }
+            Text("Bubbles ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 24.dp), style = MaterialTheme.typography.bodySmall, color = look.muted)
         }
     }
 }

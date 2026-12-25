@@ -1,5 +1,9 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.Heading
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,9 +36,7 @@ import `in`.heybubbles.app.data.obj
 import `in`.heybubbles.app.data.objs
 import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.ui.components.CheckRow
-import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.FieldRow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
@@ -70,8 +72,7 @@ private fun Body(api: Api, d: JsonObject, reload: () -> Unit) {
             "Lets Bubbles keep your birth date, an optional birth time and a birth place from its own list. It never predicts anything and is never used for health, safety or relationship decisions.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Pill(if (consentBusy) "Saving…" else "Turn on the Stars lens", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.heightIn(min = 48.dp)) {
-            if (consentBusy) return@Pill
+        PillButton(if (consentBusy) "Saving…" else "Turn on the Stars lens", enabled = !consentBusy) {
             consentBusy = true; consentError = null
             scope.launch {
                 try {
@@ -90,7 +91,7 @@ private fun Body(api: Api, d: JsonObject, reload: () -> Unit) {
     }
 
     val chart = d.obj("chart")
-    Eyebrow("Your lens")
+    Heading("Your lens")
     listOf(StarsLogic.describe("Moon", chart?.obj("moon")), StarsLogic.describe("Sun", chart?.obj("sun")),
         StarsLogic.describe("Ascendant", if (chart?.bool("time_known") == true) chart.obj("ascendant") else null)).forEach {
         Text(it, style = MaterialTheme.typography.bodyLarge)
@@ -99,7 +100,7 @@ private fun Body(api: Api, d: JsonObject, reload: () -> Unit) {
         Text("Born ${b.str("date").orEmpty()}${b.str("time")?.let { " at $it" } ?: ", time not known"}${b.obj("place")?.str("name")?.let { ", $it" }.orEmpty()}.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
-    Eyebrow("Traditional words, checked against what Bubbles has seen")
+    Heading("Traditional words, checked against what Bubbles has seen")
     d.objs("items").forEach { item ->
         Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(item.str("text").orEmpty(), style = MaterialTheme.typography.titleMedium)
@@ -133,7 +134,7 @@ private fun BirthForm(api: Api, birth: JsonObject?, onSaved: () -> Unit, onCance
         places = try { api.getJson("/me/stars/places?q=${java.net.URLEncoder.encode(query.trim(), "UTF-8")}").objs("places") } catch (_: Exception) { emptyList() }
     }
 
-    Eyebrow("Your birth details")
+    Heading("Your birth details")
     FieldRow("Birth date (YYYY-MM-DD)", date, { date = it }, error = problems.date, maxLength = 10)
     FieldRow("Birth time (HH:MM)", time, { time = it }, error = problems.time, maxLength = 5)
     CheckRow("I do not know my birth time", timeUnknown) { timeUnknown = it }
@@ -147,10 +148,10 @@ private fun BirthForm(api: Api, birth: JsonObject?, onSaved: () -> Unit, onCance
     }
     send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill(if (send.busy.value) "Saving…" else "Show my lens", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.heightIn(min = 48.dp)) {
+        PillButton(if (send.busy.value) "Saving…" else "Show my lens") {
             problems = StarsLogic.problems(date, time, timeUnknown, placeId)
             if (!problems.any) send.send("PUT", "/me/stars", StarsLogic.body(date, time, timeUnknown, placeId!!)) { onSaved() }
         }
-        if (onCancel != null) Pill("Cancel", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.heightIn(min = 48.dp), onClick = onCancel)
+        if (onCancel != null) PillButton("Cancel", kind = ButtonKind.Quiet, onClick = onCancel)
     }
 }

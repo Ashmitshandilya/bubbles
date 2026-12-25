@@ -1,9 +1,13 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.ButtonKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,7 +35,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -51,10 +51,8 @@ import `in`.heybubbles.app.data.CycleDate
 import `in`.heybubbles.app.data.CycleFlag
 import `in`.heybubbles.app.data.CycleOverview
 import `in`.heybubbles.app.data.friendly
-import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.BubbleGradient
+import `in`.heybubbles.app.ui.components.BackLink
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.components.ScreenTitle
 import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.LocalDate
@@ -107,15 +105,13 @@ fun CycleScreen(api: Api, onBack: () -> Unit) {
     BackHandler { onBack() }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
-        Box(Modifier.padding(start = 12.dp, top = 12.dp).size(48.dp).clickable(role = Role.Button, onClickLabel = "Back") { onBack() }, contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-        }
+        BackLink(onBack)
         ScreenTitle("Cycle", s.data?.modeLabel?.ifBlank { null } ?: "Your cycle")
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             s.error?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(it, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    Pill("Try again", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, onClick = vm::load)
+                    PillButton("Try again", kind = ButtonKind.Secondary, onClick = vm::load)
                 }
             }
             if (s.loading && s.data == null) Text("Getting your cycle ready…", style = MaterialTheme.typography.bodyLarge)
@@ -123,23 +119,17 @@ fun CycleScreen(api: Api, onBack: () -> Unit) {
                 // Urgent first: a plain, calm card, never buried below predictions.
                 d.urgent?.let { FlagCard(it, urgent = true) }
 
-                BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintPink, shape = MaterialTheme.shapes.extraLarge) {
-                    Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (d.hasData && d.cycleDay != null) {
-                            CycleRing(d.cycleDay, d.stats?.averageLength ?: 28, d.phase?.label.orEmpty(), Modifier.size(220.dp))
-                            d.phase?.takeIf { it.summary.isNotBlank() }?.let {
-                                Text(it.summary + if (it.estimated) " (an estimate)" else "", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyMedium, color = Bubbles.Ink, textAlign = TextAlign.Center)
-                            }
-                        } else {
-                            Text("Not enough logged yet", style = MaterialTheme.typography.titleLarge, color = Bubbles.PinkDeep)
-                            Text("Log when a period starts and Bubbles will start to show where you are in your cycle. Until then nothing is guessed.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = Bubbles.Ink, textAlign = TextAlign.Center)
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (d.hasData && d.cycleDay != null) {
+                        CycleRing(d.cycleDay, d.stats?.averageLength ?: 28, d.phase?.label.orEmpty(), Modifier.size(220.dp))
+                        d.phase?.takeIf { it.summary.isNotBlank() }?.let {
+                            Text(it.summary + if (it.estimated) " (an estimate)" else "", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                         }
-                        Box(
-                            Modifier.padding(top = 16.dp).fillMaxWidth().height(52.dp).background(BubbleGradient, androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
-                                .clickable(enabled = !s.saving, role = Role.Button, onClickLabel = "Log that your period started today") { confirm = true },
-                            contentAlignment = Alignment.Center,
-                        ) { Text(if (s.saving) "Saving…" else "My period started today", style = MaterialTheme.typography.titleMedium, color = Color.White) }
+                    } else {
+                        Text("Not enough logged yet", style = MaterialTheme.typography.titleLarge)
+                        Text("Log when a period starts and Bubbles will start to show where you are in your cycle. Until then nothing is guessed.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = look.muted, textAlign = TextAlign.Center)
                     }
+                    PillButton(if (s.saving) "Saving…" else "My period started today", Modifier.padding(top = 16.dp).fillMaxWidth(), enabled = !s.saving) { confirm = true }
                 }
 
                 val next = range(d.nextPeriod)
@@ -150,14 +140,14 @@ fun CycleScreen(api: Api, onBack: () -> Unit) {
                             n.inDays != null -> if (n.inDays == 0) "Expected today." else "In about ${n.inDays} days."
                             else -> null
                         }
-                    }, Bubbles.TintGrape, Bubbles.GrapeDeep)
+                    }, look.of(Hue.Violet))
                 }
                 d.fertileWindow?.takeIf { d.hasData && day(it.start) != null && day(it.end) != null }?.let {
-                    InfoCard("Fertile window (estimate)", "${day(it.start)} – ${day(it.end)}", if (it.activeToday) "Today falls in this window." else null, Bubbles.TintMint, Bubbles.MintDeep)
+                    InfoCard("Fertile window (estimate)", "${day(it.start)} – ${day(it.end)}", if (it.activeToday) "Today falls in this window." else null, look.of(Hue.Mint))
                 }
-                d.pms?.text?.takeIf { it.isNotBlank() }?.let { InfoCard("Before your period", null, it, Bubbles.TintPeach, Bubbles.PeachDeep) }
+                d.pms?.text?.takeIf { it.isNotBlank() }?.let { InfoCard("Before your period", null, it, look.of(Hue.Peach)) }
                 d.stats?.takeIf { it.cyclesUsed > 0 }?.let { st ->
-                    InfoCard("Your pattern", listOfNotNull(st.averageLength?.let { "About $it days" }, st.regularity?.label).joinToString(" · ").ifBlank { null }, "Based on your last ${st.cyclesUsed} cycles.", MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface)
+                    InfoCard("Your pattern", listOfNotNull(st.averageLength?.let { "About $it days" }, st.regularity?.label).joinToString(" · ").ifBlank { null }, "Based on your last ${st.cyclesUsed} cycles.", look.muted)
                 }
                 d.confidenceNote?.takeIf { it.isNotBlank() }?.let { Text(it, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 d.flags.filter { it.id != d.urgent?.id }.forEach { FlagCard(it, urgent = false) }
@@ -178,24 +168,21 @@ fun CycleScreen(api: Api, onBack: () -> Unit) {
 }
 
 @Composable
-private fun InfoCard(title: String, big: String?, note: String?, tint: Color, ink: Color) {
-    BubbleCard(Modifier.fillMaxWidth(), tint = tint) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Eyebrow(title, color = ink)
-            if (big != null) Text(big, style = MaterialTheme.typography.titleLarge, color = ink)
-            if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = ink)
-        }
+private fun InfoCard(title: String, big: String?, note: String?, colour: Color) {
+    Section {
+        Eyebrow(title, color = colour)
+        if (big != null) Text(big, style = MaterialTheme.typography.titleLarge)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = look.muted)
     }
 }
 
 @Composable
 private fun FlagCard(f: CycleFlag, urgent: Boolean) {
-    BubbleCard(Modifier.fillMaxWidth(), tint = if (urgent) Bubbles.TintUrgent else Bubbles.TintSun) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Eyebrow(if (urgent) "Please don't wait" else "Worth mentioning to a clinician", color = if (urgent) Bubbles.Urgent else Bubbles.SunDeep)
-            Text(f.title, style = MaterialTheme.typography.titleMedium, color = Bubbles.Ink)
-            Text(f.message, style = MaterialTheme.typography.bodyMedium, color = Bubbles.Ink)
-        }
+    val colour = if (urgent) look.urgent else look.watch
+    Callout(colour, urgent = urgent) {
+        Eyebrow(if (urgent) "Please don't wait" else "Worth mentioning to a clinician", color = colour)
+        Text(f.title, style = MaterialTheme.typography.titleMedium)
+        Text(f.message, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -207,9 +194,10 @@ private fun FlagCard(f: CycleFlag, urgent: Boolean) {
 fun CycleRing(day: Int, average: Int, phaseLabel: String, modifier: Modifier = Modifier) {
     val len = average.coerceIn(21, 45)
     val ov = (len - 14).coerceAtLeast(7)
+    val look = look
     // phase day ranges, 1-based inclusive: menstrual, follicular, ovulatory, luteal
     val segs = listOf(
-        Triple(1, 5, Bubbles.Pink), Triple(6, ov - 2, Bubbles.Mint), Triple(ov - 1, ov + 1, Bubbles.Sun), Triple(ov + 2, len, Bubbles.Grape),
+        Triple(1, 5, look.of(Hue.Pink)), Triple(6, ov - 2, look.of(Hue.Mint)), Triple(ov - 1, ov + 1, look.of(Hue.Amber)), Triple(ov + 2, len, look.of(Hue.Violet)),
     )
     val shown = day.coerceIn(1, len)
     Box(modifier.semantics { contentDescription = "Cycle day $day of about $len. $phaseLabel, an estimate." }, contentAlignment = Alignment.Center) {
@@ -234,13 +222,13 @@ fun CycleRing(day: Int, average: Int, phaseLabel: String, modifier: Modifier = M
             val a = Math.toRadians(angle(shown - 0.5f).toDouble())
             val r = dia / 2
             val p = Offset(topLeft.x + r + (r * Math.cos(a)).toFloat(), topLeft.y + r + (r * Math.sin(a)).toFloat())
-            drawCircle(Color.White, stroke * 0.62f, p)
-            drawCircle(Bubbles.PinkDeep, stroke * 0.3f, p)
+            drawCircle(look.ink, stroke * 0.62f, p)
+            drawCircle(look.bg, stroke * 0.3f, p)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Day", style = MaterialTheme.typography.labelMedium, color = Bubbles.InkSoft)
-            Text("$day", style = MaterialTheme.typography.displayMedium, color = Bubbles.PinkDeep)
-            if (phaseLabel.isNotBlank()) Text(phaseLabel, style = MaterialTheme.typography.labelLarge, color = Bubbles.Ink)
+            Text("Day", style = MaterialTheme.typography.labelMedium, color = look.muted)
+            Text("$day", style = MaterialTheme.typography.displayMedium, color = look.title)
+            if (phaseLabel.isNotBlank()) Text(phaseLabel, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

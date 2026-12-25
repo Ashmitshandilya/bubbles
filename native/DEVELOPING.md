@@ -22,7 +22,8 @@ The app asks, sends, and shows what the server answers. Never copy a rule into t
 | `ui/AppRoot.kt` | Auth gate, onboarding gate, `Home` (tabs, sections, tour overlay, reminder deep links, network callback for sync). |
 | `ui/screens/*` | Today, Talk, Track, Cycle, Patterns, Care, Community, Me, Choices, Reminders, Login, Onboarding, Partner, Body, TourOverlay. |
 | `ui/screens/fitness/*` | `FitnessScreen` (hub + routing), `FitnessKit` (`rememberLoad`, `LoadGate`, `rememberSender`, page scaffold, clinical note), Body setup, Food log, Diet, Workouts, Transform, Progress. |
-| `ui/components/*` | `Kit` (cards, pills, titles), `Forms` (fields, chips, tags, checkbox), `Charts`, `Mascot`. |
+| `ui/theme/*` | The look, the same as the website's Quit page: `Color.kt` (night teal, day pink, and the dusk used by Orbit), `Type.kt` (Anybody and Figtree, both SIL Open Font License), `Theme.kt`. Read colours as `look.accent` or `look.of(Hue.Sky)`, never as literals. |
+| `ui/components/*` | `Kit` (page titles, sections, rows, callouts, buttons, chips), `Forms` (fields, chips, tags, checkbox), `Charts`, `Mascot`. |
 | `push/*` | Firebase Cloud Messaging reminders (consent-gated server side). |
 | `assets/body/` | The 3D body page: `index.html`, `body.js`, `body.glb` (same model as the website), vendored three.js r186 (+ loaders). No network. |
 

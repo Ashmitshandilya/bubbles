@@ -1,5 +1,12 @@
 package `in`.heybubbles.app.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.material3.Button
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.pageTitleStyle
+import `in`.heybubbles.app.ui.components.PageLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -54,9 +60,7 @@ import `in`.heybubbles.app.BuildConfig
 import `in`.heybubbles.app.data.Api
 import `in`.heybubbles.app.data.AuthRules
 import `in`.heybubbles.app.data.friendly
-import `in`.heybubbles.app.ui.components.BubbleGradient
 import `in`.heybubbles.app.ui.components.CheckRow
-import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.Mascot
 import `in`.heybubbles.app.ui.theme.Bubbles
 
@@ -117,8 +121,8 @@ fun LoginScreen(api: Api) {
         // The brand character, not a placeholder shape.
         Mascot(120.dp, title = "Bubbles the unicorn")
         Spacer(Modifier.height(20.dp))
-        Eyebrow("Welcome")
-        Text(if (mode == AuthMode.SignUp) "Nice to meet you!" else "Hey, I'm Bubbles", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+        PageLabel("Welcome")
+        Text(if (mode == AuthMode.SignUp) "Nice to meet you!" else "Hey, I'm Bubbles", Modifier.padding(top = 6.dp), style = pageTitleStyle(), textAlign = TextAlign.Center)
         Text(
             when (mode) {
                 AuthMode.SignUp -> "Create your Bubbles and start with one message."
@@ -134,11 +138,13 @@ fun LoginScreen(api: Api) {
                     val on = mode == m
                     Box(
                         Modifier.weight(1f).heightIn(min = 48.dp)
-                            .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, RoundedCornerShape(24.dp))
+                            .clip(CircleShape)
+                            .background(if (on) look.wash(look.accent) else Color.Transparent)
+                            .border(1.dp, if (on) look.accent else look.lineStrong, CircleShape)
                             .selectable(selected = on, role = Role.Tab, onClick = { switchTo(m) }),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(m.tab, style = MaterialTheme.typography.titleSmall, color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(m.tab, style = MaterialTheme.typography.titleSmall, color = if (on) look.accent else look.muted)
                     }
                 }
             }
@@ -183,13 +189,9 @@ fun LoginScreen(api: Api) {
             Text(it, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
         }
         Spacer(Modifier.height(20.dp))
-        Box(
-            Modifier.fillMaxWidth().height(56.dp).background(BubbleGradient, RoundedCornerShape(28.dp))
-                .clickable(enabled = !busy, role = Role.Button, onClickLabel = mode.action) { submit() },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (busy) CircularProgressIndicator(Modifier.size(24.dp), color = Bubbles.White, strokeWidth = 2.5.dp)
-            else Text(mode.action, style = MaterialTheme.typography.titleMedium, color = Bubbles.White)
+        Button({ submit() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !busy) {
+            if (busy) CircularProgressIndicator(Modifier.size(24.dp), color = look.muted, strokeWidth = 2.5.dp)
+            else Text(mode.action, style = MaterialTheme.typography.titleMedium)
         }
         if (canResend) {
             LinkText("Send the confirmation email again") {
@@ -208,7 +210,7 @@ fun LoginScreen(api: Api) {
             Text(
                 "Use demo data (test build)",
                 Modifier.padding(top = 16.dp).clickable(role = Role.Button) { api.useDemo() }.padding(8.dp),
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.labelMedium, color = look.muted,
             )
         }
         Spacer(Modifier.height(24.dp))
@@ -220,6 +222,6 @@ fun LoginScreen(api: Api) {
 private fun LinkText(text: String, onClick: () -> Unit) {
     Text(
         text, Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp),
-        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary,
+        style = MaterialTheme.typography.labelLarge, color = look.accent,
     )
 }

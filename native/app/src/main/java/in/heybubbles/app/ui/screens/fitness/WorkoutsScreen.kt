@@ -1,5 +1,11 @@
 package `in`.heybubbles.app.ui.screens.fitness
 
+import `in`.heybubbles.app.ui.components.Heading
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +41,6 @@ import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.CheckRow
 import `in`.heybubbles.app.ui.components.ChoiceChips
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.LocalDate
 
@@ -60,9 +65,9 @@ fun WorkoutsScreen(api: Api, onBack: () -> Unit) {
                 if (!answered || redo) Screening(api, b.objs("parq_questions"), screen?.obj("answers"), refresh, if (redo) ({ redo = false }) else null)
                 else {
                     if (screen?.str("mode") == "clinician_first") ClinicianFirst(api, doc, b.obj("profile")?.obj("clinician_clearance") != null, refresh)
-                    else screen?.str("message")?.takeIf { it.isNotBlank() }?.let { Note("Safety check done", it, Bubbles.TintMint) }
+                    else screen?.str("message")?.takeIf { it.isNotBlank() }?.let { Note("Safety check done", it, look.of(Hue.Mint)) }
                     PlanSection(api, doc, b, plan.reload)
-                    Pill("Redo the safety questions", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { redo = true }
+                    PillButton("Redo the safety questions", kind = ButtonKind.Secondary) { redo = true }
                 }
                 Disclaimer()
             }
@@ -71,12 +76,10 @@ fun WorkoutsScreen(api: Api, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Note(title: String, text: String, tint: androidx.compose.ui.graphics.Color) {
-    BubbleCard(Modifier.fillMaxWidth(), tint = tint) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-        }
+private fun Note(title: String, text: String, colour: androidx.compose.ui.graphics.Color, urgent: Boolean = false) {
+    Callout(colour, urgent = urgent) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -84,7 +87,7 @@ private fun Note(title: String, text: String, tint: androidx.compose.ui.graphics
 private fun Screening(api: Api, questions: List<JsonObject>, initial: JsonObject?, onDone: () -> Unit, onCancel: (() -> Unit)?) {
     val send = rememberSender(api)
     var answers by remember { mutableStateOf(questions.associate { q -> val k = q.str("key").orEmpty(); k to initial?.bool(k) }) }
-    Eyebrow("Before you start")
+    Heading("Before you start")
     Text("Answer each one honestly. A yes never stops you, it just means Bubbles keeps things gentle or suggests checking with a doctor first.", style = MaterialTheme.typography.bodyMedium)
     questions.forEach { q ->
         val key = q.str("key").orEmpty()
@@ -99,12 +102,11 @@ private fun Screening(api: Api, questions: List<JsonObject>, initial: JsonObject
     val missing = answers.values.any { it == null }
     if (missing) Text("Please answer every question.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill(if (send.busy.value) "Saving…" else "Continue", if (missing) MaterialTheme.colorScheme.surfaceVariant else Bubbles.Pink, if (missing) MaterialTheme.colorScheme.onSurfaceVariant else Bubbles.White) {
-            if (missing) return@Pill
+        PillButton(if (send.busy.value) "Saving…" else "Continue", enabled = !missing) {
             val body = buildJsonObject { put("answers", JsonObject(answers.mapValues { JsonPrimitive(it.value == true) })) }
             send.send("POST", "/fitness/workouts/screen", body) { onDone() }
         }
-        onCancel?.let { Pill("Cancel", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, onClick = it) }
+        onCancel?.let { PillButton("Cancel", kind = ButtonKind.Secondary, onClick = it) }
     }
 }
 
@@ -112,13 +114,13 @@ private fun Screening(api: Api, questions: List<JsonObject>, initial: JsonObject
 private fun ClinicianFirst(api: Api, doc: JsonObject, hasClearance: Boolean, onChanged: () -> Unit) {
     val send = rememberSender(api)
     var ok by remember { mutableStateOf(false) }
-    Note("Please talk to a clinician first", doc.obj("screen")?.str("message").orEmpty() + "\n\nUntil then Bubbles only suggests easy walking and gentle stretching, which are below. Nothing here is a reason to worry, it just means a doctor should look at the full picture.", Bubbles.TintSun)
+    Note("Please talk to a clinician first", doc.obj("screen")?.str("message").orEmpty() + "\n\nUntil then Bubbles only suggests easy walking and gentle stretching, which are below. Nothing here is a reason to worry, it just means a doctor should look at the full picture.", look.watch)
     BubbleCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Already checked with a doctor?", style = MaterialTheme.typography.titleSmall)
             CheckRow("A doctor has said I can start exercising", ok) { ok = it }
             send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            if (ok) Pill(if (send.busy.value) "Saving…" else "Record this", Bubbles.Pink, Bubbles.White) {
+            if (ok) PillButton(if (send.busy.value) "Saving…" else "Record this") {
                 // A dated record limited to exercise, so it can never stand in for a strict-plan sign-off; an existing record is never overwritten.
                 val record = {
                     send.send("POST", "/fitness/workouts/screen", buildJsonObject {
@@ -149,17 +151,17 @@ private fun MakePlan(api: Api, doc: JsonObject, body: JsonObject, onDone: () -> 
     var minutes by remember { mutableStateOf((p?.int("minutes") ?: 40).toString()) }
     var equipment by remember { mutableStateOf(p?.str("equipment") ?: "none") }
     var level by remember { mutableStateOf((p?.int("level") ?: 1).toString()) }
-    Eyebrow(if (doc.bool("exists") == true) "Make a new plan" else "Build your first week")
+    Heading(if (doc.bool("exists") == true) "Make a new plan" else "Build your first week")
     ChoiceChips("Days a week", (1..6).map { it.toString() to it.toString() }, days, { days = it }, hint = "Three is a great start. Rest days are part of the plan.")
     ChoiceChips("Time per session", listOf(20, 30, 40, 45, 60, 75).map { it.toString() to "$it min" }, minutes, { minutes = it })
     ChoiceChips("What can you use?", listOf("none" to "Nothing", "home" to "Home basics", "gym" to "Gym", "pool" to "Pool"), equipment, { equipment = it })
     ChoiceChips("Where are you now?", listOf("1" to "Just starting", "2" to "Some experience", "3" to "Quite experienced"), level, { level = it })
     send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill(if (send.busy.value) "Planning…" else "Make my plan", Bubbles.Pink, Bubbles.White) {
+        PillButton(if (send.busy.value) "Planning…" else "Make my plan") {
             send.send("POST", "/fitness/workouts/plan", buildJsonObject { put("days_per_week", days.toInt()); put("minutes", minutes.toInt()); put("equipment", equipment); put("level", level.toInt()) }) { onDone() }
         }
-        onCancel?.let { Pill("Keep my current plan", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, onClick = it) }
+        onCancel?.let { PillButton("Keep my current plan", kind = ButtonKind.Secondary, onClick = it) }
     }
 }
 
@@ -173,7 +175,7 @@ private fun PlanView(api: Api, plan: JsonObject, reload: () -> Unit, onRemake: (
     val sessions = plan.objs("sessions")
     val summary = plan.obj("summary")
 
-    Eyebrow("Week ${plan.int("week_index") ?: 1}" + if (plan.bool("deload") == true) " · easier week" else "")
+    Heading("Week ${plan.int("week_index") ?: 1}" + if (plan.bool("deload") == true) " · easier week" else "")
     plan.strs("notes").forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     summary?.let {
         Text(
@@ -202,19 +204,19 @@ private fun PlanView(api: Api, plan: JsonObject, reload: () -> Unit, onRemake: (
                     }
                 }
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("How do I feel?", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) { feeling = i to s }
-                    Pill("Log it", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { logging = s }
+                    PillButton("How do I feel?", kind = ButtonKind.Secondary) { feeling = i to s }
+                    PillButton("Log it", kind = ButtonKind.Secondary) { logging = s }
                 }
             }
         }
     }
-    logged?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Bubbles.MintDeep) }
+    logged?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = look.of(Hue.Mint)) }
     send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
     result?.let { r ->
         // "stop" is the server's call: pain, chest pain or feeling faint means rest, not a smaller workout.
-        Note(if (r.bool("stop") == true) "Rest today" else "Adjusted for today", r.strs("messages").joinToString("\n"), if (r.bool("stop") == true) Bubbles.TintUrgent else Bubbles.TintSun)
+        Note(if (r.bool("stop") == true) "Rest today" else "Adjusted for today", r.strs("messages").joinToString("\n"), if (r.bool("stop") == true) look.urgent else look.watch, urgent = r.bool("stop") == true)
     }
-    Pill("Make a new plan", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, onClick = onRemake)
+    PillButton("Make a new plan", kind = ButtonKind.Secondary, onClick = onRemake)
 
     feeling?.let { (index, _) -> FeelingDialog(onDismiss = { feeling = null }) { fb ->
         feeling = null

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -43,7 +41,7 @@ fun FieldRow(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChoiceChips(legend: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit, hint: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -51,13 +49,13 @@ fun ChoiceChips(legend: String, options: List<Pair<String, String>>, selected: S
         hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEach { (value, label) ->
-                FilterChip(selected == value, { onSelect(value) }, label = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp))
+                Chip(label, selected == value) { onSelect(value) }
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MultiChips(legend: String, options: List<Pair<String, String>>, selected: Set<String>, onChange: (Set<String>) -> Unit, hint: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -66,7 +64,7 @@ fun MultiChips(legend: String, options: List<Pair<String, String>>, selected: Se
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEach { (value, label) ->
                 val on = value in selected
-                FilterChip(on, { onChange(if (on) selected - value else selected + value) }, label = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp))
+                Chip(label, on) { onChange(if (on) selected - value else selected + value) }
             }
         }
     }
@@ -85,7 +83,7 @@ fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 /** Free words as removable chips ("rajma", "knee"), with a few suggestions to tap. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagField(label: String, values: List<String>, onChange: (List<String>) -> Unit, suggestions: List<String> = emptyList(), hint: String? = null) {
     var draft by remember { mutableStateOf("") }
@@ -98,16 +96,16 @@ fun TagField(label: String, values: List<String>, onChange: (List<String>) -> Un
         Text(label, style = MaterialTheme.typography.titleSmall)
         hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (values.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            values.forEach { v -> FilterChip(true, { onChange(values - v) }, label = { Text("$v  ✕") }, modifier = Modifier.heightIn(min = 48.dp)) }
+            values.forEach { v -> Chip("$v  ✕", true) { onChange(values - v) } }
         }
         OutlinedTextField(
             draft, { if (it.endsWith(",")) add(it.dropLast(1)) else draft = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Add one") }, shape = MaterialTheme.shapes.medium,
-            trailingIcon = { if (draft.isNotBlank()) Pill("Add", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) { add(draft) } },
+            trailingIcon = { if (draft.isNotBlank()) PillButton("Add", kind = ButtonKind.Quiet) { add(draft) } },
         )
         val left = suggestions.filter { it.lowercase() !in values }
         if (left.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            left.forEach { s -> FilterChip(false, { add(s) }, label = { Text(s) }, modifier = Modifier.heightIn(min = 48.dp)) }
+            left.forEach { s -> Chip(s, false) { add(s) } }
         }
     }
 }

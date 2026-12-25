@@ -1,5 +1,8 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.theme.Bubbles
 
 data class TourStep(val title: String, val body: String)
@@ -67,17 +69,17 @@ fun TourOverlay(onDone: (skipped: Boolean) -> Unit) {
                     TOUR_STEPS.indices.forEach { i ->
                         Box(
                             Modifier.size(if (i == index) 10.dp else 8.dp)
-                                .background(if (i == index) Bubbles.Pink else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                .background(if (i == index) look.accent else look.lineStrong, CircleShape)
                                 .semantics { contentDescription = "" },
                         )
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Pill("Skip", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant) { onDone(true) }
+                    PillButton("Skip", kind = ButtonKind.Quiet) { onDone(true) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (index > 0) Pill("Back", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { index-- }
+                        if (index > 0) PillButton("Back", kind = ButtonKind.Secondary) { index-- }
                         val last = nextTourIndex(index, TOUR_STEPS.size) == null
-                        Pill(if (last) "Done" else "Next", Bubbles.Pink, Bubbles.White) {
+                        PillButton(if (last) "Done" else "Next") {
                             val n = nextTourIndex(index, TOUR_STEPS.size)
                             if (n == null) onDone(false) else index = n
                         }

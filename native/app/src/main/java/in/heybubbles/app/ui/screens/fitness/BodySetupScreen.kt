@@ -1,5 +1,10 @@
 package `in`.heybubbles.app.ui.screens.fitness
 
+import `in`.heybubbles.app.ui.components.Heading
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,10 +40,8 @@ import `in`.heybubbles.app.data.strs
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.CheckRow
 import `in`.heybubbles.app.ui.components.ChoiceChips
-import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.FieldRow
 import `in`.heybubbles.app.ui.components.MultiChips
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.components.TagField
 import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.Instant
@@ -114,7 +117,7 @@ private fun SetupForm(api: Api, data: JsonObject, onBack: () -> Unit) {
     }
 
     data.arr("missing").takeIf { it.isNotEmpty() }?.let { m ->
-        Text("Still needed: ${m.joinToString(", ") { it.toString().trim('"').replace('_', ' ') }}.", style = MaterialTheme.typography.bodyMedium, color = Bubbles.PinkInk)
+        Text("Still needed: ${m.joinToString(", ") { it.toString().trim('"').replace('_', ' ') }}.", style = MaterialTheme.typography.bodyMedium, color = look.watch)
     }
     ClinicalNote(data.obj("review"))
 
@@ -128,11 +131,11 @@ private fun SetupForm(api: Api, data: JsonObject, onBack: () -> Unit) {
         }
     }
 
-    Eyebrow("Needed for your numbers")
+    Heading("Needed for your numbers")
     ChoiceChips("Units", listOf("metric" to "Metric (kg, cm)", "imperial" to "Imperial (lb, ft)"), if (imperial) "imperial" else "metric", { switchUnits(it == "imperial") })
     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         FieldRow("Birth date (YYYY-MM-DD)", birth, { birth = it }, Modifier.weight(1f), error = errors["birth_date"], hint = "Used for your age only.", maxLength = 10)
-        Pill("Pick", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) { pickDate = true }
+        PillButton("Pick", kind = ButtonKind.Secondary) { pickDate = true }
     }
     if (pickDate) {
         val state = rememberDatePickerState(selectableDates = object : androidx.compose.material3.SelectableDates {
@@ -157,7 +160,7 @@ private fun SetupForm(api: Api, data: JsonObject, onBack: () -> Unit) {
     errors["formula_basis"]?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     ChoiceChips("How active is a usual week?", ACTIVITY, activity, { activity = it })
 
-    Eyebrow("Optional: your goal and food")
+    Heading("Optional: your goal and food")
     FieldRow("Target weight (optional)", target, { target = it }, number = true, suffix = if (imperial) "lb" else "kg", error = errors["target_weight_kg"], maxLength = 6)
     ChoiceChips("Diet style", DIET, diet, { diet = it })
     errors["diet_style"]?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -165,11 +168,11 @@ private fun SetupForm(api: Api, data: JsonObject, onBack: () -> Unit) {
     TagField("Foods you like", likes, { likes = it }, listOf("rajma", "paneer", "dal", "poha", "curd"))
     TagField("Foods you would rather not have", dislikes, { dislikes = it }, listOf("bitter gourd", "mushroom", "brinjal"))
 
-    Eyebrow("Optional: movement")
+    Heading("Optional: movement")
     MultiChips("What can you use?", EQUIPMENT, equipment, { equipment = it }, hint = "No equipment is fine. Pick nothing and Bubbles keeps to body-weight moves.")
     TagField("Injuries or sore spots", injuries, { injuries = it }, listOf("knee", "lower back", "shoulder", "ankle"), hint = "Bubbles steers around these.")
 
-    Eyebrow("Optional: life stage")
+    Heading("Optional: life stage")
     Text("These change which plans are suitable. Bubbles keeps strict plans for adults who are none of these.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     CheckRow("I have periods", menstruating) { menstruating = it }
     CheckRow("I am pregnant", pregnant) { pregnant = it }
@@ -177,9 +180,9 @@ private fun SetupForm(api: Api, data: JsonObject, onBack: () -> Unit) {
     CheckRow("I am trying to conceive", conceive) { conceive = it }
 
     send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-    if (saved) Text("Saved. Bubbles will use these details for your fitness numbers.", style = MaterialTheme.typography.bodyMedium, color = Bubbles.MintDeep)
+    if (saved) Text("Saved. Bubbles will use these details for your fitness numbers.", style = MaterialTheme.typography.bodyMedium, color = look.of(Hue.Mint))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Pill(if (send.busy.value) "Saving…" else "Save my details", Bubbles.Pink, Bubbles.White) {
+        PillButton(if (send.busy.value) "Saving…" else "Save my details") {
             val errs = mutableMapOf<String, String>()
             val cm = if (imperial) FitnessCalc.ftInToCm(ft.toIntOrNull() ?: 0, inch.toIntOrNull() ?: 0) else heightCm.replace(',', '.').toDoubleOrNull() ?: 0.0
             val w = FitnessCalc.weightKg(weight, imperial)
@@ -190,7 +193,7 @@ private fun SetupForm(api: Api, data: JsonObject, onBack: () -> Unit) {
             if (w == null) errs["weight_kg"] = "Add your weight."
             if (basis.isBlank()) errs["formula_basis"] = "Choose one. You can pick Average if you prefer."
             errors = errs; saved = false
-            if (errs.isNotEmpty()) return@Pill
+            if (errs.isNotEmpty()) return@PillButton
             val body = buildJsonObject {
                 put("units", if (imperial) "imperial" else "metric"); put("birth_date", birth); put("height_cm", cm); put("weight_kg", w!!)
                 if (t != null) put("target_weight_kg", t) else put("target_weight_kg", "")
@@ -202,7 +205,7 @@ private fun SetupForm(api: Api, data: JsonObject, onBack: () -> Unit) {
             }
             send.send("PUT", "/profile/body", body) { saved = true }
         }
-        if (saved) Pill("Back to Fitness", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, onClick = onBack)
+        if (saved) PillButton("Back to Fitness", kind = ButtonKind.Secondary, onClick = onBack)
     }
     // The server names the field first ("height_cm must be between 120 and 230"): show it under that field.
     val serverMsg = send.error.value

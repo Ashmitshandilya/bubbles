@@ -1,5 +1,11 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.components.Chip
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.ButtonKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,7 +16,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -42,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,12 +63,10 @@ import `in`.heybubbles.app.data.CommunityStatus
 import `in`.heybubbles.app.data.CommunityText
 import `in`.heybubbles.app.data.Support
 import `in`.heybubbles.app.data.friendly
+import `in`.heybubbles.app.ui.components.BackLink
 import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.BubbleGradient
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.components.ScreenTitle
-import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.Duration
 import java.time.OffsetDateTime
 
@@ -231,20 +232,18 @@ fun CommunityScreen(api: Api, onBack: () -> Unit) {
     BackHandler { if (s.open != null) vm.openPost(null) else onBack() }
 
     Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.padding(start = 12.dp, top = 12.dp).size(48.dp).clickable(role = Role.Button, onClickLabel = "Back") { if (s.open != null) vm.openPost(null) else onBack() }, contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-        }
+        BackLink { if (s.open != null) vm.openPost(null) else onBack() }
         ScreenTitle("Community", if (s.open != null) "Replies" else "Ask or share")
         val st = s.status
         (s.notice ?: s.error)?.let { msg ->
             Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(msg, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (s.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                Pill("OK", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, onClick = vm::dismissNotice)
+                PillButton("OK", kind = ButtonKind.Secondary, onClick = vm::dismissNotice)
             }
         }
         when {
             st == null && s.loading -> Text("Loading…", Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge)
-            st == null -> Row(Modifier.padding(20.dp)) { Pill("Try again", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onClick = vm::load) }
+            st == null -> Row(Modifier.padding(20.dp)) { PillButton("Try again", kind = ButtonKind.Secondary, onClick = vm::load) }
             !st.enabled || !st.canRead -> Notice(
                 when (st.reason) {
                     "adults_only" -> "Community is for people 18 and over."
@@ -265,9 +264,7 @@ fun CommunityScreen(api: Api, onBack: () -> Unit) {
 
 @Composable
 private fun Notice(text: String) {
-    BubbleCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp), tint = MaterialTheme.colorScheme.surfaceVariant) {
-        Text(text, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    Callout(look.accent, Modifier.padding(horizontal = 20.dp)) { Text(text, style = MaterialTheme.typography.bodyLarge) }
 }
 
 @Composable
@@ -276,23 +273,21 @@ private fun Feed(s: CommunityState, st: CommunityStatus, vm: CommunityViewModel,
         item { Text(st.disclaimer.ifBlank { "Shared by people, not medical advice." }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Everyone", if (!s.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, if (!s.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) { vm.filter(s.topic, false) }
-                Pill("My posts", if (s.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, if (s.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) { vm.filter(null, true) }
+                Chip("Everyone", !s.mine) { vm.filter(s.topic, false) }
+                Chip("My posts", s.mine) { vm.filter(null, true) }
             }
         }
         if (!s.mine) item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Pill("All topics", if (s.topic == null) Bubbles.TintGrape else MaterialTheme.colorScheme.surface, if (s.topic == null) Bubbles.GrapeDeep else MaterialTheme.colorScheme.onSurface) { vm.filter(null, false) } }
-                items(st.topics) { t -> Pill(CommunityText.topic(t), if (s.topic == t) Bubbles.TintGrape else MaterialTheme.colorScheme.surface, if (s.topic == t) Bubbles.GrapeDeep else MaterialTheme.colorScheme.onSurface) { vm.filter(t, false) } }
+                item { Chip("All topics", s.topic == null) { vm.filter(null, false) } }
+                items(st.topics) { t -> Chip(CommunityText.topic(t), s.topic == t) { vm.filter(t, false) } }
             }
         }
         if (st.reason == "consent_needed") item {
-            BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintGrape) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Want to join in?", style = MaterialTheme.typography.titleMedium, color = Bubbles.GrapeDeep)
-                    Text("You can read without joining. To post or react, turn on Community. Posts show a made-up nickname unless you choose otherwise, and never your name or email.", style = MaterialTheme.typography.bodyMedium, color = Bubbles.Ink)
-                    Pill(if (s.busy) "Turning on…" else "Turn on Community", Bubbles.GrapeDeep, Color.White) { if (!s.busy) vm.enable() }
-                }
+            Section {
+                Text("Want to join in?", style = MaterialTheme.typography.titleMedium)
+                Text("You can read without joining. To post or react, turn on Community. Posts show a made-up nickname unless you choose otherwise, and never your name or email.", style = MaterialTheme.typography.bodyMedium)
+                PillButton(if (s.busy) "Turning on…" else "Turn on Community", enabled = !s.busy) { vm.enable() }
             }
         }
         if (s.loading) item { Text("Loading…", style = MaterialTheme.typography.bodyLarge) }
@@ -300,13 +295,8 @@ private fun Feed(s: CommunityState, st: CommunityStatus, vm: CommunityViewModel,
             Text(if (s.mine) "You haven't posted yet." else "No posts here yet. Be the first to ask or share.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(s.posts, key = { it.id }) { p -> PostCard(p, vm, onOpen = { vm.openPost(p) }, isComment = false, canReact = st.canPost) }
-        if (s.cursor != null) item { Pill(if (s.busy) "Loading…" else "Show more", MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary) { vm.more() } }
-        if (st.canPost) item {
-            Box(
-                Modifier.fillMaxWidth().height(56.dp).background(BubbleGradient, RoundedCornerShape(28.dp)).clickable(role = Role.Button, onClickLabel = "Ask or share", onClick = onCompose),
-                contentAlignment = Alignment.Center,
-            ) { Text("Ask or share", style = MaterialTheme.typography.titleMedium, color = Color.White) }
-        }
+        if (s.cursor != null) item { PillButton(if (s.busy) "Loading…" else "Show more", kind = ButtonKind.Secondary) { vm.more() } }
+        if (st.canPost) item { PillButton("Ask or share", Modifier.fillMaxWidth(), onClick = onCompose) }
     }
 }
 
@@ -335,7 +325,7 @@ private fun PostCard(p: CommunityPost, vm: CommunityViewModel, onOpen: (() -> Un
             }
             Text(p.body, style = MaterialTheme.typography.bodyLarge)
             if (p.mine && p.status != null && p.status != "visible") {
-                Text(p.note ?: "This is waiting for a quick review.", style = MaterialTheme.typography.bodyMedium, color = Bubbles.SunDeep, modifier = Modifier.background(Bubbles.TintSun, RoundedCornerShape(14.dp)).padding(12.dp))
+                Text(p.note ?: "This is waiting for a quick review.", style = MaterialTheme.typography.bodyMedium, color = look.watch, modifier = Modifier.background(look.wash(look.watch), RoundedCornerShape(14.dp)).padding(12.dp))
             }
             if (p.status == null || p.status == "visible") Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 ReactPill("Me too", p.reactions.meToo, "me_too" in p.myReactions, canReact) { vm.react("$kind:${p.id}", p, "me_too", isComment) }
@@ -363,10 +353,8 @@ private fun PostCard(p: CommunityPost, vm: CommunityViewModel, onOpen: (() -> Un
 
 @Composable
 private fun ReactPill(label: String, count: Int, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Pill(
-        if (count > 0) "$label $count" else label,
-        if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-        if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+    Chip(
+        if (count > 0) "$label $count" else label, on,
         Modifier.semantics { contentDescription = "$label, $count. ${if (on) "You marked this" else ""}" },
     ) { if (enabled) onClick() }
 }
@@ -388,7 +376,7 @@ private fun PostDetail(s: CommunityState, st: CommunityStatus, vm: CommunityView
                     Text("Show a nickname, not my name", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Switch(anon, { anon = it })
                 }
-                Pill(if (s.busy) "Posting…" else "Reply", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) { if (!s.busy && text.isNotBlank()) vm.comment(text, anon) { text = "" } }
+                PillButton(if (s.busy) "Posting…" else "Reply", enabled = !s.busy && text.isNotBlank()) { vm.comment(text, anon) { text = "" } }
             }
         }
     }
@@ -404,7 +392,7 @@ private fun Composer(s: CommunityState, st: CommunityStatus, vm: CommunityViewMo
         Text("Ask or share", style = MaterialTheme.typography.headlineSmall)
         Text("Don't share names, phone numbers or places. Never post anything that needs urgent help here: call your local emergency number.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            st.topics.forEach { t -> Pill(CommunityText.topic(t), if (topic == t) Bubbles.TintGrape else MaterialTheme.colorScheme.surface, if (topic == t) Bubbles.GrapeDeep else MaterialTheme.colorScheme.onSurface) { topic = t } }
+            st.topics.forEach { t -> Chip(CommunityText.topic(t), topic == t) { topic = t } }
         }
         OutlinedTextField(text, { text = it.take(5000) }, Modifier.fillMaxWidth(), label = { Text("What's on your mind?") }, shape = MaterialTheme.shapes.medium, minLines = 4)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -413,23 +401,19 @@ private fun Composer(s: CommunityState, st: CommunityStatus, vm: CommunityViewMo
         }
         s.support?.let { SupportCard(it) { vm.clearSupport(); close() } }
         s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-        if (s.support == null) Box(
-            Modifier.fillMaxWidth().height(56.dp).background(BubbleGradient, RoundedCornerShape(28.dp))
-                .clickable(enabled = !s.busy && text.isNotBlank() && topic.isNotBlank(), role = Role.Button, onClickLabel = "Post") { vm.post(topic, text, anon) { ok -> if (ok) close() } },
-            contentAlignment = Alignment.Center,
-        ) { Text(if (s.busy) "Posting…" else "Post", style = MaterialTheme.typography.titleMedium, color = Color.White) }
+        if (s.support == null) PillButton(if (s.busy) "Posting…" else "Post", Modifier.fillMaxWidth(), enabled = !s.busy && text.isNotBlank() && topic.isNotBlank()) {
+            vm.post(topic, text, anon) { ok -> if (ok) close() }
+        }
     }
 }
 
 /** Shown when the server finds a post may be urgent or a crisis: plain support first, with the real help lines. */
 @Composable
 private fun SupportCard(support: Support, onClose: () -> Unit) {
-    BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintUrgent) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Eyebrow(if (support.kind == "crisis") "You're not alone" else "Please don't wait", color = Bubbles.Urgent)
-            Text(support.message, style = MaterialTheme.typography.bodyMedium, color = Bubbles.Ink)
-            if (support.lines.isNotBlank()) Text(support.lines, style = MaterialTheme.typography.bodyMedium, color = Bubbles.Ink)
-            Pill("OK", Bubbles.Urgent, Color.White, onClick = onClose)
-        }
+    Callout(look.urgent, urgent = true) {
+        Eyebrow(if (support.kind == "crisis") "You're not alone" else "Please don't wait", color = look.urgent)
+        Text(support.message, style = MaterialTheme.typography.bodyMedium)
+        if (support.lines.isNotBlank()) Text(support.lines, style = MaterialTheme.typography.bodyMedium)
+        PillButton("OK", kind = ButtonKind.Danger, onClick = onClose)
     }
 }
