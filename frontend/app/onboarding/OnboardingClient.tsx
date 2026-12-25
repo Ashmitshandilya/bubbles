@@ -23,7 +23,7 @@ type Phase = "loading" | "error" | "form" | "creating" | "under18";
 type Failure = { field?: string; message: string };
 type Sync = { ok: boolean; safety?: boolean };
 
-const BUTTON = "bubbles-press bubbles-glow inline-flex min-h-[56px] items-center justify-center rounded-full bg-bubbles-pink-ink px-8 text-[1.0625rem] font-extrabold text-white disabled:cursor-wait disabled:opacity-70";
+const BUTTON = "bubbles-press bubbles-glow inline-flex min-h-[56px] items-center justify-center rounded-full bg-bubbles-pink-ink px-8 text-[1.0625rem] font-extrabold text-on-brand disabled:cursor-wait disabled:opacity-70";
 const GHOST = "bubbles-press inline-flex min-h-[52px] items-center justify-center rounded-full border border-line bg-surface px-6 font-extrabold text-ink-soft";
 const LINK = "bubbles-press inline-flex min-h-[44px] items-center justify-center rounded-full bg-transparent px-4 text-body-sm font-extrabold text-ink-soft underline underline-offset-4";
 const CHIP_ON = "border-bubbles-pink-ink bg-tint-pink text-bubbles-pink-deep";
@@ -474,7 +474,7 @@ export function OnboardingClient() {
         {needed && <Needed />}
         {control}
         {safety?.field === q.id && (
-          <div role="alert" className="mt-3 rounded-3xl border-2 border-[#FFD3C2] bg-tint-urgent p-4"><SafetyText message={safety.message} /></div>
+          <div role="alert" className="mt-3 rounded-3xl border-2 border-bubbles-urgent/40 bg-tint-urgent p-4"><SafetyText message={safety.message} /></div>
         )}
       </div>
     );

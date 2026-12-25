@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { applyPaused } from "../../landing/pause";
+import { applyPaused } from "../../lib/pause";
 import { ScanCursor } from "../../../components/scan/Cursor";
 import { Constellation, BodyScan, ScanChart } from "../../../components/scan/Data";
 import { ScanButton, ScanChip, ScanLink, SoundToggle } from "../../../components/scan/Controls";

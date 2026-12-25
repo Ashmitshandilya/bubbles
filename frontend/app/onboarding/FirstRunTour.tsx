@@ -132,7 +132,7 @@ export function FirstRunTour() {
           <button type="button" onClick={() => go({ type: "close" })} className={`${BTN} px-3 text-body-sm text-ink-soft underline underline-offset-4`}>Skip tour</button>
           <div className="flex items-center gap-2">
             {!view.isFirst && <button type="button" onClick={() => go({ type: "back" })} className={`${BTN} border border-line bg-surface text-ink-soft`}>Back</button>}
-            <button type="button" onClick={() => go({ type: "next" })} className={`${BTN} bubbles-glow bg-bubbles-pink-ink text-white`}>{view.isLast ? "Done" : "Next"}</button>
+            <button type="button" onClick={() => go({ type: "next" })} className={`${BTN} bubbles-glow bg-bubbles-pink-ink text-on-brand`}>{view.isLast ? "Done" : "Next"}</button>
           </div>
         </div>
       </div>

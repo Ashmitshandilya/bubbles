@@ -110,7 +110,7 @@ function Patterns() {
             aria-pressed={days === value}
             onClick={() => setDays(value)}
             className={`bubbles-press min-h-[44px] rounded-full px-5 text-body-sm font-extrabold ${
-              days === value ? "bg-bubbles-grape text-white" : "border border-line bg-surface text-ink-soft hover:border-line-strong"
+              days === value ? "bg-bubbles-grape text-on-brand" : "border border-line bg-surface text-ink-soft hover:border-line-strong"
             }`}
           >
             Last {value} days

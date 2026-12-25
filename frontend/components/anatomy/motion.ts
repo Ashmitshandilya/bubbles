@@ -1,5 +1,13 @@
 // The "bump and pump" of a selected organ, as pure maths (motion.test.ts). The renderer only calls these once per frame.
 
+/** How long a picked organ keeps pulsing. After that the model stops redrawing, so an open body page costs nothing while it is left alone. */
+export const PULSE_SECONDS = 6;
+
+/** 1 while the pulse runs, fading to 0 over its last second, then 0. `age` is seconds since the organ was picked. */
+export function pulseStrength(age: number): number {
+  return Math.min(1, Math.max(0, PULSE_SECONDS - age));
+}
+
 export interface SpringState {
   x: number;
   v: number;

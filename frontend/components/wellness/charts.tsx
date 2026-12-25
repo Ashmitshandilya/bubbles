@@ -19,15 +19,15 @@ export function ScoreRing({ value, label, size = 148 }: { value: number; label?:
   return (
     <div className="flex flex-col items-center gap-1">
       <svg width={size} height={size} viewBox="0 0 140 140" role="img" aria-label={`Sleep score ${Math.round(value)} out of 100, ${words}`}>
-        <circle cx="70" cy="70" r={r} fill="none" stroke="#F1ECFB" strokeWidth="14" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--tint-grape)" strokeWidth="14" />
         <circle
-          cx="70" cy="70" r={r} fill="none" stroke="#D6246F" strokeWidth="14" strokeLinecap="round"
+          cx="70" cy="70" r={r} fill="none" stroke="var(--bubbles-pink-ink)" strokeWidth="14" strokeLinecap="round"
           strokeDasharray={`${dash} ${gap}`} transform="rotate(-90 70 70)"
         />
-        <text x="70" y="76" textAnchor="middle" fontSize="38" fontWeight="800" fill="#2B1A3F" aria-hidden="true">
+        <text x="70" y="76" textAnchor="middle" fontSize="38" fontWeight="800" fill="var(--bubbles-ink)" aria-hidden="true">
           {Math.round(value)}
         </text>
-        <text x="70" y="98" textAnchor="middle" fontSize="12" fontWeight="700" fill="#5E5873" aria-hidden="true">
+        <text x="70" y="98" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--bubbles-ink-soft)" aria-hidden="true">
           out of 100
         </text>
       </svg>
@@ -87,27 +87,27 @@ export function WeekdayChart({ series, goalHours }: { series: { date: string; ho
           <desc id={`${titleId}-desc`}>{summary}</desc>
           <g transform="translate(10 18)">
             {/* goal line */}
-            <line x1="0" x2={W} y1={H - (goalHours / ceiling) * H} y2={H - (goalHours / ceiling) * H} stroke="#D6246F" strokeWidth="1.5" strokeDasharray="5 4" />
-            <text x={W} y={H - (goalHours / ceiling) * H - 4} textAnchor="end" fontSize="10" fontWeight="700" fill="#5835BF">
+            <line x1="0" x2={W} y1={H - (goalHours / ceiling) * H} y2={H - (goalHours / ceiling) * H} stroke="var(--bubbles-pink-ink)" strokeWidth="1.5" strokeDasharray="5 4" />
+            <text x={W} y={H - (goalHours / ceiling) * H - 4} textAnchor="end" fontSize="10" fontWeight="700" fill="var(--bubbles-grape-deep)">
               your goal {formatHours(goalHours)}
             </text>
             {boxes.map((box, i) =>
               box ? (
                 <g key={bars[i].index}>
-                  <rect x={box.x} y={box.y} width={box.width} height={box.height} rx="6" fill="#D6246F" />
-                  <text x={box.x + box.width / 2} y={box.y - 4} textAnchor="middle" fontSize="10" fontWeight="800" fill="#2B1A3F">
+                  <rect x={box.x} y={box.y} width={box.width} height={box.height} rx="6" fill="var(--bubbles-pink-ink)" />
+                  <text x={box.x + box.width / 2} y={box.y - 4} textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--bubbles-ink)">
                     {bars[i].hours}
                   </text>
                 </g>
               ) : (
                 <rect
                   key={bars[i].index} x={(W / 7) * i + (W / 7) * 0.15} y={H - 8} width={(W / 7) * 0.7} height="8" rx="4"
-                  fill="none" stroke="#C9B6F2" strokeWidth="2" strokeDasharray="3 3"
+                  fill="none" stroke="var(--bubbles-grape)" strokeWidth="2" strokeDasharray="3 3"
                 />
               ),
             )}
             {bars.map((b, i) => (
-              <text key={b.index} x={(W / 7) * i + W / 14} y={H + 16} textAnchor="middle" fontSize="11" fontWeight="700" fill="#5E5873">
+              <text key={b.index} x={(W / 7) * i + W / 14} y={H + 16} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--bubbles-ink-soft)">
                 {b.short}
               </text>
             ))}
@@ -122,11 +122,11 @@ export function WeekdayChart({ series, goalHours }: { series: { date: string; ho
 /* ── Year in pixels ─────────────────────────────────────────────────── */
 
 const LEVEL_FILL: Record<number, string> = {
-  1: "bg-[#FBCFC6]",
-  2: "bg-[#F1E2C2]",
+  1: "bg-bubbles-peach/40",
+  2: "bg-bubbles-sun/30",
   3: "bg-tint-mint",
-  4: "bg-[#E3D8CA]",
-  5: "bg-bubbles-mint",
+  4: "bg-bubbles-mint/25",
+  5: "bg-bubbles-mint/45",
 };
 const MONTH_INITIAL = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 

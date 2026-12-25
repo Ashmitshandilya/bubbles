@@ -56,7 +56,7 @@ export function LivingSignalMap({ state, map, onRetry }: { state: "loading" | "e
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-body-sm font-bold text-ink-soft">Not mentioned lately:</span>
               {map.data_gaps.map((gap) => (
-                <span key={gap} className="rounded-full border border-dashed border-[#CDB9DA] px-2.5 py-0.5 text-xs font-extrabold text-bubbles-sky-deep">{label(gap)}</span>
+                <span key={gap} className="rounded-full border border-dashed border-line-strong px-2.5 py-0.5 text-xs font-extrabold text-bubbles-sky-deep">{label(gap)}</span>
               ))}
             </div>
           )}

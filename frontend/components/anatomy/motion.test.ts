@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SELECTED_SCALE, easeFactor, isSettled, organOpacity, pulse, stepSpring } from "./motion";
+import { PULSE_SECONDS, SELECTED_SCALE, easeFactor, isSettled, organOpacity, pulse, pulseStrength, stepSpring } from "./motion";
 
 function run(seconds: number, target: number, from = 1, fps = 60) {
   let s = { x: from, v: 0 };
@@ -89,5 +89,14 @@ describe("dimming and easing", () => {
     expect(easeFactor(1 / 60, 6)).toBeGreaterThan(0);
     expect(easeFactor(10, 6)).toBeLessThanOrEqual(1);
     expect(easeFactor(-1, 6)).toBe(0);
+  });
+});
+
+describe("pulseStrength", () => {
+  it("is full at first, fades over the last second and then stays off", () => {
+    expect(pulseStrength(0)).toBe(1);
+    expect(pulseStrength(PULSE_SECONDS - 0.5)).toBeCloseTo(0.5);
+    expect(pulseStrength(PULSE_SECONDS)).toBe(0);
+    expect(pulseStrength(PULSE_SECONDS + 60)).toBe(0);
   });
 });
