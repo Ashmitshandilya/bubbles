@@ -5,7 +5,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { usePathname, useRouter } from "next/navigation";
 import { isSupabaseConfigured, supabase, uiPreview } from "../lib/supabase";
 import { needsSecondStep } from "../lib/mfa";
-import { isNativeApp } from "../lib/native";
 import {
   classifyFailure, createReconnectLoop, databaseStatusOf, failureFromError, mayReplayAfterTimeout, parseHealth, probeRetryDelay,
   shareInFlight, type DatabaseStatus, type HealthPayload,
@@ -19,10 +18,7 @@ import { flushQueue, type FlushResult, type ReplayOutcome } from "../app/lib/off
 import { registerOfflineShell } from "../app/lib/offline-shell";
 import { BubblesMascot } from "./BubblesMascot";
 import { AppLockProvider } from "./AppLock";
-import dynamic from "next/dynamic";
 
-// App only (isNativeApp): the first-run "reminders on this phone?" card. Loaded on demand so the website never ships it.
-const PhoneReminderPromptLazy = dynamic(() => import("./PhoneReminderPrompt").then((m) => m.PhoneReminderPrompt), { ssr: false });
 
 type User = {
   id: string;
@@ -181,16 +177,6 @@ function AuthProviderOwn({ children }: { children: ReactNode }) {
     apiCache.clear();
     if (queueStore) await clearQueue(queueStore).catch(() => undefined);
     resetExperience();
-    // The app deletes this phone's notification token first, so the next person to sign in here never gets these reminders.
-    if (isNativeApp) {
-      const accessToken = session?.access_token;
-      const base = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
-      const api = accessToken
-        ? (path: string, options: RequestInit = {}) =>
-            fetch(`${base}${path}`, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(4000) })
-        : undefined;
-      await import("../lib/firebase-native").then((m) => m.forgetPhoneOnSignOut(api)).catch(() => undefined);
-    }
     await supabase.auth.signOut();
     router.push("/login");
   }
@@ -224,9 +210,9 @@ function isGatewayMiss(baseUrl: string, status: number, method?: string): boolea
 function getApiUrls(): string[] {
   const configured = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
   const urls = new Set<string>();
-  // The website reaches the API through its own address first (see rewrites in next.config.ts); the Android app, which
-  // has no server of its own, and plain-http local development call the configured address directly.
-  if (typeof window !== "undefined" && window.location.protocol === "https:" && process.env.NEXT_PUBLIC_BUBBLES_NATIVE !== "1") {
+  // The website reaches the API through its own address first (see rewrites in next.config.ts); plain-http local
+  // development calls the configured address directly.
+  if (typeof window !== "undefined" && window.location.protocol === "https:") {
     urls.add(`${window.location.origin}${PROXY_PATH}`);
   }
   urls.add(configured);
@@ -534,7 +520,7 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
   }, [apiStatus, reconnects, syncQueue]);
 
   useEffect(() => {
-    registerOfflineShell(!isNativeApp && process.env.NODE_ENV === "production");
+    registerOfflineShell(process.env.NODE_ENV === "production");
   }, []);
 
   // Start from what this browser remembered, and follow changes made in other tabs.
@@ -749,12 +735,6 @@ function ExperienceProvider({ children }: { children: ReactNode }) {
     void redeemPending(window.localStorage, (code) => fetchBubbles("/me/invite/redeem", { method: "POST", body: JSON.stringify({ code }) }));
   }, [uid, fetchBubbles]);
 
-  // Android app: reconnect this phone for phone reminders if the person turned them on (no prompt; see lib/firebase-native.ts).
-  useEffect(() => {
-    if (!isNativeApp || !uid) return;
-    void import("../lib/firebase-native").then((m) => m.refreshPhone(uid, fetchBubbles)).catch(() => undefined);
-  }, [uid, fetchBubbles]);
-
   const decision = uid ? gateDecision(pathname, setup) : "pass";
   useEffect(() => {
     if (decision === "setup") router.replace("/onboarding");
@@ -778,7 +758,6 @@ function ExperienceProvider({ children }: { children: ReactNode }) {
   return (
     <ExperienceContext.Provider value={value}>
       {children}
-      {isNativeApp && uid && setup !== "loading" && !pathname.startsWith("/onboarding") && <PhoneReminderPromptLazy />}
     </ExperienceContext.Provider>
   );
 }

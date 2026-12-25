@@ -107,17 +107,15 @@ export async function hasDeviceCheck(): Promise<boolean | null> {
   }
 }
 
-/** What this browser can do for a lock. "app" is the Android app, which gets its own fingerprint lock in a later phase. */
-export type LockSupport = "ready" | "app" | "no-browser" | "no-device-check";
+/** What this browser can do for a lock. */
+export type LockSupport = "ready" | "no-browser" | "no-device-check";
 
-export function lockSupport(input: { native: boolean; hasWebAuthn: boolean; platformCheck: boolean | null }): LockSupport {
-  if (input.native) return "app";
+export function lockSupport(input: { hasWebAuthn: boolean; platformCheck: boolean | null }): LockSupport {
   if (!input.hasWebAuthn) return "no-browser";
   return input.platformCheck === false ? "no-device-check" : "ready";
 }
 
 export const SUPPORT_WORDS: Record<Exclude<LockSupport, "ready">, string> = {
-  app: "The app lock for the Android app is coming. For now, use your phone's own screen lock.",
   "no-browser": "This browser cannot lock Bubbles. Try a recent Chrome, Safari, Edge or Firefox.",
   "no-device-check": "This device has no fingerprint, face or screen PIN set up. Add one in the device's settings, then come back.",
 };
