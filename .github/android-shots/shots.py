@@ -69,7 +69,7 @@ def tap(label, scrolls=8):
     for _ in range(scrolls + 1):
         n = find(label)
         # Anything under the floating bar is scrolled up first, so the tap never lands on the bar.
-        if n and (centre(n)[1] < 2080 or label in ("Today", "Talk", "Track", "Me")):
+        if n and (centre(n)[1] < 2080 or label in ("Today", "Talk", "Track", "Me", "Skip", "Send")):
             x, y = centre(n)
             adb("shell", "input", "tap", str(x), str(y))
             time.sleep(2)
@@ -127,7 +127,7 @@ def run(mode):
     shot(p("01-sign-in"))
     tap("Use demo data")
     wait("Quick log", 90)
-    if find("Skip"):
+    if wait("Skip", 8):
         shot(p("02-tour"))
         tap("Skip", scrolls=0)
     shot(p("03-today"))
