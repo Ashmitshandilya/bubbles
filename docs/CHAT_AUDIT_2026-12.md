@@ -44,3 +44,10 @@ Retrieval (RAG), then the rest of the backend, the web app and landing page, and
 **Changed:** the eval now also reports `chat_recall` and `chat_no_evidence`; a failed ingest removes its document.
 
 **Left:** run `python eval_retrieval.py` with the Supabase keys. If `chat_recall` is well below `recall_at_k`, change what chat sends and keeps, and measure again.
+
+## Backend
+**Checked:** all 202 documented routes without a token (only `/health`, `/invite/{code}` and `/learn/reviewed` answer, all meant to be public); queries that fetch a row by ID (owner checked or public content); API docs are off on the host; dead-code checks pass.
+
+**Found and changed:** the website ran Next.js 15.5.27, which has a published remote code execution flaw and others. Now 15.5.31. Three server packages had known issues (`certifi`, `opentelemetry-api`, `pyasn1`), now updated. Both audits report nothing.
+
+**Left:** the live site keeps the old Next.js until this branch reaches `main`.

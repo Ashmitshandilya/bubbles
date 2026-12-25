@@ -376,6 +376,12 @@ Entry template:
 
 ## 3. Decision log
 
+### 2026-12-25 · Security: patched Next.js and three server packages
+- What: `next` and `eslint-config-next` 15.5.27 to 15.5.31, `cross-spawn` and `semver` in the lockfile, `certifi` 2026.10.18, `opentelemetry-api` 1.45.2, `pyasn1` 0.6.5.
+- Why: `npm audit` and `pip-audit` reported known flaws, one of them remote code execution in Next.js image optimisation.
+- Where: `frontend/package.json`, `package-lock.json`, `backend/requirements.txt`.
+- Notes: npm 10.9 drops the lockfile's `libc` fields when it rewrites it; they were put back.
+
 ### 2026-12-25 · RAG: measure what chat receives; a failed ingest leaves nothing behind
 - What: `eval_retrieval.py` also reports `chat_recall` and `chat_no_evidence` (chat's own query and `shown_evidence` filter); `rag.ingest_document` deletes the document row when its chunks fail.
 - Why: the eval measured the raw search only, and a half-finished ingest answered "already_exists" forever.
