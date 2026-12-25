@@ -340,7 +340,7 @@ class Turn:
     mode: str = "talk"    # "talk" or "orbit" (Heart-to-heart): set by the client, kept with the conversation
     topics: tuple[str, ...] = ()   # relationship / mind / body / fitness / cycle / care (topic_tags.py): a hint for chips and context, never for safety
     country: Any = None   # from the setup (None = not said = India); picks the emergency wording of the fixed replies
-    brain: dict[str, Any] | None = None   # set with route own_data, knowledge or companion (brain.py): which local answer, so it can be answered, stored and learned from
+    brain: dict[str, Any] | None = None   # set with a brain.ROUTES route (brain.py): which local answer, so it can be answered, stored and learned from
     harbor: Harbor = field(default_factory=Harbor)   # partner or family violence: tier, whether this is a follow-up, what to store (safe_harbor.py)
     follow: follow_up.FollowUp = field(default_factory=follow_up.FollowUp)   # what this message is next to Bubbles' last reply (follow_up.py)
 

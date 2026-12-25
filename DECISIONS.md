@@ -15,6 +15,13 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-25 · "Why do I feel like this today?" is answered from the person's own logs
+- What:  `GET /me/why?feeling=headache|sleep|low|tired` and the same answer in Talk (brain route `why`, only when the whole message is that question). It shows today against the person's usual (median of the 28 days before, at least 5 logged days), what went with the feeling before as day counts next to the count on other days, what is not logged, one small thing to try and when to see a doctor. Sleep, water, movement, tea and coffee, screen time, mood and the cycle feed it. Water is compared by the time of day (yesterday's before 11 am).
+- Why:   the core use case chosen for the redesign; the landing page already promises it.
+- Use:   the Today card and Talk. $0: no model, nothing stored.
+- Where: `backend/why_today.py` (pure), `why_api.py` (loading, safety, route), `brain.py`, `tests/test_why_today.py`, clinical packet.
+- Notes: a before line needs 5 or more such days, at least 3 with the signal, 25 points more often than on other days and a one-sided Fisher p of 0.03 or less; on 300 invented people with unrelated logs, 2.7% got one. Today's and yesterday's symptom logs are triaged first and a finding replaces the whole answer with the safety engine's unchanged wording. A care team's fluid plan removes the drink-water step; a recent hard moment (the inbox's support hold) removes the counting for a low day; cycle data kept apart, or periods set to leave alone, is not used. English only for now: Hindi and Hinglish questions still go to the model.
+
 ### 2026-12-25 · Chat replies keep their lists, and Talk shows History and New chat once
 - What:  (1) The tone and safety filters (`enforce_orbit`, `trim_questions`, `_without_claims_about_the_other`) rebuilt a reply with spaces between sentences, so a list became "• a • b" in one paragraph. They now share `response_quality.keep_sentences`, which works line by line. (2) The web chat turns an inline "• a • b" into a real list, so replies already saved that way read properly. (3) On a wide screen the Talk header no longer repeats the side list's History and New chat.
 - Why:   the owner reported both from their PC.
