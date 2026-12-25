@@ -1,11 +1,13 @@
 """Temporary (removed before the pull request is ready): drive the debug app on a CI emulator and take day and night screenshots."""
 import base64
 import io
+import json
 import os
 import re
 import subprocess
 import sys
 import time
+import urllib.request
 import xml.etree.ElementTree as ET
 
 from PIL import Image
@@ -181,8 +183,24 @@ def run(mode):
             back()
 
 
+def api(path, method, body):
+    req = urllib.request.Request(f"http://127.0.0.1:8001{path}", json.dumps(body).encode(), method=method,
+                                 headers={"Authorization": "Bearer preview", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        print(method, path, r.status, flush=True)
+
+
+def finish_setup():
+    """The same synthetic answers the web renovation check uses."""
+    api("/onboarding/answers", "PUT", {"answers": {"preferred_name": "Riya", "birth_date": "1999-03-14", "body": "female", "language": "english",
+                                                   "main_goal": "sleep", "conditions_any": "no", "sleep_pattern": "seven_eight",
+                                                   "stress_level": "sometimes", "periods": "regular"}})
+    api("/onboarding/complete", "POST", {})
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    finish_setup()
     for mode in ("night", "day"):
         run(mode)
     for name in sorted(os.listdir(OUT)):
