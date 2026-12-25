@@ -1,9 +1,10 @@
-"""Pressing Remove on a tracker entry that came from chat also takes away what chat kept of it.
+"""Removing or correcting a tracker entry that came from chat also takes away what chat kept of it.
 
 Saving from chat writes the event chat proposed, a ledger row linked to it, and the tracker row, and the tracker row carries no link back. It is found
 here by writing each linked ledger row out again the way projection did and comparing. Only one event is retracted, and only when more live events
-describe the removed row than rows like it are left, so removing one of two equal entries never clears both, and an entry the person typed into a
-tracker never touches anything chat kept. Weight and meals are matched in health_logs; this also drops what memory learned from any of them.
+describe the old row than rows like it are left, so one of two equal entries never clears both, and an entry the person typed into a tracker never
+touches anything chat kept. A corrected row is not matched again: its chat copy went when it was corrected, and its new value has its own copy
+(health_logs mirrors it). Weight and meals are matched in health_logs; this also drops what memory learned from any of them.
 """
 from __future__ import annotations
 
@@ -70,7 +71,7 @@ def _as_projected(uid: str, table: str, stamp: str | None, ledger: dict[str, Any
     return wanted
 
 
-def _event_behind(db: Any, uid: str, table: str, old: dict[str, Any]) -> str | None:
+def _event_behind(db: Any, uid: str, table: str, old: dict[str, Any], corrected: set[str]) -> str | None:
     types, stamp, narrow = TABLES[table]
     query = (db.table("health_events").select("source_extracted_event_id,event_type,event_date,data").eq("user_id", uid)
              .eq("source", CHAT_SOURCE).in_("event_type", list(types)))
@@ -90,6 +91,7 @@ def _event_behind(db: Any, uid: str, table: str, old: dict[str, Any]) -> str | N
     if not matching:
         return None
     left = db.table(table).select("*").eq("user_id", uid).eq("source", CHAT_SOURCE).eq(narrow, old.get(narrow)).execute().data or []
+    left = [row for row in left if str(row.get("id")) != str(old.get("id")) and str(row.get("id")) not in corrected]
     # the fullest description first, so the plainer of two entries is not taken for the detailed one
     for event_id, wanted in sorted(matching, key=lambda m: -sum(v is not None for v in m[1].values())):
         twins = sum(1 for _id, other in matching if other == wanted)
@@ -98,7 +100,7 @@ def _event_behind(db: Any, uid: str, table: str, old: dict[str, Any]) -> str | N
     return None
 
 
-def _forget_memory(db: Any, uid: str, event_ids: set[str]) -> None:
+def _quiet(db: Any, uid: str, event_ids: set[str]) -> None:
     """A fact remembered from a retracted event goes quiet; a repeated pattern loses that occurrence, and goes quiet below its minimum."""
     rows = (db.table("memory_items").select("id,memory_type,content,structured_data,source_id").eq("user_id", uid)
             .eq("source_type", "extracted_health_event").eq("is_active", True).execute().data or [])
@@ -118,17 +120,31 @@ def _forget_memory(db: Any, uid: str, event_ids: set[str]) -> None:
         db.table("memory_items").update(change).eq("id", row["id"]).eq("user_id", uid).execute()
 
 
-def forget_removed(db: Any, uid: str, table: str, old: dict[str, Any], already: list[str]) -> None:
-    """After a tracker row is deleted. ``already`` are events health_logs has retracted for it. Best effort: the entry is already gone."""
+def _warn(operation: str, error: Exception) -> None:
+    from logging_util import logger
+    logger.warning(component="HEALTH_LOGS", operation=operation, error=error, fallback_action="entry_changed_chat_copy_kept")
+
+
+def retract_behind(db: Any, uid: str, table: str, entry_id: str, old: dict[str, Any] | None, corrected: set[str]) -> list[str]:
+    """Retract the chat event behind a tracker row that was just removed or corrected, and say which. ``old`` is the row as it was;
+    ``corrected`` are the ids of rows corrected earlier. Never raises: the change to the tracker has already happened."""
+    if not old or table not in TABLES or old.get("source") != CHAT_SOURCE or str(entry_id) in corrected:
+        return []
     try:
-        gone = set(already)
-        if table in TABLES and old.get("source") == CHAT_SOURCE:
-            event_id = _event_behind(db, uid, table, old)
-            if event_id:
-                db.table("extracted_health_events").update({"extraction_status": "retracted", "user_confirmed": False}).eq("user_id", uid).eq("id", event_id).execute()
-                gone.add(event_id)
-        if gone:
-            _forget_memory(db, uid, gone)
+        event_id = _event_behind(db, uid, table, old, corrected)
+        if event_id:
+            db.table("extracted_health_events").update({"extraction_status": "retracted", "user_confirmed": False}).eq("user_id", uid).eq("id", event_id).execute()
+            return [event_id]
     except Exception as exc:  # noqa: BLE001
-        from logging_util import logger
-        logger.warning(component="HEALTH_LOGS", operation="forget_chat_copy", error=exc, fallback_action="entry_removed_chat_copy_kept")
+        _warn("retract_chat_copy", exc)
+    return []
+
+
+def forget_memory(db: Any, uid: str, event_ids: list[str]) -> None:
+    """Memory stops using what it learned from retracted events. Never raises."""
+    if not event_ids:
+        return
+    try:
+        _quiet(db, uid, set(event_ids))
+    except Exception as exc:  # noqa: BLE001
+        _warn("forget_chat_memory", exc)

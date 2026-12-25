@@ -1,4 +1,4 @@
-"""Remove on a tracker entry that came from chat takes chat's copy of that entry with it, and nothing else."""
+"""Remove or Edit on a tracker entry that came from chat takes chat's old copy of that entry with it, and nothing else."""
 from __future__ import annotations
 
 import sys
@@ -136,10 +136,98 @@ def test_memory_forgets_what_it_learned_from_that_entry_only():
     assert memory["pattern-full"]["content"] == "it has appeared (3 recorded events)"
 
 
-def test_editing_an_entry_retracts_nothing():
+# ---- correcting an entry: chat uses the corrected value, not the old one ------------------------------------------------------
+
+EDITS = {   # what the person types over the chat entry, and the corrected value chat must now hold
+    "sleep": ({"duration": 8, "date": PAST}, "duration_minutes", 480),
+    "symptoms": ({"symptom": "headache", "severity": 7, "date": PAST}, "severity", 7),
+    "hydration": ({"volume": 250, "date": PAST}, "amount_ml", 250),
+    "activity": ({"type": "walking", "duration": 45, "date": PAST}, "duration_minutes", 45),
+    "mood": ({"mood": 8, "date": PAST}, "score", 8),
+    "vitals": ({"heart_rate": 90, "date": PAST}, "heart_rate", 90),
+    "weight": ({"weight": 160, "date": PAST}, "weight_kg", 72.57),
+    "nutrition": ({"description": "rajma", "meal_type": "lunch", "date": PAST}, "name", "rajma"),
+    "medications": ({"name": "ibuprofen"}, "name", "ibuprofen"),
+    "conditions": ({"condition_name": "eczema"}, "name", "eczema"),
+    "allergies": ({"allergen": "latex"}, "name", "latex"),
+    "labs": ({"test_name": "TSH", "value": "4.1", "date": PAST}, "value", 4.1),
+    "visits": ({"doctor_name": "Dr Sen", "date": PAST}, "name", "Dr Sen"),
+}
+
+
+def _edit(db: FakeDB, slug: str, body: dict, pick=lambda entry: True) -> None:
+    domain = health_logs.DOMAINS[slug]
+    entry = next(e for e in health_logs.list_domain(db, slug, domain, UID, 3650)["entries"] if pick(e))
+    assert health_logs.update_entry(db, slug, domain, UID, entry["id"], body)
+
+
+def _live(db: FakeDB) -> list[dict]:
+    return [r["extracted_data"] for r in db.tables["extracted_health_events"] if r["user_id"] == UID and r["extraction_status"] == "confirmed"]
+
+
+@pytest.mark.parametrize("slug", sorted(EDITS))
+def test_after_a_correction_chat_holds_the_new_value_only(slug):
+    event_type, data = EVENTS[slug]
+    body, key, value = EDITS[slug]
     db = FakeDB({})
-    _confirm(db, "chat", "hydration", {"amount_ml": 500, "date": PAST})
-    domain = health_logs.DOMAINS["hydration"]
-    entry = health_logs.list_domain(db, "hydration", domain, UID, 3650)["entries"][0]
-    assert health_logs.update_entry(db, "hydration", domain, UID, entry["id"], {"volume": 250, "date": PAST})
+    _confirm(db, "old", event_type, {**data, "date": PAST})
+    for other, (other_type, other_data) in EVENTS.items():
+        if other != slug:
+            _confirm(db, other, other_type, {**other_data, "date": PAST})
+    _edit(db, slug, body)
+    status = _status(db)
+    assert status["old"] == "retracted"
+    assert all(status[other] == "confirmed" for other in EVENTS if other != slug), status
+    corrected = [d for d in _live(db) if d.get("_prov", {}).get("store") == "mirror"]
+    assert len(corrected) == 1 and corrected[0][key] == value
+
+
+@pytest.mark.parametrize("slug", sorted(EDITS))
+def test_removing_a_corrected_entry_takes_its_new_copy_and_nothing_more(slug):
+    event_type, data = EVENTS[slug]
+    body = EDITS[slug][0]
+    db = FakeDB({})
+    _confirm(db, "old", event_type, {**data, "date": PAST})
+    _edit(db, slug, body)
+    _remove(db, slug)
+    assert _live(db) == []
+
+
+def test_an_entry_corrected_to_match_another_does_not_shield_or_take_its_copy():
+    db = FakeDB({})
+    _confirm(db, "a", "hydration", {"amount_ml": 250, "date": PAST})
+    _confirm(db, "b", "hydration", {"amount_ml": 500, "date": PAST})
+    _edit(db, "hydration", {"volume": 500, "date": PAST}, lambda e: e["volume"] == 250)
+    assert _status(db)["a"] == "retracted" and _status(db)["b"] == "confirmed"
+    edited = next(r["extracted_data"]["_prov"]["entry_id"] for r in db.tables["extracted_health_events"]
+                  if r["extracted_data"].get("_prov", {}).get("store") == "mirror")
+    _remove(db, "hydration", lambda e: e["id"] != edited)     # the untouched one
+    assert _status(db)["b"] == "retracted" and len(_live(db)) == 1
+    _remove(db, "hydration")                                  # then the corrected one
+    assert _live(db) == []
+
+
+def test_a_correction_keeps_what_it_did_not_change():
+    db = FakeDB({})
+    _confirm(db, "walk", "activity", {"name": "walking", "steps": 6000, "duration_minutes": 40, "date": PAST})
+    _edit(db, "activity", {"type": "walking", "duration": 50, "date": PAST})
+    (copy,) = _live(db)
+    assert (copy["duration_minutes"], copy["steps"]) == (50, 6000)
+
+
+def test_correcting_an_entry_quiets_the_memory_of_the_old_value():
+    db = FakeDB({})
+    _confirm(db, "old", "allergy", {"name": "penicillin"})
+    db.table("memory_items").insert({"id": "m1", "user_id": UID, "memory_type": "L2", "source_type": "extracted_health_event", "source_id": "old",
+                                     "is_active": True, "content": "User has reported penicillin.", "structured_data": {}}).execute()
+    _edit(db, "allergies", {"allergen": "latex"})
+    assert db.tables["memory_items"][0]["is_active"] is False
+
+
+def test_correcting_a_typed_entry_leaves_what_chat_kept():
+    db = FakeDB({})
+    _confirm(db, "chat", "allergy", {"name": "penicillin"})
+    health_logs.save_domain(db, "allergies", health_logs.DOMAINS["allergies"], UID, {"allergen": "penicillin"})
+    typed = str(next(r["id"] for r in db.tables["allergies"] if r["source"] == health_logs.SOURCE))
+    _edit(db, "allergies", {"allergen": "latex"}, lambda e: e["id"] == typed)
     assert _status(db)["chat"] == "confirmed"

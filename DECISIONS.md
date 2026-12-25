@@ -15,11 +15,11 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
-### 2026-12-25 · Remove also takes away chat's copy of that entry
-- What:  pressing Remove on a tracker entry that came from chat now retracts the chat event behind it (as weight and meals already did) and quiets what memory learned from it.
-- Why:   the removed log stayed in what chat and Insights read.
-- Where: new `backend/chat_copy.py`, `health_logs.py` (`delete_entry`), `tests/test_remove_clears_chat_copy.py`.
-- Notes: tracker rows carry no link to their chat event, and adding one needs a migration, so it is found by writing each linked ledger row out again and comparing. Only one is retracted, and none when rows like the removed one still account for them all. Nothing saved earlier is cleaned up. Editing an entry still keeps chat's old copy (weight and meals excepted). The chat messages themselves stay.
+### 2026-12-25 · Removing or correcting an entry also takes away chat's old copy of it
+- What:  pressing Remove or saving an edit on a tracker entry that came from chat now retracts the chat event behind it (as weight and meals already did) and quiets what memory learned from it. After an edit chat reads the corrected row, all of it (steps included), not only the fields the edit sent.
+- Why:   the removed or wrong value stayed in what chat and Insights read.
+- Where: new `backend/chat_copy.py`, `health_logs.py` (`_unlink_analytics`, `update_entry`), `tests/test_remove_clears_chat_copy.py`.
+- Notes: tracker rows carry no link to their chat event, and adding one needs a migration, so it is found by writing each linked ledger row out again and comparing. Only one is retracted, and none when rows like the old one still account for them all. Nothing saved earlier is cleaned up. The chat messages themselves stay.
 
 ### 2026-12-25 · Period ends, weight and step questions, and past days west of UTC
 - What:  (1) "My period ended today", once confirmed, is a period end on the Cycle page (it was filed as a "period ended" symptom). Only a clear end of the person's own counts: not a wish, a "when it ended", someone else's, or "last week". (2) "What's my weight?" and "how many steps today?" are answered from the person's own logs with no outside model. No weight number is read out where eating is a worry. (3) A past day told in chat stays that day for people west of UTC (it showed a day early), and "yesterday" said just after midnight in India is no longer stamped as now.
