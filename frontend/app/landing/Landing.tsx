@@ -35,8 +35,6 @@ export function Landing() {
 
       <main id="main" tabIndex={-1}>
         <section id="hero" className="lp-wrap lp-hero">
-          <span className="lp-bubble lp-bubble--a" aria-hidden="true" />
-          <span className="lp-bubble lp-bubble--b" aria-hidden="true" />
           <div className="lp-hero-copy">
             <p className="lp-eyebrow">A health companion that connects the dots</p>
             <h1>
@@ -126,7 +124,6 @@ export function Landing() {
         </section>
 
         <section id="start" className="lp-wrap lp-section lp-final" aria-labelledby="start-h">
-          <span className="lp-bubble lp-bubble--c" aria-hidden="true" />
           <h2 id="start-h">Start with today.</h2>
           <p className="lp-lede">One line about how you slept is enough to begin.</p>
           <AuthCta variant="final" />

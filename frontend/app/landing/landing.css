@@ -1,33 +1,26 @@
-/* The landing page. Colours come from the palette in app/tokens.css, so day (pink) and night (dark teal) are the app's own.
+/* The landing page. Colours and the page look (ground, section hairlines, title glow) come from app/tokens.css, so it matches the app and
+   its Quit page: night teal, and the same layout in pink by day.
    Rules that keep it smooth and tidy: nothing redraws on a loop, only transform and opacity ever animate, no blur filters, no layer
    taller than the screen, and text only ever sits in normal grid flow. */
 
 .lp { position: relative; isolation: isolate; overflow-x: clip; color: var(--bubbles-ink); }
-/* A soft still wash behind the page: two pastel pools by day, teal and blue by night. Fixed and never animated. */
-.lp::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(60vmax 45vmax at 88% 6%, color-mix(in srgb, var(--bubbles-pink) 16%, transparent), transparent 70%),
-    radial-gradient(55vmax 45vmax at 4% 92%, color-mix(in srgb, var(--bubbles-grape) 13%, transparent), transparent 70%); }
-:root[data-appearance="dark"] .lp::before {
-  background:
-    radial-gradient(60vmax 45vmax at 88% 6%, color-mix(in srgb, var(--bubbles-pink-ink) 11%, transparent), transparent 70%),
-    radial-gradient(55vmax 45vmax at 4% 92%, color-mix(in srgb, var(--bubbles-sky) 10%, transparent), transparent 70%); }
+/* The app's own ground, still and behind everything. */
+.lp::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: var(--page-ground); background-repeat: no-repeat, no-repeat, repeat; }
 
 .lp-wrap { width: min(72rem, 100%); margin: 0 auto; padding-inline: clamp(16px, 4vw, 32px); }
 .lp h1, .lp h2, .lp h3 { margin: 0; color: var(--bubbles-ink); text-wrap: balance; overflow-wrap: break-word; }
-.lp h1 { font-size: clamp(2.25rem, min(5.2vw, 9.5vh), 4.5rem); line-height: 1.04; }
-.lp h2 { font-size: clamp(1.75rem, 3.6vw, 2.75rem); line-height: 1.1; }
+.lp h1 { font-size: clamp(2.25rem, min(5.2vw, 9.5vh), 4.5rem); line-height: 1.02; letter-spacing: -0.02em; font-weight: 700; text-shadow: var(--title-glow); }
+.lp h2 { font-size: clamp(1.75rem, 3.6vw, 2.75rem); line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; }
 .lp h3 { font-size: 1.2rem; line-height: 1.3; }
 .lp p { margin: 0; }
 .lp ul, .lp ol { margin: 0; padding: 0; list-style: none; }
 .lp-lede { margin-top: 1rem !important; max-width: 34rem; font-size: 1.125rem; line-height: 1.6; color: var(--bubbles-ink-soft); }
-.lp-eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bubbles-pink-ink); }
+.lp-eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bubbles-ink-soft); }
+.lp-eyebrow::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 0.6rem; border-radius: 50%; background: var(--bubbles-pink-ink); box-shadow: 0 0 10px var(--bubbles-pink-ink); vertical-align: 1px; }
 .lp-small { margin-top: 1rem !important; font-size: 0.875rem; color: var(--bubbles-ink-soft); }
 .lp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lp-skip { position: absolute; left: 12px; top: -64px; z-index: 30; padding: 10px 16px; border-radius: 10px; background: var(--bubbles-ink); color: var(--bubbles-blush); }
 .lp-skip:focus { top: 12px; }
-/* Night only: the one glowing phrase. */
-:root[data-appearance="dark"] .lp-glow { color: var(--bubbles-pink-deep); text-shadow: 0 0 22px color-mix(in srgb, var(--bubbles-pink-ink) 55%, transparent); }
 .lp-glow { color: var(--bubbles-pink-ink); }
 
 /* ---- header ---- */
@@ -52,11 +45,12 @@
 .lp .lp-btn:active { transform: scale(0.97); }
 
 /* ---- cards ---- */
-.lp-card { border: 1px solid var(--bubbles-line); border-radius: 26px; background: var(--bubbles-white); padding: clamp(18px, 2.4vw, 28px); box-shadow: var(--shadow-md); min-width: 0; }
+/* A boxed card is for the one thing you touch (the Why card). In the grids there are no boxes: a gradient hairline opens each item. */
+.lp-card { border: 1px solid var(--bubbles-line-strong); border-radius: 18px; background: var(--bubbles-white); padding: clamp(18px, 2.4vw, 28px); min-width: 0; }
+.lp-steps > .lp-card, .lp-grid > .lp-card { border: 0; border-top: 1px solid transparent; border-image: var(--section-line) 1; border-radius: 0; background: none; padding: 22px 0 6px; }
 .lp-card h3 { margin-bottom: 0.5rem; }
 .lp-card p { color: var(--bubbles-ink-soft); line-height: 1.6; }
 .lp-card p + p { margin-top: 0.75rem; }
-.lp .lp-card .lp-eyebrow { color: var(--bubbles-pink-ink); }
 .lp-card .lp-eyebrow { margin-bottom: 0.6rem; }
 
 /* ---- hero ---- */
@@ -64,26 +58,16 @@
 .lp-hero-copy { min-width: 0; }
 .lp-hero h1 { margin-top: 0.75rem; }
 
-/* Soap bubbles, drawn in CSS: still, behind the text and in the margins only. */
-.lp-bubble { position: absolute; z-index: -1; display: block; border-radius: 50%; pointer-events: none;
-  background:
-    radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--bubbles-white) 95%, transparent) 0 6%, transparent 14%),
-    radial-gradient(circle at 50% 50%, transparent 52%, color-mix(in srgb, var(--bubbles-pink) 16%, transparent) 64%, color-mix(in srgb, var(--bubbles-grape) 24%, transparent) 69%, color-mix(in srgb, var(--bubbles-sky) 20%, transparent) 70.5%, transparent 71%); }
-:root[data-appearance="dark"] .lp-bubble {
-  background:
-    radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--bubbles-ink) 45%, transparent) 0 3%, transparent 11%),
-    radial-gradient(circle at 50% 50%, transparent 52%, color-mix(in srgb, var(--bubbles-pink-ink) 10%, transparent) 64%, color-mix(in srgb, var(--bubbles-pink-ink) 30%, transparent) 69.5%, color-mix(in srgb, var(--bubbles-pink) 26%, transparent) 70.5%, transparent 71%); }
-.lp-bubble--a { width: 190px; height: 190px; top: -30px; left: 42%; }
-.lp-bubble--b { width: 110px; height: 110px; bottom: 0; left: -10px; }
-.lp-bubble--c { width: 220px; height: 220px; right: 4%; top: 0; }
-
 /* ---- the why card ---- */
 .lp-why { display: flex; flex-direction: column; gap: 14px; }
 .lp-why-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .lp-why .lp-eyebrow { margin: 0; }
 .lp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .lp-chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--bubbles-line-strong); background: transparent; color: var(--bubbles-ink-soft); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
-.lp-chip[aria-pressed="true"] { border-color: var(--bubbles-pink-ink); background: var(--tint-pink); color: var(--bubbles-ink); }
+.lp-chip:hover { border-color: var(--bubbles-pink-ink); }
+.lp-chip::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.45rem; border-radius: 50%; background: var(--bubbles-line-strong); }
+.lp-chip[aria-pressed="true"] { border-color: var(--bubbles-pink-ink); background: color-mix(in srgb, var(--bubbles-pink-ink) 12%, transparent); color: color-mix(in srgb, var(--bubbles-pink-ink) 82%, var(--bubbles-ink)); box-shadow: 0 6px 14px -8px var(--bubbles-pink-ink); }
+.lp-chip[aria-pressed="true"]::before { background: currentColor; }
 .lp-why-stack { display: grid; }
 .lp-why-answer { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity 240ms var(--ease-standard), transform 240ms var(--ease-standard), visibility 0s linear 240ms; }
 .lp-why-answer[data-on] { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
@@ -101,11 +85,14 @@
 .lp-before { background: var(--tint-grape); }
 .lp-step { background: var(--tint-mint); }
 .lp-before span, .lp-step span { display: block; margin-bottom: 2px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bubbles-ink-soft); }
-.lp-card .lp-gapline { margin-top: 10px; padding-left: 12px; border-left: 2px dashed var(--bubbles-line-strong); font-size: 0.875rem; }
-.lp-card .lp-safety { margin: 0; font-size: 0.8125rem; }
+.lp-card .lp-gapline { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.875rem; }
+.lp-gapline::before { content: ""; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px dashed var(--bubbles-ink-faint); }
+/* The note with an amber bar, as on the Quit page. */
+.lp-card .lp-safety { margin: 0; padding: 10px 14px; border: 1px solid var(--bubbles-line-strong); border-left: 6px solid var(--bubbles-sun-deep); border-radius: 14px; font-size: 0.8125rem; }
 
 /* ---- sections ---- */
 .lp-section { position: relative; padding-block: clamp(48px, 9vh, 96px); scroll-margin-top: 72px; }
+.lp-section::before { content: ""; position: absolute; top: 0; left: clamp(16px, 4vw, 32px); right: clamp(16px, 4vw, 32px); height: 1px; background: var(--section-line); }
 .lp-steps, .lp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 2rem !important; }
 .lp-card .lp-num { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-bottom: 12px; border-radius: 50%; background: var(--tint-pink); color: var(--bubbles-ink); font-weight: 700; }
 .lp-card .lp-said { margin-bottom: 12px; padding: 12px 14px; border-radius: 18px 18px 4px 18px; background: var(--bubbles-lilac); color: var(--bubbles-ink); }
@@ -143,7 +130,7 @@
 .lp-final .lp-lede { margin-inline: auto; }
 
 /* ---- footer ---- */
-.lp-footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 40px 48px; border-top: 1px solid var(--bubbles-line); color: var(--bubbles-ink-soft); font-size: 0.9375rem; }
+.lp-footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 40px 48px; border-top: 1px solid transparent; border-image: var(--section-line) 1; color: var(--bubbles-ink-soft); font-size: 0.9375rem; }
 .lp-footer p { margin-top: 8px; max-width: 26rem; }
 .lp .lp-footer h2 { font-family: var(--font-sans); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bubbles-ink-soft); }
 .lp-footer nav { display: flex; flex-direction: column; align-items: flex-start; }
@@ -152,8 +139,6 @@
 
 @media (max-width: 759px) {
   .lp-links, .lp-ctas--nav .lp-btn--line { display: none; }
-  .lp-bubble--a, .lp-bubble--b { display: none; }
-  .lp-bubble--c { width: 120px; height: 120px; right: -20px; }
   .lp-ctas--hero .lp-btn, .lp-ctas--final .lp-btn { flex: 1 1 100%; }
 }
 @media (min-width: 760px) {
