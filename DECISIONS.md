@@ -15,6 +15,12 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-25 · Flattery scrubbing on ai-route relationship turns
+- What:  `talk_plan.finish` now calls `enforce_orbit` (the flattery scrubber) for any turn whose `plan.need` is in `RELATIONSHIP_NEEDS`, not only the Heart-to-heart (orbit) route. `lint()` in `response_quality.py` now checks `_FLATTERY` alongside the other quality codes so flattery shows up in logged issues.
+- Why:   the original `if orbit:` guard left `vent`, `understand`, `skill`, `draft` and `decide` turns on the `ai` route unscrubbed; they were the most common source of compliments.
+- Use:   chat quality; prevents "What a thoughtful question!" and similar from reaching the user on any relationship turn.
+- Where: `backend/talk_plan.py` (line ~417), `backend/response_quality.py` (`lint()`)
+
 ### 2026-12-09 · Renovation 2 plan: the parallel wave (V, E, K, X, D, U, P, T)
 - What:  eight more phases in `docs/renovation-2/PLAN.md`: **V** security and privacy review of every new route and data kind, **E** evidence library for the new topics (manifest and eval cases; the owner runs the ingest), **K** more Own Brain answers with zero wrong ones, **X** air and weather links (Open-Meteo, server-side, by city, no user id), **D** fasting and festival mode, **U** offline logging (device queue, no duplicates, cleared on sign-out), **P** private challenges (consent `challenges`, only done or not yet is shared, no ranks), **T** reliability (encrypted nightly backups when the owner adds the secrets, uptime issues, a status page, load numbers).
 - Why:  the owner wanted more work running in parallel with the seven running threads.
