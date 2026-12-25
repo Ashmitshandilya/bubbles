@@ -6,7 +6,7 @@ routes in chat_pipeline never changes: every safety route comes first and only a
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Iterable
 
 import companion_voice
@@ -33,6 +33,10 @@ def decide(text: str, concepts: Iterable[str], *, mode: str = "talk", harbor_tie
     c = data_answers.detect_cycle(text)   # "am I on my period?" names a period, so it is read before the concepts check
     if c:
         return {"route": "own_data", "intent": f"cycle.{c['kind']}", "key": f"own_data:cycle.{c['kind']}", "detail": c}
+    one = data_answers.detect_log(text)   # "what's my weight?", "how many steps did I walk today?" (read before the movement questions)
+    if one:
+        intent = f"{one['topic']}.{one['kind']}"
+        return {"route": "own_data", "intent": intent, "key": f"own_data:{intent}", "detail": one}
     if not concepts:
         d = data_answers.detect(text)
         if d:
@@ -76,6 +80,8 @@ def respond(db: Any, uid: str, brain: dict[str, Any], text: str, *, name: str | 
             from calc_core import local_today
             from cycle_api import overview_for
             return data_answers.answer_cycle(brain["detail"]["kind"], overview_for(db, uid, local_today()))
+        if brain["route"] == "own_data" and brain["detail"]["topic"] in ("weight", "steps"):
+            return _one_figure(db, uid, brain["detail"])
         if brain["route"] == "own_data":
             import association_loader
             topic = brain["detail"]["topic"]
@@ -89,3 +95,31 @@ def respond(db: Any, uid: str, brain: dict[str, Any], text: str, *, name: str | 
         from logging_util import logger
         logger.warning(component="BRAIN", operation="respond", error=None, user_id=uid, fallback_action="calm_line")
         return "I couldn't pull that up just now. Ask me again in a moment?"
+
+
+def _one_figure(db: Any, uid: str, detail: dict[str, Any]) -> str:
+    """The latest weight or a day's steps, from the same list the tracker page shows."""
+    import health_logs
+    from calc_core import local_today
+
+    today = local_today()
+    if detail["topic"] == "weight":
+        from fitness_api import eating_concern
+        if eating_concern(db, uid, today):
+            return data_answers.answer_weight_without_numbers()
+        entries = health_logs.list_domain(db, "weight", health_logs.DOMAINS["weight"], uid, 365)["entries"]
+        latest = next(((_entry_day(e), float(e["weight"])) for e in entries if e.get("weight") is not None), None)
+        return data_answers.answer_weight(latest, today)
+    steps: dict[date, float] = {}
+    for e in health_logs.list_domain(db, "activity", health_logs.DOMAINS["activity"], uid, 3)["entries"]:
+        if e.get("steps") is not None:
+            steps[_entry_day(e)] = steps.get(_entry_day(e), 0) + float(e["steps"])
+    return data_answers.answer_steps(detail["kind"], steps, today)
+
+
+def _entry_day(entry: dict[str, Any]) -> date:
+    """The person's own calendar day of a tracker entry (a plain date as it stands, a moment in their time zone)."""
+    from calc_core import local_today
+
+    when = str(entry.get("date") or "")
+    return date.fromisoformat(when) if len(when) == 10 else local_today(now_utc=datetime.fromisoformat(when.replace("Z", "+00:00")))

@@ -69,6 +69,9 @@ _PERIOD_START = re.compile(r"\b(?:period (?:started|began|came|is here|is on|has
 _PERIOD_BEGAN = re.compile(r"\b(?:periods? (?:has )?(?:started|began|came)|started (?:my )?period|got my period)\b", _I)
 _NO_CLEAR_DAY = re.compile(r"\blast (?:week|month)\b|\b(?:a few|some|couple of) (?:days|weeks)\b|\brecently\b", _I)
 _PERIOD_END = re.compile(r"\b(?:period (?:ended|stopped|finished|is over|has ended)|(?:ended|finished) (?:my )?period)\b", _I)
+# The end as the person's own news, at the start of a clause: not a wish, not "when my period ended", not someone else's period.
+_PERIOD_ENDED = re.compile(r"(?:^|[.!?;,\n]|\b(?:and|but)\b)\s*(?:(?:so|today|yesterday|finally|yay)\b[ ,]*)*(?:my )?period (?:has )?(?:finally |just )?(?:ended|stopped|finished|got over|is over)\b", _I)
+_LONG_AGO = re.compile(r"\b(?:weeks?|months?|years?) ago\b", _I)
 # an explicit "not active" beats anything inferred from a cycle day ("Cycle day 14, period not active")
 _PERIOD_INACTIVE = re.compile(
     r"\bperiod\s+(?:is\s+)?(?:not|isn't)\s+(?:active|on|here|happening|started)\b|\bperiod\s+(?:is\s+)?inactive\b|"
@@ -412,6 +415,8 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
     if _PERIOD_END.search(t) or _PERIOD_INACTIVE.search(t):
         mt["period_active"] = False
         d.add("cycle")
+        if _PERIOD_ENDED.search(t) and not (_NO_CLEAR_DAY.search(t) or _LONG_AGO.search(t)):
+            mt["period_ended"] = True
     elif _PERIOD_START.search(t) or "cycle_day" in mt or "flow" in mt or any(f.assertion == "present" and f.temporal in {"current", "recent", "unknown"} for f in period):
         if not any(f.assertion == "negated" for f in period):
             mt["period_active"] = True

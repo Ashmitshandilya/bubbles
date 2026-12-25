@@ -255,6 +255,15 @@ add("other",
     "when is my next period, I have bad pain", "is it normal that my period is late?", "when will my sister get her period?",
     "my period is late, what should I do?", "can I swim on my period?", "when is my next period and why am I so tired?")
 
+# ---- one logged figure: the latest weight or a day's steps, asked as a whole question ----
+add("own_data",
+    "what's my weight?", "what is my current weight", "how much do I weigh?", "what did I last weigh?", "show me my latest weight",
+    "how many steps today?", "how many steps did I walk today?", "how many steps did I take yesterday?", "what's my step count?")
+add("other",
+    "what's my ideal weight?", "what should my weight be?", "is my weight healthy?", "why is my weight going up?", "what's my weight loss plan?",
+    "how much does my baby weigh?", "what's my weight, I feel so fat and I hate it", "how much should I weigh?")
+add("knowledge", "how many steps should I walk?", "how many steps to lose a kilo?")   # already answered by reviewed cards
+
 out = Path(__file__).with_name("own_brain_cases.jsonl")
 out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf8")
 print(Counter(r["expect"] for r in rows), len(rows))

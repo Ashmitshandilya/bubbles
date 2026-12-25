@@ -2,27 +2,36 @@
 
 * a question ("should I walk 10000 steps?") states nothing, so nothing is logged from it;
 * a meal, a step count or a workout told in chat reaches the Food and Activity trackers, not only the chat;
-* a day without a date is the person's own day, not UTC's;
+* a day without a date is the person's own day, not UTC's, and a past day stays that day west of UTC;
+* a period told as ended reaches the Cycle page, and a plain "what's my weight?" is answered from the person's own log;
 * "I've logged" is never said about something still waiting for an OK.
 """
 from __future__ import annotations
 
+import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
+os.environ.setdefault("SUPABASE_URL", "http://localhost:54321")
+os.environ.setdefault("SUPABASE_SECRET_KEY", "test-key")
 BACKEND = Path(__file__).resolve().parents[1]
 for path in (BACKEND, BACKEND / "tests"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+import brain  # noqa: E402
 import chat_pipeline as cp  # noqa: E402
+import cycle_api  # noqa: E402
 import daily_log_parser as dlp  # noqa: E402
+import doc_store  # noqa: E402
+import health_event_confirm as hec  # noqa: E402
 import health_logs  # noqa: E402
+from calc_core import local_today  # noqa: E402
 from fake_db import FakeDB  # noqa: E402
-from health_event_projection import project_confirmed_event  # noqa: E402
+from health_event_projection import _occurred_at, project_confirmed_event  # noqa: E402
 from health_semantics import analyze  # noqa: E402
 from wellness_common import REQUEST_TZ  # noqa: E402
 
@@ -153,3 +162,98 @@ def test_a_period_question_is_answered_from_the_cycle_estimate_and_admits_a_gap(
     assert "estimated around 29 December" in said and "25 December" in said and "rough guess" in said
     assert answer_cycle("day", known).startswith("Today is day 26 of your cycle")
     assert "2 days later than expected" in answer_cycle("late", {**known, "next_period": {"status": "late", "late_by_days": 2}})
+
+
+@pytest.mark.parametrize("text", [
+    "I am not on my period", "my period hasn't started yet", "I wish my period finished", "when my period ended I felt fine",
+    "my friend's period ended today", "my period stopped last week", "my period stopped 3 months ago", "my period has not stopped",
+])
+def test_no_period_end_is_invented(text):
+    events = cp.build_rule_events(cp.analyze_turn(text, []), "m1")
+    assert all(e["extracted_data"].get("is_end") is not True for e in events)
+
+
+@pytest.mark.parametrize("text", ["my period ended today", "My period is over", "finally my period ended", "cramps are gone and my period stopped today"])
+def test_a_period_told_as_ended_reaches_the_cycle_page(monkeypatch, text):
+    monkeypatch.setattr(hec, "promote_health_event", lambda **_: None)
+    today = datetime.now(timezone.utc).date()
+    db = FakeDB({})
+    cycle_api.mark_period(db, UID, today - timedelta(days=4), today, start=True)
+    ended = next(e for e in cp.build_rule_events(cp.analyze_turn(text, []), "m1") if e["extracted_data"].get("is_end"))
+    event_id = "11111111-1111-1111-1111-111111111111"
+    db.table("extracted_health_events").insert({"id": event_id, "user_id": UID, "event_type": ended["event_type"],
+                                                "extracted_data": ended["extracted_data"], "extraction_status": "pending"}).execute()
+    _answers, to_project, _ = hec.decide(db, UID, [hec.Decision(id=event_id, confirmed=True)])
+    hec.project_and_remember(db, UID, to_project)
+    assert cycle_api._context(db, UID, today)["state"]["cycles"][-1]["end"] == today
+    assert not db.tables.get("symptoms")   # an end is not a symptom
+
+    cycle_api.save_day(db, UID, today, cycle_api.normalize_day_log({}), today)   # taken off on the Cycle page
+    hec.project_and_remember(db, UID, to_project)                                 # Save pressed again
+    assert not cycle_api._context(db, UID, today)["logs"][today].get("period_end")
+
+
+@pytest.mark.parametrize("offset, stamp", [
+    (-480, "2026-09-19T20:00:00+00:00"),   # Los Angeles: noon there, so the entry stays on the 19th
+    (330, "2026-09-19T00:00:00+00:00"),    # India: midnight UTC is already the 19th
+    (None, "2026-09-19T00:00:00+00:00"),
+])
+def test_a_past_day_told_in_chat_stays_that_day(offset, stamp):
+    token = REQUEST_TZ.set(offset)
+    try:
+        assert _occurred_at({"date": "2026-09-19"}) == stamp
+    finally:
+        REQUEST_TZ.reset(token)
+
+
+def test_yesterday_is_not_stamped_now_just_after_midnight_in_india():
+    token = REQUEST_TZ.set(330)
+    try:
+        yesterday = local_today() - timedelta(days=1)
+        assert _occurred_at({"date": yesterday.isoformat()}).startswith(yesterday.isoformat())
+    finally:
+        REQUEST_TZ.reset(token)
+
+
+@pytest.mark.parametrize("text, intent", [
+    ("what's my weight?", "weight.latest"), ("hey bubbles, how much do I weigh?", "weight.latest"),
+    ("how many steps did I walk today?", "steps.latest"), ("how many steps yesterday", "steps.yesterday"),
+])
+def test_a_plain_question_for_a_logged_figure_is_answered_here(text, intent):
+    assert brain.decide(text, [])["intent"] == intent
+
+
+def _ask(db: FakeDB, text: str) -> str:
+    return brain.respond(db, UID, brain.decide(text, []), text)
+
+
+def test_the_weight_said_is_the_latest_one_logged():
+    db = FakeDB({})
+    assert "don't have a weight logged" in _ask(db, "what's my weight?")
+    today = datetime.now(timezone.utc).date()
+    for days_ago, pounds in ((9, 160.0), (1, 158.7)):
+        health_logs.save_domain(db, "weight", health_logs.DOMAINS["weight"], UID, {"weight": pounds, "date": (today - timedelta(days=days_ago)).isoformat()})
+    assert _ask(db, "what's my weight?") == "Your latest logged weight is 72 kg (158.7 lb), from yesterday."
+
+
+@pytest.mark.parametrize("worry", ["profile", "screen", "condition"])
+def test_no_weight_number_is_read_out_where_eating_is_a_worry(worry):
+    db = FakeDB({})
+    health_logs.save_domain(db, "weight", health_logs.DOMAINS["weight"], UID, {"weight": 120})
+    if worry == "profile":
+        doc_store.put(db, UID, "profile", "me", {"eating_disorder_history": True})
+    elif worry == "screen":
+        doc_store.put(db, UID, "eating_screen", "current", {"positive_until": "2099-01-01"})
+    else:
+        health_logs.save_domain(db, "conditions", health_logs.DOMAINS["conditions"], UID, {"condition_name": "Anorexia"})
+    said = _ask(db, "what's my weight?")
+    assert not any(c.isdigit() for c in said) and "Weight page" in said
+
+
+def test_steps_are_the_days_logged_total_and_a_gap_is_said():
+    db = FakeDB({})
+    assert "don't have any steps" in _ask(db, "how many steps today?")
+    for event_id, steps in (("e1", 6000), ("e2", 2200)):
+        _confirm(db, "activity", {"name": "walking", "steps": steps, "date": datetime.now(timezone.utc).date().isoformat()}, event_id)
+    assert _ask(db, "how many steps today?") == "You've logged 8,200 steps today."
+    assert "don't have any steps logged for yesterday" in _ask(db, "how many steps yesterday?")

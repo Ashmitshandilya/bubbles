@@ -2,7 +2,8 @@
 
 Pure: ``detect`` reads a message, ``answer`` turns the person's daily series into a friendly, honest reply. "How did I sleep this week?", "am I
 drinking enough water?", "what was my best mood day?" never need a model: the numbers are in the person's own logs. A missing log is said out loud, never
-guessed and never read as fine. Only sleep, mood, water, movement and the cycle are answered here; weight and food have their own safeguards in Fitness, and "why"
+guessed and never read as fine. Sleep, mood, water, movement and the cycle are answered here, and a plain "what's my weight" or "how many steps today" with the
+logged figure only (no trend or judgement; no weight number at all where eating is a worry, see fitness_api.eating_concern). Food stays in Fitness, and "why"
 or "how can I" questions are for the model (which is then handed a sheet of these same numbers, see brain_facts.py).
 """
 from __future__ import annotations
@@ -150,6 +151,49 @@ def answer_cycle(kind: str, overview: dict[str, Any]) -> str:
     if urgent and urgent.get("message"):
         text += "\n\n" + str(urgent["message"])
     return text
+
+
+# ---- one logged figure: the latest weight, or a day's steps; whole-message questions only ------------------------------------
+_LOG_ASKS: tuple[tuple[str, str], ...] = (
+    ("weight", r"what(?:'s|’s| is| was) my (?:(?:current|latest|last|last logged) )?weight(?: (?:now|right now|today|again))?|"
+               r"how much (?:do|did) i weigh(?: (?:now|right now|today|last time))?|what did i (?:last )?weigh(?: last time)?|"
+               r"(?:show|tell) me my (?:(?:current|latest|last) )?weight"),
+    ("steps", r"how many steps(?: (?:did i (?:walk|take|do|get)|have i (?:walked|taken|done|got)|do i have|have i had))?(?: (?:today|yesterday))?(?: so far)?|"
+              r"(?:what(?:'s|’s| is)|show me|tell me) my step ?count(?: (?:today|yesterday|so far))?"),
+)
+
+
+def detect_log(text: str) -> dict[str, Any] | None:
+    """A plain question for one logged figure, and nothing else in the message."""
+    t = re.sub(r"^(?:(?:hey|hi|hello|ok|okay|so|and|bubbles|please)\b[ ,]*)+", "", _norm(text)).strip(" ?.!")
+    for topic, pattern in _LOG_ASKS:
+        if re.fullmatch(pattern, t):
+            return {"topic": topic, "kind": "yesterday" if topic == "steps" and "yesterday" in t else "latest"}
+    return None
+
+
+def _figure(value: float) -> str:
+    return f"{value:,.1f}".removesuffix(".0")
+
+
+def answer_weight(latest: tuple[date, float] | None, today: date) -> str:
+    """``latest`` is (day, pounds) of the newest weight log. The number as logged, in both units, and the day: nothing about it."""
+    if not latest:
+        return "I don't have a weight logged in the last year, so I can't tell you. You can add one on the Weight page."
+    day, pounds = latest
+    when = "today" if day == today else "yesterday" if day == today - timedelta(days=1) else _date_words(day.isoformat()) + ("" if day.year == today.year else f" {day.year}")
+    return f"Your latest logged weight is {_figure(pounds / 2.2046226218)} kg ({_figure(pounds)} lb), from {when}."
+
+
+def answer_weight_without_numbers() -> str:
+    return "Your weight entries are on the Weight page whenever you want them. If weight or food has been feeling heavy lately, I'm happy to talk about that."
+
+
+def answer_steps(kind: str, steps_by_day: dict[date, float], today: date) -> str:
+    day, word = (today - timedelta(days=1), "yesterday") if kind == "yesterday" else (today, "today")
+    if day not in steps_by_day:
+        return f"I don't have any steps logged for {word}, so I can't say how many. You can add them on the Activity page."
+    return f"You've logged {steps_by_day[day]:,.0f} steps {word}." if word == "today" else f"You logged {steps_by_day[day]:,.0f} steps yesterday."
 
 
 # ---- numbers -----------------------------------------------------------------------------------------------------------------
