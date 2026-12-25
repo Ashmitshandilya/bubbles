@@ -51,9 +51,23 @@ def test_data_questions_are_recognised(text, topic, kind):
     "hello",
     "how are my sleep and mood this week?",         # two topics: ambiguous, leave to the model
     "what is a good mood booster",
+    # a screenshot bug: "my" in "in my toes" made a condition question a question about the person's own sleep
+    "What's that condition where I wanted to sleep tucking in my toes and hands in",
+    "what is restless leg syndrome, I get it when I want to sleep in my bed",
 ])
 def test_everything_else_is_left_alone(text):
     assert da.detect(text) is None
+
+
+@pytest.mark.parametrize("text, topic", [
+    ("how has my sleep been this week", "sleep"),    # possessive right before the topic word
+    ("what is my average mood this week", "mood"),
+    ("did I sleep well last night", "sleep"),         # "did I" marker
+    ("how much water did I drink this week", "water"),
+])
+def test_possessive_next_to_the_topic_still_asks_about_the_person(text, topic):
+    got = da.detect(text)
+    assert got and got["topic"] == topic, got
 
 
 def test_windows_and_offsets():

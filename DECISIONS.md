@@ -382,6 +382,24 @@ Entry template:
 
 ## 3. Decision log
 
+### 2026-12-25 · Security: patched Next.js and three server packages
+- What: `next` and `eslint-config-next` 15.5.27 to 15.5.31, `cross-spawn` and `semver` in the lockfile, `certifi` 2026.10.18, `opentelemetry-api` 1.45.2, `pyasn1` 0.6.5.
+- Why: `npm audit` and `pip-audit` reported known flaws, one of them remote code execution in Next.js image optimisation.
+- Where: `frontend/package.json`, `package-lock.json`, `backend/requirements.txt`.
+- Notes: npm 10.9 drops the lockfile's `libc` fields when it rewrites it; they were put back.
+
+### 2026-12-25 · RAG: measure what chat receives; a failed ingest leaves nothing behind
+- What: `eval_retrieval.py` also reports `chat_recall` and `chat_no_evidence` (chat's own query and `shown_evidence` filter); `rag.ingest_document` deletes the document row when its chunks fail.
+- Why: the eval measured the raw search only, and a half-finished ingest answered "already_exists" forever.
+- Where: `backend/eval_retrieval.py`, `rag.py`, `tests/test_rag_ingest_retry.py`, `docs/CHAT_AUDIT_2026-12.md`.
+- Notes: ranking and filtering are unchanged until the two numbers have been read against the live store.
+
+### 2026-12-25 · Chat: answers to Bubbles' own questions, routing sweep, old garbled replies
+- What: `follow_up.py` reads a message next to the last reply: answer letters are paired to the questions by the app, a request for several questions lifts the one-question rule, "you didn't answer me" and short answers get their own plan, a low-mood answer gets the reviewed PHQ-2 words (new local route `screen_support`), and "yes" to a self-harm question gets the crisis reply. Seven health questions no longer hit a keyword reply. Replies saved with the UTF-8 bug are repaired when read; stored rows are not changed.
+- Why: screenshots of a real person's chat (`docs/CHAT_AUDIT_2026-12.md`).
+- Where: `backend/follow_up.py`, `chat_pipeline.py`, `talk_plan.py`, `thread_note.py`, `main.py`, `fitness_chat.py`, `companion_voice.py`, `data_answers.py`, `response_formatter.py`, `ops_telemetry.py`; tests `test_follow_up.py`, `test_route_sweep.py`, `test_provider_stream_encoding.py`.
+- Notes: rules only, no new wording, no new cost. The low-mood and self-harm rules await clinician review.
+
 ### 2026-12-25 · Chat replies: symptoms, plain logs, fallback answers (chat review)
 - What: five fixes in the chat turn. (1) `main.py` imports `association_loader` at module level; the function-local import in `_context_stage` left the name unbound on the branch with no series names, so the person's own pattern block silently never reached the model. (2) A symptom ("I have a bad headache") no longer counts as a log: `has_log` is metrics or a daily log only, and a statement with no question gets `support` (reflect, then one open question) through `talk_plan.infer_need(has_fact=...)`. The thread note no longer says "They want to note something down". (3) Plain numeric logs ("I slept 7 hours and drank 2 glasses of water") route to `daily_log` in `chat_pipeline.route_turn`: saved by rules, answered without a model and without the consent card. (4) The log summary says "I've logged" only when it was saved; otherwise "Here's what I picked up". (5) The fallback pool passes over a provider whose answer is prose or not usable JSON and tries the next one (`ai_provider.call_fallback(accept=...)`); `bubbles_ai._call_fallback` reads fenced JSON with `_extract_json`, and the rejected attempt is recorded as `invalid_json`.
 - Why: the owner reported the chat replying in odd ways. A symptom was logged as a log, a logged number got a consent card and nothing was saved for a person without AI consent, and the fallback gave the apology even when another provider could have answered.

@@ -35,7 +35,9 @@ from health_event_pipeline import prepare_db_row
 from memory_manager import extract_explicit_personal_facts
 from people_memory import recall_target, remembered_reply
 import brain
+import follow_up
 import locale_support
+from response_formatter import repair_text
 import orbit_knowledge
 import paragraph_extras
 import response_quality
@@ -152,7 +154,7 @@ def load_history(db: Any, user_id: str, conversation_id: str, limit: int = HISTO
     except Exception as error:  # noqa: BLE001
         _log_failure("load_history", error, user_id)
         return []
-    return [r for r in reversed(rows) if isinstance(r, dict)]
+    return [{**r, "content": repair_text(r.get("content"))} if r.get("role") == "bubbles" else r for r in reversed(rows) if isinstance(r, dict)]
 
 
 LIVE_STATUSES = ("pending", "confirmed", "rejected", "retracted", "superseded")
@@ -212,7 +214,7 @@ def find_stored_reply(db: Any, user_id: str, conversation_id: str, user_message_
     events = [dict(e) for e in meta.get("health_events") or [] if isinstance(e, dict)] if isinstance(meta.get("health_events"), list) else []
     overlay_event_status(db, user_id, [events])   # a replay must not bring back cards the person already settled
     replay = {
-        "response": row.get("content") or "",
+        "response": repair_text(row.get("content")),
         "sentiment": "neutral",
         "kind": meta.get("kind") if meta.get("kind") in KINDS else "reply",
         "safety": {**{"level": "GREEN", "state": "NO_REDFLAG", "reasons": [], "retracted": False}, **(meta.get("safety") or {})},
@@ -246,10 +248,14 @@ def message_age_hours(row: dict[str, Any], now: datetime | None = None) -> float
     return ((now or datetime.now(timezone.utc)) - when).total_seconds() / 3600
 
 
-def conversation_block(history: list[dict[str, Any]], max_chars: int = 2400, *, now: datetime | None = None) -> str:
+def conversation_block(history: list[dict[str, Any]], max_chars: int = 3200, *, now: datetime | None = None) -> str:
     lines: list[str] = []
     hidden = safe_harbor.hidden_message_ids(history)   # Safe Harbor turns are private: they never reach the outside model, not even as "earlier"
-    for row in [r for r in history if str(r.get("id") or "") not in hidden][-8:]:
+    shown = [r for r in history if str(r.get("id") or "") not in hidden][-8:]
+    # The last Bubbles reply is often a list the person answers next ("1. ... a) ... b)"): it keeps its whole text, or the answers cannot be matched to it.
+    last_bubbles = next((i for i in range(len(shown) - 1, -1, -1) if shown[i].get("role") == "bubbles"), None)
+    for index, row in enumerate(shown):
+        limit = 1600 if index == last_bubbles else 360
         content = " ".join(str(row.get("content") or "").split())
         meta = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
         if row.get("role") == "bubbles" and (meta.get("safety") or {}).get("retracted"):
@@ -258,7 +264,7 @@ def conversation_block(history: list[dict[str, Any]], max_chars: int = 2400, *, 
         age = message_age_hours(row, now)
         if age is not None and age > HISTORY_NOW_HOURS:
             label += f" (earlier, {int(age // 24)} days ago, not necessarily true now)"
-        lines.append(f"{label}: {content[:360]}")
+        lines.append(f"{label}: {content[:limit]}")
     while lines and sum(len(l) + 1 for l in lines) > max_chars:
         lines.pop(0)
     return "\n".join(lines)
@@ -291,6 +297,10 @@ _QUERY_STOPWORDS = frozenset(
     "this that kya hai hain ho hoga karna chahiye please tell about".split())
 
 
+# Conversational words that name no topic: a message made only of these is not looked up in the evidence base.
+_GENERIC_QUERY_WORDS = frozenset("mind whats what's you your you're life today stuff things thoughts thought feel feeling up going new".split())
+
+
 def evidence_query(facts: list[Fact], message: str) -> str:
     """What to look up in the evidence base: topics the user raised, never denied or other people's symptoms."""
     topics = [_name(f.concept) for f in facts
@@ -304,6 +314,9 @@ def evidence_query(facts: list[Fact], message: str) -> str:
         return ""
     # Filler words dilute both the keyword and the embedding query; keep the content words.
     kept = [w for w in text.split() if w.lower().strip("?.,!") not in _QUERY_STOPWORDS]
+    # "What's on your mind?" keeps only words like "mind": a search on those returns pages about nothing in particular (a screenshot bug).
+    if kept and all(w.lower().strip("?.,!'’") in _GENERIC_QUERY_WORDS for w in kept):
+        return ""
     return " ".join(kept)[:300]
 
 
@@ -329,6 +342,7 @@ class Turn:
     country: Any = None   # from the setup (None = not said = India); picks the emergency wording of the fixed replies
     brain: dict[str, Any] | None = None   # set with route own_data, knowledge or companion (brain.py): which local answer, so it can be answered, stored and learned from
     harbor: Harbor = field(default_factory=Harbor)   # partner or family violence: tier, whether this is a follow-up, what to store (safe_harbor.py)
+    follow: follow_up.FollowUp = field(default_factory=follow_up.FollowUp)   # what this message is next to Bubbles' last reply (follow_up.py)
 
 
 def history_user_facts(history: list[dict[str, Any]], now: datetime | None = None) -> list[Fact]:
@@ -385,6 +399,12 @@ def analyze_turn(text: str, history: list[dict[str, Any]], *, now: datetime | No
         turn.harbor = safe_harbor.fail_safe(text)
     if turn.harbor.followup and turn.harbor.followup != "urgent" and (facts or log.is_daily_log):
         turn.harbor = turn.harbor.without_followup()   # a plain health message inside a Safe Harbor conversation is answered as usual
+    try:
+        turn.follow = follow_up.read(history, text)
+    except Exception as error:  # noqa: BLE001 - without it the message is simply read on its own
+        _log_failure("follow_up", error)
+    if turn.follow.screen == "harm" and turn.safety.state != "EMERGENCY":
+        turn.safety = assess_safety(follow_up.HARM_STATEMENT, None)   # "yes" to a self-harm question gets the same fixed crisis reply as saying it
     turn.route = route_turn(turn)
     turn.timings_ms = {"semantics_ms": round((t1 - t0) * 1000, 1), "turn_ms": round((time.perf_counter() - t0) * 1000, 1)}
     return turn
@@ -418,6 +438,10 @@ def route_turn(turn: Turn) -> str:
         return "correction"
     if state == POTENTIAL:
         return "clarification"
+    if turn.follow.screen == "low_mood_answer" and state == "NO_REDFLAG":
+        return "screen_support"   # "nearly every day" to a low-mood question: the reviewed check-in reply, not a model line
+    if turn.follow.kind in ("answers", "repair", "quiz") and state == "NO_REDFLAG":
+        return "orbit" if turn.mode == "orbit" else "ai"   # these need the conversation: no keyword route may take them
     fitness = _fitness_route(turn.text)
     if fitness == "fitness_support" and state in ("URGENT", POTENTIAL):
         turn.pause_strict_plan = True    # the safety reply wins, but the strict plan is still paused (main.py)
@@ -460,7 +484,7 @@ def route_turn(turn: Turn) -> str:
     return fitness or "ai"
 
 
-_SAFETY_KINDS = frozenset({"emergency", "clarification"})
+_SAFETY_KINDS = frozenset({"emergency", "clarification", "screen_support"})
 _SAFETY_STATES = frozenset({"EMERGENCY", "URGENT", POTENTIAL})
 
 
@@ -484,6 +508,8 @@ def safety_followup_reply(reply: dict[str, Any] | None, *, name: str | None, cou
     if meta.get("kind") == "emergency" or safety.get("state") == "EMERGENCY":
         return (f"I'm still here{comma}. If what you told me is still happening, or it feels severe, please contact your local emergency "
                 "service now, and ask someone nearby to stay with you. How are you feeling right now?")
+    if meta.get("kind") == "screen_support":
+        return f"I'm still here{comma}. {follow_up.support_note(country)}"
     if meta.get("kind") == "clarification" or safety.get("state") == POTENTIAL:
         return ("Before we move on, I want to check what you told me earlier: is it still happening right now, and how strong is it from "
                 "0 to 10? If it's happening now and it's severe, call your local emergency number.")
@@ -600,7 +626,8 @@ def first_name(user: Any) -> str | None:
 
 def reply_kind(route: str) -> str:
     return {"emergency": "emergency", "orbit_redirect": "orbit_redirect", "safe_harbor": "safe_harbor", "correction": "correction_ack", "clarification": "clarification",
-            "daily_log": "daily_log_summary", "fitness_support": "fitness_support", "fitness_answer": "fitness_answer"}.get(route, "reply")
+            "daily_log": "daily_log_summary", "fitness_support": "fitness_support", "fitness_answer": "fitness_answer",
+            "screen_support": "screen_support"}.get(route, "reply")
 
 
 def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "") -> str:
@@ -614,6 +641,8 @@ def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, stat
         return safe_harbor.reply(turn.harbor, seed=turn.text, medical=safety.state == "URGENT")
     if route == "orbit_redirect":
         return orbit_redirect_reply(turn.text)
+    if route == "screen_support":
+        return follow_up.support_reply(turn.country)
     if route == "small_talk":
         return small_talk_reply(turn.text, name=name)
     if route == "remembered":

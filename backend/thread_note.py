@@ -114,7 +114,8 @@ def _topic(card_title: str | None, topics: tuple[str, ...]) -> str:
 
 WANTS = {"vent": "to be heard first", "understand": "to understand why it keeps happening", "skill": "one small thing to try", "draft": "help saying it",
          "decide": "to weigh a decision in their own way", "info": "an answer", "log": "to note something down", "support": "to be heard",
-         "plan": "a small plan", "check": "to know whether to worry"}
+         "plan": "a small plan", "check": "to know whether to worry", "quiz": "to answer a few questions",
+         "answers": "to know what their answers suggest", "repair": "a straight answer", "answering": "to be heard"}
 STAGE_WORDS = {"exploring": "still exploring", "understanding": "starting to understand it", "acting": "looking at what to do"}
 
 

@@ -35,7 +35,9 @@ _MISSING = re.compile(r"\bmiss(?:ing)?\s+(?:my\s+)?(?:family|home|hometown|paren
 _LOWISH = re.compile(
     r"\b(?:feel(?:ing)?\s+like\s+crying|want\s+to\s+cry|(?:such\s+a\s+)?(?:hard|tough|rough|bad)\s+day|feel(?:ing)?\s+(?:kind\s+of\s+)?empty|frustrated\s+with\s+myself|feeling\s+(?:kind\s+of\s+)?lost|feel\s+(?:a\s+bit\s+)?stuck|cried\s+(?:a\s+little|today)|today\s+felt\s+heavy|(?:aaj\s+ka\s+)?din\s+bahut\s+bura|bored\s+and\s+(?:a\s+bit\s+)?down|need\s+a\s+hug|"
     r"udaas\w*|mood\s+off|low\s+feel\s+ho\s+raha|man\s+nahi\s+lag\s+raha)\b", re.I)
-_QUESTION_FOR_INFO = re.compile(r"\b(?:how\s+(?:to|can|do|much|many)|what\s+(?:is|are|should)|why|tips?|advice|suggest|which|kaise|kya\s+karu)\b", re.I)
+_QUESTION_FOR_INFO = re.compile(
+    r"\b(?:how\s+(?:to|can|do|much|many)|what\s+(?:is|are|should)|why|tips?|advice|suggest|which|kaise|kya\s+karu|should\s+i|"
+    r"is\s+(?:it|that|this)\s+(?:normal|bad|good|ok|okay|safe)|is\s+[\w\s]{1,20}?\s+(?:bad|good|ok|okay|safe)\s+for|(?:can|does)\s+[\w\s]{1,20}?\s+(?:cause|make))\b", re.I)
 
 MIND_CONCEPTS = ("panic_attack", "separation_anxiety", "loneliness", "anxiety", "low_mood")
 FEEL_CONCEPTS = ("panic_attack", "separation_anxiety", "loneliness", "anxiety", "low_mood", "stress", "tired", "joy")

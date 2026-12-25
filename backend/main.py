@@ -66,6 +66,7 @@ import doc_store
 import brain
 import association_loader   # module-level on purpose: _context_stage uses it on every branch (a function-local import made it unbound when skipped)
 import brain_facts
+import follow_up
 import brain_stats
 import event_autosave
 import name_privacy
@@ -117,7 +118,7 @@ from doctor_timeline import prepare_visit
 from privacy_security import security_headers
 from organ_intelligence import build_body_system_intelligence
 from memory_manager import extract_explicit_personal_facts, persist_explicit_facts, memory_diagnostics
-from response_formatter import normalize_response, response_style_instruction
+from response_formatter import normalize_response, response_style_instruction, repair_text
 from response_quality import lint, scrub_doses, strip_attribution
 from state_normalizer import normalize_health_state
 from metric_names import plain_metric
@@ -668,7 +669,7 @@ _chat_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_CHAT_RATE_LIMIT", "30")
 # the person's own context is waited for longer and logged, never dropped quietly.
 RAG_BUDGET_S = max(0.5, float(os.getenv("CHAT_RAG_BUDGET_S", "2.0")))
 CONTEXT_BUDGET_S = max(2.0, float(os.getenv("CHAT_CONTEXT_BUDGET_S", "8.0")))
-_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"} | {"safe_harbor", "orbit_redirect", "own_data", "knowledge", "companion", "quit"}
+_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"} | {"safe_harbor", "orbit_redirect", "own_data", "knowledge", "companion", "quit", "screen_support"}
 
 
 def _debug_trace_enabled() -> bool:
@@ -1025,7 +1026,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 # "log" means the person is handing over numbers (sleep, water, steps, a weight). A symptom is an event too, but it is a worry to talk about,
                 # not a log: treating it as one made the model only say "noted" to "I have a headache".
                 has_log=bool(turn.log.metrics or turn.log.is_daily_log), has_fact=any(f.assertion == "present" and f.experiencer == "self" for f in turn.facts),
-                card=bool(cards),
+                card=bool(cards), kind=turn.follow.kind,
                 lang="hinglish" if is_hinglish(user_message) else "en", style=person_model.support_style(supabase, user_id))
         style = style_job.result()[0] or ""
         mind, harbor_block = mind_support_block(turn), safe_harbor.model_block(turn.harbor)
@@ -1035,6 +1036,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
         kept = fit_blocks([
             ("safety", safety_instruction(safety), 0), ("mind", mind, 0), ("harbor", harbor_block, 0), ("setup_style", style, 1),
             ("state", state_block(turn.facts, turn.history_facts), 2),
+            ("answers", follow_up.answers_block(turn.follow), 0),
             (RECENT, ("RECENT CONVERSATION (oldest first):\n" + recent_block) if recent_block else "", 3),
             *context_blocks,
             *(orbit_blocks(turn, state.history, cards) if turn.route == "orbit" else []),
@@ -1070,7 +1072,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 memory_context=sent_memory,
                 evidence_context=evidence_context,
                 safety_context="\n\n".join(filter(None, [kept.get("safety", ""), response_style_instruction(turn.country), kept.get("setup_style", ""), kept.get("mind", ""), kept.get("harbor", ""),
-                                                           kept.get("orbit", ""), pattern_cards, kept.get("plan", ""), kept.get("thread_instr", ""), kept.get("playbook", "")])),
+                                                           kept.get("orbit", ""), pattern_cards, kept.get("answers", ""), kept.get("plan", ""), kept.get("thread_instr", ""), kept.get("playbook", "")])),
                 conversation_context=sent_conversation,
             )
         finally:
@@ -1127,6 +1129,9 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 off_text = event_autosave.off_note(supabase, user_id)   # typed things Bubbles could log, but saving from chat is off: said once in a while
                 if off_text:
                     response_text += "\n\n" + off_text
+
+    if turn.follow.screen == "low_mood" and turn.route in ("ai", "orbit") and safety.level != "RED":
+        response_text += "\n\n" + follow_up.support_note(turn.country)   # fixed words: there when the model answers, fails or is not allowed
 
     if not state.consent_required and turn.harbor.tier == 0 and safety.level != "RED":
         defer(event_autosave.mark_tension_day, supabase, user_id, user_message)   # "a big fight with my boyfriend" marks the day for their own sleep and mood patterns
@@ -1427,7 +1432,7 @@ def _conversation_messages(user_id: str, conversation_id: str, limit: int, befor
         out = {
             "id": str(row.get("id")),
             "role": row.get("role"),
-            "content": row.get("content") or "",
+            "content": repair_text(row.get("content")) if row.get("role") == "bubbles" else row.get("content") or "",
             "created_at": row.get("created_at"),
             "safety_level": safety.get("level"),
         }

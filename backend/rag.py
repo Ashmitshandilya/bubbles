@@ -274,7 +274,15 @@ def ingest_document(
         raise RuntimeError("Failed to create RAG document")
 
     document_id = doc.data[0]["id"]
+    try:
+        return _ingest_chunks(document_id, clean, chunk_size=chunk_size, overlap=overlap)
+    except Exception:
+        # A document with no chunks can never be found, and its content hash would make every retry say "already exists".
+        _db().table("rag_documents").delete().eq("id", document_id).execute()
+        raise
 
+
+def _ingest_chunks(document_id: str, clean: str, *, chunk_size: int, overlap: int) -> dict[str, Any]:
     chunks = _split_into_chunks(
         clean,
         chunk_size=chunk_size,

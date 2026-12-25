@@ -2,6 +2,22 @@
 from __future__ import annotations
 import re
 
+_LATIN1_RUN = re.compile("[\u00c2-\u00f4][\u0080-\u00ff]+")
+
+
+def _redecode(match: "re.Match[str]") -> str:
+    try:
+        return match.group(0).encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return match.group(0)
+
+
+def repair_text(text: object) -> str:
+    """Replies saved before the streaming fix had UTF-8 read as Latin-1 (an apostrophe shows as three odd characters). Repaired when read: the stored
+    row is not rewritten, and a run of characters changes only when it is exactly valid UTF-8, so real accented words stay as they are."""
+    return _LATIN1_RUN.sub(_redecode, str(text or ""))
+
+
 def normalize_response(text:str)->str:
     s=str(text or "").strip()
     s=re.sub(r"\n{3,}","\n\n",s)

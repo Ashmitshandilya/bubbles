@@ -673,3 +673,11 @@ Added to `backend/data/knowledge_cards.json` (now 79 cards in all): focus_study,
 - **Blood pressure numbers:** the page gives no cut-off numbers. The app's own thresholds are in the existing sections above, not here.
 - **PCOS:** the page on /learn is not written yet. PCOS is named only in the prediabetes page as a risk factor, in the words of the NIDDK source.
 - **Limit:** the sources were read through a summary, not by a clinician. The wording must be checked against each source page before the owner marks it reviewed.
+
+## Chat: answers to Bubbles' own questions (2026-12-25), awaiting clinician sign-off
+
+Rules only (`backend/follow_up.py`); the wording shown is the already listed PHQ-2 positive message and crisis copy, unchanged.
+
+- **Low mood:** an answer of "more than half the days", "nearly every day" or similar to a question about feeling down, hopeless or little interest (or saying it directly) shows the PHQ-2 positive message. In a list of answers to questions Bubbles asked, the message without its first sentence is added under the reply. This is one item, not a PHQ-2 score.
+- **Self-harm:** any answer other than "no" or "not at all" to a question about hurting yourself or being better off dead gets the same fixed crisis reply as saying it outright.
+- **Questions on request:** when someone asks to be asked questions, the model writes them and is told to say they are not a diagnosis. The questions are not a validated instrument and no score or level is given.

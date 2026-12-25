@@ -17,6 +17,12 @@ import plan_engine
 import transformation as T
 
 _I = re.IGNORECASE
+# A food or workout question with a health aim or an injury in it is a question about health, not a request to read the saved plan.
+_HEALTH_AIM = re.compile(
+    r"\b(?:to|so)\s+(?:i\s+can\s+)?(?:sleep|stop|help|reduce|ease|cure|avoid|prevent|relieve)\b|"
+    r"\bfor\s+(?:my\s+)?(?:cramps?|headaches?|migraines?|acidity|gas|constipation|diabetes|pcos|anxiety|sleep|periods?|fever|cold|cough|acne|hair|skin|energy|pain)\b", _I)
+_INJURY = re.compile(r"\b(?:hurts?|hurting|pain(?:ful|s)?|sore|ache[sd]?|aching|dizzy|injur\w*|sprain\w*|swollen|cramping)\b", _I)
+_PLAN_INTENTS = ("plan_today", "workout_today")
 INTENTS: list[tuple[str, re.Pattern[str]]] = [
     ("calories_left", re.compile(r"\b(calories?|kcal)\b.{0,25}\b(left|remaining|remain)\b|\bhow (much|many).{0,25}\b(left|remaining)\b.{0,15}\b(today|eat)", _I)),
     ("calorie_target", re.compile(r"\b(how many (calories|kcal)|calorie (target|goal|budget|need)|daily (calories|kcal)|my (calorie|kcal) )\b.{0,40}|\bhow much (should|can|do) i eat\b", _I)),
@@ -38,6 +44,8 @@ def classify(text: str) -> str | None:
         return "below_floor"
     for name, rx in INTENTS:
         if rx.search(text):
+            if name in _PLAN_INTENTS and (_HEALTH_AIM.search(text) or _INJURY.search(text)):
+                continue
             return name
     return None
 
