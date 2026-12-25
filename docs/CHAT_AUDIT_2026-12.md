@@ -32,3 +32,15 @@ A real person's screenshots showed the web chat answering badly. This is what wa
 
 ## Next
 Retrieval (RAG), then the rest of the backend, the web app and landing page, and the Android app.
+
+## Retrieval (RAG)
+**Found** (by reading the code; the live store was not queried):
+- A chat turn gives the model only chunks the keyword search also matched, and that search requires every word of the query. Long natural questions may reach the model with no evidence.
+- When a message names a symptom, the query is only the symptom name; the rest of the question is dropped.
+- The retrieval eval measured the raw search, not what chat receives.
+- A failed ingest left an empty document that blocked every retry.
+- Search access is limited to the server. Nothing to fix there.
+
+**Changed:** the eval now also reports `chat_recall` and `chat_no_evidence`; a failed ingest removes its document.
+
+**Left:** run `python eval_retrieval.py` with the Supabase keys. If `chat_recall` is well below `recall_at_k`, change what chat sends and keeps, and measure again.

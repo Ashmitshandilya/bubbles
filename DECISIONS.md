@@ -376,6 +376,12 @@ Entry template:
 
 ## 3. Decision log
 
+### 2026-12-25 · RAG: measure what chat receives; a failed ingest leaves nothing behind
+- What: `eval_retrieval.py` also reports `chat_recall` and `chat_no_evidence` (chat's own query and `shown_evidence` filter); `rag.ingest_document` deletes the document row when its chunks fail.
+- Why: the eval measured the raw search only, and a half-finished ingest answered "already_exists" forever.
+- Where: `backend/eval_retrieval.py`, `rag.py`, `tests/test_rag_ingest_retry.py`, `docs/CHAT_AUDIT_2026-12.md`.
+- Notes: ranking and filtering are unchanged until the two numbers have been read against the live store.
+
 ### 2026-12-25 · Chat: answers to Bubbles' own questions, routing sweep, old garbled replies
 - What: `follow_up.py` reads a message next to the last reply: answer letters are paired to the questions by the app, a request for several questions lifts the one-question rule, "you didn't answer me" and short answers get their own plan, a low-mood answer gets the reviewed PHQ-2 words (new local route `screen_support`), and "yes" to a self-harm question gets the crisis reply. Seven health questions no longer hit a keyword reply. Replies saved with the UTF-8 bug are repaired when read; stored rows are not changed.
 - Why: screenshots of a real person's chat (`docs/CHAT_AUDIT_2026-12.md`).
