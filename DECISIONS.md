@@ -376,6 +376,12 @@ Entry template:
 
 ## 3. Decision log
 
+### 2026-12-25 · Web: slimmer on phones, top bar padding
+- What: smaller chat header, composer, message padding and bottom bar on phones; `tokens.css` tightens the shared pearl pieces under 640px; the top bar and loading screen get real padding (`px-gutter` is not a Tailwind 4 class); the renovation check writes weights the way the page prints them.
+- Why: the owner's screenshots showed a bulky phone layout.
+- Where: `frontend/components/Navigation.tsx`, `app/companion/CompanionClient.tsx`, `app/tokens.css`, `app/dashboard/dashboard/ForYou.tsx`, `app/loading.tsx`, `scripts/renovation-check.mjs`.
+- Notes: tap targets stay 44px or more; the composer label is still there for screen readers.
+
 ### 2026-12-25 · Security: patched Next.js and three server packages
 - What: `next` and `eslint-config-next` 15.5.27 to 15.5.31, `cross-spawn` and `semver` in the lockfile, `certifi` 2026.10.18, `opentelemetry-api` 1.45.2, `pyasn1` 0.6.5.
 - Why: `npm audit` and `pip-audit` reported known flaws, one of them remote code execution in Next.js image optimisation.

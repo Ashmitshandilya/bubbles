@@ -112,7 +112,7 @@ export function ForYou({ items }: { items: InboxItem[] }) {
             {item.draft && <VisitNoteBlock note={item.draft} />}
             {note && <InlineNote>{note}</InlineNote>}
             {problem[item.id] && <p className="pearl-error" role="alert">{problem[item.id]}</p>}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 6 }}>
+            <div className="pearl-actions">
               <Why item={item} />
               {canAct(item) && ACTIONS.map(({ action, label }) => (
                 <button key={action} type="button" className="pearl-link" disabled={busy === item.id} onClick={() => void send(item, { action }, false)}>{label}</button>

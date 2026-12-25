@@ -127,10 +127,13 @@ async function setupFlow(page) {
   return "ok";
 }
 
+// The app shows 51, never "51.0": a typed weight is written the way the page will print it, or the check fails one run in ten.
+const oneDecimal = (value) => String(Math.round(value * 10) / 10);
+
 async function weightFlow(page) {
   // Values no earlier run left behind (the preview API keeps its data until it is restarted).
-  const first = (100 + (Date.now() % 3000) / 10).toFixed(1);
-  const second = (Number(first) + 10).toFixed(1);
+  const first = oneDecimal(100 + (Date.now() % 3000) / 10);
+  const second = oneDecimal(Number(first) + 10);
   await page.goto(`${WEB}/weight`, { waitUntil: "load" });
   // Log and edit in pounds first, then switch to kg and edit again (an edit in kg once saved the number as pounds).
   await page.getByRole("button", { name: "Log weight" }).first().click();
@@ -146,8 +149,8 @@ async function weightFlow(page) {
   await page.locator("li", { hasText: `${second} lbs` }).first().waitFor({ timeout: 10000 });
   if (await page.locator("li", { hasText: `${first} lbs` }).count()) throw new Error("the edit left the old value on screen");
   await page.getByRole("button", { name: "kg", exact: true }).click();
-  const typedKg = (40 + (Date.now() % 400) / 10).toFixed(1);
-  const shownKg = (Math.round((Number(second) / 2.2046226218) * 10) / 10).toFixed(1);   // the entry saved above, shown in kg
+  const typedKg = oneDecimal(40 + (Date.now() % 400) / 10);
+  const shownKg = oneDecimal(Number(second) / 2.2046226218);   // the entry saved above, shown in kg
   const kgRow = page.locator("li", { hasText: `${shownKg} kg` }).first();
   await kgRow.waitFor({ timeout: 10000 });
   await kgRow.getByRole("button", { name: "Edit", exact: true }).click();
@@ -473,7 +476,7 @@ async function learnFlow(page) {
 
 async function offlineFlow(page) {
   // Phase U: a weight logged with no signal waits on the device, is sent by itself when Bubbles is back, and is saved once.
-  const pounds = (200 + (Date.now() % 4000) / 10).toFixed(1);
+  const pounds = oneDecimal(200 + (Date.now() % 4000) / 10);
   const context = page.context();
   await page.goto(`${WEB}/weight`, { waitUntil: "load" });
   mkdirSync(join(OUT, "flows"), { recursive: true });

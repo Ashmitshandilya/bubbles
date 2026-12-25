@@ -51,3 +51,13 @@ Retrieval (RAG), then the rest of the backend, the web app and landing page, and
 **Found and changed:** the website ran Next.js 15.5.27, which has a published remote code execution flaw and others. Now 15.5.31. Three server packages had known issues (`certifi`, `opentelemetry-api`, `pyasn1`), now updated. Both audits report nothing.
 
 **Left:** the live site keeps the old Next.js until this branch reaches `main`.
+
+## Web app
+**Checked:** every page at desktop and phone size, and the 13 end-to-end flows, on the patched Next.js. No product errors.
+
+**Found and changed:**
+- The top bar had no side padding on any screen (the class it used does not exist), so the profile button was clipped.
+- Phones: a slimmer chat header, composer, bubbles and bottom bar, and tighter spacing on shared page pieces. Tap targets and safety text are unchanged.
+- The browser check itself failed one run in ten on weights ending in ".0".
+
+**Left:** smoothness was not measured (no phone or graphics card here). The landing page was only checked for errors.

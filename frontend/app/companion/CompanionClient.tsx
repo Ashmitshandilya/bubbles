@@ -753,9 +753,9 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
         </aside>
 
         <section aria-label="Chat with Bubbles" className="flex min-w-0 flex-1 flex-col">
-          <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[color:var(--hairline)] bg-blush px-4 py-3 lg:px-7 lg:py-4">
+          <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:gap-y-2 border-b border-[color:var(--hairline)] bg-blush px-4 py-2 lg:px-7 lg:py-4">
             <div className="flex min-w-0 items-center gap-3">
-              {!urgent && !caution && !harborVoice && mode !== "orbit" && <BubblesMascot size={44} animated={false} />}
+              {!urgent && !caution && !harborVoice && mode !== "orbit" && <BubblesMascot size={36} animated={false} />}
               <h1 className="m-0 font-display text-h3 font-semibold leading-tight text-ink lg:text-h2">{mode === "orbit" ? "Heart-to-heart" : "Bubbles"}</h1>
             </div>
             <div className="flex items-center gap-2">
@@ -785,7 +785,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
           </header>
 
           <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="mx-auto flex w-full max-w-[860px] flex-col px-4 py-6 lg:px-7">
+            <div className="mx-auto flex w-full max-w-[860px] flex-col px-4 py-3 sm:py-6 lg:px-7">
               <h2 className="sr-only">Conversation</h2>
               {messages.length === 0 && resumeState === "ready" && !loadingConversation && !conversationError && !sending && (
                 <div className="mx-auto flex w-full flex-col items-center gap-6 py-8 text-center">
@@ -866,11 +866,11 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
 
               {continuing && messages.length > 0 && <p className="m-0 pb-4 text-center text-chip font-semibold text-ink-soft">{continuing}</p>}
 
-              <ol aria-label="Messages" className="m-0 flex list-none flex-col gap-[18px] p-0">
+              <ol aria-label="Messages" className="m-0 flex list-none flex-col gap-3 p-0 sm:gap-[18px]">
                 {messages.map((m, i) =>
                   m.role === "user" ? (
                     <li key={m.clientId ?? m.id} className="bubbles-rise flex max-w-[85%] flex-col items-end gap-1 self-end sm:max-w-[min(72%,34rem)]">
-                      <p data-private className="m-0 whitespace-pre-wrap break-words rounded-[20px_20px_8px_20px] bg-bubbles-lilac px-[18px] py-3.5 text-body leading-normal text-ink">
+                      <p data-private className="m-0 whitespace-pre-wrap break-words rounded-[20px_20px_8px_20px] bg-bubbles-lilac px-4 py-2.5 sm:px-[18px] sm:py-3.5 text-body leading-normal text-ink">
                         <span className="sr-only">You: </span>
                         {m.content}
                       </p>
@@ -908,7 +908,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
             {announcement}
           </p>
 
-          <div className="shrink-0 border-t-2 border-line bg-blush px-4 pb-3 pt-3 lg:px-7 lg:pb-5">
+          <div className="shrink-0 border-t border-line bg-blush px-3 pb-1 pt-2 sm:px-4 sm:pb-3 sm:pt-3 lg:px-7 lg:pb-5">
             <div className="mx-auto flex w-full max-w-[860px] flex-col gap-2.5">
               {error && (
                 <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-bubbles-urgent/30 bg-tint-urgent px-4 py-2.5">
@@ -942,7 +942,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                 {apiStatus === "offline" && (
                   <p className="m-0 px-1 text-chip font-semibold text-ink-soft">Chat needs a connection, so it cannot send offline. Your logs still save on this device.</p>
                 )}
-                <div className="flex items-baseline justify-between gap-3 px-1">
+                <div className={`${nearLimit ? "flex" : "sr-only sm:not-sr-only sm:flex"} items-baseline justify-between gap-3 px-1`}>
                   <label htmlFor="bubbles-message" className="text-body-sm font-extrabold text-ink">
                     {mode === "orbit" ? "Tell Bubbles" : "Message Bubbles"}
                   </label>
@@ -963,7 +963,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                     maxLength={MAX_MESSAGE}
                     disabled={composerDisabled}
                     aria-describedby="bubbles-message-hint"
-                    placeholder={mode === "orbit" ? "What is on your heart?" : "Ask Bubbles anything about your health…"}
+                    placeholder={mode === "orbit" ? "What is on your heart?" : "Ask Bubbles anything…"}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

@@ -490,6 +490,7 @@
 .dusk .pearl-btn.primary { color: #1B1626; }
 .pearl-btn:disabled { opacity: 0.55; cursor: default; }
 .pearl-link { background: none; border: 0; padding: 4px 2px; min-height: 44px; color: var(--mind); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.pearl-actions { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px; }
 .pearl-gap { margin: 0; padding: 18px 0; color: var(--ink-soft); }
 .pearl-quote { margin: 18px 0 0; padding: 2px 0 2px 16px; border-left: 2px solid var(--gold-line); }
 .pearl-quote-tone { margin: 0 0 4px; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; }
@@ -668,4 +669,18 @@ p, li { text-wrap: pretty; }
   --scan-steel-lo: #2A303A;
   --scan-film: conic-gradient(from 200deg, #C2477F, #A8791A, #0B7A52, #0F6FB0, #6A4FD6, #C2477F);
   --scan-film-alpha: 0.7;
+}
+
+/* Phones: less air between and inside the shared page pieces. Tap targets keep their 44px (chips) and 56px becomes 52px (rows). */
+@media (max-width: 639px) {
+  .pearl-section { margin-top: 24px; }
+  .pearl-lede { margin-top: 10px; font-size: 1.0625rem; }
+  .pearl-row { min-height: 52px; padding: 10px 2px; gap: 12px; }
+  .pearl-row-label { font-size: 1rem; }
+  .pearl-quote { margin-top: 12px; }
+  .pearl-quote-text { font-size: 1rem; }
+  .pearl-chips { gap: 6px; margin-top: 10px; }
+  .pearl-chip { padding: 6px 12px; font-size: 0.9375rem; }
+  .pearl-actions { gap: 0 12px; margin-top: 2px; }
+  .pearl-actions .pearl-link { font-size: 0.875rem; }
 }
