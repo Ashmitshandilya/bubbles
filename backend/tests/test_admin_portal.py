@@ -304,11 +304,12 @@ def test_turning_a_cache_off_empties_it_and_is_respected():
 GOOD = '{"response": "Here is a calm answer.", "sentiment": "neutral", "health_events": []}'
 
 
-def _fallback(content, provider="Groq"):
-    def call(system_instruction, user_message, *, health_data, first_position, defer_success):
-        assert defer_success is True
-        return ProviderResult(provider, "model-x", content, latency_ms=12.0, position=first_position)
-    return call
+def _fallback_pool(content, provider="Groq"):
+    """One fallback provider that answers with ``content``. Stubbing the pool (not call_fallback) keeps the real
+    accept-and-try-next logic and its telemetry in the path under test."""
+    def call(*, system_instruction, user_message):
+        return ProviderResult(provider, "model-x", content, latency_ms=12.0)
+    return lambda *, health_data: [(provider, call)]
 
 
 def test_the_answering_provider_is_recorded_only_after_a_validated_answer(monkeypatch):
@@ -316,7 +317,7 @@ def test_the_answering_provider_is_recorded_only_after_a_validated_answer(monkey
         raise ProviderError("Gemini: HTTP 503: unavailable")
 
     monkeypatch.setattr(bubbles_ai, "_call_gemini_inner", gemini_down)
-    monkeypatch.setattr(bubbles_ai, "call_fallback", _fallback(GOOD))
+    monkeypatch.setattr(ai_provider, "provider_pool", _fallback_pool(GOOD))
     assert not bubbles_ai.is_degraded(bubbles_ai.ask_bubbles("hello"))
     attempts = [e["data"] for e in _events("ai_attempt")]
     assert [(a["provider"], a["position"], a["outcome"]) for a in attempts] == [("Gemini", 1, "error"), ("Groq", 2, "success")]
@@ -328,7 +329,7 @@ def test_the_answering_provider_is_recorded_only_after_a_validated_answer(monkey
 
 def test_an_unusable_answer_is_not_counted_as_an_answer(monkeypatch):
     monkeypatch.setattr(bubbles_ai, "_call_gemini_inner", lambda *a, **k: (_ for _ in ()).throw(ProviderError("down")))
-    monkeypatch.setattr(bubbles_ai, "call_fallback", _fallback("this is not json"))
+    monkeypatch.setattr(ai_provider, "provider_pool", _fallback_pool("this is not json"))
     assert bubbles_ai.is_degraded(bubbles_ai.ask_bubbles("hello"))
     assert [e["data"]["outcome"] for e in _events("ai_attempt")] == ["error", "invalid_json"]
     assert [e["data"]["outcome"] for e in _events("ai_reply")] == ["degraded"]
@@ -345,7 +346,7 @@ def test_gemini_failures_and_timeouts_are_recorded_with_a_category(monkeypatch, 
         raise error
 
     monkeypatch.setattr(bubbles_ai, "_call_gemini_inner", fail)
-    monkeypatch.setattr(bubbles_ai, "call_fallback", _fallback(GOOD))
+    monkeypatch.setattr(ai_provider, "provider_pool", _fallback_pool(GOOD))
     bubbles_ai.ask_bubbles("hello")
     first = _events("ai_attempt")[0]["data"]
     assert first["provider"] == "Gemini" and first["error_category"] == category

@@ -64,6 +64,7 @@ from orbit import build_router as build_orbit_router
 from thread_api import build_router as build_thread_router
 import doc_store
 import brain
+import association_loader   # module-level on purpose: _context_stage uses it on every branch (a function-local import made it unbound when skipped)
 import brain_facts
 import brain_stats
 import event_autosave
@@ -827,7 +828,6 @@ def _context_stage(user_id: str, user_message: str, first_message: bool = False)
     try:   # what Bubbles already worked out from their logs for what this message touches: the model explains and connects instead of recalling
         names = brain_facts.series_needed(user_message)
         if names:
-            import association_loader
             series, today = association_loader.load_some(supabase, user_id, names)
             extra = []
             if brain_facts.mentions_relationship(user_message):   # a fight and a bad night are read side by side
@@ -1021,7 +1021,11 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
             cards = orbit_cards(turn, state.history) if turn.route == "orbit" else []
             plan = talk_plan.make_plan(
                 user_message, relationship=turn.route == "orbit" or "mind" in turn.topics, hint=state.need_hint, prev=thread_state,
-                user_turns=1 + sum(1 for r in state.history if r.get("role") == "user"), has_log=bool(state.rule_events), card=bool(cards),
+                user_turns=1 + sum(1 for r in state.history if r.get("role") == "user"),
+                # "log" means the person is handing over numbers (sleep, water, steps, a weight). A symptom is an event too, but it is a worry to talk about,
+                # not a log: treating it as one made the model only say "noted" to "I have a headache".
+                has_log=bool(turn.log.metrics or turn.log.is_daily_log), has_fact=any(f.assertion == "present" and f.experiencer == "self" for f in turn.facts),
+                card=bool(cards),
                 lang="hinglish" if is_hinglish(user_message) else "en", style=person_model.support_style(supabase, user_id))
         style = style_job.result()[0] or ""
         mind, harbor_block = mind_support_block(turn), safe_harbor.model_block(turn.harbor)

@@ -152,7 +152,7 @@ def _is_question(raw: str) -> bool:
     return "?" in raw
 
 
-def infer_need(text: Any, *, relationship: bool, has_log: bool = False) -> tuple[str, bool]:
+def infer_need(text: Any, *, relationship: bool, has_log: bool = False, has_fact: bool = False) -> tuple[str, bool]:
     """``(need, sure)``. ``sure`` is False when no clear cue was found (a feeling or a question without one); then the need is the safe default."""
     raw = str(text or "")
     n = normalized(raw)
@@ -187,6 +187,8 @@ def infer_need(text: Any, *, relationship: bool, has_log: bool = False) -> tuple
         return "info", True
     if _SUPPORT.search(n):
         return "support", True
+    if has_fact and not _is_question(raw):
+        return "support", False   # someone telling us about a symptom or a feeling, with no question: reflect, then ask one gentle thing (not "answer" a question they did not ask)
     return ("support" if words >= 8 else "info"), False
 
 
@@ -301,12 +303,12 @@ def _moves(need: str, stage: str, *, sure: bool, ask_clarify: bool, other_side_o
 
 
 def make_plan(text: Any, *, relationship: bool, hint: str | None = None, prev: dict[str, Any] | None = None, user_turns: int = 1, has_log: bool = False,
-              card: bool = False, lang: str = "en", style: str | None = None) -> Plan:
+              card: bool = False, lang: str = "en", style: str | None = None, has_fact: bool = False) -> Plan:
     """The plan for one reply. ``hint`` is a chip ("listen", "think", "say") the person chose; ``prev`` is the thread's saved state; ``style`` is the need this
     person usually brings (the Person Model, only when it is known well), used only to settle a message whose own words do not say."""
     prev = prev or {}
     chosen_need = HINTS.get(str(hint or prev.get("need_hint") or "")) if relationship else None
-    need, sure = infer_need(text, relationship=relationship, has_log=has_log)
+    need, sure = infer_need(text, relationship=relationship, has_log=has_log, has_fact=has_fact)
     if relationship and chosen_need:
         # A chip is the person's own choice for the thread. "Just listen" always holds; "Help me think" turns a vent into looking at the pattern and still allows
         # the specific help they ask for (a skill, a decision, words to send); "Help me say it" keeps the reply about the words.

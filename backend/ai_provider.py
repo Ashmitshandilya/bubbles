@@ -834,10 +834,12 @@ def call_fallback(
     health_data: bool = False,
     first_position: int = 1,
     defer_success: bool = False,
+    accept: Any = None,
 ) -> ProviderResult:
     """Tries the pool in order. ``first_position`` numbers the attempts after earlier ones (Gemini). With ``defer_success`` the
     caller records the successful attempt itself, after checking the answer is usable (so telemetry never counts a reply that
-    was thrown away as an answer)."""
+    was thrown away as an answer). ``accept(result)`` checks the answer: it raises when the answer is not usable, and then the next
+    provider is tried instead of giving up on the first one that answered."""
 
     errors = []
 
@@ -850,6 +852,8 @@ def call_fallback(
                 system_instruction=system_instruction,
                 user_message=user_message,
             )
+            if accept is not None:
+                accept(result)   # raises when this provider's answer is not usable: the next one is tried
 
             elapsed = time.perf_counter() - started
             result.latency_ms = elapsed * 1000

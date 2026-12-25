@@ -426,6 +426,11 @@ def route_turn(turn: Turn) -> str:
         return fitness
     if turn.log.is_daily_log and state != "URGENT":
         return "daily_log"
+    # A plain log of numbers ("slept 7 hours and drank 2 glasses of water") is saved by the rules and answered here. It needs no outside model, so it must not
+    # wait for an AI yes: before this it routed to the model, and a person who had not said yes got a consent card and nothing was saved.
+    # A question, a symptom, another fact or a safety flag keeps the message on the usual path.
+    if turn.log.metrics and state == "NO_REDFLAG" and not turn.facts and "?" not in turn.text and turn.harbor.tier == 0 and not turn.correction.is_correction:
+        return "daily_log"
     # Telling Bubbles who someone is, or asking it to say who they are, is answered here from the person's saved facts: instant, free, and
     # never waiting on a consent question or an outside model. Only a message with no health fact in it, and never right after a safety reply.
     if not fitness and state != "URGENT" and not turn.facts and not standing_safety_reply(turn.last_reply):
@@ -630,7 +635,7 @@ def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, stat
             text += "\n\nI've also noted the other things you told me."
         return text
     # daily log
-    parts = [summarize_log(turn.log, turn.facts, name=name)]
+    parts = [summarize_log(turn.log, turn.facts, name=name, saved=saved_events > 0)]
     note = contradiction_note(turn.conflicts)
     if note:
         parts.append(note)
@@ -661,7 +666,7 @@ def ai_failed_reply(turn: Turn, *, name: str | None, saved_events: int) -> str:
     if turn.safety.state == "URGENT":
         return urgent_fallback_response(turn.safety)
     if turn.log.metrics:
-        text = summarize_log(turn.log, turn.facts, name=name)
+        text = summarize_log(turn.log, turn.facts, name=name, saved=saved_events > 0)
         extra = " I can't reach my AI helper right now, so I'm not adding any interpretation."
         return text + extra + (" I've saved what you told me." if saved_events else "")
     return "I couldn't reach my AI helper just now, so I can't answer this properly. Please try again in a moment."

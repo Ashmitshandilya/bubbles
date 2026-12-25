@@ -634,7 +634,7 @@ def _list(items: list[str]) -> str:
     return ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def summarize_log(log: DailyLog, facts: Iterable[Fact], *, name: str | None = None) -> str:
+def summarize_log(log: DailyLog, facts: Iterable[Fact], *, name: str | None = None, saved: bool = True) -> str:
     facts = [f for f in facts if f.experiencer == "self"]
     mt = log.metrics
     opener = f"Got it, {name}." if name else "Got it."
@@ -666,7 +666,8 @@ def summarize_log(log: DailyLog, facts: Iterable[Fact], *, name: str | None = No
         sev = _sev_word(f)
         label = display_name(f.concept)
         sym.append(f"{label} ({sev})" if sev else label)
-    head = f"I've logged {day_word}"
+    # "I've logged" only when something was saved; otherwise the reply says what was understood (the consent or setting note says why nothing was kept)
+    head = f"I've logged {day_word}" if saved else f"Here's what I picked up {day_word}"
     if cycle:
         head += " as " + _list(cycle)
     if sym:

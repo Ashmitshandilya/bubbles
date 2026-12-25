@@ -5,7 +5,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, Field, field_validator
 
 import admin_settings
-from ai_provider import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT, reply_stream, ProviderError, ProviderResult, call_fallback, call_timeout, reply_budget
+from ai_provider import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT, reply_stream, ProviderError, ProviderResult, _extract_json, call_fallback, call_timeout, reply_budget
 
 
 # ============================================================
@@ -302,6 +302,16 @@ def _call_fallback(
     system_instruction: str,
     first_position: int = 2,
 ) -> tuple[BubblesAIResponse, ProviderResult]:
+    """The first fallback provider whose answer is usable Bubbles JSON. A provider that answers with prose, or with JSON wrapped in a code fence
+    (read by the same helper every provider uses), is passed over for the next one; the reply is the degraded line only when none is usable."""
+    parsed_holder: dict[str, BubblesAIResponse] = {}
+
+    def accept(result: ProviderResult) -> None:
+        try:
+            payload = _extract_json(result.content)   # fences, and a stray sentence around the object, are tolerated
+            parsed_holder["parsed"] = BubblesAIResponse.model_validate(payload)
+        except Exception as error:
+            raise ProviderError(f"{result.provider} returned invalid Bubbles JSON: {error}") from error
 
     result = call_fallback(
         system_instruction=system_instruction,
@@ -309,27 +319,15 @@ def _call_fallback(
         health_data=True,
         first_position=first_position,
         defer_success=True,
+        accept=accept,
     )
-
-    try:
-        parsed = BubblesAIResponse.model_validate(
-            __import__("json").loads(result.content)
-        )
-        outcome, category = "success", None
-    except Exception as error:
-        parsed, outcome, category = None, "invalid_json", "invalid_json"
-        failure = error
+    parsed = parsed_holder["parsed"]
     try:
         from ai_telemetry import record
-        record(provider=result.provider, model=result.model, latency_ms=result.latency_ms or 0, outcome=outcome, usage=result.usage,
-               position=result.position, error_category=category)
+        record(provider=result.provider, model=result.model, latency_ms=result.latency_ms or 0, outcome="success", usage=result.usage,
+               position=result.position, error_category=None)
     except Exception:
         pass
-    if parsed is None:
-        raise ProviderError(
-            f"{result.provider} returned invalid Bubbles JSON: "
-            f"{failure}"
-        ) from failure
     return parsed, result
 
 
