@@ -232,7 +232,7 @@ export function DayForm({ date, initial, onDone }: { date: string; initial: DayR
         </div>
       </FieldSection>
 
-      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 bg-surface/95 px-1 py-3">
+      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 bg-surface px-1 py-3">
         <button type="submit" disabled={saving} className={BTN_PRIMARY}>{saving ? "Saving…" : "Save this day"}</button>
         {onDone && <button type="button" onClick={onDone} className={BTN_SECONDARY}>Close</button>}
       </div>

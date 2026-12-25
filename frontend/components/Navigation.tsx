@@ -370,7 +370,7 @@ export function MobileNav() {
         className="lg:hidden sticky bottom-0 z-sticky px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 bg-gradient-to-t from-blush via-blush/95 to-transparent"
         aria-label="Bubbles navigation"
       >
-        <ul data-dock className="m-0 flex list-none items-end justify-around gap-1 rounded-[28px] border border-[color:var(--hairline)] bg-surface/95 px-2 py-1.5 shadow-[0_10px_32px_rgba(30,27,46,0.08)]">
+        <ul data-dock className="m-0 flex list-none items-end justify-around gap-1 rounded-[28px] border border-[color:var(--hairline)] bg-surface px-2 py-1.5 shadow-[0_10px_32px_rgba(30,27,46,0.08)]">
           {tabLink(tabs[0])}
           {tabLink(tabs[1])}
           <li>
