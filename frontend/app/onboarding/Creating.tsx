@@ -100,7 +100,7 @@ export function Creating({ run, name, note, editing, onOpen, onBack }: { run: ()
         )}
 
         {phase === "done" && (
-          <button type="button" onClick={onOpen} className="bubbles-press bubbles-glow mt-6 inline-flex min-h-[56px] items-center justify-center rounded-full bg-bubbles-pink-ink px-8 text-[1.0625rem] font-extrabold text-white">
+          <button type="button" onClick={onOpen} className="bubbles-press bubbles-glow mt-6 inline-flex min-h-[56px] items-center justify-center rounded-full bg-bubbles-pink-ink px-8 text-[1.0625rem] font-extrabold text-on-brand">
             Open Bubbles
           </button>
         )}
@@ -111,7 +111,7 @@ export function Creating({ run, name, note, editing, onOpen, onBack }: { run: ()
           <div role="alert" className="mt-4">
             <p className="m-0 text-body text-muted">{message || "Bubbles couldn't finish setting up just now."} Nothing you typed is lost.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
-              <button type="button" onClick={() => setAttempt((n) => n + 1)} className="bubbles-press bubbles-glow inline-flex min-h-[52px] items-center rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-white">Try again</button>
+              <button type="button" onClick={() => setAttempt((n) => n + 1)} className="bubbles-press bubbles-glow inline-flex min-h-[52px] items-center rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-on-brand">Try again</button>
               <button type="button" onClick={onBack} className="bubbles-press inline-flex min-h-[52px] items-center rounded-full border border-line bg-surface px-6 font-extrabold text-ink-soft">Go back to my answers</button>
             </div>
           </div>

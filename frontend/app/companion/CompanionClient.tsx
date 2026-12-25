@@ -835,7 +835,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                     <button
                       type="button"
                       onClick={retryLoad}
-                      className="bubbles-press min-h-[44px] rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-white bubbles-glow"
+                      className="bubbles-press min-h-[44px] rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-on-brand bubbles-glow"
                     >
                       Try again
                     </button>
@@ -981,7 +981,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                     disabled={composerDisabled || !input.trim()}
                     className={`bubbles-press flex h-12 w-12 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed ${
                       sending || input.trim()
-                        ? "bg-ink text-white"
+                        ? "bg-ink text-on-brand"
                         : "bg-blush text-ink-soft shadow-none"
                     }`}
                   >

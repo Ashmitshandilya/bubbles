@@ -161,7 +161,7 @@ export const CARD = "rounded-[20px] border border-[color:var(--hairline)] bg-[co
 // An unboxed group: a hairline above and room around it. Use for sections of a page; keep CARD for forms and truly separate things.
 export const SECTION = "border-t border-[color:var(--hairline)] py-6";
 export const BTN_PRIMARY =
-  "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-6 text-[0.9375rem] font-semibold text-white bubbles-glow disabled:opacity-40";
+  "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-6 text-[0.9375rem] font-semibold text-on-brand bubbles-glow disabled:opacity-40";
 export const BTN_SECONDARY =
   "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-6 text-[0.9375rem] font-semibold text-ink hover:border-bubbles-grape disabled:opacity-40";
 export const PILL = "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.8125rem] font-extrabold";

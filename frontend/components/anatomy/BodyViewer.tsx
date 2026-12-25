@@ -447,7 +447,7 @@ export default function BodyViewer(props: BodyViewProps) {
                 aria-pressed={on}
                 disabled={!ready}
                 onClick={() => setView((v) => ({ side, nonce: v.nonce + 1 }))}
-                className={`${CONTROL} ${on ? "bg-ink text-white" : "text-ink-soft hover:bg-blush"} disabled:opacity-50`}
+                className={`${CONTROL} ${on ? "bg-ink text-on-brand" : "text-ink-soft hover:bg-blush"} disabled:opacity-50`}
               >
                 {VIEW_LABEL[side]}
               </button>
@@ -461,7 +461,7 @@ export default function BodyViewer(props: BodyViewProps) {
             aria-pressed={spin}
             disabled={!ready}
             onClick={() => setSpin((s) => !s)}
-            className={`${CONTROL} border border-line bg-surface/90 text-ink-soft shadow-[var(--shadow-xs)] backdrop-blur hover:bg-blush aria-pressed:bg-ink aria-pressed:text-white disabled:opacity-50`}
+            className={`${CONTROL} border border-line bg-surface/90 text-ink-soft shadow-[var(--shadow-xs)] backdrop-blur hover:bg-blush aria-pressed:bg-ink aria-pressed:text-on-brand disabled:opacity-50`}
           >
             Turn slowly
           </button>

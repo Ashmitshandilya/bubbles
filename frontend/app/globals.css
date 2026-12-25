@@ -27,7 +27,7 @@
   --color-background: var(--color-bg);
   --color-foreground: var(--color-text);
   --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-anybody), "Arial Narrow", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Pearl Lab weights: Figtree tops out at 600 in the UI ("extrabold" and "bold" were Nunito-era names). */
@@ -47,6 +47,7 @@
      prefixes. (The .text-caption class in tokens.css also sets weight and line height.) */
   --text-chip: 0.8125rem;
 
+  --color-on-brand: var(--color-text-on-brand);
   --color-brand: var(--bubbles-pink-ink);
   --color-brand-strong: var(--bubbles-pink-deep);
   --color-brand-muted: var(--tint-pink);
@@ -142,10 +143,8 @@ h1, h2, h3, h4 {
   color: var(--color-text);
 }
 
-/* Fraunces (display): soft, optical sizing on, lining numerals so figures line up. */
+/* Display type: lining numerals so figures line up. */
 .font-display, h1, h2, h3, h4, .text-display, .text-h1, .text-h2, .text-h3, .text-h4, .text-metric, .text-metric-lg {
-  font-variation-settings: "SOFT" 50;
-  font-optical-sizing: auto;
   font-feature-settings: "lnum", "tnum";
 }
 
@@ -312,7 +311,7 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
    pills, so a loading card reads as "content is coming" instead of a flat slab. */
 .bubbles-skeleton {
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--tint-pink) 25%, #FFF0F6 50%, var(--tint-pink) 75%);
+  background: linear-gradient(90deg, var(--tint-pink) 25%, var(--color-surface-soft) 50%, var(--tint-pink) 75%);
   background-size: 200% 100%;
   animation: bubbles-skeleton 1.4s ease-in-out infinite;
 }
@@ -329,7 +328,7 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
   content: "";
   position: absolute;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--tint-pink) 25%, #FFF0F6 50%, var(--tint-pink) 75%);
+  background: linear-gradient(90deg, var(--tint-pink) 25%, var(--color-surface-soft) 50%, var(--tint-pink) 75%);
   background-size: 200% 100%;
   animation: bubbles-skeleton 1.4s ease-in-out infinite;
 }
@@ -612,19 +611,12 @@ html[data-native] .perm-fine { margin: 12px 0 0; text-align: center; font-size: 
   html[data-native] nav[aria-label="Bubbles navigation"] :is(a, button):not(.bubbles-press):active { transform: none; }
 }
 
-/* Pearl Lab headings: Fraunces reads best at 500. Unlayered on purpose, so it wins over the Nunito-era weight utilities
-   (font-bold, font-extrabold) that still sit on many headings. Text that should read as UI uses font-sans. */
-:where(h1, h2, h3, h4), .font-display { font-weight: 500; }
+/* Headings: one display face in both looks (Anybody). Unlayered, so it wins over the older weight utilities on many headings.
+   Text that should read as UI uses font-sans. */
+:where(h1, h2, h3, h4), .font-display { font-weight: 650; }
 :where(h1, h2, h3, h4).font-sans { font-weight: 600; }
 .text-label { font-weight: 600; letter-spacing: 0.06em; }
 
 /* Safety first: while an urgent or caution block is on screen, no mascot anywhere on the page (logo included). */
 body:has([data-safety]) [data-mascot] { display: none; }
 
-/* Landing-page button look inside the app: filled buttons use its face (Bricolage Grotesque, narrow and bold) and its inset highlight. */
-:is(a, button):is(.bubbles-glow, .bg-bubbles-pink-ink) {
-  font-family: var(--font-btn), var(--font-sans);
-  font-weight: 650;
-  font-variation-settings: "wdth" 90;
-  letter-spacing: -0.005em;
-}

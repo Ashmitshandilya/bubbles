@@ -5,7 +5,7 @@ import { publicFetch } from "../../lib/public-api";
 import { CONSENT_TEXT, CONSENT_VERSION, looksLikeEmail, waitlistReply } from "./waitlist";
 
 const FIELD = "w-full rounded-[16px] border border-line bg-surface px-4 py-3 text-body text-ink";
-const BUTTON = "bubbles-press inline-flex min-h-[48px] items-center justify-center rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-white disabled:opacity-60";
+const BUTTON = "bubbles-press inline-flex min-h-[48px] items-center justify-center rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-on-brand disabled:opacity-60";
 
 /** "Email me when it is on Google Play": one email, kept only for that. Removing the address is on the same page. */
 export function Waitlist() {

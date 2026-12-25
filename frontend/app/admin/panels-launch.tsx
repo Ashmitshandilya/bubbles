@@ -43,7 +43,7 @@ function PageItem({ page, onDone }: { page: PageRow; onDone: () => void }) {
         {page.reviewed ? (
           <button type="button" disabled={busy} onClick={() => void send(false)} className={`${ACT} border-line-strong bg-surface`}>Hide from search</button>
         ) : (
-          <button type="button" disabled={busy || !page.can_review} onClick={() => void send(true)} className={`${ACT} border-bubbles-pink-ink bg-bubbles-pink-ink text-white`}>Mark reviewed</button>
+          <button type="button" disabled={busy || !page.can_review} onClick={() => void send(true)} className={`${ACT} border-bubbles-pink-ink bg-bubbles-pink-ink text-on-brand`}>Mark reviewed</button>
         )}
         {!page.reviewed && !page.can_review && <span className="self-center text-body-sm text-muted">Every source must be in the evidence store first.</span>}
       </div>
@@ -80,7 +80,7 @@ function Waitlist({ launch, onDone }: { launch: Launch; onDone: () => void }) {
         {!launch.email_ready && " Set SMTP_HOST on the server first."}
       </p>
       <div>
-        <button type="button" disabled={busy || !ready} onClick={() => { if (window.confirm(`Send the Google Play email to ${launch.waitlist} people now? Each address is deleted after its email.`)) void send(); }} className={`${ACT} border-bubbles-pink-ink bg-bubbles-pink-ink text-white`}>
+        <button type="button" disabled={busy || !ready} onClick={() => { if (window.confirm(`Send the Google Play email to ${launch.waitlist} people now? Each address is deleted after its email.`)) void send(); }} className={`${ACT} border-bubbles-pink-ink bg-bubbles-pink-ink text-on-brand`}>
           Send the app-is-live email
         </button>
       </div>

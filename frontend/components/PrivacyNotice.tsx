@@ -35,7 +35,7 @@ export function PrivacyNotice() {
             dismissNotice(browserStore());
             setOpen(false);
           }}
-          className="bubbles-press inline-flex min-h-[44px] items-center rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-white"
+          className="bubbles-press inline-flex min-h-[44px] items-center rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-on-brand"
         >
           Got it
         </button>

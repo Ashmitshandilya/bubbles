@@ -4,10 +4,12 @@
    shadows, radius, motion. No magic numbers in components.
    ============================================================ */
 
-/* ── Bubbles palette: bright & cute (see the "Bubbles Bright Redesign" canvas) ──
-   Fills (pink/grape/sun/mint/sky/peach) are decorative; text-safe "ink"
-   variants are used for any text or icon on white. Never put white text on
-   --bubbles-pink, --bubbles-sun or --bubbles-mint. */
+/* ── One palette, two looks ──
+   Day is the cute pink below. Night is the dark teal block after :root ("Night look"). Both follow one choice, Appearance, which a script
+   in <head> writes to <html data-appearance> before first paint. Screens read these names (and the --scan-* names further down, which hold
+   the same two looks), never raw colours. app/lib/theme-tokens.test.ts holds text contrast in both looks.
+   Fills (pink/grape/sun/mint/sky/peach) are decorative; the "ink"/"deep" variants are for text. Never put white text on
+   --bubbles-pink, --bubbles-sun or --bubbles-mint: use --color-text-on-brand on brand fills. */
 :root {
   color-scheme: light;
 
@@ -37,8 +39,8 @@
 
   --bubbles-ink: #2B1A3F;
   --bubbles-ink-soft: #5E4E73;      /* 7.5:1 on white */
-  --bubbles-ink-faint: #7A6B8C;     /* 4.9:1 on white: smallest allowed text */
-  --bubbles-blush: #FFF6FA;
+  --bubbles-ink-faint: #736484;     /* smallest allowed text */
+  --bubbles-blush: #FFF5F9;
   --bubbles-white: #FFFFFF;
   --bubbles-line: #F6DCE9;
   --bubbles-line-strong: #EBC3D7;
@@ -141,7 +143,7 @@
   /* ── Typography: Font Families ── */
   --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-anybody), "Arial Narrow", system-ui, sans-serif;
 
   /* ── Typography: Scale ── */
   --text-display: 3.5rem;
@@ -249,7 +251,64 @@
   --focus-ring-offset-color: var(--color-bg);
 }
 
-/* Bubbles is light-first by design: no automatic dark-mode colour flip. */
+/* ============================================================
+   Night look: the dark teal of the landing page, everywhere.
+   ============================================================ */
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+
+  --bubbles-pink: #FF8AD0;
+  --bubbles-pink-ink: #5CF3FF;       /* primary fill and accent text; on it: --color-text-on-brand */
+  --bubbles-pink-deep: #A9F9FF;
+  --bubbles-grape: #A39AFF;
+  --bubbles-grape-deep: #C9C2FF;
+  --bubbles-sun: #FFC24B;
+  --bubbles-sun-deep: #FFD98A;
+  --bubbles-mint: #86F0BE;
+  --bubbles-mint-deep: #9AF3C9;
+  --bubbles-sky: #6EC1FF;
+  --bubbles-sky-deep: #A6DAFF;
+  --bubbles-peach: #FFB48F;
+  --bubbles-peach-deep: #FFCDB5;
+  --bubbles-urgent: #FF8A95;
+  --bubbles-caution: #FFC24B;
+  --bubbles-lilac: #123349;
+  --bubbles-gold-line: #6B5A2E;
+
+  --bubbles-ink: #E6F3FF;
+  --bubbles-ink-soft: #A5B8CC;
+  --bubbles-ink-faint: #8DA2B8;
+  --bubbles-blush: #050A12;
+  --bubbles-white: #0A1422;
+  --bubbles-line: #172842;
+  --bubbles-line-strong: #27425F;
+
+  --tint-pink: #0C2836;
+  --tint-grape: #1B1A3B;
+  --tint-sun: #2B2310;
+  --tint-mint: #0D2A22;
+  --tint-sky: #0E2439;
+  --tint-peach: #2C1D18;
+  --tint-urgent: #3A131B;
+
+  --color-surface-soft: #0E1A2B;
+  --color-border-strong: #355574;
+  --color-overlay: rgba(5, 10, 18, 0.92);
+  --color-overlay-strong: rgba(5, 10, 18, 0.97);
+  --color-text-on-brand: #021219;
+  --color-text-inverse: #021219;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 24px 56px rgba(0, 0, 0, 0.5);
+  --shadow-inner: inset 0 1px 0 rgba(140, 220, 255, 0.08);
+}
+
+/* Urgent and caution fills keep a dark fill under white text at night too: safety blocks look the same in both looks. */
+:root[data-appearance="dark"] .bg-bubbles-urgent { background-color: #B4202F; }
+:root[data-appearance="dark"] .bg-bubbles-caution { background-color: #8F4300; }
 
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
@@ -356,22 +415,21 @@
 
 /* ============================================================
    PEARL JOURNAL (renovation plan 10.2)
-   New names for the calmer system. The old --bubbles-* names stay as the working palette during the migration;
-   screens move to these one by one (components/pearl/*). Pearl neutrals carry the page, pink is the one accent,
-   violet only means "Bubbles noticed". Domain colours live inside data marks, beside a text label.
+   Names used by components/pearl/*, each one an alias of the palette above so both looks reach them. Pink is the accent
+   (cyan at night), violet only means "Bubbles noticed". Domain colours live inside data marks, beside a text label.
    ============================================================ */
 :root {
-  --paper: #FBF8F6;
-  --paper-raised: #FFFFFF;
-  --ink: #1E1B2E;
-  --ink-soft: #5E5873;          /* 6.7:1 on paper */
-  --hairline: #E7E0EC;
-  --brand: #D6246F;             /* white text 4.9:1 */
-  --brand-soft: #FFE3EF;        /* selected states only */
-  --mind: #6B46D6;              /* "Bubbles noticed" moments, links */
-  --gold-line: #E3C58C;         /* hairline flourishes only */
-  --urgent: #B42318;
-  --caution: #B45309;
+  --paper: var(--bubbles-blush);
+  --paper-raised: var(--bubbles-white);
+  --ink: var(--bubbles-ink);
+  --ink-soft: var(--bubbles-ink-soft);
+  --hairline: var(--bubbles-line);
+  --brand: var(--bubbles-pink-ink);
+  --brand-soft: var(--tint-pink);
+  --mind: var(--bubbles-grape);           /* "Bubbles noticed" moments, links */
+  --gold-line: var(--bubbles-gold-line);
+  --urgent: var(--bubbles-urgent);
+  --caution: var(--bubbles-caution);
 
   --mark-sleep: #7C6CF0;
   --mark-mood: #F08A5D;
@@ -384,41 +442,6 @@
   --pearl-radius-m: 14px;
   --pearl-radius-l: 20px;
   --pearl-shadow-sheet: 0 -8px 40px rgba(30, 27, 46, 0.14);
-}
-
-/* ============================================================
-   PEARL v2: the quiet ground (renovation, 2026-10-25)
-   A warm pearl page, neutral hairlines, deep plum ink, one pink accent used on actions only, soft neutral shadows, and no glows. These
-   come after the first palette so they win; the dusk theme below re-points them again for Heart-to-heart.
-   ============================================================ */
-:root {
-  --bubbles-blush: #FAF8F5;
-  --bubbles-line: #ECE7E1;
-  --bubbles-line-strong: #DDD6CE;
-  --bubbles-lilac: #EDE8F4;
-  --bubbles-ink: #1E1B2E;
-  --bubbles-ink-soft: #57516A;
-  --bubbles-ink-faint: #706A7D;
-  --color-border-strong: #CFC7BE;
-  --color-surface-soft: #FDFCFA;
-  --color-overlay: rgba(250, 248, 245, 0.92);
-  --color-overlay-strong: rgba(250, 248, 245, 0.97);
-  --paper: #FAF8F5;
-  --hairline: #E8E2DB;
-  --shadow-sm: 0 1px 2px rgba(30, 27, 46, .04), 0 4px 12px rgba(30, 27, 46, .04);
-  --shadow-md: 0 8px 24px rgba(30, 27, 46, .06);
-  --shadow-lg: 0 16px 40px rgba(30, 27, 46, .08);
-  --shadow-xl: 0 24px 56px rgba(30, 27, 46, .10);
-  --tint-pink: #FBEEF3;
-  --tint-grape: #F1EEF8;
-  --tint-sun: #FBF4DC;
-  --tint-mint: #E8F6F0;
-  --tint-sky: #EAF3FA;
-  --tint-peach: #FBEFE8;
-  --tint-urgent: #FBE8EA;
-  --shadow-glow-brand: none;
-  --shadow-glow-accent: none;
-  --shadow-glow-success: none;
 }
 
 /* Heart-to-heart and the Orbit hero: a late-night conversation, clearly different from Talk. Scoped, never app-wide.
@@ -463,7 +486,6 @@
   background: var(--dusk-bg);
   color: var(--dusk-text);
 }
-.dusk .font-display { font-family: var(--font-fraunces), Georgia, serif; }
 @media (prefers-reduced-motion: reduce) {
   .bubbles-drift, .pearl-rise { animation: none !important; transition: none !important; }
 }
@@ -472,8 +494,8 @@
 .pearl-page { margin: 0 auto; padding: 8px 0 64px; max-width: 720px; color: var(--ink); }
 .pearl-page.wide { max-width: 1120px; }
 .pearl-eyebrow { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; }
-.pearl-title { margin: 6px 0 0; font-family: var(--font-fraunces), Georgia, serif; font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; font-weight: 500; color: var(--ink); }
-.pearl-lede { margin: 14px 0 0; font-family: var(--font-fraunces), Georgia, serif; font-style: italic; font-size: 1.2rem; line-height: 1.5; color: var(--ink); max-width: 38ch; }
+.pearl-title { margin: 6px 0 0; font-family: var(--font-display); font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; font-weight: 500; color: var(--ink); }
+.pearl-lede { margin: 14px 0 0; font-size: 1.125rem; line-height: 1.5; color: var(--ink); max-width: 38ch; }
 .pearl-section { margin-top: 36px; }
 .pearl-section > .pearl-eyebrow { margin-bottom: 4px; }
 .pearl-rows { margin: 0; padding: 0; list-style: none; }
@@ -486,14 +508,14 @@
 .pearl-chevron { flex: 0 0 auto; color: var(--ink-soft); }
 .pearl-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--paper-raised);
   color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
-.pearl-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.pearl-btn.primary { background: var(--brand); border-color: var(--brand); color: var(--color-text-on-brand); }
 .dusk .pearl-btn.primary { color: #1B1626; }
 .pearl-btn:disabled { opacity: 0.55; cursor: default; }
 .pearl-link { background: none; border: 0; padding: 4px 2px; min-height: 44px; color: var(--mind); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .pearl-gap { margin: 0; padding: 18px 0; color: var(--ink-soft); }
 .pearl-quote { margin: 18px 0 0; padding: 2px 0 2px 16px; border-left: 2px solid var(--gold-line); }
 .pearl-quote-tone { margin: 0 0 4px; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; }
-.pearl-quote-text { margin: 0; font-family: var(--font-fraunces), Georgia, serif; font-size: 1.125rem; line-height: 1.5; color: var(--ink); }
+.pearl-quote-text { margin: 0; font-size: 1.125rem; line-height: 1.5; color: var(--ink); }
 .pearl-quote-why { margin: 6px 0 0; font-size: 0.875rem; color: var(--ink-soft); }
 .pearl-note { margin: 10px 0 0; font-size: 0.9375rem; color: var(--ink-soft); }
 .pearl-field { display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: var(--pearl-radius-m); border: 1px solid var(--hairline); background: var(--paper-raised);
@@ -511,7 +533,7 @@
 @keyframes bubbles-drift { from { transform: translateY(0); } to { transform: translateY(-5px); } }
 .pearl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pearl-chip { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-.pearl-chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: #1E1B2E; }
+.pearl-chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--ink); }
 .dusk .pearl-chip[aria-pressed="true"] { background: #3B2F52; border-color: var(--dusk-accent); color: var(--dusk-text); }
 /* A word the draft studio underlines: a wavy line, not a colour alarm, so it reads as "look here" and never as "wrong". */
 .pearl-flag { background: transparent; color: inherit; text-decoration: underline wavy; text-decoration-color: var(--brand); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
@@ -523,13 +545,13 @@
 .pearl-bubble-svg { --s: 1; animation: pearl-float 7s ease-in-out infinite; transform: translateY(var(--drift, 0px)) scale(var(--s)); transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); overflow: visible; }
 .pearl-bubble:hover .pearl-bubble-svg, .pearl-bubble:focus-visible .pearl-bubble-svg { --s: 1.07; }
 .pearl-bubble:active .pearl-bubble-svg { --s: 0.97; }
-.pearl-bubble-value { font-family: var(--font-fraunces), Georgia, serif; font-size: 0.78rem; font-weight: 600; fill: var(--ink); }
+.pearl-bubble-value { font-size: 0.78rem; font-weight: 600; fill: var(--ink); }
 .pearl-bubble-label { font-size: 0.8125rem; font-weight: 600; }
 .pearl-bubble-gap { font-size: 0.75rem; color: var(--ink-soft); }
 .pearl-thread { padding: 18px 0; border-bottom: 1px solid var(--hairline); }
 .pearl-thread-ends { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--ink-soft); }
 .pearl-thread-ends i { flex: 1; border-top: 1.5px dotted var(--gold-line); }
-.pearl-thread-text { margin: 8px 0 0; font-family: var(--font-fraunces), Georgia, serif; font-size: 1.125rem; line-height: 1.5; }
+.pearl-thread-text { margin: 8px 0 0; font-size: 1.125rem; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .pearl-bubble-svg { transition: none; animation: none !important; } }
 .pearl-log { margin-top: 32px; }
 .pearl-log-row { display: flex; gap: 10px; margin-top: 8px; }
@@ -559,7 +581,7 @@
 h1, h2, h3 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
 .pearl-bubble-value, [class*="font-display"] { font-variant-numeric: lining-nums tabular-nums; }
-.pearl-skip { position: absolute; left: 12px; top: -64px; z-index: 90; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; transition: top 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+.pearl-skip { position: absolute; left: 12px; top: -64px; z-index: 90; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: var(--paper); font-weight: 600; transition: top 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 .pearl-skip:focus { top: 12px; }
 
 /* ============================================================
@@ -631,41 +653,41 @@ p, li { text-wrap: pretty; }
 [data-theme="scan-day"],
 :root[data-appearance="light"] [data-theme="scan-auto"] {
   color-scheme: light;
-  --scan-bg: #F3F6F9;
-  --scan-deep: #F6F9FB;
+  --scan-bg: #FFF5F9;
+  --scan-deep: #FFFBFD;
   --scan-surface: #FFFFFF;
-  --scan-raised: #F8FAFC;
-  --scan-line: rgba(0, 119, 163, 0.16);
-  --scan-line-strong: rgba(0, 119, 163, 0.34);
-  --scan-ink: #0B1626;
-  --scan-muted: #4F6276;
-  --scan-accent: #0077A3;
+  --scan-raised: #FFF0F6;
+  --scan-line: rgba(214, 36, 111, 0.14);
+  --scan-line-strong: rgba(214, 36, 111, 0.32);
+  --scan-ink: #2B1A3F;
+  --scan-muted: #5E4E73;
+  --scan-accent: #BE1D62;
   --scan-on-accent: #FFFFFF;
-  --scan-ice: #00607F;
-  --scan-blue: #1F5FD1;
-  --scan-pink: #C2477F;
-  --scan-pink-hot: #C2477F;
-  --scan-watch: #8A5A00;
-  --scan-urgent: #C42B3B;
-  --scan-gap: #6B7C90;
+  --scan-ice: #A8155A;
+  --scan-blue: #6A45F5;
+  --scan-pink: #D6418A;
+  --scan-pink-hot: #FF5FA2;
+  --scan-watch: #7A5300;
+  --scan-urgent: #B81F30;
+  --scan-gap: #7A6B8C;
   --scan-hi: #FFFFFF;
-  --scan-sleep: #6A4FD6;
-  --scan-mood: #B5521F;
-  --scan-water: #0F6FB0;
-  --scan-move: #0B7A52;
-  --scan-cycle: #C0357F;
-  --scan-fitness: #5F7A0A;
-  /* Neon becomes ink: crisp lines, no glow, no aurora. */
+  --scan-sleep: #5B3FD0;
+  --scan-mood: #A8481A;
+  --scan-water: #11589A;
+  --scan-move: #0D6B52;
+  --scan-cycle: #A8155A;
+  --scan-fitness: #4F6600;
+  /* By day, neon becomes ink: crisp lines, no glow, no aurora. */
   --scan-glow: none;
   --scan-neon: var(--scan-ice);
   --scan-neon-fringe: 0 0 0 transparent;
-  --scan-shade: 0 6px 16px -8px rgba(0, 90, 130, 0.35);
+  --scan-shade: 0 8px 18px -8px rgba(214, 36, 111, 0.35);
   --scan-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.9);
   --scan-aurora: 0;
-  --scan-grain: 0.035;
-  --scan-steel-hi: #AEB6C4;
-  --scan-steel-mid: #5A6372;
-  --scan-steel-lo: #2A303A;
-  --scan-film: conic-gradient(from 200deg, #C2477F, #A8791A, #0B7A52, #0F6FB0, #6A4FD6, #C2477F);
+  --scan-grain: 0;
+  --scan-steel-hi: #F4C9DD;
+  --scan-steel-mid: #B5769A;
+  --scan-steel-lo: #6E3F5C;
+  --scan-film: conic-gradient(from 200deg, #FF5FA2, #FFC83D, #22C39A, #1F7FD6, #8B6BF5, #FF5FA2);
   --scan-film-alpha: 0.7;
 }

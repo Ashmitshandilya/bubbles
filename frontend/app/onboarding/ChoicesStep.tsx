@@ -5,7 +5,7 @@ import type { ConsentPurpose } from "../lib/consents";
 /** The purposes the setup offers. Partner sharing and community are asked where they are used, never here. */
 export const OFFERED_PURPOSES = ["ai_chat_processing", "health_memory_from_chat", "push_notifications", "email_reminders"] as const;
 
-const BUTTON = "bubbles-press bubbles-glow inline-flex min-h-[56px] items-center justify-center rounded-full bg-bubbles-pink-ink px-8 text-[1.0625rem] font-extrabold text-white disabled:cursor-wait disabled:opacity-70";
+const BUTTON = "bubbles-press bubbles-glow inline-flex min-h-[56px] items-center justify-center rounded-full bg-bubbles-pink-ink px-8 text-[1.0625rem] font-extrabold text-on-brand disabled:cursor-wait disabled:opacity-70";
 const NEUTRAL = "bubbles-press inline-flex min-h-[52px] items-center justify-center rounded-full border border-line bg-surface px-6 font-extrabold text-ink-soft disabled:opacity-70";
 
 /**

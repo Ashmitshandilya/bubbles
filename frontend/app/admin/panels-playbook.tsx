@@ -48,7 +48,7 @@ function EntryRow({ entry, onDone }: { entry: Entry; onDone: () => void }) {
       <textarea id={`pb-${entry.id}`} className="pearl-field" rows={3} maxLength={700} value={text} onChange={(e) => setText(e.target.value)} disabled={entry.status === "retired"} />
       {error && <p role="alert" className="m-0 text-body-sm font-bold text-bubbles-urgent">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        {entry.status !== "retired" && <button type="button" disabled={busy || !text.trim()} onClick={() => void send("approve")} className={`${ACT} border-bubbles-pink-ink bg-bubbles-pink-ink text-white`}>{entry.status === "approved" ? "Save edit" : "Approve"}</button>}
+        {entry.status !== "retired" && <button type="button" disabled={busy || !text.trim()} onClick={() => void send("approve")} className={`${ACT} border-bubbles-pink-ink bg-bubbles-pink-ink text-on-brand`}>{entry.status === "approved" ? "Save edit" : "Approve"}</button>}
         {entry.status !== "retired" && <button type="button" disabled={busy} onClick={() => void send("retire")} className={`${ACT} border-line-strong bg-surface`}>Retire</button>}
       </div>
     </li>

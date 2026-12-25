@@ -53,7 +53,7 @@ function BodyMapOff() {
       <p className="mt-2 text-body text-muted">
         Your setup says Bubbles should not show a body map for you. Everything else in Bubbles works the same. You can change this any time.
       </p>
-      <Link href="/onboarding?edit=1" className="bubbles-press bubbles-glow mt-5 inline-flex min-h-[52px] items-center rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-white no-underline">
+      <Link href="/onboarding?edit=1" className="bubbles-press bubbles-glow mt-5 inline-flex min-h-[52px] items-center rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-on-brand no-underline">
         Change my setup
       </Link>
     </section>

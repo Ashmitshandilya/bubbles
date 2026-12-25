@@ -170,7 +170,7 @@ export function OrganPanel({ organ }: { organ: Organ | null }) {
         <button
           type="button"
           onClick={() => router.push(askHref(organ.chatPrompt))}
-          className="bubbles-press bubbles-glow inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-white"
+          className="bubbles-press bubbles-glow inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-on-brand"
         >
           Ask Bubbles about this
         </button>

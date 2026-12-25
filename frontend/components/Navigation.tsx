@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AskBubbles } from "./AskBubbles";
 import { NotificationBell } from "./wellness/NotificationBell";
+import { ThemeToggle } from "./ThemeToggle";
 import { BubblesMascot } from "./BubblesMascot";
 import { useApi, useExperience } from "./Providers";
 import { filterSections } from "../app/lib/experience";
@@ -378,7 +379,7 @@ export function MobileNav() {
               href={talk.href}
               aria-label="Talk to Bubbles"
               aria-current={current?.id === "talk" ? "page" : undefined}
-              className="bubbles-press -mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-bubbles-pink-ink text-white no-underline bubbles-glow"
+              className="bubbles-press -mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-bubbles-pink-ink text-on-brand no-underline bubbles-glow"
             >
               <NavIcon id="companion" size={26} />
             </Link>
@@ -431,6 +432,7 @@ export function Header({
             {/* The sidebar shows it from lg up */}
             <span className="hidden sm:inline-flex lg:hidden"><StatusLine apiStatus={apiStatus} /></span>
             <VeilToggle />
+            <ThemeToggle className="bubbles-press flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-default" />
             {/* Opens the Ask Bubbles palette (AskBubbles.tsx); large screens use its floating button and Ctrl K instead. */}
             <button
               type="button"
@@ -526,7 +528,7 @@ function OfflineBanner({ title, message, onRetry }: { title: string; message: st
                 setManual(false);
               }
             }}
-            className={`${BANNER_BUTTON} bg-bubbles-pink-ink text-white bubbles-glow`}
+            className={`${BANNER_BUTTON} bg-bubbles-pink-ink text-on-brand bubbles-glow`}
           >
             Try again now
           </button>

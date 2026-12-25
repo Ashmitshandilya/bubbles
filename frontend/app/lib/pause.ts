@@ -1,9 +1,9 @@
 /**
  * "Pause motion" (WCAG 2.2.2: moving content that lasts more than five seconds needs a way to stop it).
  *
- * One attribute, `<html data-paused>`, is read by everything that moves on its own clock (the bubbles' drift, the body's slow turn, the
- * marquee, the aurora); scrolling still scrubs the story, because that motion belongs to the visitor. The choice is remembered in
- * localStorage, and every access is guarded because storage can be missing or throw (private windows, blocked site data).
+ * One attribute, `<html data-paused>`, is read by everything in the Night Scan kit that moves on its own clock.
+ * The choice is remembered in localStorage, and every access is guarded because storage can be missing or throw
+ * (private windows, blocked site data).
  */
 export const PAUSE_STORAGE_KEY = "bubbles-pause-motion";
 

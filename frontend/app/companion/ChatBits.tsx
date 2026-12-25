@@ -425,7 +425,7 @@ function ConsentCard({
         recent entries) go to an outside AI model.
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onAllow} disabled={busy} className={`${same} bg-bubbles-pink-ink text-white`}>
+        <button type="button" onClick={onAllow} disabled={busy} className={`${same} bg-bubbles-pink-ink text-on-brand`}>
           {busy ? "Saving..." : "Yes, allow and continue"}
         </button>
         <button type="button" onClick={onDecline} disabled={busy} className={`${same} border-2 border-bubbles-pink-ink bg-surface text-bubbles-pink-ink`}>
@@ -731,7 +731,7 @@ export function ConversationList({
       <button
         type="button"
         onClick={onNew}
-        className="bubbles-press flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-4 text-body font-extrabold text-white bubbles-glow"
+        className="bubbles-press flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-4 text-body font-extrabold text-on-brand bubbles-glow"
       >
         <Icon d={ICONS.plus} strokeWidth={2.6} />
         New chat

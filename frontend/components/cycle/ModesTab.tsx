@@ -67,7 +67,7 @@ export function ModesTab() {
                 <li key={m.id}>
                   <label className={CHOICE_CARD}>
                     <input type="radio" name="cycle-mode" className="sr-only" checked={d.mode === m.id} onChange={() => change({ mode: m.id })} />
-                    <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-sm font-extrabold ${d.mode === m.id ? "border-bubbles-pink-ink bg-bubbles-pink-ink text-white" : "border-line-strong"}`}>
+                    <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-sm font-extrabold ${d.mode === m.id ? "border-bubbles-pink-ink bg-bubbles-pink-ink text-on-brand" : "border-line-strong"}`}>
                       {d.mode === m.id ? "✓" : ""}
                     </span>
                     <span>
