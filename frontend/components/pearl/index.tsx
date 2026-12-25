@@ -113,7 +113,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   );
 }
 
-/** Two soft bubbles joined by a dotted path: you, and someone in your orbit. Static under reduced motion. */
+/** Two soft bubbles joined by a dotted path: you, and someone in your orbit. Still. */
 export function TwoBubbles({ you = "you", other, paired }: { you?: string; other?: string | null; paired: boolean }) {
   return (
     <svg viewBox="0 0 320 120" role="img" aria-label={paired && other ? `You and ${other}` : "You, and the people in your orbit"} style={{ width: "100%", maxWidth: 360, height: "auto", marginTop: 22 }}>
@@ -121,8 +121,8 @@ export function TwoBubbles({ you = "you", other, paired }: { you?: string; other
         <radialGradient id="pj-b1" cx="35%" cy="30%" r="75%"><stop offset="0%" stopColor="#fff" stopOpacity="0.85" /><stop offset="45%" stopColor="#E9C98B" stopOpacity="0.28" /><stop offset="100%" stopColor="#B8A2FF" stopOpacity="0.35" /></radialGradient>
         <radialGradient id="pj-b2" cx="35%" cy="30%" r="75%"><stop offset="0%" stopColor="#fff" stopOpacity="0.85" /><stop offset="45%" stopColor="#FFB5D2" stopOpacity="0.3" /><stop offset="100%" stopColor="#B8A2FF" stopOpacity="0.35" /></radialGradient>
       </defs>
-      <g className="bubbles-drift"><circle cx="70" cy="60" r="44" fill="url(#pj-b1)" stroke="currentColor" strokeOpacity="0.35" /></g>
-      <g className="bubbles-drift" style={{ animationDelay: "-4s" }}>
+      <g><circle cx="70" cy="60" r="44" fill="url(#pj-b1)" stroke="currentColor" strokeOpacity="0.35" /></g>
+      <g>
         <circle cx="250" cy="60" r="38" fill={paired ? "url(#pj-b2)" : "none"} stroke="currentColor" strokeOpacity={paired ? 0.35 : 0.5} strokeDasharray={paired ? undefined : "4 5"} />
       </g>
       <path d="M118 60 C 150 40, 170 80, 208 60" fill="none" stroke="#E3C58C" strokeWidth="1.5" strokeDasharray="2 7" strokeLinecap="round" opacity={paired ? 1 : 0.5} />

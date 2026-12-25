@@ -27,9 +27,6 @@ const LINK = "font-extrabold text-bubbles-pink-ink underline underline-offset-2"
 export default function AndroidPage() {
   return (
     <main className="relative min-h-dvh overflow-hidden bg-blush px-5 py-10">
-      <div className="bubbles-drift pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-tint-pink" aria-hidden="true" />
-      <div className="bubbles-drift-slow pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-tint-grape" aria-hidden="true" />
-
       <div className="relative z-base mx-auto flex w-full max-w-[640px] flex-col gap-6 bubbles-rise">
         <Link href="/" className="self-start text-body-sm font-extrabold text-bubbles-pink-ink">
           <span aria-hidden="true">← </span>Back to Bubbles

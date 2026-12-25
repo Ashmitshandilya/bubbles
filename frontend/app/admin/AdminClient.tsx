@@ -151,7 +151,7 @@ export function AdminClient() {
   return (
     <AdminContext.Provider value={ctx}>
       <div className="min-h-dvh bg-blush text-ink">
-        <header className="sticky top-0 z-20 border-b border-soft bg-blush/90 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-soft bg-blush">
           <div className="mx-auto flex max-w-content items-center gap-3 px-4 py-3 sm:px-8">
             <BubblesMascot size={36} mood="calm" animated={false} />
             <p className="m-0 whitespace-nowrap font-display text-h4 sm:text-h3">Bubbles admin</p>
