@@ -226,7 +226,14 @@ MOVES_TEXT = {
     "careful": "use careful wording: say what can and cannot be told from this, no false reassurance, and when a clinician is the right next step",
     "plan_steps": "give a small, concrete plan for the next few days, no more than three steps",
     "acknowledge": "acknowledge it was logged or understood, in one short line",
+    "ask_list": "ask the questions they asked for (the number they said, at most 10), numbered, one short line each; then list the answer options once, as a) b) c) d), "
+                "for all of them; then one line on how to answer, for example: d b a c. Say once, in a few words, that this is not a diagnosis",
+    "summarise_answers": "say in a few short lines what stands out and what seems okay, using only their paired answers; no score, no level, no diagnosis; then one small next step",
+    "repair": "say sorry in a few words, find in RECENT CONVERSATION what they asked or said, and answer that now; do not ask what they want to know or what is on their mind",
+    "take_answer": "they are answering your last question: respond to what that answer means for them; do not ask it again and do not ask what is on their mind",
 }
+# What a message is next to the last reply (follow_up.py) settles the plan: these needs are not guessed from the words alone.
+FOLLOW_MOVES = {"quiz": ["ask_list"], "answers": ["summarise_answers"], "repair": ["repair"], "answering": ["take_answer"]}
 
 
 @dataclass
@@ -270,7 +277,12 @@ class Plan:
             lines.append("They are asking whether something is normal or serious: no false reassurance, no diagnosis, say what a clinician could tell them.")
         if self.need in ("info", "check", "plan"):
             lines.append("If the information is not in what you were given, say that in one line and offer the next step instead of guessing.")
-        lines.append("Ask at most one question in the whole reply.")
+        if self.need == "quiz":
+            lines.append("They asked for several questions, so this one reply may be longer and ask more than one: this overrides the usual length and one-question rules.")
+        else:
+            if self.need == "answers":
+                lines.append("This reply may be a little longer than usual, up to six short lines.")
+            lines.append("Ask at most one question in the whole reply.")
         return "\n".join(lines)
 
 
@@ -303,10 +315,13 @@ def _moves(need: str, stage: str, *, sure: bool, ask_clarify: bool, other_side_o
 
 
 def make_plan(text: Any, *, relationship: bool, hint: str | None = None, prev: dict[str, Any] | None = None, user_turns: int = 1, has_log: bool = False,
-              card: bool = False, lang: str = "en", style: str | None = None, has_fact: bool = False) -> Plan:
+              card: bool = False, lang: str = "en", style: str | None = None, has_fact: bool = False, kind: str | None = None) -> Plan:
     """The plan for one reply. ``hint`` is a chip ("listen", "think", "say") the person chose; ``prev`` is the thread's saved state; ``style`` is the need this
     person usually brings (the Person Model, only when it is known well), used only to settle a message whose own words do not say."""
     prev = prev or {}
+    # A request to agree with a label, or a judgement about someone, keeps the ordinary plan and its guards even when it also answers a question.
+    if kind in FOLLOW_MOVES and not (relationship and (label_request(text) or _JUDGING.search(normalized(text)))):
+        return Plan(need=kind, stage=next_stage(prev.get("stage"), kind, text, user_turns=user_turns), moves=list(FOLLOW_MOVES[kind]), sure=True, lang=lang)
     chosen_need = HINTS.get(str(hint or prev.get("need_hint") or "")) if relationship else None
     need, sure = infer_need(text, relationship=relationship, has_log=has_log, has_fact=has_fact)
     if relationship and chosen_need:
