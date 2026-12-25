@@ -435,6 +435,14 @@ export type ChatBlock =
   | { kind: "paragraph"; text: string }
   | { kind: "list"; ordered: boolean; items: string[]; start?: number };
 
+/** A list written on one line ("Try: • one • two", as older saved replies have it) becomes one line a bullet. */
+function unfoldBullets(line: string): string[] {
+  const [lead, ...rest] = line.trim().split(/\s+•\s+/);
+  // One dot inside a sentence is left alone unless what comes before it opens a list.
+  if (rest.length === 0 || (rest.length === 1 && !/^•|:$/.test(lead))) return [line];
+  return [lead, ...rest.map((item) => `• ${item}`)];
+}
+
 export function parseChatMarkdown(text: string): ChatBlock[] {
   const blocks: ChatBlock[] = [];
   let para: string[] = [];
@@ -442,7 +450,7 @@ export function parseChatMarkdown(text: string): ChatBlock[] {
     if (para.length) blocks.push({ kind: "paragraph", text: para.join("\n") });
     para = [];
   };
-  for (const raw of String(text ?? "").split(/\r?\n/)) {
+  for (const raw of String(text ?? "").split(/\r?\n/).flatMap(unfoldBullets)) {
     const line = raw.trim();
     const heading = /^#{1,6}\s+(.+)$/.exec(line);
     const item = /^(?:[-*•]|(\d+)[.)])\s+(.+)$/.exec(line);
