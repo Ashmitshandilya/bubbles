@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 data class TourStep(val title: String, val body: String)
 

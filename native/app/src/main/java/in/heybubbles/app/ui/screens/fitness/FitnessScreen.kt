@@ -36,7 +36,6 @@ import `in`.heybubbles.app.data.fmtNum
 import `in`.heybubbles.app.data.num
 import `in`.heybubbles.app.data.obj
 import `in`.heybubbles.app.data.str
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /** Fitness inside the app: a hub and its pages. Every number comes from the server; every safety rule is the server's. */
 @Composable

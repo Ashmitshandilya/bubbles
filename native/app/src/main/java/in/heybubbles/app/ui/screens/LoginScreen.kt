@@ -62,7 +62,6 @@ import `in`.heybubbles.app.data.AuthRules
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.components.CheckRow
 import `in`.heybubbles.app.ui.components.Mascot
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 enum class AuthMode(val tab: String, val action: String) {
     SignIn("Sign in", "Sign in"), SignUp("Create account", "Create my account"), Reset("Forgot password", "Send me a link")

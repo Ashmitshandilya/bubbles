@@ -79,7 +79,6 @@ import `in`.heybubbles.app.data.ScreenKind
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.Mascot
-import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

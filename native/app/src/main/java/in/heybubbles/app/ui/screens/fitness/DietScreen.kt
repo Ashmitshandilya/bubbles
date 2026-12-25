@@ -35,7 +35,6 @@ import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.ChoiceChips
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /** A week of meals built by the server from the person's numbers, food style and allergies; the app shows it, swaps a meal, and lists groceries. */
 @Composable

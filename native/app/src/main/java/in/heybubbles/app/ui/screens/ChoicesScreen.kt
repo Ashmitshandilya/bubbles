@@ -45,7 +45,6 @@ import `in`.heybubbles.app.data.Purpose
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.components.BackLink
 import `in`.heybubbles.app.ui.components.ScreenTitle
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 data class ChoicesState(
     val loading: Boolean = true,

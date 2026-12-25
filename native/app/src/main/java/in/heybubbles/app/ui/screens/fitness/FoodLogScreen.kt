@@ -37,7 +37,6 @@ import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.data.strs
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.ChoiceChips
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 private val MEALS = listOf("" to "Any", "breakfast" to "Breakfast", "lunch" to "Lunch", "dinner" to "Dinner", "snack" to "Snack")
 

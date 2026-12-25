@@ -48,7 +48,6 @@ import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
 import `in`.heybubbles.app.ui.screens.fitness.rememberSender
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /**
  * Partner sharing: the owner chooses, category by category, what ONE trusted person sees (default nothing), connects them with a one-time

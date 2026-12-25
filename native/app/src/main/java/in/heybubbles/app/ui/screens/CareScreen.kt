@@ -47,7 +47,6 @@ import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.components.BackLink
 import `in`.heybubbles.app.ui.components.Dot
 import `in`.heybubbles.app.ui.components.ScreenTitle
-import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.LocalDate
 
 data class PrepState(val loading: Boolean = false, val prep: VisitPrep? = null, val error: String? = null)

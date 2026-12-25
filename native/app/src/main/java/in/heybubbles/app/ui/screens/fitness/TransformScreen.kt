@@ -41,7 +41,6 @@ import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.CheckRow
 import `in`.heybubbles.app.ui.components.ChoiceChips
 import `in`.heybubbles.app.ui.components.FieldRow
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /** Pure rule the UI leans on: only these two server decisions may ever lead to a start button. Everything else is a refusal or an incomplete screen. */
 fun canStartTransform(decision: String?): Boolean = decision == "allowed" || decision == "allowed_with_cautions"

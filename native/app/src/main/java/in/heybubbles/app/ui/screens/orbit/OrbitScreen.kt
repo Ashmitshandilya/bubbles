@@ -71,7 +71,6 @@ import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
 import `in`.heybubbles.app.ui.screens.fitness.rememberSender
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /** The dusk look, with its own ground. */
 @Composable
@@ -134,7 +133,7 @@ private fun OrbitHome(api: Api, onHide: () -> Unit, go: (String) -> Unit) {
                     ListRow("Help me reply", subtitle = "Find the words") { go("reply") }
                     ListRow("Before I text them", subtitle = "Pause, then say it softly") { go("text") }
                     ListRow("Today's question", subtitle = if (h.obj("question")?.bool("answered") == true) "Answered" else "Waiting") { go("ritual") }
-                    ListRow("After a fight", "Repair") { go("fight") }
+                    ListRow("After a fight", subtitle = "Repair") { go("fight") }
                     ListRow("Understand them") { go("map") }
                 }
                 if (h.bool("weather_paused") == true) Text("Gentle nudges to your partner are paused for now. Nothing changes on their side.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

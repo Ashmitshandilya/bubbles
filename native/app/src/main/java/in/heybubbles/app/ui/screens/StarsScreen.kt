@@ -1,6 +1,5 @@
 package `in`.heybubbles.app.ui.screens
 
-import `in`.heybubbles.app.ui.theme.look
 import `in`.heybubbles.app.ui.components.ButtonKind
 import `in`.heybubbles.app.ui.components.PillButton
 import `in`.heybubbles.app.ui.components.Heading

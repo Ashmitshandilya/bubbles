@@ -34,7 +34,6 @@ import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.ui.components.BackLink
 import `in`.heybubbles.app.ui.components.ScreenTitle
 import `in`.heybubbles.app.ui.components.Skeleton
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /** What a server read looks like to a screen: still loading, failed (with plain words), or here. */
 sealed interface Load {

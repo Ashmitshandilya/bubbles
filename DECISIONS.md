@@ -15,6 +15,13 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-25 · Android app restyled to the Quit page's look, night and day
+- What:  the Kotlin app has one theme (night teal with cyan, the same layout in pink for day, the Orbit dusk kept) and one set of components used by every screen: page title with a lit label and a night glow, sections opened by a gradient line with no box, hairline rows, callouts with a colour bar, pill buttons and outlined chips. Fonts are now Anybody and Figtree, as on the website. Me has an Appearance choice (match my device, light, dark), kept on the phone only.
+- Why:   the owner asked for the whole site and the Android app in the Quit page's design.
+- Use:   one look across web and phone; a new screen uses the components and `look` colours instead of its own.
+- Where: `native/app/src/main/java/in/heybubbles/app/ui/{theme,components,screens}`, `data/Appearance.kt`, `res/font`.
+- Notes: no wording, server call or safety rule changed. Nothing animates that did not before; the ground is drawn once per screen size. The unmerged Android phase 7a branch (PR 139) has its own theme, which this replaces; its other features would be moved on top. Android cannot be built in cloud containers (the Android package host is blocked), so builds and screenshots are checked on GitHub Actions.
+
 ### 2026-12-25 · Phone layout fixes: app bar padding, the dock follows the profile, space under page tabs
 - What:  (1) The app bar used `px-gutter`, a class Tailwind 4 never built (no `--spacing-gutter` in `@theme`), so it had no side padding and its buttons touched the screen edge on every page; it now uses the page's own `px-4 sm:px-8` and is a little shorter on phones (`py-2`). `app/loading.tsx` had the same class. A new design-lint rule, `unknown-spacing`, fails on any named spacing class that `@theme` does not define. (2) The website's phone dock showed Cycle to a profile without cycle features unless Quit was in its menu; `webDockTabs` (tested) now picks Cycle, else Quit or Habits, else Mind, else Patterns, so the dock never offers a section the menu hides. (3) On Patterns, My health, Body map and other `HubPage` screens the page heading sat against the tab line; the tabs now have space under them and the page starts 8px higher on phones. (4) Talk on a phone: the "Message Bubbles" line above the box is for screen readers only (the box's placeholder says the same) until the length warning shows.
 - Why:   the owner asked for a slimmer, cleaner phone layout. Found by looking at every screen at Pixel 7 size on the preview pair.

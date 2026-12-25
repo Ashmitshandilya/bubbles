@@ -63,7 +63,6 @@ import `in`.heybubbles.app.data.strs
 import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 @Composable
 private fun statusColour(s: OrganStatus): Color = when (s) {

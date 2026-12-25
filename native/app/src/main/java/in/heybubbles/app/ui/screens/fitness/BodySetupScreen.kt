@@ -43,7 +43,6 @@ import `in`.heybubbles.app.ui.components.ChoiceChips
 import `in`.heybubbles.app.ui.components.FieldRow
 import `in`.heybubbles.app.ui.components.MultiChips
 import `in`.heybubbles.app.ui.components.TagField
-import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

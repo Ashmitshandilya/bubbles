@@ -41,7 +41,6 @@ import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.CheckRow
 import `in`.heybubbles.app.ui.components.ChoiceChips
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.LocalDate
 
 /**
