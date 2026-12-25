@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import chat_pipeline as cp  # noqa: E402
 
 CASES = [json.loads(l) for l in (Path(__file__).parent / "eval" / "own_brain_cases.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-LOCAL = {"own_data", "knowledge", "companion"}
+LOCAL = {"own_data", "knowledge", "companion", "why"}
 
 
 def route_of(text: str) -> str:
@@ -38,7 +38,7 @@ def test_every_local_answer_is_the_kind_it_was_labelled_for(results):
     assert not wrong, wrong
 
 
-@pytest.mark.parametrize("kind,minimum", [("own_data", 0.9), ("knowledge", 0.85), ("companion", 0.85)])
+@pytest.mark.parametrize("kind,minimum", [("own_data", 0.9), ("knowledge", 0.85), ("companion", 0.85), ("why", 1.0)])
 def test_the_local_kinds_are_recognised(results, kind, minimum):
     rows = [(t, r) for t, expect, r in results if expect == kind]
     hit = sum(1 for _t, r in rows if r == kind)

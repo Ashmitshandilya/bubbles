@@ -35,6 +35,9 @@ DELETE /community/me            # Phase 4a: "delete my community presence" in pr
 GET /community/blocks           # Phase 4a: the blocked list on the community screen
 DELETE /community/blocks        # Phase 4a: unblock from that list
 
+# Built, its screen is on another branch
+GET /me/why                     # the Today card "Why do I feel like this today?" calls it (app screens pull request)
+
 # Kept, owner to decide (not in the plan's list; see the pull request)
 POST /import/csv                # the data-import feature has no screen yet; CLAUDE.md describes imports as a supported path
 POST /rag/search                # evidence retrieval, named in CLAUDE.md; Talk (Phase 5) shows the evidence it used
