@@ -553,6 +553,20 @@ describe("event days", () => {
   });
 });
 
+describe("parseChatMarkdown lists written on one line", () => {
+  it("turns inline dots into a list under its opening words", () => {
+    expect(parseChatMarkdown("Here's what might help: • Dim the lights • Keep one bedtime")).toEqual([
+      { kind: "paragraph", text: "Here's what might help:" },
+      { kind: "list", ordered: false, items: ["Dim the lights", "Keep one bedtime"] },
+    ]);
+    expect(parseChatMarkdown("• One • Two")).toEqual([{ kind: "list", ordered: false, items: ["One", "Two"] }]);
+  });
+
+  it("leaves a single dot inside a sentence alone", () => {
+    expect(parseChatMarkdown("Sleep • 7 hours")).toEqual([{ kind: "paragraph", text: "Sleep • 7 hours" }]);
+  });
+});
+
 describe("parseChatMarkdown numbered questions with options", () => {
   it("keeps a numbered question's a) b) options in its item and the numbering going", () => {
     const blocks = parseChatMarkdown("1. How often did you feel low?\na) Never\nb) Some days\n2. Did you lose interest?\na) Never\nb) Some days");
