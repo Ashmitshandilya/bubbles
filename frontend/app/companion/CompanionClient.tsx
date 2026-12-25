@@ -942,11 +942,12 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                 {apiStatus === "offline" && (
                   <p className="m-0 px-1 text-chip font-semibold text-ink-soft">Chat needs a connection, so it cannot send offline. Your logs still save on this device.</p>
                 )}
-                <div className="flex items-baseline justify-between gap-3 px-1">
-                  <label htmlFor="bubbles-message" className="text-body-sm font-extrabold text-ink">
+                {/* On a phone the label is for screen readers only (the box's placeholder says the same) unless the length warning shows */}
+                <div className={`flex items-baseline justify-between gap-3 px-1 ${nearLimit ? "" : "max-sm:-mb-1.5"}`}>
+                  <label htmlFor="bubbles-message" className={`text-body-sm font-extrabold text-ink ${nearLimit ? "" : "max-sm:sr-only"}`}>
                     {mode === "orbit" ? "Tell Bubbles" : "Message Bubbles"}
                   </label>
-                  <span id="bubbles-message-hint" className={`text-chip font-semibold ${nearLimit ? "text-bubbles-urgent" : "text-ink-soft"}`}>
+                  <span id="bubbles-message-hint" className={`text-chip font-semibold ${nearLimit ? "text-bubbles-urgent" : "text-ink-soft max-sm:hidden"}`}>
                     {nearLimit ? (
                       `${input.length.toLocaleString()} / ${MAX_MESSAGE.toLocaleString()} characters`
                     ) : (

@@ -9,7 +9,7 @@ import { NotificationBell } from "./wellness/NotificationBell";
 import { BubblesMascot } from "./BubblesMascot";
 import { useApi, useExperience } from "./Providers";
 import { filterSections } from "../app/lib/experience";
-import { dockTabs } from "../app/lib/app-home";
+import { dockTabs, webDockTabs } from "../app/lib/app-home";
 import { isNativeApp } from "../lib/native";
 import { connectionBanner, reconnectStatus } from "../app/lib/connection";
 import { OfflineQueueNote } from "./OfflineQueueNote";
@@ -243,13 +243,6 @@ export function SectionTabs() {
   );
 }
 
-const MOBILE_TABS = [
-  { id: "today", label: "Today", href: "/dashboard", icon: "dashboard" },
-  { id: "cycle", label: "Cycle", href: "/cycle", icon: "cycle" },
-  { id: "talk", label: "Talk", href: "/companion", icon: "companion" },
-  { id: "track", label: "Track", href: "/sleep", icon: "activity" },
-] as const;
-
 /**
  * "More" sheet: every group and link. A native modal dialog, so the browser traps focus, Escape closes it,
  * the page behind is inert and focus returns to the More button. Links are 44px tall.
@@ -342,21 +335,15 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/**
- * Bottom tab bar for phones: Today, Fitness, Talk (centre), Cycle, More. `activeView`/`onNavigate` are accepted for
- * backward compatibility; navigation uses real links and the current URL.
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function MobileNav(_props: { activeView?: string; onNavigate?: (id: string) => void } = {}) {
+/** Bottom tab bar for phones: Today, a second tab that follows the profile (webDockTabs), Talk in the centre, Track, More. */
+export function MobileNav() {
   const pathname = usePathname() ?? "";
   const [moreOpen, setMoreOpen] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const { experience } = useExperience();
   const current = sectionFor(pathname);
-  // Android 2.0: a personal dock (Today, Body or Cycle or Mind, Talk, Track); the website keeps its fixed tabs.
-  // On the website the fixed tabs hold Cycle's slot for Quit when this profile has no Cycle and has Quit in the menu
-  const webTabs = experience && !experience.cycleVisible && experience.quit.shown ? MOBILE_TABS.map((t) => (t.id === "cycle" ? { id: "quit", label: experience.quit.name, href: "/quit", icon: "quit" } : t)) : MOBILE_TABS;
-  const tabs = isNativeApp ? dockTabs(experience) : webTabs;
+  // Android 2.0: a personal dock (Today, Body or Cycle or Mind, Talk, Track). The website's second tab follows the profile too.
+  const tabs = isNativeApp ? dockTabs(experience) : webDockTabs(experience);
   const onTab = tabs.some((tab) => (tab.href === "/body" ? pathname.startsWith("/body") : tab.id === current?.id));
   const tabLink = (item: (typeof tabs)[number]) => {
     const active = item.href === "/body" ? pathname.startsWith("/body") : current?.id === item.id && !(isNativeApp && pathname.startsWith("/body"));
@@ -431,7 +418,7 @@ export function Header({
   return (
     <>
       <header data-app-bar className="sticky top-0 z-sticky w-full border-b border-soft bg-blush/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-gutter py-3">
+        <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-8 sm:py-3">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/dashboard" className="lg:hidden -ml-1 flex h-11 w-11 shrink-0 items-center justify-center no-underline text-default" aria-label="Bubbles home">
               <BubblesMascot size={36} animated={false} />

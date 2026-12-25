@@ -38,8 +38,9 @@ export function HubPage({ title, children }: { title: string; children: ReactNod
       <div className="flex min-w-0 flex-1 flex-col">
         <Header apiStatus={apiStatus} currentPage={title} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
-        <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-6 sm:px-8 sm:pt-7">
-          <SectionTabs />
+        <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-4 sm:px-8 sm:pt-7">
+          {/* space under the tabs; the wrapper disappears when a section has no tabs */}
+          <div className="mb-5 empty:hidden"><SectionTabs /></div>
           {children}
         </main>
         <MobileNav />

@@ -11,6 +11,15 @@ describe("design lint", () => {
   });
 });
 
+describe("design lint spacing rule", () => {
+  it("flags a named spacing class Tailwind cannot build, and leaves numbers, auto and px alone", () => {
+    expect(lintSource(`<div className="mx-auto px-gutter py-3">`)).toEqual(["unknown-spacing"]);
+    expect(lintSource(`<div className="gap-page">`)).toEqual(["unknown-spacing"]);
+    expect(lintSource(`<div className="sm:px-gutter">`)).toEqual(["unknown-spacing"]);
+    expect(lintSource(`<div className="mx-auto mt-auto mb-px gap-x-4 px-4 sm:px-8 -mt-7 space-y-3">`)).toEqual([]);
+  });
+});
+
 describe("design lint emoji rule", () => {
   it("allows plain marks and flags real emoji", () => {
     expect(lintSource("<span>✓ ✕ ● ○</span>")).toEqual([]);
