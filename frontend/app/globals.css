@@ -186,6 +186,17 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
   color: var(--color-text);
 }
 
+/* The signed-in screens carry the landing page's still wash: two soft pools behind the page. Fixed and never animated. */
+.app-shell { position: relative; isolation: isolate; }
+.app-shell::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vmax 45vmax at 88% 6%, color-mix(in srgb, var(--bubbles-pink) 14%, transparent), transparent 70%),
+    radial-gradient(55vmax 45vmax at 4% 92%, color-mix(in srgb, var(--bubbles-grape) 11%, transparent), transparent 70%); }
+:root[data-appearance="dark"] .app-shell::before {
+  background:
+    radial-gradient(60vmax 45vmax at 88% 6%, color-mix(in srgb, var(--bubbles-pink-ink) 9%, transparent), transparent 70%),
+    radial-gradient(55vmax 45vmax at 4% 92%, color-mix(in srgb, var(--bubbles-sky) 9%, transparent), transparent 70%); }
+
 /* Square badge that holds the Bubbles mascot / initial */
 .bubbles-mark {
   display: inline-flex;
@@ -381,10 +392,6 @@ html[data-app-lock-away] [data-private] {
 .soap-pop-drop:nth-child(4n+5) { background: var(--bubbles-mint); }
 @keyframes soap-drop { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); } }
 @keyframes soap-ring { 0% { opacity: .9; transform: scale(.55); } 100% { opacity: 0; transform: scale(1.7); } }
-
-/* Reserve room under the floating Ask Bubbles button so the last rows of any page
-   can scroll clear of it instead of hiding beneath it. */
-body:has(.bubbles-ask-fab) main { padding-bottom: 7rem; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

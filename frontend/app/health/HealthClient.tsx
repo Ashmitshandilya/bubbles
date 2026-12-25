@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { BubblesMascot } from "../../components/BubblesMascot";
-import { ErrorCard, HubPage, Icon, Skeleton, TONE, useBubblesQuery, type Query, type Tone } from "../../components/hub/HubKit";
+import { CARD, ErrorCard, HubPage, Icon, Skeleton, TONE, useBubblesQuery, type Query, type Tone } from "../../components/hub/HubKit";
 import { readHealthSummary, type HealthSummary } from "../lib/api-adapters";
 import { formatWhen } from "../lib/dates";
 import { OrganTracker } from "./OrganTracker";
@@ -38,7 +38,7 @@ const CARE: Tracker[] = [
 
 export function HealthClient() {
   return (
-    <HubPage title="My health">
+    <HubPage title="Track">
       <HealthHub />
     </HubPage>
   );
@@ -48,8 +48,11 @@ function HealthHub() {
   const [summary, reload] = useBubblesQuery<unknown>("/health/summary");
 
   return (
-    <div className="space-y-10">
-      <h1 className="bubbles-rise text-h1 text-ink">My health</h1>
+    <div className="space-y-8">
+      <header className="bubbles-rise">
+        <h1 className="m-0 text-h1 text-ink">Track</h1>
+        <p className="m-0 mt-1 text-body text-muted">One tap to log. A day with nothing in it stays a gap.</p>
+      </header>
 
       <QuickLog items={DAILY} />
 
@@ -59,7 +62,7 @@ function HealthHub() {
 
       <TrackerGroup id="care-records" title="Care records" items={CARE} />
 
-      <details className="group border-b border-[color:var(--hairline)]">
+      <details className={`group ${CARD} px-5`}>
         <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 py-3 font-display text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
           Body systems
           <span className="transition-transform group-open:rotate-90"><Icon id="arrow" size={18} /></span>
@@ -89,7 +92,7 @@ function Overview({ summary, onRetry }: { summary: Query<unknown>; onRetry: () =
   const data: HealthSummary = readHealthSummary(summary.data);
   if (!data.entries) {
     return (
-      <div className="flex flex-wrap items-center gap-4 py-2">
+      <div className={`${CARD} flex flex-wrap items-center gap-4 p-5`}>
         <BubblesMascot size={56} mood="resting" animated={false} />
         <div className="min-w-0 flex-1">
           <p className="font-display text-h4 text-ink">Nothing logged yet</p>
@@ -106,11 +109,11 @@ function Overview({ summary, onRetry }: { summary: Query<unknown>; onRetry: () =
     { label: "Last logged", value: data.lastUpdate ? formatWhen(data.lastUpdate) : "No date", tone: "sky" },
   ];
   return (
-    <dl className="bubbles-stagger m-0 flex flex-col">
+    <dl className="bubbles-stagger m-0 grid grid-cols-2 gap-3 md:grid-cols-4">
       {tiles.map((tile) => (
-        <div key={tile.label} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-[color:var(--hairline)] py-3">
-          <dt className={`text-body-sm font-extrabold ${TONE[tile.tone].ink}`}>{tile.label}</dt>
-          <dd className="m-0 font-display text-h4 text-ink">{tile.value}</dd>
+        <div key={tile.label} className={`${CARD} flex min-w-0 flex-col gap-1 p-4`}>
+          <dt className={`text-body-sm font-semibold ${TONE[tile.tone].ink}`}>{tile.label}</dt>
+          <dd className="m-0 font-display text-h3 text-ink">{tile.value}</dd>
         </div>
       ))}
     </dl>
@@ -123,22 +126,14 @@ function TrackerGroup({ id, title, items }: { id: string; title: string; items: 
       <h2 id={`${id}-title`} className="text-h3 text-ink">
         {title}
       </h2>
-      <ul className="bubbles-stagger m-0 mt-3 flex list-none flex-col p-0">
+      <ul className="bubbles-stagger m-0 mt-3 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
         {items.map((item) => (
-          <li key={item.id}>
-            <Link
-              href={`/${item.id}`}
-              className="group flex items-center gap-3 border-b border-[color:var(--hairline)] py-3 no-underline"
-            >
+          <li key={item.id} className="min-w-0">
+            <Link href={`/${item.id}`} className={`${CARD} bubbles-lift flex h-full min-h-[64px] items-center gap-3 p-4 no-underline`}>
               <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${TONE[item.tone].bubble}`}>
                 <Icon id={item.id} />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-h4 text-ink">{item.title}</span>
-              </span>
-              <span className="mt-1 text-ink-faint transition-colors group-hover:text-bubbles-pink-ink">
-                <Icon id="arrow" size={18} />
-              </span>
+              <span className="min-w-0 flex-1 break-words font-display text-h4 text-ink">{item.title}</span>
             </Link>
           </li>
         ))}

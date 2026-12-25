@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Header, Sidebar, MobileNav, ApiAlert } from "../../../components/Navigation";
+import { Header, MobileNav, ApiAlert } from "../../../components/Navigation";
 import { useAuth, useApi, useExperience } from "../../../components/Providers";
 import { LoadingBubbles } from "../../../components/hub/HubKit";
 import { isSupabaseConfigured } from "../../../lib/supabase";
@@ -18,6 +18,7 @@ import { withoutLede, type Inbox } from "./inbox";
 import { Shortcuts } from "./Shortcuts";
 import type { Shortcut } from "./shortcuts";
 import { LastUpdatedCard } from "./LastUpdatedCard";
+import { WhyToday } from "./WhyToday";
 import { WrappedLine } from "./WrappedLine";
 import { pickLastUpdate } from "../../lib/data-sync";
 import { buildWeekRecap } from "./recap";
@@ -244,18 +245,16 @@ export function DashboardClient() {
     : null;
 
   return (
-    <div className="flex min-h-dvh bg-blush text-ink">
-      <Sidebar apiStatus={apiStatus} />
-      <div className="flex min-w-0 flex-1 flex-col">
+    <div className="app-shell flex min-h-dvh flex-col text-ink">
         <Header apiStatus={apiStatus} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
 
-        <main id="main" className="bubbles-stagger mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 sm:px-8 sm:pt-7">
+        <main id="main" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 sm:px-8 sm:pt-7">
           {safety.level !== "GREEN" && <SafetyBanner level={safety.level} reasons={safety.reasons} />}
 
           <InsightSheetProvider>
 
-          <div className="pearl-page wide" style={{ padding: 0, maxWidth: 720, margin: "0 auto", width: "100%" }}>
+          <header className="bubbles-rise">
             <p className="pearl-eyebrow">{date}{cycle?.day ? ` · Cycle day ${cycle.day}` : ""}</p>
             <h1 className="pearl-title">{name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}</h1>
             {lede ? <Lede>{lede}</Lede> : brief.status === "error" && trackers.sleep.status === "error" ? (
@@ -263,33 +262,43 @@ export function DashboardClient() {
             ) : null}
             {notice ? <InlineNote>{notice}</InlineNote> : null}
             {checked ? <InlineNote>{checked}</InlineNote> : null}
+          </header>
 
-            {inbox?.enabled && withoutLede(inbox.items, lede).length > 0 && <ForYou key={inbox.items.map((i) => i.id).join("|")} items={withoutLede(inbox.items, lede)} />}
+          {/* The answer on the left, the day's numbers and the logging beside it; on a phone they stack in that order. */}
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+            <div className="bubbles-stagger flex min-w-0 flex-col gap-5">
+              <WhyToday />
+              <div className="app-card">{inbox?.enabled && withoutLede(inbox.items, lede).length > 0 ? <ForYou key={inbox.items.map((i) => i.id).join("|")} items={withoutLede(inbox.items, lede)} /> : null}</div>
+              <div className="app-card"><WrappedLine /></div>
+            </div>
+            <div className="bubbles-stagger flex min-w-0 flex-col gap-5">
+              <div className="app-card">
+                <Section label="Today's signals">
+                  <LivingBubbles signals={bubbles} onOpen={(id) => router.push(SIGNAL_META[id as SignalSlug].href)} />
+                </Section>
+              </div>
+              <div className="app-card">
+                <LogInput />
+                <QuickLog onAddWater={addWater} waterBusy={water === "saving"} status={waterStatus} cycle={showCycle} />
+              </div>
+              <div className="app-card"><Shortcuts items={shortcuts} /></div>
+              <div className="app-card">
+                <Section label="Worth a look">
+                  <WorthALook items={items} onAddWater={addWater} waterBusy={water === "saving"} />
+                  <Rows>
+                    {windDown && <Row label={windDown.label} value={windDown.value} href={windDown.href} />}
+                    {nextUp && <Row label="Coming up" value={`${nextUp.label}, ${nextUp.value}`} href={nextUp.href} />}
+                    <Row label="Orbit" value={orbitQuestion?.answered === false ? "Today's question is waiting" : undefined} href="/orbit" />
+                  </Rows>
+                </Section>
+              </div>
+            </div>
+          </div>
 
-            <WrappedLine />
-
-            <Section label="Today's signals">
-              <LivingBubbles signals={bubbles} onOpen={(id) => router.push(SIGNAL_META[id as SignalSlug].href)} />
-            </Section>
-
-            <Shortcuts items={shortcuts} />
-
-            <LogInput />
-            <QuickLog onAddWater={addWater} waterBusy={water === "saving"} status={waterStatus} cycle={showCycle} />
-
-            <Section label="Worth a look">
-              <WorthALook items={items} onAddWater={addWater} waterBusy={water === "saving"} />
-              <Rows>
-                {windDown && <Row label={windDown.label} value={windDown.value} href={windDown.href} />}
-                {nextUp && <Row label="Coming up" value={`${nextUp.label}, ${nextUp.value}`} href={nextUp.href} />}
-                <Row label="Orbit" value={orbitQuestion?.answered === false ? "Today's question is waiting" : undefined} href="/orbit" />
-              </Rows>
-            </Section>
-
-            <LastUpdatedCard update={pickLastUpdate(lastUpdate, serverLastUpdate)} />
+          <LastUpdatedCard update={pickLastUpdate(lastUpdate, serverLastUpdate)} />
 
           {/* Everything else is one tap away. */}
-          <div className="flex flex-col" style={{ marginTop: 28 }}>
+          <div className="app-card flex flex-col !py-1">
             <MoreFold title="Patterns" hint={patternsState === "ready" && patterns.length ? String(patterns.length) : undefined}>
               <Patterns
                 state={patternsState}
@@ -326,7 +335,6 @@ export function DashboardClient() {
             </MoreFold>
             {showBodyMap && <BodyMapRow />}
           </div>
-          </div>
           </InsightSheetProvider>
 
           <footer className="text-chip font-semibold leading-relaxed text-ink-soft">
@@ -336,7 +344,6 @@ export function DashboardClient() {
         </main>
 
         <MobileNav />
-      </div>
       <FirstRunTour />
     </div>
   );

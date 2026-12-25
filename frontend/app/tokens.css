@@ -497,6 +497,12 @@
 .pearl-title { margin: 6px 0 0; font-family: var(--font-display); font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; font-weight: 500; color: var(--ink); }
 .pearl-lede { margin: 14px 0 0; font-size: 1.125rem; line-height: 1.5; color: var(--ink); max-width: 38ch; }
 .pearl-section { margin-top: 36px; }
+/* A card on a signed-in screen: the landing page's card. A card whose contents render nothing disappears. */
+.app-card { min-width: 0; border: 1px solid var(--bubbles-line); border-radius: 26px; background: var(--bubbles-white); box-shadow: var(--shadow-md); padding: clamp(18px, 2.4vw, 24px); }
+.app-card:empty { display: none; }
+.app-card > .pearl-section:first-child, .app-card > .pearl-log:first-child { margin-top: 0; }
+.app-card > .pearl-log + .pearl-section { margin-top: 24px; }
+.app-card :is(.pearl-rows, .pearl-section) > :last-child .pearl-row, .app-card .pearl-thread:last-child, .app-card > details:last-child { border-bottom: 0; }
 .pearl-section > .pearl-eyebrow { margin-bottom: 4px; }
 .pearl-rows { margin: 0; padding: 0; list-style: none; }
 .pearl-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 14px 2px; background: none; border: 0; border-bottom: 1px solid var(--hairline);

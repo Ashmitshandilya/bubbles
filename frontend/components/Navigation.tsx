@@ -10,7 +10,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { BubblesMascot } from "./BubblesMascot";
 import { useApi, useExperience } from "./Providers";
 import { filterSections } from "../app/lib/experience";
-import { webDockTabs } from "../app/lib/dock";
+import { navTabs } from "../app/lib/dock";
 import { connectionBanner, reconnectStatus } from "../app/lib/connection";
 import { OfflineQueueNote } from "./OfflineQueueNote";
 
@@ -42,7 +42,7 @@ const ICON_PATHS: Record<string, string> = {
   visits: "M4 21V8l8-5 8 5v13M9 21v-6h6v6",
   profile: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0",
   fitness: "M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
+  menu: "M4 7h16M4 12h16M4 17h16",
   body: "M12 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 9.5l6 1.5 6-1.5M12 11v5M9 21l3-5 3 5",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20.5 20.5 16 16",
   settings: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1",
@@ -96,14 +96,14 @@ export const SECTIONS: readonly Section[] = [
     tabs: [{ label: ORBIT_LABEL, href: "/orbit", exact: true }, { label: "Partner sharing", href: "/partner" }],
   },
   {
-    id: "patterns", label: "Patterns", icon: "insights", href: "/insights", match: ["/insights", "/health", "/body"],
-    tabs: [{ label: "Patterns", href: "/insights" }, { label: "My health", href: "/health" }, { label: "Body map", href: "/body" }],
+    id: "patterns", label: "Patterns", icon: "insights", href: "/insights", match: ["/insights", "/body"],
+    tabs: [{ label: "Patterns", href: "/insights" }, { label: "Body map", href: "/body" }],
   },
   {
-    id: "track", label: "Track", icon: "activity", href: "/sleep",
-    match: ["/sleep", "/calm", "/hydration", "/symptoms", "/eyes", "/vitals", "/weight", "/activity", "/nutrition"],
+    id: "track", label: "Track", icon: "activity", href: "/health",
+    match: ["/health", "/sleep", "/calm", "/hydration", "/symptoms", "/eyes", "/vitals", "/weight", "/activity", "/nutrition"],
     tabs: [
-      { label: "Sleep", href: "/sleep" }, { label: "Calm", href: "/calm" }, { label: "Water", href: "/hydration" }, 
+      { label: "Overview", href: "/health" }, { label: "Sleep", href: "/sleep" }, { label: "Calm", href: "/calm" }, { label: "Water", href: "/hydration" }, 
       { label: "Symptoms", href: "/symptoms" }, { label: "Eyes", href: "/eyes" }, { label: "Vitals", href: "/vitals" }, { label: "Weight", href: "/weight" },
       { label: "Activity", href: "/activity" }, { label: "Food", href: "/nutrition" },
     ],
@@ -150,6 +150,8 @@ function sectionFor(pathname: string): Section | undefined {
 
 const tabActive = (pathname: string, tab: SectionTab) => isActive(pathname, tab.href, tab.exact);
 
+const ROUND_BUTTON = "bubbles-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-default";
+
 function StatusLine({ apiStatus }: { apiStatus: "checking" | "online" | "offline" }) {
   const label = apiStatus === "online" ? "Bubbles is here" : apiStatus === "offline" ? "Can't reach Bubbles" : "Connecting…";
   const dot = apiStatus === "online" ? "bg-bubbles-grape" : apiStatus === "offline" ? "bg-bubbles-urgent" : "bg-bubbles-sun";
@@ -158,53 +160,6 @@ function StatusLine({ apiStatus }: { apiStatus: "checking" | "online" | "offline
       <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
       {label}
     </span>
-  );
-}
-
-function SidebarLink({ section, current }: { section: Section; current?: Section }) {
-  const active = current?.id === section.id;
-  return (
-    <li>
-      <Link
-        href={section.href}
-        aria-current={active ? "page" : undefined}
-        className={`relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-nav font-semibold no-underline transition-colors ${
-          active ? "text-default before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-[3px] before:rounded-full before:bg-bubbles-pink-ink" : "text-muted hover:text-default"
-        }`}
-      >
-        <NavIcon id={section.icon} size={20} />
-        {section.label}
-      </Link>
-    </li>
-  );
-}
-
-// The connection status lives in the header pill; apiStatus is still accepted so every shell keeps compiling.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function Sidebar(_props: { apiStatus: "checking" | "online" | "offline" }) {
-  const pathname = usePathname() ?? "";
-  const current = sectionFor(pathname);
-  const { experience } = useExperience();
-
-  return (
-    <aside className="hidden lg:flex w-[232px] shrink-0 border-r border-soft bg-blush min-h-dvh flex-col sticky top-0 h-dvh" aria-label="Bubbles navigation">
-      <Link href="/dashboard" className="flex items-center gap-3 px-5 pt-5 pb-4 no-underline text-default">
-        <BubblesMascot size={40} animated={false} />
-        <span className="font-display text-[1.75rem] leading-none tracking-tight">bubbles</span>
-      </Link>
-      <nav className="flex-1 overflow-y-auto px-3 pb-4" style={{ scrollbarWidth: "thin" }}>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {filterSections(SECTIONS, experience).map((section) => (
-            <SidebarLink key={section.id} section={section} current={current} />
-          ))}
-        </ul>
-      </nav>
-      <div className="border-t border-soft px-3 py-3">
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          <SidebarLink section={ME} current={current} />
-        </ul>
-      </div>
-    </aside>
   );
 }
 
@@ -244,8 +199,8 @@ export function SectionTabs() {
 }
 
 /**
- * "More" sheet: every group and link. A native modal dialog, so the browser traps focus, Escape closes it,
- * the page behind is inert and focus returns to the More button. Links are 44px tall.
+ * The menu: every group and link, your own pages first. A native modal dialog, so the browser traps focus, Escape closes it, the page
+ * behind is inert and focus returns to the menu button. Rises from the bottom on a phone, slides in from the right on a computer.
  */
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { experience } = useExperience();
@@ -287,10 +242,10 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-transparent p-0 text-default backdrop:bg-ink/55"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-transparent p-0 text-default backdrop:bg-ink/55 lg:ml-auto lg:mt-0 lg:h-dvh lg:max-h-dvh lg:w-[420px]"
     >
       {open && (
-        <div className="bubbles-sheet-up rounded-t-[24px] bg-surface px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4">
+        <div className="bubbles-sheet-up min-h-full rounded-t-[26px] bg-surface px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 lg:rounded-none">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 id="more-title" ref={heading} tabIndex={-1} className="m-0 font-display text-h2 outline-none">
               Everything in Bubbles
@@ -306,7 +261,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               </svg>
             </button>
           </div>
-          {[...filterSections(SECTIONS, experience), ME].map((section) => (
+          {[ME, ...filterSections(SECTIONS, experience)].map((section) => (
             <section key={section.id} aria-label={section.label} className="mb-3">
               <h3 className="m-0 px-1 pb-1 text-label text-subtle">{section.label}</h3>
               <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0">
@@ -335,75 +290,73 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** Bottom tab bar for phones: Today, a second tab that follows the profile (webDockTabs), Talk in the centre, Track, More. */
-export function MobileNav() {
-  const pathname = usePathname() ?? "";
-  const [moreOpen, setMoreOpen] = useState(false);
-  const closeMore = useCallback(() => setMoreOpen(false), []);
-  const { experience } = useExperience();
-  const current = sectionFor(pathname);
-  // The second tab follows the profile, so nobody gets a tab the menu hides.
-  const tabs = webDockTabs(experience);
-  const onTab = tabs.some((tab) => tab.id === current?.id);
-  const tabLink = (item: (typeof tabs)[number]) => {
-    const active = current?.id === item.id;
-    return (
-      <li key={item.id}>
-        <Link
-          href={item.href}
-          aria-current={active ? "page" : undefined}
-          data-tab
-          className={`flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl text-chip font-semibold no-underline ${
-            active ? "text-bubbles-pink-ink" : "text-muted"
-          }`}
-        >
-          <NavIcon id={item.icon} size={22} />
-          {item.label}
-        </Link>
-      </li>
-    );
-  };
-  const talk = tabs[2];
+/** The menu button and its sheet. In the top bar on every screen; Talk puts it in its own header on a phone. */
+export function MenuButton({ className = "" }: { className?: string }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   return (
     <>
-      <nav
-        className="lg:hidden sticky bottom-0 z-sticky px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 bg-gradient-to-t from-blush via-blush/95 to-transparent"
-        aria-label="Bubbles navigation"
+      <button
+        type="button"
+        data-menu
+        aria-label="Menu, everything in Bubbles"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        className={`${ROUND_BUTTON} ${className}`}
       >
-        <ul data-dock className="m-0 flex list-none items-end justify-around gap-1 rounded-[28px] border border-[color:var(--hairline)] bg-surface/95 px-2 py-1.5 shadow-[0_10px_32px_rgba(30,27,46,0.08)] backdrop-blur">
-          {tabLink(tabs[0])}
-          {tabLink(tabs[1])}
-          <li>
-            <Link
-              href={talk.href}
-              aria-label="Talk to Bubbles"
-              aria-current={current?.id === "talk" ? "page" : undefined}
-              className="bubbles-press -mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-bubbles-pink-ink text-on-brand no-underline bubbles-glow"
-            >
-              <NavIcon id="companion" size={26} />
-            </Link>
-          </li>
-          {tabLink(tabs[3])}
-          <li>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={moreOpen}
-              aria-current={!onTab ? "page" : undefined}
-              data-tab
-              onClick={() => setMoreOpen(true)}
-              className={`flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl text-chip font-semibold ${
-                !onTab ? "text-bubbles-pink-ink" : "text-muted"
-              }`}
-            >
-              <NavIcon id="more" size={22} />
-              More
-            </button>
-          </li>
-        </ul>
-      </nav>
-      <MoreSheet open={moreOpen} onClose={closeMore} />
+        <NavIcon id="menu" size={20} />
+      </button>
+      <MoreSheet open={open} onClose={close} />
     </>
+  );
+}
+
+/** The phone's tab bar: the same places as the top bar (app/lib/dock.ts), with Talk raised in the centre. */
+export function MobileNav() {
+  const pathname = usePathname() ?? "";
+  const { experience } = useExperience();
+  const current = sectionFor(pathname);
+  const tabs = navTabs(experience);
+  const talk = tabs[1];
+  const order = [tabs[0], tabs[2], talk, ...tabs.slice(3)];
+  return (
+    <nav
+      className="lg:hidden sticky bottom-0 z-sticky px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 bg-gradient-to-t from-blush via-blush/95 to-transparent"
+      aria-label="Bubbles navigation"
+    >
+      <ul data-dock className="m-0 flex list-none items-end justify-around gap-1 rounded-[28px] border border-line bg-surface/95 px-2 py-1.5 shadow-md backdrop-blur">
+        {order.map((item) => {
+          const active = current?.id === item.id;
+          return (
+            <li key={item.id}>
+              {item === talk ? (
+                <Link
+                  href={item.href}
+                  aria-label="Talk to Bubbles"
+                  aria-current={active ? "page" : undefined}
+                  className="bubbles-press -mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-bubbles-pink-ink text-on-brand no-underline bubbles-glow"
+                >
+                  <NavIcon id={item.icon} size={26} />
+                </Link>
+              ) : (
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  data-tab
+                  className={`flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl text-chip font-semibold no-underline ${
+                    active ? "bg-tint-pink text-bubbles-pink-ink" : "text-muted"
+                  }`}
+                >
+                  <NavIcon id={item.icon} size={22} />
+                  {item.label}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -415,46 +368,64 @@ export function Header({
   apiStatus: "checking" | "online" | "offline";
   currentPage?: string;
 }) {
+  const pathname = usePathname() ?? "";
+  const { experience } = useExperience();
+  const current = sectionFor(pathname);
   return (
     <>
       <header data-app-bar className="sticky top-0 z-sticky w-full border-b border-soft bg-blush/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-8 sm:py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/dashboard" className="lg:hidden -ml-1 flex h-11 w-11 shrink-0 items-center justify-center no-underline text-default" aria-label="Bubbles home">
+            <Link href="/dashboard" className="-ml-1 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 text-default no-underline" aria-label="Bubbles home">
               <BubblesMascot size={36} animated={false} />
+              <span className="hidden font-display text-h3 lg:inline" aria-hidden="true">bubbles</span>
             </Link>
             {currentPage && (
-              <p data-app-title className="m-0 truncate font-display text-h3 text-default">{currentPage}</p>
+              <p data-app-title className="m-0 truncate font-display text-h3 text-default lg:hidden">{currentPage}</p>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {/* The sidebar shows it from lg up */}
+          <nav aria-label="Bubbles" className="hidden min-w-0 flex-1 justify-center lg:flex">
+            <ul className="m-0 flex list-none gap-1 p-0">
+              {navTabs(experience).map((item) => {
+                const active = current?.id === item.id;
+                return (
+                  <li key={item.id}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-h-[44px] items-center rounded-full px-4 text-nav font-semibold no-underline transition-colors ${
+                        active ? "bg-tint-pink text-default" : "text-muted hover:bg-tint-pink hover:text-default"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
             <span className="hidden sm:inline-flex lg:hidden"><StatusLine apiStatus={apiStatus} /></span>
             <VeilToggle />
-            <ThemeToggle className="bubbles-press flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-default" />
-            {/* Opens the Ask Bubbles palette (AskBubbles.tsx); large screens use its floating button and Ctrl K instead. */}
+            <ThemeToggle className={ROUND_BUTTON} />
+            {/* Opens the Ask Bubbles palette (AskBubbles.tsx); Ctrl K does the same. */}
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("bubbles:ask"))}
               aria-label="Ask Bubbles or find a page"
               aria-haspopup="dialog"
-              className="bubbles-press flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-default lg:hidden"
+              aria-keyshortcuts="Control+K Meta+K"
+              className={ROUND_BUTTON}
             >
               <NavIcon id="search" size={20} />
             </button>
             <NotificationBell />
-            <Link
-              href="/profile"
-              className="bubbles-press flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-muted no-underline hover:text-default"
-              aria-label="Your profile"
-            >
-              <NavIcon id="profile" size={20} />
-            </Link>
+            <MenuButton />
           </div>
         </div>
       </header>
 
-      {/* Ask Bubbles: floating button + quick-ask dialog, available on every app page */}
+      {/* Ask Bubbles: the quick-ask dialog, available on every app page */}
       <AskBubbles />
     </>
   );

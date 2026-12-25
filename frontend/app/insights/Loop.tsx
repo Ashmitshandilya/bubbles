@@ -1,7 +1,7 @@
 "use client";
 
 // What Bubbles keeps working on between conversations, as three small parts of Patterns: the weekly review and monthly letter, a small test on yourself,
-// and a map of the links Bubbles has found. Backend: loop_api.py, reviews.py, experiments.py. Pearl, small: no boxes, the page is the surface.
+// and a map of the links Bubbles has found. Backend: loop_api.py, reviews.py, experiments.py. Pearl, small; the page puts each part on a card.
 // Nothing here moves: the map is a still picture, so there is no animation to review.
 
 import { useEffect, useRef, useState } from "react";

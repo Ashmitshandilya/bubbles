@@ -14,7 +14,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "log", selector: '[aria-labelledby="today-quick-log"]', title: "Log in a tap", body: "Water, mood, sleep and more. One tap each, no typing needed." },
   { id: "week", selector: '[aria-labelledby="today-signals"]', title: "Your week", body: "These tiles show how the last seven days went. Tap one to see more." },
   { id: "body", selector: 'main a[href="/body"]', title: "Your body map", body: "Tap a part of the body to see what you have logged about it." },
-  { id: "me", selector: 'header a[href="/profile"]', title: "You, and your settings", body: "Your profile and privacy choices live here. You can replay this tour from Settings." },
+  { id: "me", selector: "header button[data-menu]", title: "You, and everything else", body: "Your profile, privacy choices and every other page live in this menu. You can replay this tour from Settings." },
 ];
 
 /** The stops whose target is on the page right now, in order. */
