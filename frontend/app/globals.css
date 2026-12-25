@@ -405,3 +405,11 @@ body:has(.bubbles-ask-fab) main { padding-bottom: 7rem; }
 
 /* Safety first: while an urgent or caution block is on screen, no mascot anywhere on the page (logo included). */
 body:has([data-safety]) [data-mascot] { display: none; }
+
+/* ---------------- The page look (tokens in app/tokens.css) ----------------
+   Every full screen shell (min-h-dvh on the page colour) stands on the same static ground as the Quit page; the sidebar stays flat. */
+.min-h-dvh.bg-blush:not(aside) { background-image: var(--page-ground); background-repeat: no-repeat, no-repeat, repeat; }
+/* Page titles that do not use .pearl-title. */
+main h1.text-h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; text-shadow: var(--title-glow); }
+/* A section of a page: a gradient hairline opens it, no box. */
+.bb-section { border-top: 1px solid transparent; border-image: var(--section-line) 1; }

@@ -304,6 +304,12 @@
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
   --shadow-xl: 0 24px 56px rgba(0, 0, 0, 0.5);
   --shadow-inner: inset 0 1px 0 rgba(140, 220, 255, 0.08);
+
+  --wash-a: 15%;
+  --wash-b: 14%;
+  --wash-second: #3D8BFF;
+  --page-lines: repeating-linear-gradient(0deg, color-mix(in srgb, var(--bubbles-pink-ink) 3%, transparent) 0 1px, transparent 1px 3px);
+  --title-glow: 0 0 6px rgba(92, 243, 255, 0.45), 0 0 26px rgba(92, 243, 255, 0.35);
 }
 
 /* Urgent and caution fills keep a dark fill under white text at night too: safety blocks look the same in both looks. */
@@ -442,6 +448,19 @@
   --pearl-radius-m: 14px;
   --pearl-radius-l: 20px;
   --pearl-shadow-sheet: 0 -8px 40px rgba(30, 27, 46, 0.14);
+
+  /* The page look, taken from the Quit page: a static ground with one wash top left and one on the right, a gradient hairline that opens
+     each section, and a glow on page titles at night. The night values are in the dark block below. These are all static. */
+  --wash-a: 10%;
+  --wash-b: 8%;
+  --wash-second: var(--bubbles-grape);
+  --page-lines: linear-gradient(transparent, transparent);
+  --page-ground:
+    radial-gradient(520px 440px at 0% 0%, color-mix(in srgb, var(--bubbles-pink-ink) var(--wash-a), transparent), transparent 72%),
+    radial-gradient(620px 520px at 100% 240px, color-mix(in srgb, var(--wash-second) var(--wash-b), transparent), transparent 72%),
+    var(--page-lines);
+  --section-line: linear-gradient(90deg, color-mix(in srgb, var(--bubbles-pink-ink) 60%, transparent), color-mix(in srgb, var(--wash-second) 50%, transparent) 55%, color-mix(in srgb, var(--bubbles-pink) 45%, transparent) 88%, transparent);
+  --title-glow: none;
 }
 
 /* Heart-to-heart and the Orbit hero: a late-night conversation, clearly different from Talk. Scoped, never app-wide.
@@ -493,11 +512,13 @@
 /* Pearl components (components/pearl/index.tsx). Grouping comes from spacing, type and hairlines, not boxes. */
 .pearl-page { margin: 0 auto; padding: 8px 0 64px; max-width: 720px; color: var(--ink); }
 .pearl-page.wide { max-width: 1120px; }
-.pearl-eyebrow { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; }
-.pearl-title { margin: 6px 0 0; font-family: var(--font-display); font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; font-weight: 500; color: var(--ink); }
-.pearl-lede { margin: 14px 0 0; font-size: 1.125rem; line-height: 1.5; color: var(--ink); max-width: 38ch; }
-.pearl-section { margin-top: 36px; }
-.pearl-section > .pearl-eyebrow { margin-bottom: 4px; }
+.pearl-eyebrow { margin: 0; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); font-weight: 600; }
+.pearl-title { margin: 6px 0 0; font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; color: var(--ink); text-shadow: var(--title-glow); }
+/* The eyebrow over a page title starts with the accent dot, as on the Quit page. */
+.pearl-eyebrow:has(+ .pearl-title)::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 0.6rem; border-radius: 50%; background: var(--brand); box-shadow: 0 0 10px var(--brand); vertical-align: 1px; }
+.pearl-lede { margin: 14px 0 0; font-size: 1.125rem; line-height: 1.5; color: var(--ink-soft); max-width: 38ch; }
+.pearl-section { margin-top: 36px; padding-top: 20px; border-top: 1px solid transparent; border-image: var(--section-line) 1; }
+.pearl-section > .pearl-eyebrow { margin-bottom: 8px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
 .pearl-rows { margin: 0; padding: 0; list-style: none; }
 .pearl-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 14px 2px; background: none; border: 0; border-bottom: 1px solid var(--hairline);
   text-align: left; color: var(--ink); font: inherit; cursor: pointer; text-decoration: none; }
@@ -533,7 +554,8 @@
 @keyframes bubbles-drift { from { transform: translateY(0); } to { transform: translateY(-5px); } }
 .pearl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pearl-chip { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-.pearl-chip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--ink); }
+.pearl-chip:hover { border-color: var(--brand); }
+.pearl-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--brand) 12%, transparent); border-color: var(--brand); color: color-mix(in srgb, var(--brand) 82%, var(--ink)); box-shadow: 0 6px 14px -8px var(--brand); }
 .dusk .pearl-chip[aria-pressed="true"] { background: #3B2F52; border-color: var(--dusk-accent); color: var(--dusk-text); }
 /* A word the draft studio underlines: a wavy line, not a colour alarm, so it reads as "look here" and never as "wrong". */
 .pearl-flag { background: transparent; color: inherit; text-decoration: underline wavy; text-decoration-color: var(--brand); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
