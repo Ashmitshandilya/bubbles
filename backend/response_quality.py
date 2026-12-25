@@ -8,6 +8,7 @@ Used by main.chat() (scrub always, lint as a warning log) and by tests/test_resp
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 DOSE_NOTE = "I can't advise on doses or on starting or stopping a medicine. Please check the exact amount with your pharmacist or the doctor who prescribed it."
 
@@ -139,27 +140,43 @@ def is_dose_sentence(sentence: str) -> bool:
     return bool(sentence and _MEDICINE.search(sentence) and _AMOUNT.search(sentence))
 
 
+_LIST_MARKER = re.compile(r"^\s*(?:[-*•]|\d{1,2}[.)]|[a-z][.)])\s+", re.I)
+_LINE_SENTENCE = re.compile(r"(?<=[.!?।])\s+")
+
+
+def keep_sentences(text: str, keep: Callable[[str], bool]) -> str:
+    """The sentences ``keep`` accepts, in the reply's own shape: a list stays one item a line and paragraphs stay apart. A line with nothing left goes, bullet and all."""
+    out: list[str] = []
+    for line in str(text or "").split("\n"):
+        if not line.strip():
+            out.append("")
+            continue
+        m = _LIST_MARKER.match(line)
+        marker = m.group(0) if m else ""
+        kept = [s for s in _LINE_SENTENCE.split(line[len(marker):].strip()) if s and keep(s)]
+        if kept:
+            out.append(marker + " ".join(kept))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
+
 def enforce_orbit(text: str, user_message: str = "") -> tuple[str, list[str]]:
     """Removes the sentences a Heart-to-heart reply must never contain: a verdict about a person or the relationship, or a stereotype. Astrology is removed
     too unless the person brought it up. Returns the cleaned text and the codes removed. If nothing is left, the text is returned as a short neutral line."""
     if not text:
         return text, []
     removed: list[str] = []
-    kept: list[str] = []
     ask_astro = bool(_ASTROLOGY.search(user_message or ""))
-    for piece in re.split(r"(?<=[.!?])\s+|\n+", text):
-        if not piece.strip():
-            continue
-        code = orbit_sentence_code(piece, ask_astro)
+
+    def keep(sentence: str) -> bool:
+        code = orbit_sentence_code(sentence, ask_astro)
         if code:
             removed.append(code)
-        else:
-            kept.append(piece)
+        return not code
+
+    cleaned = keep_sentences(text, keep)
     if not removed:
         return text, []
-    if not kept:
-        return NEUTRAL_LINE, removed
-    return " ".join(kept), removed
+    return cleaned or NEUTRAL_LINE, removed
 
 
 def strip_attribution(text: str) -> str:
@@ -186,7 +203,7 @@ def scrub_doses(text: str) -> tuple[str, bool]:
     for s in drop:
         out = out.replace(s, "", 1)
     out = re.sub(r"[ \t]+\n", "\n", out)
-    out = re.sub(r"(?m)^[\s\-•*]+$", "", out)       # bullets that are now empty
+    out = re.sub(r"(?m)^[ \t]*(?:[-•*]|\d{1,2}[.)])[ \t]*(?:\n|$)", "", out)   # bullets and numbers that are now empty
     out = re.sub(r"\n{3,}", "\n\n", out).strip()
     return (out + "\n\n" if out else "") + DOSE_NOTE, True
 
