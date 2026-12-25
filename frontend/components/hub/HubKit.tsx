@@ -32,7 +32,7 @@ export function HubPage({ title, children }: { title: string; children: ReactNod
   }
 
   return (
-    <div className="app-shell flex min-h-dvh flex-col text-ink">
+    <div className="flex min-h-dvh flex-col bg-blush text-ink">
       <a href="#main" className="pearl-skip">Skip to content</a>
         <Header apiStatus={apiStatus} currentPage={title} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
@@ -155,8 +155,9 @@ export function toneFor(signal: string): Tone {
 
 // The landing page's card (.lp-card): a soft raised surface. For forms and truly separate things.
 export const CARD = "rounded-[26px] border border-line bg-surface shadow-md";
-// An unboxed group: a hairline above and room around it. Use for sections of a page; keep CARD for forms and truly separate things.
-export const SECTION = "border-t border-[color:var(--hairline)] py-6";
+// An unboxed group: a gradient hairline above and room around it (.bb-section, globals.css). Use for sections of a page; keep CARD for forms
+// and truly separate things.
+export const SECTION = "bb-section py-6";
 export const BTN_PRIMARY =
   "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-6 text-[0.9375rem] font-semibold text-on-brand bubbles-glow disabled:opacity-40";
 export const BTN_SECONDARY =

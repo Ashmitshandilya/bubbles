@@ -116,7 +116,7 @@ export function TrackerShell({ title, children }: { title: string; children: Rea
 
   return (
     // Same frame as HubPage: the top bar, notices and the page in one column.
-    <div className="app-shell flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-blush">
       <a href="#main" className="pearl-skip">Skip to content</a>
         <Header apiStatus={apiStatus} currentPage={title} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />

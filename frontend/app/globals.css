@@ -186,17 +186,6 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
   color: var(--color-text);
 }
 
-/* The signed-in screens carry the landing page's still wash: two soft pools behind the page. Fixed and never animated. */
-.app-shell { position: relative; isolation: isolate; }
-.app-shell::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(60vmax 45vmax at 88% 6%, color-mix(in srgb, var(--bubbles-pink) 14%, transparent), transparent 70%),
-    radial-gradient(55vmax 45vmax at 4% 92%, color-mix(in srgb, var(--bubbles-grape) 11%, transparent), transparent 70%); }
-:root[data-appearance="dark"] .app-shell::before {
-  background:
-    radial-gradient(60vmax 45vmax at 88% 6%, color-mix(in srgb, var(--bubbles-pink-ink) 9%, transparent), transparent 70%),
-    radial-gradient(55vmax 45vmax at 4% 92%, color-mix(in srgb, var(--bubbles-sky) 9%, transparent), transparent 70%); }
-
 /* Square badge that holds the Bubbles mascot / initial */
 .bubbles-mark {
   display: inline-flex;
@@ -413,3 +402,10 @@ html[data-app-lock-away] [data-private] {
 /* Safety first: while an urgent or caution block is on screen, no mascot anywhere on the page (logo included). */
 body:has([data-safety]) [data-mascot] { display: none; }
 
+/* ---------------- The page look (tokens in app/tokens.css) ----------------
+   Every full screen shell (min-h-dvh on the page colour) stands on the same static ground as the Quit page; the sidebar stays flat. */
+.min-h-dvh.bg-blush:not(aside) { background-image: var(--page-ground); background-repeat: no-repeat, no-repeat, repeat; }
+/* Page titles that do not use .pearl-title. */
+main h1.text-h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; text-shadow: var(--title-glow); }
+/* A section of a page: a gradient hairline opens it, no box. */
+.bb-section { border-top: 1px solid transparent; border-image: var(--section-line) 1; }

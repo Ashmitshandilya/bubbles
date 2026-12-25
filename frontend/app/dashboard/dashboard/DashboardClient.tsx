@@ -245,7 +245,7 @@ export function DashboardClient() {
     : null;
 
   return (
-    <div className="app-shell flex min-h-dvh flex-col text-ink">
+    <div className="flex min-h-dvh flex-col bg-blush text-ink">
         <Header apiStatus={apiStatus} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
 
