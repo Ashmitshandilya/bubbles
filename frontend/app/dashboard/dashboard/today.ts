@@ -139,6 +139,12 @@ export function summarizeSignal(slug: DailySlug, entries: TrackerEntry[], now: D
   const summary: SignalSummary = { slug, logged: daily.size > 0, weekDays: week.length, weekCount, bars, lastLogged, detail: "" };
 
   if (!week.length) {
+    // Steps told in chat carry no minutes: show them rather than asking for a log that was already given.
+    const stepped = slug === "activity" ? entries.filter((e) => { const ago = daysAgo(e.date, now); return ago >= 0 && ago < WEEK_DAYS && typeof e.steps === "number"; }) : [];
+    if (stepped.length) {
+      const total = stepped.reduce((sum, e) => sum + (e.steps as number), 0);
+      return { ...summary, logged: true, value: `${total.toLocaleString("en-US")}\u00A0steps`, detail: "Steps this week, no minutes logged", lastLogged: stepped[0].date };
+    }
     summary.detail = lastLogged ? `Last logged ${formatDay(lastLogged)} · tap to log` : "Tap to log";
     return summary;
   }

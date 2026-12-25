@@ -107,3 +107,13 @@ describe("insight ids and details on Today", () => {
     expect(item.source.level).toBe("Low");
   });
 });
+
+describe("steps told in chat", () => {
+  it("shows the steps when no minutes were logged, and minutes when they were", () => {
+    const stepsOnly = summarizeSignal("activity", [{ id: "a", date: day(0), steps: 6000 }], now);
+    expect(stepsOnly.value).toBe("6,000\u00A0steps");
+    expect(stepsOnly.logged).toBe(true);
+    const both = summarizeSignal("activity", [{ id: "a", date: day(0), steps: 6000 }, { id: "b", date: day(0), duration: 30 }], now);
+    expect(both.value).toBe("30\u00A0min");
+  });
+});

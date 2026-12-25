@@ -2,7 +2,7 @@
 
 Pure: ``detect`` reads a message, ``answer`` turns the person's daily series into a friendly, honest reply. "How did I sleep this week?", "am I
 drinking enough water?", "what was my best mood day?" never need a model: the numbers are in the person's own logs. A missing log is said out loud, never
-guessed and never read as fine. Only sleep, mood, water and movement are answered here; weight and food have their own safeguards in Fitness, and "why"
+guessed and never read as fine. Only sleep, mood, water, movement and the cycle are answered here; weight and food have their own safeguards in Fitness, and "why"
 or "how can I" questions are for the model (which is then handed a sheet of these same numbers, see brain_facts.py).
 """
 from __future__ import annotations
@@ -95,6 +95,61 @@ def detect(text: str) -> dict[str, Any] | None:
         kind = "summary"
     days = 30 if _MONTH.search(t) else 14 if _TWO_WEEKS.search(t) else 7
     return {"topic": topic, "kind": kind, "days": days, "offset": 7 if _LAST_WEEK.search(t) and kind == "summary" else 0}
+
+
+# ---- the cycle: whole-message questions only, answered from the Cycle page's own estimate -------------------------------------
+_CYCLE_ASKS: tuple[tuple[str, str], ...] = (
+    ("next", r"(?:when|what day|what date) (?:is|will|should i expect|does|would) (?:my )?next period(?: (?:be|come|start|due|coming))?|when is my period (?:due|coming)|"
+             r"when (?:will|would) (?:i get )?my (?:next )?period(?: (?:come|start))?|when (?:do|will) i get my (?:next )?period|mera (?:agla )?period kab (?:aayega|aega|ayega|hoga)"),
+    ("late", r"is my period late|am i late (?:with|on|for) my period|am i late this month"),
+    ("day", r"(?:what|which) (?:day of my cycle|cycle day) (?:is it|am i(?: on)?)(?: today)?|what day (?:am i on )?(?:in|of) my cycle"),
+    ("last", r"when (?:was|did) my last period(?: (?:start|begin))?|when did my period (?:start|begin)"),
+    ("on", r"am i (?:on|having) my period(?: (?:today|now|right now))?"),
+)
+
+
+def detect_cycle(text: str) -> dict[str, Any] | None:
+    """A plain question about the person's own cycle, and nothing else in the message. Anything longer or worried goes to the model."""
+    t = re.sub(r"^(?:(?:hey|hi|hello|ok|okay|so|bubbles|please)\b[ ,]*)+", "", _norm(text)).strip(" ?.!")
+    for kind, pattern in _CYCLE_ASKS:
+        if re.fullmatch(pattern, t):
+            return {"topic": "cycle", "kind": kind}
+    return None
+
+
+def _date_words(iso: str) -> str:
+    return date.fromisoformat(str(iso)[:10]).strftime("%d %B").lstrip("0")
+
+
+def answer_cycle(kind: str, overview: dict[str, Any]) -> str:
+    """The Cycle page's estimate in words, always as an estimate. No period logged is a gap, said out loud."""
+    start, day, coming = overview.get("last_period_start"), overview.get("cycle_day"), overview.get("next_period")
+    if not start:
+        text = "I don't have a period start logged yet, so I can't say. Add the first day of your last period on the Cycle page and I'll work it out from there."
+    elif kind == "last":
+        text = f"Your last logged period started on {_date_words(start)}."
+    elif kind == "day":
+        text = (f"Today is day {day} of your cycle, counted from the period you logged on {_date_words(start)}." if day
+                else f"I can't tell your cycle day right now. Your last logged period started on {_date_words(start)}.")
+    elif kind == "on":
+        if (overview.get("phase") or {}).get("id") == "menstrual":
+            text = f"Going by your log, this period started on {_date_words(start)}, so today is day {day}. If it has ended, you can mark that on the Cycle page."
+        else:
+            text = f"Nothing you've logged says you're on your period today. Your last one started on {_date_words(start)}."
+    elif not coming:
+        text = f"I'm not estimating a next period in {overview.get('mode_label', 'this')} mode. Your last logged period started on {_date_words(start)}."
+    elif coming.get("status") == "late" and coming.get("late_by_days"):
+        n = coming["late_by_days"]
+        text = f"By the estimate, your period is {n} day{'s' if n != 1 else ''} later than expected. If it has started, log it so the estimate catches up."
+    else:
+        text = (f"Your next period is estimated around {_date_words(coming['date'])}, likely between {_date_words(coming['earliest'])} "
+                f"and {_date_words(coming['latest'])}.")
+    if start and coming and overview.get("confidence") == "learning":
+        text += " Bubbles has seen few of your cycles so far, so treat this as a rough guess."
+    urgent = overview.get("urgent")
+    if urgent and urgent.get("message"):
+        text += "\n\n" + str(urgent["message"])
+    return text
 
 
 # ---- numbers -----------------------------------------------------------------------------------------------------------------

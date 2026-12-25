@@ -421,6 +421,11 @@ def build_overview(ctx: dict) -> dict:
     })
 
 
+def overview_for(db: Any, uid: str, today: date) -> dict:
+    """The Cycle page's own picture, for chat (brain.py)."""
+    return build_overview(_context(db, uid, today))
+
+
 def _day_response(ctx: dict, day: date, *, safety: dict | None = None, with_overview: bool = False, saved: bool | None = None) -> dict:
     state, log = ctx["state"], ctx["logs"].get(day)
     cycle_day, phase = engine.locate(state, day) if state["mode"] != "pregnancy" else (None, None)
@@ -713,7 +718,7 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
     @router.get("/cycle/overview")
     def overview(today: str | None = Query(default=None), authorization: str | None = Header(default=None)):
         uid = uid_of(authorization)
-        return build_overview(_context(db, uid, _today(today)))
+        return overview_for(db, uid, _today(today))
 
     @router.get("/cycle/calendar")
     def calendar(month: str | None = Query(default=None), year: str | None = Query(default=None), today: str | None = Query(default=None),

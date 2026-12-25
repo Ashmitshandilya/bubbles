@@ -107,6 +107,16 @@ def _when(body: dict, *keys: str) -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _day_of(body: dict, key: str = "date") -> str:
+    """The person's own calendar day for a date-only column. A plain date is kept; a moment (or nothing) is read on their clock, not UTC's."""
+    when = datetime.fromisoformat(_when(body, key))
+    raw = str(body.get(key) or "")
+    if raw and not re.search(r"T.*(?:Z|[+-]\d\d:?\d\d)$", raw):
+        return when.date().isoformat()
+    from calc_core import local_today   # here and below: calc_core imports this module
+    return local_today(now_utc=when).isoformat()
+
+
 def _clean(entry: dict) -> dict:
     return {k: v for k, v in entry.items() if v not in (None, "")}
 
@@ -116,8 +126,7 @@ def _clean(entry: dict) -> dict:
 def _sleep_row(b: dict) -> dict:
     hours = _need(_num(b, "duration", 0, 24, "duration"), "duration")
     quality = _num(b, "quality", 1, 10)
-    when = _when(b, "date")
-    return {"sleep_date": when[:10], "duration_minutes": round(hours * 60),
+    return {"sleep_date": _day_of(b), "duration_minutes": round(hours * 60),
             "sleep_quality": round(quality) if quality is not None else None, "notes": _text(b, "notes")}
 
 
@@ -143,7 +152,7 @@ def _cycle_row(b: dict) -> dict:
     if phase not in PHASES:
         raise HTTPException(status_code=422, detail="phase must be one of " + ", ".join(sorted(PHASES)))
     # menstrual_cycles has no phase column; the logged phase rides in the symptoms jsonb.
-    return {"start_date": _when(b, "date")[:10], "symptoms": {"phase": phase}, "flow_notes": _text(b, "notes")}
+    return {"start_date": _day_of(b), "symptoms": {"phase": phase}, "flow_notes": _text(b, "notes")}
 
 
 def _hydration_row(b: dict) -> dict:
@@ -710,6 +719,8 @@ def _unlink_analytics(db: Any, uid: str, slug: str, entry_id: str, old_row: dict
                    if provenance(r).get("store") == "mirror" and str(provenance(r).get("entry_id")) == str(entry_id)]
         if mirrors:
             db.table(COMPAT_TABLE).delete().eq("user_id", uid).in_("id", mirrors).execute()
+        if old_row and old_row.get("source_extracted_event_id"):   # a meal that came from chat: retract the chat event behind it
+            db.table(COMPAT_TABLE).update({"extraction_status": "retracted", "user_confirmed": False}).eq("user_id", uid).eq("id", old_row["source_extracted_event_id"]).execute()
         if slug == "weight" and old_row and old_row.get("weight_kg") is not None:
             day = str(old_row.get("logged_at") or "")[:10]
             twins = []

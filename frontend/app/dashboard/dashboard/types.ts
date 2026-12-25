@@ -17,6 +17,7 @@ export interface TrackerEntry {
   quality?: number;
   mood?: number; // 1-10
   volume?: number; // ml
+  steps?: number;
   type?: string;
   phase?: string;
   description?: string;

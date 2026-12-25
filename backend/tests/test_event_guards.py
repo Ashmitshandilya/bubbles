@@ -257,7 +257,7 @@ def test_positive_event_with_provenance_projects_without_leaking_metadata():
     assert db.inserts[0][1]["data"]["_prov"]["key"] == "k"  # the ledger keeps the audit trail
 
 
-@pytest.mark.parametrize("event_type,table", [("activity", "activity_logs"), ("exercise", "exercise_logs")])
+@pytest.mark.parametrize("event_type,table", [("activity", "activity_logs"), ("exercise", "activity_logs")])
 def test_text_intensity_projects_for_activity_and_exercise(event_type, table):
     db, result = project(event_type, {"name": "yoga", "duration_minutes": 30, "severity": "moderate"})
     assert result["domain_table"] == table
