@@ -144,7 +144,7 @@ export function LivingBubbles({ signals, onOpen, width = 360 }: { signals: Bubbl
           <li key={b.id}>
             <button type="button" className="pearl-bubble" onClick={() => onOpen?.(b.id)} aria-label={describeBubble(signals[i])}>
               <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true" className="pearl-bubble-svg"
-                style={{ ["--drift" as string]: `${b.drift}px`, animationDelay: `${-i * 1.7}s` }}>
+                style={{ ["--drift" as string]: `${b.drift}px` }}>
                 <defs>
                   <radialGradient id={gradient} cx="34%" cy="28%" r="78%">
                     <stop offset="0%" style={{ stopColor: "#fff", stopOpacity: 0.95 }} />

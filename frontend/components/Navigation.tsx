@@ -325,7 +325,7 @@ export function MobileNav() {
       className="lg:hidden sticky bottom-0 z-sticky px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 bg-gradient-to-t from-blush via-blush/95 to-transparent"
       aria-label="Bubbles navigation"
     >
-      <ul data-dock className="m-0 flex list-none items-end justify-around gap-1 rounded-[28px] border border-line bg-surface/95 px-2 py-1.5 shadow-md backdrop-blur">
+      <ul data-dock className="m-0 flex list-none items-end justify-around gap-1 rounded-[28px] border border-line bg-surface px-2 py-1.5 shadow-md">
         {order.map((item) => {
           const active = current?.id === item.id;
           return (
@@ -373,7 +373,7 @@ export function Header({
   const current = sectionFor(pathname);
   return (
     <>
-      <header data-app-bar className="sticky top-0 z-sticky w-full border-b border-soft bg-blush/90 backdrop-blur-md">
+      <header data-app-bar className="sticky top-0 z-sticky w-full border-b border-soft bg-blush">
         <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-8 sm:py-3">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/dashboard" className="-ml-1 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 text-default no-underline" aria-label="Bubbles home">
