@@ -129,10 +129,11 @@ export function MessageBody({ content }: { content: string }) {
           return (
             <List
               key={i}
+              start={block.ordered ? block.start : undefined}
               className={`m-0 flex flex-col gap-1.5 pl-5 ${block.ordered ? "list-decimal marker:font-extrabold" : "list-disc marker:text-ink-soft"}`}
             >
               {block.items.map((item, j) => (
-                <li key={j}>
+                <li key={j} className="whitespace-pre-line">
                   <Inline text={item} />
                 </li>
               ))}

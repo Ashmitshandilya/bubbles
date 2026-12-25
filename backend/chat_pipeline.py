@@ -246,10 +246,14 @@ def message_age_hours(row: dict[str, Any], now: datetime | None = None) -> float
     return ((now or datetime.now(timezone.utc)) - when).total_seconds() / 3600
 
 
-def conversation_block(history: list[dict[str, Any]], max_chars: int = 2400, *, now: datetime | None = None) -> str:
+def conversation_block(history: list[dict[str, Any]], max_chars: int = 3200, *, now: datetime | None = None) -> str:
     lines: list[str] = []
     hidden = safe_harbor.hidden_message_ids(history)   # Safe Harbor turns are private: they never reach the outside model, not even as "earlier"
-    for row in [r for r in history if str(r.get("id") or "") not in hidden][-8:]:
+    shown = [r for r in history if str(r.get("id") or "") not in hidden][-8:]
+    # The last Bubbles reply is often a list the person answers next ("1. ... a) ... b)"): it keeps its whole text, or the answers cannot be matched to it.
+    last_bubbles = next((i for i in range(len(shown) - 1, -1, -1) if shown[i].get("role") == "bubbles"), None)
+    for index, row in enumerate(shown):
+        limit = 1600 if index == last_bubbles else 360
         content = " ".join(str(row.get("content") or "").split())
         meta = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
         if row.get("role") == "bubbles" and (meta.get("safety") or {}).get("retracted"):
@@ -258,7 +262,7 @@ def conversation_block(history: list[dict[str, Any]], max_chars: int = 2400, *, 
         age = message_age_hours(row, now)
         if age is not None and age > HISTORY_NOW_HOURS:
             label += f" (earlier, {int(age // 24)} days ago, not necessarily true now)"
-        lines.append(f"{label}: {content[:360]}")
+        lines.append(f"{label}: {content[:limit]}")
     while lines and sum(len(l) + 1 for l in lines) > max_chars:
         lines.pop(0)
     return "\n".join(lines)
@@ -291,6 +295,10 @@ _QUERY_STOPWORDS = frozenset(
     "this that kya hai hain ho hoga karna chahiye please tell about".split())
 
 
+# Conversational words that name no topic: a message made only of these is not looked up in the evidence base.
+_GENERIC_QUERY_WORDS = frozenset("mind whats what's you your you're life today stuff things thoughts thought feel feeling up going new".split())
+
+
 def evidence_query(facts: list[Fact], message: str) -> str:
     """What to look up in the evidence base: topics the user raised, never denied or other people's symptoms."""
     topics = [_name(f.concept) for f in facts
@@ -304,6 +312,9 @@ def evidence_query(facts: list[Fact], message: str) -> str:
         return ""
     # Filler words dilute both the keyword and the embedding query; keep the content words.
     kept = [w for w in text.split() if w.lower().strip("?.,!") not in _QUERY_STOPWORDS]
+    # "What's on your mind?" keeps only words like "mind": a search on those returns pages about nothing in particular (a screenshot bug).
+    if kept and all(w.lower().strip("?.,!'’") in _GENERIC_QUERY_WORDS for w in kept):
+        return ""
     return " ".join(kept)[:300]
 
 

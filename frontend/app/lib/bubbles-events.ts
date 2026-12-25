@@ -433,7 +433,7 @@ export function adaptEvidence(raw: unknown): EvidenceItem[] {
 export type ChatBlock =
   | { kind: "heading"; text: string }
   | { kind: "paragraph"; text: string }
-  | { kind: "list"; ordered: boolean; items: string[] };
+  | { kind: "list"; ordered: boolean; items: string[]; start?: number };
 
 export function parseChatMarkdown(text: string): ChatBlock[] {
   const blocks: ChatBlock[] = [];
@@ -446,17 +446,22 @@ export function parseChatMarkdown(text: string): ChatBlock[] {
     const line = raw.trim();
     const heading = /^#{1,6}\s+(.+)$/.exec(line);
     const item = /^(?:[-*•]|(\d+)[.)])\s+(.+)$/.exec(line);
+    // "a) Never  b) Some days": answer options belong to the item above them, so a numbered question stays one list.
+    const option = /^[a-z][.)]\s+(.+)$/i.exec(line);
+    const open = blocks[blocks.length - 1];
     if (!line) {
       flush();
     } else if (heading) {
       flush();
       blocks.push({ kind: "heading", text: heading[1] });
+    } else if (option && open?.kind === "list" && open.items.length && !para.length) {
+      open.items[open.items.length - 1] += `\n${line}`;
     } else if (item) {
       flush();
       const ordered = item[1] !== undefined;
       const last = blocks[blocks.length - 1];
       if (last?.kind === "list" && last.ordered === ordered) last.items.push(item[2]);
-      else blocks.push({ kind: "list", ordered, items: [item[2]] });
+      else blocks.push({ kind: "list", ordered, items: [item[2]], ...(ordered ? { start: Number(item[1]) } : {}) });
     } else {
       para.push(line);
     }

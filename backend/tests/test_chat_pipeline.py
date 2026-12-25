@@ -105,7 +105,19 @@ def test_conversation_block_hides_retracted_warning_and_is_bounded():
     block = cp.conversation_block(history)
     assert "withdrawn" in block and "urgent medical help" not in block
     assert max(len(line) for line in block.splitlines()) <= 380
-    assert len(cp.conversation_block([{"role": "user", "content": "x" * 300}] * 30)) <= 2400
+    assert len(cp.conversation_block([{"role": "user", "content": "x" * 300}] * 30)) <= 3200
+
+
+def test_the_last_bubbles_list_keeps_its_questions_so_the_answers_can_be_matched():
+    # A screenshot bug: a 10-question list was cut at 360 characters, so "D d b c ..." had no questions to match.
+    questions = "\n".join(f"{n}. How often did you feel low? a) Never b) Some days c) Most days d) Nearly every day" for n in range(1, 11))
+    history = [
+        {"role": "user", "content": "Ask me 10 questions and analyze my mental health"},
+        {"role": "bubbles", "content": questions},
+        {"role": "user", "content": "D d b c d b b d b c"},
+    ]
+    block = cp.conversation_block(history)
+    assert "10. How often did you feel low?" in block and "d) Nearly every day" in block
 
 
 def test_state_block_lists_denied_present_and_past_separately():

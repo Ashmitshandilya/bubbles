@@ -502,7 +502,7 @@ describe("parseChatMarkdown", () => {
       { kind: "paragraph", text: "Bubbles detected chest pain.\nCall now." },
       { kind: "heading", text: "While getting help" },
       { kind: "list", ordered: false, items: ["Do not drive.", "Tell someone nearby."] },
-      { kind: "list", ordered: true, items: ["First", "Second"] },
+      { kind: "list", ordered: true, items: ["First", "Second"], start: 1 },
     ]);
   });
 
@@ -550,5 +550,25 @@ describe("event days", () => {
     expect(eventDayLabel("2025-12-20", today)).toMatch(/^Sat,? 20 Dec 2025$/);
     expect(eventDayLabel("2026-02-31", today)).toBeNull();
     expect(eventDayLabel(null, today)).toBeNull();
+  });
+});
+
+describe("parseChatMarkdown numbered questions with options", () => {
+  it("keeps a numbered question's a) b) options in its item and the numbering going", () => {
+    const blocks = parseChatMarkdown("1. How often did you feel low?\na) Never\nb) Some days\n2. Did you lose interest?\na) Never\nb) Some days");
+    expect(blocks).toHaveLength(1);
+    const list = blocks[0];
+    expect(list.kind === "list" && list.ordered && list.start).toBe(1);
+    expect(list.kind === "list" && list.items).toEqual(["How often did you feel low?\na) Never\nb) Some days", "Did you lose interest?\na) Never\nb) Some days"]);
+  });
+
+  it("starts an ordered list at its own number", () => {
+    const blocks = parseChatMarkdown("3. Third step\n4. Fourth step");
+    expect(blocks[0]).toMatchObject({ kind: "list", ordered: true, start: 3 });
+  });
+
+  it("does not treat a letter line with no list above it as an option", () => {
+    const blocks = parseChatMarkdown("a) a standalone line");
+    expect(blocks).toEqual([{ kind: "paragraph", text: "a) a standalone line" }]);
   });
 });

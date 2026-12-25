@@ -27,16 +27,20 @@ TOPIC_WORDS: dict[str, tuple[str, ...]] = {
     "activity": ("activity", "active", "workout", "exercise", "exercised", "walk", "walked", "walking", "movement", "move", "moved", "moving"),
 }
 
+# "my" on its own is not enough: "...wanted to sleep tucking in my toes" is a question about a condition, not the person's data.
+# A possessive counts only when it sits next to the topic word ("my sleep", "my average mood"), checked in detect().
 _ASKS_ABOUT_ME = re.compile(
-    r"\b(?:my|mine|i\s+(?:slept|drank|walked|exercised|worked out|have|had|did|was|been)|(?:did|have|was|am|has|do)\s+i|me)\b|"
-    r"\b(?:mera|meri|mere|maine|mujhe|main)\b|\b(?:pichle|is)\s+hafte\s+ka\b", re.I)
+    r"\b(?:i\s+(?:slept|drank|walked|exercised|worked out|have|had|did|was|been)|(?:did|have|was|am|has|do)\s+i|me)\b|"
+    r"\b(?:maine|mujhe|main)\b|\b(?:pichle|is)\s+hafte\s+ka\b", re.I)
+_POSSESSIVE = re.compile(
+    r"\b(?:my|mine|mera|meri|mere)\s+(?:(?:average|avg|weekly|daily|usual|total|recent|best|worst|highest|lowest|longest|shortest|happiest)\s+)?$", re.I)
 _QUESTION = re.compile(
     r"\?|^\s*(?:how|what|which|when|did|do|am|is|are|was|were|has|have|show|tell|check|give|batao|bata|dikhao|kitna|kitni|kitne|kaisa|kaisi|kya|kab)\b|"
     r"\b(?:summary|average|avg|compare|compared|batao|bata do|dikhao|kaisa|kaisi|kitna|kitni|kitne)\b", re.I)
 # advice and "why" questions are for the model, which then gets these numbers as facts
 _NOT_A_DATA_QUESTION = re.compile(
     r"\bhow\s+(?:can|do|to|should|could|would)\b|\bwhat\s+should\b|\bwhy\b|\btips?\b|\badvice\b|\bimprove\b|\bhelp\s+me\b|\bsuggest|\bsleep(?:ing)?\s+better\b(?!\s+than)|\bsleep\s+more\b|"
-    r"\bapnea\b|\bdeficien\w+|\bcan\s+you\b|\bfix\b|\bdisorder\b|\bkaise\b|\bkya\s+karu\b|\bkarna\s+chahiye\b|\bkyun\b|\bkyu\b|\bshould\s+i\b|\bcan\s+i\b|\bhow\s+much\s+(?:should|do\s+i\s+need|is\s+too)\b|\bneed\s+to\b|\bdo\s+i\s+need\b|\bhow\s+(?:much|many)\s+\w+\s+(?:should|do\s+i\s+need|is\s+(?:too|enough|good))\b", re.I)
+    r"\bto\s+(?:sleep|slept|drink|walk|exercise)\b|\bcondition\b|\bsyndrome\b|\bdisease\b|\bsymptoms?\b|\bapnea\b|\bdeficien\w+|\bcan\s+you\b|\bfix\b|\bdisorder\b|\bkaise\b|\bkya\s+karu\b|\bkarna\s+chahiye\b|\bkyun\b|\bkyu\b|\bshould\s+i\b|\bcan\s+i\b|\bhow\s+much\s+(?:should|do\s+i\s+need|is\s+too)\b|\bneed\s+to\b|\bdo\s+i\s+need\b|\bhow\s+(?:much|many)\s+\w+\s+(?:should|do\s+i\s+need|is\s+(?:too|enough|good))\b", re.I)
 _LAST = re.compile(r"\blast\s+night\b|\btoday\b|\byesterday\b|\bthis\s+morning\b|\baaj\b|\bkal\s+raat\b|\bkal\b|\braat\s+ko\b", re.I)
 _LAST_WEEK = re.compile(r"\blast\s+week\b|\bpichle\s+hafte\b", re.I)
 _MONTH = re.compile(r"\bmonth\b|\b30\s+days\b|\bmahine\b|\bmahina\b", re.I)
@@ -57,13 +61,24 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", str(text or "").lower()).strip()
 
 
+def _possessive_before_topic(t: str, words: tuple[str, ...]) -> bool:
+    """True when "my" (or a Hindi possessive) comes right before one of the topic's words."""
+    for word in words:
+        for match in re.finditer(re.escape(word), t):
+            if _POSSESSIVE.search(t[:match.start()]):
+                return True
+    return False
+
+
 def detect(text: str) -> dict[str, Any] | None:
     """The data question being asked, or None. ``{"topic", "kind", "days", "offset"}`` with kind in last, summary, best, worst, compare, enough."""
     t = _norm(text)
     if not t or len(t) > 160 or _NOT_A_DATA_QUESTION.search(t):
         return None
     topics = [k for k, words in TOPIC_WORDS.items() if any(w in t for w in words)]
-    if len(topics) != 1 or not _QUESTION.search(t) or not _ASKS_ABOUT_ME.search(t):
+    if len(topics) != 1 or not _QUESTION.search(t):
+        return None
+    if not _ASKS_ABOUT_ME.search(t) and not _possessive_before_topic(t, TOPIC_WORDS[topics[0]]):
         return None
     topic = topics[0]
     if _BEST.search(t):

@@ -77,3 +77,10 @@ def test_the_association_block_reaches_the_model_without_a_series_name(monkeypat
     blocks, _ms = main._context_stage("user-1", "hello there, nothing in particular")
     seen.update({name: text for name, text, _p in blocks})
     assert seen.get("associations") == "PATTERN LINE FROM THE PERSON'S LOGS"
+
+
+def test_a_message_of_generic_words_is_not_looked_up_so_no_unrelated_sources_show():
+    # Screenshot bug: "What's on your mind?" showed "Read more" with unrelated published sources.
+    assert cp.evidence_query([], "What's on your mind?") == ""
+    assert cp.evidence_query([], "tell me about iron") != ""
+    assert cp.evidence_query([], "is it normal to feel low on your mind") != ""
