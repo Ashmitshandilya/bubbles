@@ -1,10 +1,14 @@
 """Temporary (removed before the pull request is ready): drive the debug app on a CI emulator and take day and night screenshots."""
+import base64
+import io
 import os
 import re
 import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
+
+from PIL import Image
 
 PKG = "in.heybubbles.app.debug"
 OUT = os.environ.get("SHOTS_OUT", "shots")
@@ -18,11 +22,13 @@ def adb(*args, check=False, binary=False):
 
 def nodes():
     for _ in range(4):
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        adb("shell", "rm", "-f", "/sdcard/ui.xml")   # a failed dump must not leave the last screen's file behind
+        said = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
         xml = adb("exec-out", "cat", "/sdcard/ui.xml")
         try:
             return [n.attrib for n in ET.fromstring(xml).iter("node")]
         except ET.ParseError:
+            print("dump failed:", said.strip()[:200], flush=True)
             time.sleep(2)
     return []
 
@@ -67,6 +73,8 @@ def tap(label, scrolls=8):
             return True
         swipe()
     missed.append(label)
+    seen = [n.get("text") or n.get("content-desc") for n in nodes()]
+    print("not found:", label, "| on screen:", [v for v in seen if v][:30], flush=True)
     return False
 
 
@@ -177,6 +185,14 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for mode in ("night", "day"):
         run(mode)
+    for name in sorted(os.listdir(OUT)):
+        small = Image.open(f"{OUT}/{name}").convert("RGB").resize((540, 1200))
+        buf = io.BytesIO()
+        small.save(buf, "JPEG", quality=82)
+        data = base64.b64encode(buf.getvalue()).decode()
+        for i in range(0, len(data), 4000):
+            print(f"SHOT {name[:-4]} {data[i:i + 4000]}")
+    sys.stdout.flush()
     log = adb("logcat", "-d", "-b", "crash")
     with open(f"{OUT}/crash.log", "w") as f:
         f.write(log)

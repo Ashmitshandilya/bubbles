@@ -27,7 +27,7 @@ jobs:
       - name: Start the preview server (synthetic data only)
         working-directory: backend
         run: |
-          pip install -q -r requirements.txt
+          pip install -q -r requirements.txt pillow
           BUBBLES_PREVIEW=1 COMMUNITY_ALIAS_SECRET=preview-only-not-a-secret nohup python preview_server.py > /tmp/preview.log 2>&1 &
           for i in $(seq 60); do curl -sf http://127.0.0.1:8001/health && break; sleep 2; done
       - name: Enable KVM
