@@ -376,6 +376,12 @@ Entry template:
 
 ## 3. Decision log
 
+### 2026-12-25 · Android: no Markdown marks in chat replies
+- What: `ReplyText` removes heading and bold marks from Bubbles' replies and the words are drawn bold, in the normal and Safe Harbor layouts; screen readers get the plain words.
+- Why: the fixed crisis and urgent replies showed `###` and `**` in the app.
+- Where: `native/app/src/main/java/in/heybubbles/app/data/ReplyText.kt`, `ui/screens/TalkScreen.kt`, `ReplyTextTest.kt`.
+- Notes: reaches phones only with a new signed release.
+
 ### 2026-12-25 · Web: slimmer on phones, top bar padding
 - What: smaller chat header, composer, message padding and bottom bar on phones; `tokens.css` tightens the shared pearl pieces under 640px; the top bar and loading screen get real padding (`px-gutter` is not a Tailwind 4 class); the renovation check writes weights the way the page prints them.
 - Why: the owner's screenshots showed a bulky phone layout.

@@ -68,6 +68,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -81,6 +86,7 @@ import kotlinx.coroutines.launch
 import `in`.heybubbles.app.data.Api
 import `in`.heybubbles.app.data.ChatEvent
 import `in`.heybubbles.app.data.Harbor
+import `in`.heybubbles.app.data.ReplyText
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.ChatBubbleIcon
 import `in`.heybubbles.app.ui.components.BubbleGradient
@@ -258,8 +264,8 @@ private fun HarborReply(m: Msg, harbor: Harbor, showChoices: Boolean, onHelp: ()
         Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
             Text(
-                m.text,
-                Modifier.padding(start = 14.dp).semantics { contentDescription = "Bubbles said: " + m.text },
+                drawn(m),
+                Modifier.padding(start = 14.dp).semantics { contentDescription = "Bubbles said: " + ReplyText.plain(m.text) },
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -298,6 +304,13 @@ private fun HelpSheet(harbor: Harbor, onClose: () -> Unit) {
     )
 }
 
+/** A reply with its headings and bold drawn as bold. What the person typed is shown exactly as typed. */
+private fun drawn(m: Msg): AnnotatedString = buildAnnotatedString {
+    if (m.fromUser) append(m.text) else ReplyText.spans(m.text).forEach { span ->
+        if (span.strong) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(span.text) } else append(span.text)
+    }
+}
+
 @Composable
 private fun Bubble(m: Msg) {
     val mine = m.fromUser
@@ -314,9 +327,9 @@ private fun Bubble(m: Msg) {
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         Text(
-            m.text,
+            drawn(m),
             Modifier.widthIn(max = 320.dp).then(bg).padding(horizontal = 16.dp, vertical = 12.dp)
-                .semantics { contentDescription = (if (mine) "You said: " else if (m.urgent) "Urgent, Bubbles said: " else "Bubbles said: ") + m.text },
+                .semantics { contentDescription = if (mine) "You said: " + m.text else (if (m.urgent) "Urgent, Bubbles said: " else "Bubbles said: ") + ReplyText.plain(m.text) },
             style = MaterialTheme.typography.bodyLarge, color = ink,
         )
     }

@@ -61,3 +61,10 @@ Retrieval (RAG), then the rest of the backend, the web app and landing page, and
 - The browser check itself failed one run in ten on weights ending in ".0".
 
 **Left:** smoothness was not measured (no phone or graphics card here). The landing page was only checked for errors.
+
+## Android app
+The chat fixes are on the server, so the app gets them without an update.
+
+**Found and changed:** the app showed Markdown as typed, so the crisis and urgent replies began with `###` and carried `**`. Headings and bold are now drawn as bold.
+
+**Left:** a release needs a version bump and the signing key on the owner's computer. The screen was not tried on a phone or emulator.
