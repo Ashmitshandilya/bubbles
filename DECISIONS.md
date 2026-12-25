@@ -475,6 +475,12 @@ Entry template:
 
 ## 3. Decision log
 
+### 2026-12-25 · Android: no Markdown marks in chat replies
+- What: `ReplyText` removes heading and bold marks from Bubbles' replies and the words are drawn bold, in the normal and Safe Harbor layouts; screen readers get the plain words.
+- Why: the fixed crisis and urgent replies showed `###` and `**` in the app.
+- Where: `native/app/src/main/java/in/heybubbles/app/data/ReplyText.kt`, `ui/screens/TalkScreen.kt`, `ReplyTextTest.kt`.
+- Notes: reaches phones only with a new signed release.
+
 ### 2026-12-25 · Security: patched Next.js and three server packages
 - What: `next` and `eslint-config-next` 15.5.27 to 15.5.31, `cross-spawn` and `semver` in the lockfile, `certifi` 2026.10.18, `opentelemetry-api` 1.45.2, `pyasn1` 0.6.5.
 - Why: `npm audit` and `pip-audit` reported known flaws, one of them remote code execution in Next.js image optimisation.

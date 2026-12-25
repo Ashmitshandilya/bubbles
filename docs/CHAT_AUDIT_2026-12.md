@@ -51,3 +51,10 @@ Retrieval (RAG), then the rest of the backend, the web app and landing page, and
 **Found and changed:** the website ran Next.js 15.5.27, which has a published remote code execution flaw and others. Now 15.5.31. Three server packages had known issues (`certifi`, `opentelemetry-api`, `pyasn1`), now updated. Both audits report nothing.
 
 **Left:** the live site keeps the old Next.js until this branch reaches `main`.
+
+## Android app
+The chat fixes are on the server, so the app gets them without an update.
+
+**Found and changed:** the app showed Markdown as typed, so the crisis and urgent replies began with `###` and carried `**`. Headings and bold are now drawn as bold.
+
+**Left:** a release needs a version bump and the signing key on the owner's computer. The screen was not tried on a phone or emulator.
