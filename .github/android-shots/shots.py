@@ -23,9 +23,10 @@ def adb(*args, check=False, binary=False):
 
 
 def nodes():
-    for _ in range(4):
+    for _ in range(2):
         adb("shell", "rm", "-f", "/sdcard/ui.xml")   # a failed dump must not leave the last screen's file behind
-        said = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        r = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], capture_output=True, timeout=120)
+        said = (r.stdout + r.stderr).decode("utf-8", "replace")
         xml = adb("exec-out", "cat", "/sdcard/ui.xml")
         try:
             return [n.attrib for n in ET.fromstring(xml).iter("node")]
@@ -80,10 +81,24 @@ def tap(label, scrolls=8):
     return False
 
 
+def frames():
+    m = re.search(r"Total frames rendered: (\d+)", adb("shell", "dumpsys", "gfxinfo", PKG))
+    return int(m.group(1)) if m else -1
+
+
 def shot(name):
     time.sleep(2)
-    with open(f"{OUT}/{name}.png", "wb") as f:
+    a = frames()
+    time.sleep(3)
+    print("frames drawn while idle for 3 s on", name, ":", frames() - a, flush=True)
+    path = f"{OUT}/{name}.png"
+    with open(path, "wb") as f:
         f.write(adb("exec-out", "screencap", "-p", binary=True))
+    buf = io.BytesIO()
+    Image.open(path).convert("RGB").resize((540, 1200)).save(buf, "JPEG", quality=82)
+    data = base64.b64encode(buf.getvalue()).decode()
+    for i in range(0, len(data), 4000):
+        print(f"SHOT {name} {data[i:i + 4000]}")
     print("shot", name, flush=True)
 
 
@@ -203,14 +218,6 @@ if __name__ == "__main__":
     finish_setup()
     for mode in ("night", "day"):
         run(mode)
-    for name in sorted(os.listdir(OUT)):
-        small = Image.open(f"{OUT}/{name}").convert("RGB").resize((540, 1200))
-        buf = io.BytesIO()
-        small.save(buf, "JPEG", quality=82)
-        data = base64.b64encode(buf.getvalue()).decode()
-        for i in range(0, len(data), 4000):
-            print(f"SHOT {name[:-4]} {data[i:i + 4000]}")
-    sys.stdout.flush()
     log = adb("logcat", "-d", "-b", "crash")
     with open(f"{OUT}/crash.log", "w") as f:
         f.write(log)
