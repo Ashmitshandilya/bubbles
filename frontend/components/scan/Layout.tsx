@@ -6,16 +6,14 @@ export function ScanPage({ children, id, wide = false }: { children: ReactNode; 
   return <main id={id} className="mx-auto w-full px-4 pb-24 sm:px-6" style={{ maxWidth: wide ? "72rem" : "44rem" }}>{children}</main>;
 }
 
-/** One neon word per screen: pass `neon` on the title that carries it. `dot` adds the single pink dot after it. */
-export function ScanHeader({ eyebrow, title, lede, neon = false, dot = false, actions }: { eyebrow?: string; title: string; lede?: string; neon?: boolean; dot?: boolean; actions?: ReactNode }) {
+/** One neon word per screen: pass `neon` on the title that carries it. */
+export function ScanHeader({ eyebrow, title, lede, neon = false, actions }: { eyebrow?: string; title: string; lede?: string; neon?: boolean; actions?: ReactNode }) {
   return (
     <header className="sc-header">
       {eyebrow && <p className="sc-label sc-kick">{eyebrow}</p>}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className={`sc-disp sc-title${neon ? " sc-neon" : ""}`}>
-          {/* the pink dot stands in for the full stop */}
-          {dot ? title.replace(/\.$/, "") : title}
-          {dot && <span className="sc-pinkdot" aria-hidden="true" />}
+          {title}
         </h1>
         {actions}
       </div>

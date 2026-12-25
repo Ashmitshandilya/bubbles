@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function FeaturesPage() {
   return (
     <PublicPage>
-      <ScanHeader eyebrow="What Bubbles does" title="Six things it does for you." neon dot lede="Each one starts from what you log. Nothing is guessed about days you did not log, and none of it is a diagnosis." />
+      <ScanHeader eyebrow="What Bubbles does" title="Six things it does for you." neon lede="Each one starts from what you log. Nothing is guessed about days you did not log, and none of it is a diagnosis." />
       <div className="flex flex-col gap-4">
         {FEATURES.map((f, i) => (
           <Panel key={f.key} label={f.name}>

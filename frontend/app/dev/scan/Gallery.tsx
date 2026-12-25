@@ -38,7 +38,7 @@ function Showcase({ theme }: { theme: ScanTheme }) {
   const { play } = useScan();
   return (
     <ScanPage>
-      <ScanHeader eyebrow={`${theme === "dark" ? "Dark" : "Light"} · sample data`} title="Night scan" neon dot lede="A calm instrument at night. One bright thing per screen." actions={<SoundToggle />} />
+      <ScanHeader eyebrow={`${theme === "dark" ? "Dark" : "Light"} · sample data`} title="Night scan" neon lede="A calm instrument at night. One bright thing per screen." actions={<SoundToggle />} />
       <div className="pt-4">
         <Panel label="Buttons and chips">
           <ChapterIndex index={1} total={7} label="Buttons and chips" />
