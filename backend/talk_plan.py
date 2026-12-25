@@ -414,7 +414,7 @@ def finish(text: str, plan: Plan | None, user_message: str, *, orbit: bool) -> t
     removed: list[str] = []
     if plan is not None and plan.need in RELATIONSHIP_NEEDS:
         text, _ = trim_questions(text)
-    if orbit:
+    if orbit or (plan is not None and plan.need in RELATIONSHIP_NEEDS):
         text, removed = response_quality.enforce_orbit(text, user_message)
     found = issues(text, plan) if plan is not None else []
     if plan is not None and (plan.label or plan.extra.get("guard")):
