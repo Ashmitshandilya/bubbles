@@ -21,6 +21,8 @@ import {
 import { formatWhen } from "../lib/dates";
 import { ConnectionsMap, ReviewsSection, TestsSection } from "./Loop";
 import { ThisWeek } from "./ThisWeek";
+import { MonthView } from "./MonthView";
+import { Questions } from "./Questions";
 import { DetailsButton, InsightSheetProvider, useOpenItemFromUrl } from "./InsightDetailSheet";
 import { toDetail } from "./detail";
 import {
@@ -101,11 +103,11 @@ function Patterns() {
         <div className="min-w-0 flex-1">
           <p className="pearl-eyebrow">From your own logs</p>
           <h1 className="pearl-title">Your days</h1>
-          <p className="mt-2 text-body font-semibold text-muted">
-            What keeps showing up in your logs, in plain words, with how sure Bubbles is.
-          </p>
+          <p className="mt-2 text-body font-semibold text-muted">What you logged, what moves together, and what changed.</p>
         </div>
       </header>
+
+      <MonthView />
 
       <nav aria-label="Look at or log one thing">
         <ul className="chips">
@@ -116,7 +118,15 @@ function Patterns() {
         </ul>
       </nav>
 
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1" role="group" aria-label="Time window">
+      <Questions together={<><LinksSection /><ConnectionsMap /></>} />
+
+      <ThisWeek />
+
+      <div className="app-card"><ReviewsSection /></div>
+
+      <div className="app-card"><TestsSection /></div>
+
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1" role="group" aria-label="Time window for patterns">
         {[30, 90].map((value) => (
           <button
             key={value}
@@ -131,16 +141,6 @@ function Patterns() {
           </button>
         ))}
       </div>
-
-      <ThisWeek />
-
-      <div className="app-card"><ReviewsSection /></div>
-
-      <div className="app-card"><LinksSection /></div>
-
-      <div className="app-card"><ConnectionsMap /></div>
-
-      <div className="app-card"><TestsSection /></div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-labelledby="pattern-list-title" aria-busy={patterns.status === "loading"}>

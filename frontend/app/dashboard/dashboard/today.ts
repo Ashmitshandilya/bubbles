@@ -106,8 +106,6 @@ export interface SignalSummary {
   weekCount: number;
   value?: string;
   detail: string;
-  /** Last 7 days, oldest first, scaled 0..1 (0 = nothing logged that day). */
-  bars: number[];
   lastLogged?: string;
   change?: Change;
   /** up/down = a 15% or larger move, steady = within 15%; undefined = not enough logged days to compare (a gap, not "steady"). */
@@ -133,10 +131,7 @@ export function summarizeSignal(slug: DailySlug, entries: TrackerEntry[], now: D
   const week = [...daily].filter(([ago]) => ago < WEEK_DAYS).map(([, v]) => v);
   const base = [...daily].filter(([ago]) => ago >= WEEK_DAYS).map(([, v]) => v);
 
-  const raw = Array.from({ length: WEEK_DAYS }, (_, i) => daily.get(WEEK_DAYS - 1 - i) ?? 0);
-  const max = Math.max(...raw);
-  const bars = raw.map((v) => (max > 0 ? v / max : 0));
-  const summary: SignalSummary = { slug, logged: daily.size > 0, weekDays: week.length, weekCount, bars, lastLogged, detail: "" };
+  const summary: SignalSummary = { slug, logged: daily.size > 0, weekDays: week.length, weekCount, lastLogged, detail: "" };
 
   if (!week.length) {
     // Steps told in chat carry no minutes: show them rather than asking for a log that was already given.

@@ -680,6 +680,21 @@ function EditEntry({ entry, onEdit }: { entry: Entry; onEdit: (id: string, body:
   );
 }
 
+/** Edit and Remove under one entry. A row still waiting to be sent has neither. */
+export function EntryActions({ entry, onEdit, onDelete }: {
+  entry: Entry;
+  onEdit?: (id: string, body: Record<string, string | number>) => Promise<string | null>;
+  onDelete?: (id: string) => Promise<string | null>;
+}) {
+  if ((!onEdit && !onDelete) || entry.id.startsWith("pending-")) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {onEdit && <EditEntry entry={entry} onEdit={onEdit} />}
+      {onDelete && <RemoveEntry id={entry.id} onDelete={onDelete} />}
+    </div>
+  );
+}
+
 export function History({ title = "History", status, error, onRetry, entries, freshId, renderEntry, empty, onDelete, onEdit }: {
   title?: string; status: LoadStatus; error: string; onRetry: () => void; entries: Entry[]; freshId: string | null;
   signal: Signal; renderEntry: (entry: Entry) => ReactNode; empty: ReactNode;
@@ -731,12 +746,7 @@ export function History({ title = "History", status, error, onRetry, entries, fr
           {group.items.map((entry) => (
             <li key={entry.id} className={`border-b border-[color:var(--hairline)] py-3 ${entry.id === freshId ? "bubbles-rise" : ""}`}>
               {renderEntry(entry)}
-              {(onEdit || onDelete) && !entry.id.startsWith("pending-") && (
-                <div className="flex flex-wrap items-center gap-1">
-                  {onEdit && <EditEntry entry={entry} onEdit={onEdit} />}
-                  {onDelete && <RemoveEntry id={entry.id} onDelete={onDelete} />}
-                </div>
-              )}
+              <EntryActions entry={entry} onEdit={onEdit} onDelete={onDelete} />
             </li>
           ))}
         </ul>
