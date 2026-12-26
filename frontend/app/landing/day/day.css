@@ -1467,7 +1467,11 @@
 @media (prefers-reduced-transparency: reduce) {
   .cw[data-tone="light"], .cw [data-tone="light"] { --glass: #fff; --panel: #fff; }
   .cw[data-tone="dark"], .cw [data-tone="dark"] { --glass: #2a1630; --panel: #23112b; }
-  .cw-link-label, .cw-node, .cw-web-hint, .cw-cycle-copy { background-color: #23112b !important; }
+  .cw-link-label, .cw-node, .cw-web-hint { background-color: #23112b !important; }
+  /* the cycle copy has a panel only on a phone; on a wide screen it stands on the sky with no box, so none is added here */
+  @media (max-width: 819px) {
+    .cw:not([data-story="static"]) .cw-cycle-copy { background-color: #23112b; }
+  }
 }
 @media (prefers-contrast: more) {
   .cw[data-tone="light"], .cw [data-tone="light"], .cw[data-tone="dark"], .cw [data-tone="dark"] {

@@ -23,6 +23,7 @@ import { SystemLabels } from "./story/SystemLabels";
 import { TypedIntake } from "./story/TypedIntake";
 import { CycleDay } from "./story/CycleDay";
 import { CycleOrbit } from "./story/CycleOrbit";
+import { cycleDayStart } from "./story/feel";
 import { WhyStage } from "./story/WhyStage";
 import { ConnectWeb } from "./story/ConnectWeb";
 import { CompanionDemo } from "./story/CompanionDemo";
@@ -104,14 +105,15 @@ const STORM = [
   { t: "0.6 L", x: 44, y: 78, z: -3660 },
 ];
 
+/* Each card shows for exactly the days its label names, so the counter and the card agree (cycleDayStart). */
 const PHASES = [
-  { key: "period", name: "Period", days: "Days 1 to 5", a: 0.04, b: 0.145, color: "#E8336F",
+  { key: "period", name: "Period", days: "Days 1 to 5", a: cycleDayStart(1), b: cycleDayStart(6), color: "#E8336F",
     copy: "Log flow, cramps and energy in a sentence. Bubbles keeps count of how long your periods last." },
-  { key: "follicular", name: "Follicular", days: "Days 6 to 13", a: 0.145, b: 0.29, color: "#FF8A7A",
+  { key: "follicular", name: "Follicular", days: "Days 6 to 13", a: cycleDayStart(6), b: cycleDayStart(14), color: "#FF8A7A",
     copy: "Some people feel their energy lift after a period. Bubbles checks whether that is true for you." },
-  { key: "ovulation", name: "Ovulation", days: "Around day 14", a: 0.29, b: 0.355, color: "#FFC37A",
+  { key: "ovulation", name: "Ovulation", days: "Around day 14", a: cycleDayStart(14), b: cycleDayStart(17), color: "#FFC37A",
     copy: "Bubbles can estimate a window from your own history. It is an estimate, never birth control." },
-  { key: "luteal", name: "Luteal", days: "Days 17 to 28", a: 0.355, b: 0.64, color: "#B49BFF",
+  { key: "luteal", name: "Luteal", days: "Days 17 to 28", a: cycleDayStart(17), b: 0.64, color: "#B49BFF",
     copy: "Sleep, cravings and mood can shift before a period. Bubbles compares this cycle with your past ones." },
 ];
 
