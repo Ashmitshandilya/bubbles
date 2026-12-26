@@ -77,6 +77,10 @@ describe("placing the card", () => {
     expect(placeCard({ top: 60, left: 20, width: 100, height: 760 }, phone, card)).toEqual({ top: 900 - 190 - 16, left: 16 });
   });
 
+  it("stays on screen while the page is still scrolling to a target below it", () => {
+    expect(placeCard({ top: 2000, left: 20, width: 100, height: 60 }, phone, card).top).toBe(900 - 190 - 16);
+  });
+
   it("shrinks to a narrow screen", () => {
     const at = placeCard({ top: 10, left: 0, width: 320, height: 40 }, { width: 320, height: 640 }, card);
     expect(at.left).toBe(16);

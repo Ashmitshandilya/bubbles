@@ -66,6 +66,6 @@ export function placeCard(target: Box, viewport: { width: number; height: number
   const below = target.top + target.height + gap;
   if (below + card.height + margin <= viewport.height) return { top: Math.max(margin, below), left };
   const above = target.top - gap - card.height;
-  if (above >= margin) return { top: above, left };
+  if (above >= margin && above + card.height + margin <= viewport.height) return { top: above, left };
   return { top: Math.max(margin, viewport.height - card.height - margin), left };
 }
