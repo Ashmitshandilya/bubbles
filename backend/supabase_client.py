@@ -48,7 +48,7 @@ def _http_client() -> httpx.Client:
         timeout=httpx.Timeout(float(os.getenv("SUPABASE_HTTP_TIMEOUT_S", "20")), connect=5.0),
         # The limits belong to the transport: a client given its own transport ignores client-level limits.
         transport=_RetryStaleConnection(
-            retries=2, limits=httpx.Limits(max_connections=50, max_keepalive_connections=20, keepalive_expiry=15.0),
+            retries=2, limits=httpx.Limits(max_connections=100, max_keepalive_connections=40, keepalive_expiry=15.0),
         ),
     )
 

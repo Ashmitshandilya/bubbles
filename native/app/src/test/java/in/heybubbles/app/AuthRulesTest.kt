@@ -24,6 +24,12 @@ class AuthRulesTest {
         assertFalse(AuthRules.looksLikeEmail("a b@c.co"))
     }
 
+    @Test fun aBusySignInServiceNeverSignsAnyoneOut() {
+        assertTrue(AuthRules.sessionRefused(400))
+        assertTrue(AuthRules.sessionRefused(401))
+        listOf(200, 408, 429, 500, 503).forEach { assertFalse("$it", AuthRules.sessionRefused(it)) }
+    }
+
     @Test fun linksOpenOnTheRealSiteAndTheNoticeVersionMatchesTheServer() {
         assertEquals("https://heybubbles.in/callback?next=password", AuthRules.RESET_URL)
         assertEquals("2026-11b", AuthRules.NOTICE_VERSION)   // backend/consent.py POLICY_VERSION

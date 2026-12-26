@@ -17,6 +17,7 @@ from typing import Any, Callable
 from fastapi import APIRouter, Header
 
 import deficiency_map as DM
+import parallel
 
 EVENTS_TABLE = "extracted_health_events"
 EVENT_LIMIT = 1000
@@ -75,8 +76,9 @@ def chat_block(db: Any, uid: str, consent_ok: Callable[[Any, str], bool] | None 
             return hit[1]
         start = uid not in _running
         _running.add(uid)
-    if start:
-        threading.Thread(target=_warm, args=(db, uid), daemon=True).start()
+    if start and not parallel.later(_warm, db, uid):
+        with _lock:
+            _running.discard(uid)
     return ""
 
 

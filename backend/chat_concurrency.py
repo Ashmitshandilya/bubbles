@@ -14,8 +14,8 @@ import contextvars
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Callable
 
-_STAGE = ThreadPoolExecutor(max_workers=12, thread_name_prefix="chat-stage")
-_LEAF = ThreadPoolExecutor(max_workers=32, thread_name_prefix="chat-io")
+_STAGE = ThreadPoolExecutor(max_workers=32, thread_name_prefix="chat-stage")
+_LEAF = ThreadPoolExecutor(max_workers=64, thread_name_prefix="chat-io")
 
 
 def submit(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Future:
