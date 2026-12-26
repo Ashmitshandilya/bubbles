@@ -488,6 +488,13 @@ Entry template:
 
 ## 3. Decision log
 
+### 2026-12-26 · The previous landing page is back until its rebuild is ready
+- What:  `/` shows the scrolling Night Scan landing again, as it was before PR 158. It lives in `frontend/app/landing/classic/`; its chain and soap-film kit (`components/scan/world/`) and `public/models/body-scan.glb` are back. The still "Why today" landing page is removed. The app screens, the one day or night switch and the backend are unchanged.
+- Why:   the owner missed the scroll effects and animation and asked for the old page to go live while a new one is built.
+- Use:   first-time visitors.
+- Where: `frontend/app/page.tsx`, `app/landing/classic/`, `components/scan/world/`.
+- Notes: temporary. The old page's known lag comes back with it (full-screen WebGL, drawn every frame), as do the 3D bubbles on chains. The rebuild replaces this folder.
+
 ### 2026-12-25 · Android: no Markdown marks in chat replies
 - What: `ReplyText` removes heading and bold marks from Bubbles' replies and the words are drawn bold, in the normal and Safe Harbor layouts; screen readers get the plain words.
 - Why: the fixed crisis and urgent replies showed `###` and `**` in the app.
