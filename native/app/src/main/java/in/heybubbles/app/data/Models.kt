@@ -63,10 +63,22 @@ fun dialNumber(raw: String?): String {
     @SerialName("event_type") val eventType: String = "",
     val status: String = "pending",
     @SerialName("extracted_data") val data: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
+    val summary: String? = null,
 ) {
     /** A short plain label such as "headache" or "ankle injury". */
     val label: String get() = (data["name"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() } ?: eventType.replace('_', ' ')
+
+    /** What a saved chip says: the server's summary, else the plain fields, as on the website. */
+    val saidAs: String get() = summary?.takeIf { it.isNotBlank() } ?: data.entries
+        .filter { (k, _) -> !k.startsWith("_") && k !in setOf("assertion", "temporal", "status", "provenance", "date") }
+        .mapNotNull { (k, v) -> (v as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() && it != "null" }?.let { "${k.replace('_', ' ')}: $it" } }
+        .joinToString(" · ").ifEmpty { label }
+
+    /** The kinds chat saves by itself (backend event_policy.AUTO_TYPES). Only these offer Undo. */
+    val canUndo: Boolean get() = id != null && eventType in UNDOABLE
 }
+
+private val UNDOABLE = setOf("sleep", "hydration", "activity", "exercise", "weight", "mood", "stress", "food", "lifestyle", "wellness_checkin", "vital_sign")
 
 @Serializable data class StoredMessage(
     val id: String,
@@ -75,6 +87,7 @@ fun dialNumber(raw: String?): String {
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("safety_level") val safetyLevel: String? = null,
     val harbor: Harbor? = null,
+    @SerialName("health_events") val healthEvents: List<ChatEvent> = emptyList(),
 )
 
 @Serializable data class ConversationRef(val id: String = "")
@@ -140,4 +153,4 @@ class ReminderSettings(
 )
 
 /** The parts of the menu the server decides. [sections] is null until it knows. */
-data class Menu(val sections: Set<String>? = null, val quitShown: Boolean = false, val quitName: String = "Quit")
+data class Menu(val sections: Set<String>? = null, val quitShown: Boolean = false, val quitName: String = "Quit", val hidden: Set<String> = emptySet(), val cycleVisible: Boolean = true)

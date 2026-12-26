@@ -38,10 +38,10 @@ data class TourStep(val title: String, val body: String)
 
 /** The same five stops as the website tour, worded for the app's own layout. Kept pure so a test can hold it to the rules. */
 val TOUR_STEPS = listOf(
-    TourStep("Ask anything", "Type a question on Today, or open Talk to chat. Bubbles keeps it short and kind."),
-    TourStep("Log in a tap", "Water, mood, sleep and more. One tap each in Track, no typing needed."),
-    TourStep("Your week", "The tiles on Today show how the last seven days went. Tap one to see more."),
-    TourStep("Care and cycle", "Open Care to prepare for a doctor visit. Cycle and Patterns are under Today."),
+    TourStep("Why today?", "Today starts with an answer from your own logs, and says what is missing."),
+    TourStep("Log in a tap", "Tap a lane on Today or in Tell. Water, mood, sleep and movement, no typing needed."),
+    TourStep("Say it in your words", "Tell is the middle button. Write what happened, or just talk."),
+    TourStep("Days and Spaces", "Days shows your last 30 days. Spaces holds your tools, like Calm, Care and Cycle."),
     TourStep("You, and your choices", "Me holds your reminders and privacy choices. You can replay this tour there."),
 )
 

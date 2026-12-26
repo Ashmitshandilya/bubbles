@@ -1,2 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><color name="bubbles_ground">#050A12</color></resources>
+<resources>
+    <color name="widget_ground">#0A1422</color>
+    <color name="widget_raised">#101D30</color>
+    <color name="widget_ink">#E6F3FF</color>
+    <color name="widget_muted">#A5B8CC</color>
+    <color name="widget_accent">#5CF3FF</color>
+</resources>

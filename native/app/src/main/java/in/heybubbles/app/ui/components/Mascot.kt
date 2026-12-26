@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import `in`.heybubbles.app.R
+import `in`.heybubbles.app.ui.theme.look
 
 /**
  * Bubbles, the brand character, as drawn in the approved design (docs/brand). It is the app icon's artwork, so every place
@@ -30,7 +31,9 @@ import `in`.heybubbles.app.R
  * safety states: the caller decides.
  */
 @Composable
-fun Mascot(size: Dp, modifier: Modifier = Modifier, title: String? = null, animated: Boolean = true) {
+fun Mascot(size: Dp, modifier: Modifier = Modifier, title: String? = null, animated: Boolean = true, attitude: Boolean = false) {
+    // Night's Bubbles after dark (the same drawing, from the website's night art), only where night's attitude is allowed.
+    val dusk = attitude && look.dark
     val context = LocalContext.current
     val motionOk = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
     val breathe = if (animated && motionOk) {
@@ -42,6 +45,6 @@ fun Mascot(size: Dp, modifier: Modifier = Modifier, title: String? = null, anima
     Box(
         modifier.size(size).clipToBounds().then(if (title != null) Modifier.semantics { contentDescription = title } else Modifier),
     ) {
-        Image(painterResource(R.drawable.mascot), contentDescription = null, modifier = Modifier.size(size).scale(1.45f * breathe), contentScale = ContentScale.Fit)
+        Image(painterResource(if (dusk) R.drawable.mascot_dusk else R.drawable.mascot), contentDescription = null, modifier = Modifier.size(size).scale((if (dusk) 1f else 1.45f) * breathe), contentScale = ContentScale.Fit)
     }
 }

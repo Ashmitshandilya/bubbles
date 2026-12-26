@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.layout.PaddingValues
@@ -90,6 +91,8 @@ import `in`.heybubbles.app.data.Api
 import `in`.heybubbles.app.data.ChatEvent
 import `in`.heybubbles.app.data.Harbor
 import `in`.heybubbles.app.data.ReplyText
+import `in`.heybubbles.app.data.Repo
+import `in`.heybubbles.app.data.Voice
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.data.quitLink
 import `in`.heybubbles.app.ui.ChatBubbleIcon
@@ -109,6 +112,11 @@ data class Msg(
     val suggestions: List<String> = emptyList(),
     /** Things Bubbles picked up that still wait for the person's Save or Skip. */
     val asking: List<ChatEvent> = emptyList(),
+    /** What was saved from the person's words, shown as chips; chat's own plain saves can be undone. */
+    val saved: List<ChatEvent> = emptyList(),
+    val removed: Int = 0,
+    val savedError: String? = null,
+    val caution: Boolean = false,
 )
 
 /** The screen hides itself from screenshots and the recent-apps preview while a Safe Harbor reply is in the conversation. */
@@ -122,6 +130,8 @@ data class TalkState(
 )
 
 class TalkViewModel(private val api: Api, private val mode: String = "talk") : ViewModel() {
+    /** Told the event types that were saved or taken back, so the screen can read those trackers again. */
+    var onRecordChanged: (Set<String>) -> Unit = {}
     private val _state = MutableStateFlow(TalkState())
     val state: StateFlow<TalkState> = _state
     private var conversationId: String? = null
@@ -139,7 +149,8 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
             val latest = api.latestChat()
             conversationId = latest.conversation?.id?.ifBlank { null }
             _state.update { it.copy(loading = false, notice = null, msgs = latest.messages.map { m ->
-                Msg(m.id, m.role == "user", m.content, urgent = m.safetyLevel == "RED", harbor = if (m.role == "user") null else m.harbor?.shown())
+                Msg(m.id, m.role == "user", m.content, urgent = m.safetyLevel == "RED", harbor = if (m.role == "user") null else m.harbor?.shown(),
+                    saved = m.healthEvents.filter { it.status == "confirmed" && it.id != null }, caution = m.safetyLevel == "AMBER")
             }) }
             queued?.let { queued = null; send(it) }
         } catch (e: Exception) {
@@ -158,7 +169,9 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
                 val r = api.chat(clean, UUID.randomUUID().toString(), conversationId, mode.takeIf { it == "orbit" })
                 conversationId = r.conversationId ?: conversationId
                 val urgent = r.safety.level == "RED" || r.kind == "emergency"
-                _state.update { it.copy(sending = false, msgs = it.msgs + Msg(r.messageId ?: UUID.randomUUID().toString(), false, r.response, urgent, r.consentAsk, harbor = r.harbor?.shown(), suggestions = r.suggestions.filter { it.isNotBlank() && it != "Open in Heart-to-heart" }.take(3), asking = r.healthEvents.filter { it.status == "pending" && it.id != null })) }
+                val saved = r.healthEvents.filter { it.status == "confirmed" && it.id != null }
+                if (saved.isNotEmpty()) onRecordChanged(saved.map { it.eventType }.toSet())
+                _state.update { it.copy(sending = false, msgs = it.msgs + Msg(r.messageId ?: UUID.randomUUID().toString(), false, r.response, urgent, r.consentAsk, harbor = r.harbor?.shown(), suggestions = r.suggestions.filter { it.isNotBlank() && it != "Open in Heart-to-heart" }.take(3), asking = r.healthEvents.filter { it.status == "pending" && it.id != null }, saved = saved, caution = r.safety.level == "AMBER")) }
             } catch (e: Exception) {
                 _state.update { it.copy(sending = false, notice = e.friendly()) }
             }
@@ -167,10 +180,30 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
 
     /** Save or Skip for the things asked about under a reply; the card goes away either way. */
     fun answerEvents(messageId: String, yes: Boolean) {
-        val ids = _state.value.msgs.firstOrNull { it.id == messageId }?.asking?.mapNotNull { it.id }.orEmpty()
+        val asked = _state.value.msgs.firstOrNull { it.id == messageId }?.asking.orEmpty()
         _state.update { s -> s.copy(msgs = s.msgs.map { if (it.id == messageId) it.copy(asking = emptyList()) else it }) }
         viewModelScope.launch {
-            try { api.confirmEvents(ids, yes) } catch (e: Exception) { _state.update { it.copy(notice = e.friendly()) } }
+            try {
+                api.confirmEvents(asked.mapNotNull { it.id }, yes)
+                if (yes && asked.isNotEmpty()) {
+                    _state.update { s -> s.copy(msgs = s.msgs.map { if (it.id == messageId) it.copy(saved = it.saved + asked) else it }) }
+                    onRecordChanged(asked.map { it.eventType }.toSet())
+                }
+            } catch (e: Exception) { _state.update { it.copy(notice = e.friendly()) } }
+        }
+    }
+
+    /** Takes back one saved chip: the server removes its tracker row, record row and memory. */
+    fun undo(messageId: String, event: ChatEvent) {
+        val id = event.id ?: return
+        fun change(to: (Msg) -> Msg) = _state.update { s -> s.copy(msgs = s.msgs.map { if (it.id == messageId) to(it) else it }) }
+        change { it.copy(savedError = null) }
+        viewModelScope.launch {
+            try {
+                api.undoSaved(id)
+                change { m -> m.copy(saved = m.saved.filter { it.id != id }, removed = m.removed + 1) }
+                onRecordChanged(setOf(event.eventType))
+            } catch (e: Exception) { change { it.copy(savedError = e.friendly()) } }
         }
     }
 
@@ -191,8 +224,11 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
 @Composable
 fun TalkScreen(
     api: Api, mode: String = "talk", onBack: (() -> Unit)? = null, ask: String? = null, onAsked: () -> Unit = {}, onOpenQuit: ((String) -> Unit)? = null,
+    repo: Repo? = null, onOpenTracker: (String) -> Unit = {}, onOpenCycle: () -> Unit = {},
 ) {
     val vm = viewModel<TalkViewModel>(key = "talk$mode${`in`.heybubbles.app.ui.LocalEpoch.current}") { TalkViewModel(api, mode) }
+    val scope = rememberCoroutineScope()
+    vm.onRecordChanged = { types -> if (repo != null) scope.launch { slugsFor(types).forEach { repo.reload(it) } } }
     LaunchedEffect(ask) { if (ask != null) { vm.ask(ask); onAsked() } }
     if (onBack != null) androidx.activity.compose.BackHandler { onBack() }
     val s by vm.state.collectAsState()
@@ -216,7 +252,7 @@ fun TalkScreen(
     }
 
     Column(Modifier.fillMaxWidth().imePadding()) {
-        if (mode == "orbit") ScreenTitle("Orbit", "Heart-to-heart") else ScreenTitle("Talk", "How are you today?")
+        if (mode == "orbit") ScreenTitle("Orbit", "Heart-to-heart") else ScreenTitle("Tell", "How are you today?")
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 s.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Typing() }
@@ -234,6 +270,7 @@ fun TalkScreen(
                                 PillButton(label, kind = ButtonKind.Secondary) { onOpenQuit(path) }
                             }
                         }
+                        if (m.saved.isNotEmpty() || m.removed > 0) SavedChips(m, onUndo = { vm.undo(m.id, it) })
                         if (m.asking.isNotEmpty()) EventAsk(m.asking, onSave = { vm.answerEvents(m.id, true) }, onSkip = { vm.answerEvents(m.id, false) })
                         if (m.consentAsk) ConsentRow(onYes = { vm.answerConsent(true) }, onNo = { vm.answerConsent(false) })
                         if (!s.sending && m.id == s.msgs.last().id && !m.fromUser && m.suggestions.isNotEmpty() && !m.consentAsk && !m.urgent) {
@@ -250,7 +287,16 @@ fun TalkScreen(
                 PillButton("Try again", kind = ButtonKind.Secondary) { if (s.msgs.isEmpty()) vm.load() else vm.send(s.msgs.last { m -> m.fromUser }.text, again = true) }
             }
         }
-        Composer(draft, { draft = it }, enabled = !s.sending) {
+        // The tray, as on the website: not in Heart-to-heart, nor under an urgent, caution or Safe Harbor reply.
+        val last = s.msgs.lastOrNull { !it.fromUser }
+        // Calm: no tray and no night voice.
+        val calm = mode == "orbit" || last?.let { it.urgent || it.caution || it.harbor != null } == true
+        if (repo != null && !calm) {
+            val menu by repo.menu.collectAsState()
+            Tray(api, repo, Voice(look.dark), remember(s.sending) { api.cachedToday()?.shortcuts.orEmpty() },
+                cycle = menu.cycleVisible && menu.sections?.contains("cycle") == true, onOpenTracker = onOpenTracker, onOpenCycle = onOpenCycle)
+        }
+        Composer(draft, { draft = it }, Voice(look.dark && !calm).say, enabled = !s.sending) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             vm.send(draft); draft = ""
         }
@@ -348,6 +394,42 @@ private fun Bubble(m: Msg) {
     }
 }
 
+/** What chat saved from the message, one chip each; the plain saves can be taken back. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SavedChips(m: Msg, onUndo: (ChatEvent) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 2.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (m.saved.isEmpty()) Text("Removed. Nothing from this message is saved.", style = MaterialTheme.typography.bodyMedium, color = look.muted)
+        else {
+            Text("Saved", style = MaterialTheme.typography.labelMedium, color = look.of(Hue.Mint))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                m.saved.forEach { e ->
+                    Row(Modifier.background(look.surface, CircleShape).border(1.dp, look.line, CircleShape).padding(start = 14.dp, end = if (e.canUndo) 2.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(e.saidAs, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
+                        if (e.canUndo) TextButton({ onUndo(e) }, Modifier.semantics { contentDescription = "Undo ${e.saidAs}" }) { Text("Undo") }
+                    }
+                }
+            }
+        }
+        m.savedError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+/** The trackers that hold each kind of thing chat saves. */
+private fun slugsFor(types: Set<String>): Set<String> = types.mapNotNull {
+    when (it) {
+        "sleep" -> "sleep"
+        "hydration" -> "hydration"
+        "activity", "exercise" -> "activity"
+        "weight" -> "weight"
+        "mood", "stress", "wellness_checkin" -> "mood"
+        "food" -> "nutrition"
+        "vital_sign" -> "vitals"
+        "symptom" -> "symptoms"
+        else -> null
+    }
+}.toSet()
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EventAsk(items: List<ChatEvent>, onSave: () -> Unit, onSkip: () -> Unit) {
@@ -370,12 +452,12 @@ private fun ConsentRow(onYes: () -> Unit, onNo: () -> Unit) {
 }
 
 @Composable
-private fun Composer(value: String, onChange: (String) -> Unit, enabled: Boolean, onSend: () -> Unit) {
+private fun Composer(value: String, onChange: (String) -> Unit, hint: String, enabled: Boolean, onSend: () -> Unit) {
     val can = enabled && value.isNotBlank()
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value, onChange, Modifier.weight(1f).heightIn(min = 52.dp),
-            placeholder = { Text("Tell me anything…", style = MaterialTheme.typography.bodyLarge) },
+            placeholder = { Text(hint, style = MaterialTheme.typography.bodyLarge) },
             shape = RoundedCornerShape(26.dp), maxLines = 5,
             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = look.surface, unfocusedContainerColor = look.surface),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
@@ -409,7 +491,7 @@ private fun Typing() {
 @Composable
 private fun EmptyTalk(onPick: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Mascot(96.dp, title = "Bubbles the unicorn")
+        Mascot(96.dp, title = "Bubbles the unicorn", attitude = true)
         Text("Start with whatever's on your mind", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleLarge)
         Text("Log in plain words, in English, Hinglish or Hindi.", Modifier.padding(top = 4.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = look.muted)
         listOf("Slept 7 hours", "2 rotis, dal and curd", "Cramps since morning", "Drank 2 glasses of water").forEach {
