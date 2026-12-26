@@ -1,10 +1,12 @@
 package `in`.heybubbles.app.ui.screens.fitness
 
+import `in`.heybubbles.app.ui.components.Heading
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.components.PillButton
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,12 +26,8 @@ import `in`.heybubbles.app.data.num
 import `in`.heybubbles.app.data.obj
 import `in`.heybubbles.app.data.objs
 import `in`.heybubbles.app.data.str
-import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.FieldRow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.components.Sparkline
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 private val SITES = listOf("waist_cm" to "Waist", "hip_cm" to "Hip", "chest_cm" to "Chest", "arm_cm" to "Arm", "thigh_cm" to "Thigh")
 
@@ -45,22 +43,20 @@ fun ProgressScreen(api: Api, onBack: () -> Unit) {
         LoadGate(loader) { p ->
             val trend = p.objs("trend").mapNotNull { it.num("trend_kg") }
             val weights = p.objs("weights")
-            BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintGrape) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Weight trend", style = MaterialTheme.typography.titleSmall)
-                    if (trend.size >= 2) Sparkline(trend, Bubbles.GrapeDeep, height = 72.dp)
-                    Text(
-                        weights.lastOrNull()?.let { "Latest ${fmtNum(it.num("weight_kg"))} kg on ${it.str("date").orEmpty()}" } ?: "No weigh-ins yet. Add one in Track, under Weight.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    p.num("rate_kg_per_week")?.let { Text("Recent change about ${"%.2f".format(it)} kg a week", style = MaterialTheme.typography.bodyMedium) }
-                    p.str("luteal_note")?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
+            Section {
+                Text("Weight trend", style = MaterialTheme.typography.titleSmall)
+                if (trend.size >= 2) Sparkline(trend, look.of(Hue.Violet), height = 72.dp)
+                Text(
+                    weights.lastOrNull()?.let { "Latest ${fmtNum(it.num("weight_kg"))} kg on ${it.str("date").orEmpty()}" } ?: "No weigh-ins yet. Add one in Track, under Weight.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                p.num("rate_kg_per_week")?.let { Text("Recent change about ${"%.2f".format(it)} kg a week", style = MaterialTheme.typography.bodyMedium) }
+                p.str("luteal_note")?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             p.obj("adherence")?.let { a ->
                 Text("Logged food on ${a.int("days_logged_28") ?: 0} of the last 28 days. ${a.str("label").orEmpty().replaceFirstChar { it.uppercase() }}.", style = MaterialTheme.typography.bodyMedium)
             }
-            Eyebrow("Measurements")
+            Heading("Measurements")
             val ms = p.objs("measurements")
             if (ms.isEmpty()) Text("Nothing recorded yet. Measuring is optional.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ms.take(6).forEach { m ->
@@ -76,10 +72,10 @@ fun ProgressScreen(api: Api, onBack: () -> Unit) {
                 }
             }
             send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            if (saved) Text("Saved.", color = Bubbles.MintDeep, style = MaterialTheme.typography.bodyMedium)
-            Pill(if (send.busy.value) "Saving…" else "Save measurements", Bubbles.Pink, Bubbles.White) {
+            if (saved) Text("Saved.", color = look.of(Hue.Mint), style = MaterialTheme.typography.bodyMedium)
+            PillButton(if (send.busy.value) "Saving…" else "Save measurements") {
                 val body: JsonObject = buildJsonObject { values.forEach { (k, v) -> v.replace(',', '.').toDoubleOrNull()?.let { put(k, it) } } }
-                if (body.isEmpty()) return@Pill
+                if (body.isEmpty()) return@PillButton
                 send.send("POST", "/fitness/measurements", body) { saved = true; values = SITES.associate { it.first to "" }; loader.reload() }
             }
             Disclaimer()

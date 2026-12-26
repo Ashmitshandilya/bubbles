@@ -1,5 +1,11 @@
 package `in`.heybubbles.app.ui.screens.fitness
 
+import `in`.heybubbles.app.ui.components.Heading
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -35,10 +40,7 @@ import `in`.heybubbles.app.data.strs
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.CheckRow
 import `in`.heybubbles.app.ui.components.ChoiceChips
-import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.FieldRow
-import `in`.heybubbles.app.ui.components.Pill
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /** Pure rule the UI leans on: only these two server decisions may ever lead to a start button. Everything else is a refusal or an incomplete screen. */
 fun canStartTransform(decision: String?): Boolean = decision == "allowed" || decision == "allowed_with_cautions"
@@ -87,7 +89,7 @@ private fun StartFlow(api: Api, finished: Boolean, onStarted: () -> Unit, open: 
         )
         FieldRow("Target weight", target, { target = it; result = null }, number = true, suffix = if (imperial) "lb" else "kg", maxLength = 6)
 
-        Eyebrow("A few honest questions")
+        Heading("A few honest questions")
         Text("There are no wrong answers. They help Bubbles decide whether a strict plan is a kind choice for you right now.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         questions.forEachIndexed { i, q ->
             BubbleCard(Modifier.fillMaxWidth()) {
@@ -113,8 +115,8 @@ private fun StartFlow(api: Api, finished: Boolean, onStarted: () -> Unit, open: 
             put("recent_surgery_or_injury", surgery)
             put("selections", buildJsonObject { put("days_per_week", days.toInt()); put("equipment", equipment) })
         }
-        Pill(if (send.busy.value) "Checking…" else "Check and preview", if (complete) Bubbles.Pink else MaterialTheme.colorScheme.surfaceVariant, if (complete) Bubbles.White else MaterialTheme.colorScheme.onSurfaceVariant) {
-            if (complete) send.send("POST", "/fitness/transform/preview", request()) { result = it; ack = false }
+        PillButton(if (send.busy.value) "Checking…" else "Check and preview", enabled = complete) {
+            send.send("POST", "/fitness/transform/preview", request()) { result = it; ack = false }
         }
 
         result?.let { r ->
@@ -124,8 +126,8 @@ private fun StartFlow(api: Api, finished: Boolean, onStarted: () -> Unit, open: 
             if (canStartTransform(decision)) {
                 r.obj("preview")?.let { pv -> Preview(pv) }
                 CheckRow("I have read this and I understand I can pause at any time", ack) { ack = it }
-                Pill(if (send.busy.value) "Starting…" else "Start my plan", if (ack) Bubbles.Pink else MaterialTheme.colorScheme.surfaceVariant, if (ack) Bubbles.White else MaterialTheme.colorScheme.onSurfaceVariant) {
-                    if (ack) send.send("POST", "/fitness/transform/start", request().let { JsonObject(it + ("acknowledged" to JsonPrimitive(true))) }) { onStarted() }
+                PillButton(if (send.busy.value) "Starting…" else "Start my plan", enabled = ack) {
+                    send.send("POST", "/fitness/transform/start", request().let { JsonObject(it + ("acknowledged" to JsonPrimitive(true))) }) { onStarted() }
                 }
             }
         }
@@ -140,20 +142,18 @@ private fun StartFlow(api: Api, finished: Boolean, onStarted: () -> Unit, open: 
 private fun Verdict(screening: JsonObject?, send: Sender, open: (String) -> Unit, recheck: () -> Unit) {
     if (screening == null) return
     val decision = screening.str("decision")
-    val tint = when (decision) { "allowed" -> Bubbles.TintMint; "allowed_with_cautions" -> Bubbles.TintSun; else -> Bubbles.TintUrgent }
-    BubbleCard(Modifier.fillMaxWidth(), tint = tint) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                when (decision) { "allowed" -> "You can go ahead"; "allowed_with_cautions" -> "You can go ahead, with some care"; "incomplete" -> "A few details are missing"; else -> "A strict plan is not the right fit right now" },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            screening.str("message")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            screening.objs("exclusions").forEach { e ->
-                Text(e.str("label").orEmpty(), style = MaterialTheme.typography.titleSmall)
-                Text(e.str("message").orEmpty(), style = MaterialTheme.typography.bodyMedium)
-            }
-            screening.strs("cautions").forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    val colour = when (decision) { "allowed" -> look.of(Hue.Mint); "allowed_with_cautions" -> look.watch; else -> look.urgent }
+    Callout(colour, urgent = !canStartTransform(decision)) {
+        Text(
+            when (decision) { "allowed" -> "You can go ahead"; "allowed_with_cautions" -> "You can go ahead, with some care"; "incomplete" -> "A few details are missing"; else -> "A strict plan is not the right fit right now" },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        screening.str("message")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        screening.objs("exclusions").forEach { e ->
+            Text(e.str("label").orEmpty(), style = MaterialTheme.typography.titleSmall)
+            Text(e.str("message").orEmpty(), style = MaterialTheme.typography.bodyMedium)
         }
+        screening.strs("cautions").forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
     if (canStartTransform(decision) || decision == "incomplete") return
     val alt = screening.str("alternative")
@@ -170,8 +170,8 @@ private fun Verdict(screening: JsonObject?, send: Sender, open: (String) -> Unit
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (screening.bool("gentle_available") == true || alt == "gentle" || alt == "clinician") {
-                    Pill("Gentle diet plan", Bubbles.Pink, Bubbles.White) { open("diet") }
-                    Pill("Gentle workouts", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { open("workouts") }
+                    PillButton("Gentle diet plan") { open("diet") }
+                    PillButton("Gentle workouts", kind = ButtonKind.Secondary) { open("workouts") }
                 }
             }
         }
@@ -186,7 +186,7 @@ private fun Verdict(screening: JsonObject?, send: Sender, open: (String) -> Unit
                 Text("Has your clinician already agreed to this plan?", style = MaterialTheme.typography.titleSmall)
                 CheckRow("My clinician has approved a structured weight-loss plan for me", ok) { ok = it }
                 send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-                if (ok) Pill(if (send.busy.value) "Saving\u2026" else "Record this and check again", Bubbles.Pink, Bubbles.White) {
+                if (ok) PillButton(if (send.busy.value) "Saving\u2026" else "Record this and check again") {
                     val areas = ex.mapNotNull { it.str("area") }.distinct()
                     send.send("PUT", "/profile/body", buildJsonObject {
                         put("clinician_clearance", buildJsonObject {
@@ -202,13 +202,13 @@ private fun Verdict(screening: JsonObject?, send: Sender, open: (String) -> Unit
 @Composable
 private fun Preview(pv: JsonObject) {
     val t = pv.obj("targets")
-    Eyebrow("Your plan, before you start")
+    Heading("Your plan, before you start")
     BubbleCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("About ${fmtNum(t?.num("kcal"))} kcal a day", style = MaterialTheme.typography.titleMedium)
             Text("Protein ${fmtNum(t?.num("protein_g"))} g, water about ${"%.1f".format((t?.num("water_ml") ?: 0.0) / 1000.0)} L, steps ${fmtNum(t?.num("steps"))}", style = MaterialTheme.typography.bodyMedium)
             t?.num("pace_kg_per_week")?.let { Text("Pace about ${"%.2f".format(it)} kg a week, never faster than Bubbles allows", style = MaterialTheme.typography.bodyMedium) }
-            if (t?.bool("at_floor") == true) Text("This is already at the lowest safe amount, so the plan will not go lower.", style = MaterialTheme.typography.bodyMedium, color = Bubbles.PinkInk)
+            if (t?.bool("at_floor") == true) Text("This is already at the lowest safe amount, so the plan will not go lower.", style = MaterialTheme.typography.bodyMedium, color = look.watch)
             t?.strs("notes").orEmpty().forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
@@ -217,11 +217,9 @@ private fun Preview(pv: JsonObject) {
         g.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
     }
     pv.strs("pause_symptoms").takeIf { it.isNotEmpty() }?.let { s ->
-        BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintUrgent) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Pause and talk to a doctor if you notice", style = MaterialTheme.typography.titleSmall)
-                s.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
-            }
+        Callout(look.urgent, urgent = true) {
+            Text("Pause and talk to a doctor if you notice", style = MaterialTheme.typography.titleSmall)
+            s.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
         }
     }
     pv.strs("commit_text").forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -238,12 +236,10 @@ private fun Dashboard(api: Api, plan: JsonObject, reload: () -> Unit) {
     var checkin by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<JsonObject?>(null) }
 
-    BubbleCard(Modifier.fillMaxWidth(), tint = if (paused) Bubbles.TintSun else Bubbles.TintGrape) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(if (paused) "Paused" else "In progress", style = MaterialTheme.typography.titleMedium)
-            Text("Week ${plan.num("weeks_on_plan")?.toInt()?.plus(1) ?: 1}. Started at ${fmtNum(plan.num("start_weight_kg"))} kg, target ${fmtNum(plan.num("target_weight_kg"))} kg.", style = MaterialTheme.typography.bodyMedium)
-            plan.obj("paused")?.str("reason")?.takeIf { paused && it.isNotBlank() }?.let { Text("Reason: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+    Callout(if (paused) look.watch else look.of(Hue.Violet)) {
+        Text(if (paused) "Paused" else "In progress", style = MaterialTheme.typography.titleMedium)
+        Text("Week ${plan.num("weeks_on_plan")?.toInt()?.plus(1) ?: 1}. Started at ${fmtNum(plan.num("start_weight_kg"))} kg, target ${fmtNum(plan.num("target_weight_kg"))} kg.", style = MaterialTheme.typography.bodyMedium)
+        plan.obj("paused")?.str("reason")?.takeIf { paused && it.isNotBlank() }?.let { Text("Reason: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
@@ -256,21 +252,21 @@ private fun Dashboard(api: Api, plan: JsonObject, reload: () -> Unit) {
             v?.obj("protein")?.let { Text("Protein ${fmtNum(it.num("eaten_g"))} of ${fmtNum(it.num("target_g"))} g", style = MaterialTheme.typography.bodyMedium) }
             v?.obj("water")?.let { Text("Water ${fmtNum(it.num("drunk_ml"))} of ${fmtNum(it.num("target_ml"))} ml", style = MaterialTheme.typography.bodyMedium) }
             t.obj("meals")?.objs("meals")?.takeIf { it.isNotEmpty() }?.let { meals ->
-                Eyebrow("Today's meals")
+                Heading("Today's meals")
                 meals.forEach { m -> Text("${m.str("label").orEmpty()}: ${m.str("name").orEmpty()}", style = MaterialTheme.typography.bodyMedium) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Weekly check-in", Bubbles.Pink, Bubbles.White) { checkin = true }
-            Pill("Pause", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) {
+            PillButton("Weekly check-in") { checkin = true }
+            PillButton("Pause", kind = ButtonKind.Secondary) {
                 send.send("POST", "/fitness/transform/pause", buildJsonObject { put("reason", "I chose to pause") }) { reload() }
             }
         }
     } else {
         Text("While paused, nothing here asks anything of you. When you are ready, Bubbles checks again that a strict plan is still a kind choice.", style = MaterialTheme.typography.bodyMedium)
-        Pill(if (send.busy.value) "Checking…" else "Resume", Bubbles.Pink, Bubbles.White) { send.send("POST", "/fitness/transform/resume", JsonObject(emptyMap())) { reload() } }
+        PillButton(if (send.busy.value) "Checking…" else "Resume") { send.send("POST", "/fitness/transform/resume", JsonObject(emptyMap())) { reload() } }
     }
-    Pill("Finish my plan", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { confirmFinish = true }
+    PillButton("Finish my plan", kind = ButtonKind.Secondary) { confirmFinish = true }
 
     result?.let { r -> CheckinResult(r, send, onApplied = { result = null; reload() }) }
 
@@ -290,19 +286,17 @@ private fun Dashboard(api: Api, plan: JsonObject, reload: () -> Unit) {
 @Composable
 private fun CheckinResult(r: JsonObject, send: Sender, onApplied: () -> Unit) {
     val decision = r.str("decision")
-    val tint: Color = if (decision == "pause") Bubbles.TintUrgent else Bubbles.TintSun
-    BubbleCard(Modifier.fillMaxWidth(), tint = tint) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                when (decision) { "pause" -> "Your plan is paused for your safety"; "adjust" -> "A small change is suggested"; "continue" -> "Keep going as you are"; else -> "Not enough to go on yet" },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            r.strs("messages").forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            r.strs("reasoning").forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if ((decision == "adjust" || decision == "continue") && r.bool("applied") != true) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Accept", Bubbles.Pink, Bubbles.White) { send.send("POST", "/fitness/transform/checkin/apply", buildJsonObject { put("accept", true) }) { onApplied() } }
-                Pill("Not this week", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { send.send("POST", "/fitness/transform/checkin/apply", buildJsonObject { put("accept", false) }) { onApplied() } }
-            }
+    val colour = if (decision == "pause") look.urgent else look.watch
+    Callout(colour, urgent = decision == "pause") {
+        Text(
+            when (decision) { "pause" -> "Your plan is paused for your safety"; "adjust" -> "A small change is suggested"; "continue" -> "Keep going as you are"; else -> "Not enough to go on yet" },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        r.strs("messages").forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        r.strs("reasoning").forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if ((decision == "adjust" || decision == "continue") && r.bool("applied") != true) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton("Accept") { send.send("POST", "/fitness/transform/checkin/apply", buildJsonObject { put("accept", true) }) { onApplied() } }
+            PillButton("Not this week", kind = ButtonKind.Secondary) { send.send("POST", "/fitness/transform/checkin/apply", buildJsonObject { put("accept", false) }) { onApplied() } }
         }
     }
 }

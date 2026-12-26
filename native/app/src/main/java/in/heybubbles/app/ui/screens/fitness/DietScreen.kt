@@ -1,5 +1,9 @@
 package `in`.heybubbles.app.ui.screens.fitness
 
+import `in`.heybubbles.app.ui.components.Heading
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,8 +35,6 @@ import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.ChoiceChips
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /** A week of meals built by the server from the person's numbers, food style and allergies; the app shows it, swaps a meal, and lists groceries. */
 @Composable
@@ -52,20 +54,18 @@ fun DietScreen(api: Api, onBack: () -> Unit) {
             if (doc.bool("exists") != true || days.isEmpty()) {
                 Text("Bubbles builds a week that fits your food style, allergies and numbers. You can swap any meal.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ChoiceChips("Meals a day", listOf("3" to "3", "4" to "4", "5" to "5"), meals, { meals = it })
-                Pill(if (send.busy.value) "Planning…" else "Make my week", Bubbles.Pink, Bubbles.White) {
+                PillButton(if (send.busy.value) "Planning…" else "Make my week") {
                     send.send("POST", "/fitness/diet/plan", buildJsonObject { put("meals_per_day", meals.toInt()) }) { loader.reload() }
                 }
             } else {
                 val d = days.getOrNull(day - 1) ?: days.first()
                 ChoiceChips("Day", days.indices.map { (it + 1).toString() to "Day ${it + 1}" }, day.toString(), { day = it.toInt() })
-                BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintMint) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("About ${fmtNum(d.obj("totals")?.num("kcal"))} kcal, aim ${fmtNum(d.num("target_kcal"))}", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Protein ${fmtNum(d.obj("totals")?.num("protein_g"))} g" + if (d.bool("protein_ok") == false) " (a little under the aim)" else "",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
+                Section {
+                    Text("About ${fmtNum(d.obj("totals")?.num("kcal"))} kcal, aim ${fmtNum(d.num("target_kcal"))}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Protein ${fmtNum(d.obj("totals")?.num("protein_g"))} g" + if (d.bool("protein_ok") == false) " (a little under the aim)" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
                 d.objs("meals").forEach { m ->
                     BubbleCard(Modifier.fillMaxWidth()) {
@@ -75,7 +75,7 @@ fun DietScreen(api: Api, onBack: () -> Unit) {
                                     Eyebrow(m.str("label") ?: m.str("slot").orEmpty())
                                     Text(m.str("name").orEmpty(), style = MaterialTheme.typography.titleMedium)
                                 }
-                                Pill("Swap", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) {
+                                PillButton("Swap", kind = ButtonKind.Secondary) {
                                     swapping = day to m
                                     options = emptyList()
                                     send.send("POST", "/fitness/diet/swap-options", buildJsonObject { put("day", day); put("slot", m.str("slot").orEmpty()) }) { options = it.objs("options") }
@@ -87,24 +87,22 @@ fun DietScreen(api: Api, onBack: () -> Unit) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Grocery list", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) {
+                    PillButton("Grocery list", kind = ButtonKind.Secondary) {
                         grocery = null
                         send.send("GET", "/fitness/diet/grocery?people=1") { grocery = it }
                     }
-                    Pill("New week", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) {
+                    PillButton("New week", kind = ButtonKind.Secondary) {
                         send.send("POST", "/fitness/diet/plan", buildJsonObject { put("meals_per_day", doc.int("meals_per_day") ?: 4); put("seed", (System.currentTimeMillis() % 1000).toInt()) }) { loader.reload() }
                     }
                 }
                 grocery?.let { g ->
-                    Eyebrow("Grocery list")
+                    Heading("Grocery list")
                     // The server sends aisles as an object: aisle name -> list of items.
                     (g.obj("aisles") ?: JsonObject(emptyMap())).forEach { (aisle, list) ->
-                        BubbleCard(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(aisle, style = MaterialTheme.typography.titleSmall)
-                                (list as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }.forEach { i ->
-                                    Text("${i.str("food").orEmpty()}  ${i.str("quantity").orEmpty()}", style = MaterialTheme.typography.bodyMedium)
-                                }
+                        Section {
+                            Text(aisle, style = MaterialTheme.typography.titleSmall)
+                            (list as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }.forEach { i ->
+                                Text("${i.str("food").orEmpty()}  ${i.str("quantity").orEmpty()}", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }

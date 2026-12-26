@@ -1,5 +1,8 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.Heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,8 +27,6 @@ import `in`.heybubbles.app.data.Api
 import `in`.heybubbles.app.data.objs
 import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.data.strs
-import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
@@ -71,12 +72,12 @@ private fun Body(api: Api, d: JsonObject, reload: () -> Unit) {
         }
     }
     send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-    Eyebrow("Start fresh")
+    Heading("Start fresh")
     if (clearing) {
         Text("Clear everything Bubbles has learned, including the lines you said were not you?", style = MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Yes, clear it", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, Modifier.heightIn(min = 48.dp)) { send.send("DELETE", "/me/understanding") { clearing = false; reload() } }
-            Pill("Keep it", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.heightIn(min = 48.dp)) { clearing = false }
+            PillButton("Yes, clear it", kind = ButtonKind.Danger) { send.send("DELETE", "/me/understanding") { clearing = false; reload() } }
+            PillButton("Keep it", kind = ButtonKind.Secondary) { clearing = false }
         }
     } else TextButton(onClick = { clearing = true }, Modifier.heightIn(min = 48.dp)) { Text("Clear what Bubbles has learned") }
 }

@@ -1,5 +1,15 @@
 package `in`.heybubbles.app.ui.screens.orbit
 
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import `in`.heybubbles.app.ui.theme.LookTheme
+import `in`.heybubbles.app.ui.theme.DuskLook
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.ListRow
+import `in`.heybubbles.app.ui.components.Heading
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.ButtonKind
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -21,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -55,34 +63,19 @@ import `in`.heybubbles.app.data.obj
 import `in`.heybubbles.app.data.objs
 import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.data.strs
-import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.ChoiceChips
 import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.MultiChips
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.screens.TalkScreen
 import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
-import `in`.heybubbles.app.ui.screens.fitness.Loader
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
 import `in`.heybubbles.app.ui.screens.fitness.rememberSender
-import `in`.heybubbles.app.ui.theme.Bubbles
 
-private val DuskBg = Color(0xFF1B1626)
-private val DuskSoft = Color(0xFF2A2238)
-private val DuskText = Color(0xFFF3ECE6)
-private val DuskAccent = Color(0xFFE9C98B)
-
-/** Heart-to-heart and the Orbit hero: a late-night conversation, clearly different from Talk. Text on the plum background is AA. */
+/** The dusk look, with its own ground. */
 @Composable
-private fun Dusk(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            background = DuskBg, surface = DuskSoft, surfaceVariant = DuskSoft, onBackground = DuskText, onSurface = DuskText, onSurfaceVariant = Color(0xFFC9BFD6),
-            primary = DuskAccent, onPrimary = DuskBg, primaryContainer = Color(0xFF3B2F52), onPrimaryContainer = DuskText, outlineVariant = Color(0xFF43385A),
-        ),
-        typography = MaterialTheme.typography, shapes = MaterialTheme.shapes,
-    ) { Box(Modifier.fillMaxSize().background(DuskBg)) { content() } }
+private fun Dusk(shape: Shape = RectangleShape, content: @Composable () -> Unit) {
+    LookTheme(DuskLook) { Box(Modifier.fillMaxSize().background(DuskLook.bg, shape)) { content() } }
 }
 
 /** No screenshots and a blank recent-apps card while Orbit is open (plan 7.6.2). Cleared when the screen is left. */
@@ -121,41 +114,28 @@ fun OrbitScreen(api: Api, onBack: () -> Unit) {
 }
 
 @Composable
-private fun OrbitRow(label: String, value: String? = null, onClick: () -> Unit) {
-    Column {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp, horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
 private fun OrbitHome(api: Api, onHide: () -> Unit, go: (String) -> Unit) {
     val home = rememberLoad(api, "/orbit")
     FitnessPage("Orbit", eyebrow = "Your closest people", onBack = onHide) {
         LoadGate(home) { h ->
-            Dusk {
+            Dusk(MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Eyebrow("Orbit", color = DuskAccent)
-                    Text(OrbitLogic.lede(h), style = MaterialTheme.typography.titleLarge, color = DuskText)
-                    h.str("partner_name")?.let { Text("With $it", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFC9BFD6)) }
+                    Eyebrow("Orbit", color = look.accent)
+                    Text(OrbitLogic.lede(h), style = MaterialTheme.typography.titleLarge)
+                    h.str("partner_name")?.let { Text("With $it", style = MaterialTheme.typography.bodyMedium, color = look.muted) }
                 }
             }
             if (h.obj("profile")?.str("status") == null) ProfileForm(api, null) { home.reload() }
             else {
-                Eyebrow("Together")
-                OrbitRow("Heart-to-heart", "Talk it through") { go("talk") }
-                OrbitRow("Help me reply", "Find the words") { go("reply") }
-                OrbitRow("Before I text them", "Pause, then say it softly") { go("text") }
-                OrbitRow("Today's question", if (h.obj("question")?.bool("answered") == true) "Answered" else "Waiting") { go("ritual") }
-                OrbitRow("After a fight", "Repair") { go("fight") }
-                OrbitRow("Understand them") { go("map") }
+                Heading("Together")
+                Column {
+                    ListRow("Heart-to-heart", subtitle = "Talk it through") { go("talk") }
+                    ListRow("Help me reply", subtitle = "Find the words") { go("reply") }
+                    ListRow("Before I text them", subtitle = "Pause, then say it softly") { go("text") }
+                    ListRow("Today's question", subtitle = if (h.obj("question")?.bool("answered") == true) "Answered" else "Waiting") { go("ritual") }
+                    ListRow("After a fight", subtitle = "Repair") { go("fight") }
+                    ListRow("Understand them") { go("map") }
+                }
                 if (h.bool("weather_paused") == true) Text("Gentle nudges to your partner are paused for now. Nothing changes on their side.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = { go("harbor") }, Modifier.heightIn(min = 48.dp)) { Text("Feeling unsafe at home?") }
@@ -171,14 +151,14 @@ private fun ProfileForm(api: Api, initial: JsonObject?, onSaved: () -> Unit) {
     var conflict by remember { mutableStateOf(initial?.str("conflict_style").orEmpty()) }
     var word by remember { mutableStateOf(initial?.str("partner_word").orEmpty()) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Eyebrow("Where are you right now?")
+        Heading("Where are you right now?")
         Text("Pick what fits. You can change it any time, and Orbit works whatever you choose.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ChoiceChips("", OrbitLogic.STATUS, status, onSelect = { status = it })
         OutlinedTextField(word, { word = it.take(20) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("What do you call them? (optional)") }, shape = MaterialTheme.shapes.medium)
         MultiChips("What makes you feel cared for? (optional)", OrbitLogic.CARED, cared, { cared = it })
         ChoiceChips("In a disagreement, you tend to (optional)", OrbitLogic.CONFLICT, conflict, onSelect = { conflict = if (conflict == it) "" else it })
         send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-        Pill(if (send.busy.value) "Saving…" else "Save", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) {
+        PillButton(if (send.busy.value) "Saving…" else "Save") {
             if (status.isNotEmpty()) send.send("PUT", "/orbit/profile", buildJsonObject {
                 put("status", status); put("partner_word", word)
                 put("cared_for_by", JsonArray(cared.map { JsonPrimitive(it) }))
@@ -197,22 +177,20 @@ private fun Field(label: String, value: String, max: Int, lines: Int = 3, onChan
 @Composable
 private fun SafetyBox(s: OrbitLogic.Safety) {
     val context = LocalContext.current
-    BubbleCard(Modifier.fillMaxWidth().semantics { contentDescription = "Support information" }, tint = Bubbles.TintUrgent) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(s.message, style = MaterialTheme.typography.bodyLarge, color = Color(0xFF1E1B2E))
-            s.help.forEach { h ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(h.name, style = MaterialTheme.typography.titleSmall, color = Color(0xFF1E1B2E))
-                        if (h.note.isNotBlank()) Text(h.note, style = MaterialTheme.typography.bodySmall, color = Color(0xFF5E5873))
-                    }
-                    val dial = OrbitLogic.dial(h.number)
-                    if (dial.isNotEmpty()) Pill("Call ${h.number}", Color.White, Color(0xFF1E1B2E), Modifier.heightIn(min = 48.dp)) { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$dial"))) }
-                    else if (h.number.isNotBlank()) Text(h.number, color = Color(0xFF1E1B2E))
+    Callout(look.urgent, Modifier.semantics { contentDescription = "Support information" }, urgent = true) {
+        Text(s.message, style = MaterialTheme.typography.bodyLarge)
+        s.help.forEach { h ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(h.name, style = MaterialTheme.typography.titleSmall)
+                    if (h.note.isNotBlank()) Text(h.note, style = MaterialTheme.typography.bodySmall, color = look.muted)
                 }
+                val dial = OrbitLogic.dial(h.number)
+                if (dial.isNotEmpty()) PillButton("Call ${h.number}", kind = ButtonKind.Danger) { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$dial"))) }
+                else if (h.number.isNotBlank()) Text(h.number)
             }
-            Text("Nothing you typed here was saved.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF5E5873))
         }
+        Text("Nothing you typed here was saved.", style = MaterialTheme.typography.bodySmall, color = look.muted)
     }
 }
 
@@ -238,13 +216,13 @@ private fun ReplyPage(api: Api, back: () -> Unit) {
         Text("Paste what they said, and I'll suggest how they may be feeling and three ways to answer. Nothing is saved.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Field("What they said", theirs, 1500, 5) { theirs = it }
         Field("Anything I should know? (optional)", context, 600, 2) { context = it }
-        Pill(if (send.busy.value) "Thinking…" else "Help me reply", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) { if (theirs.isNotBlank()) ask() }
+        PillButton(if (send.busy.value) "Thinking…" else "Help me reply") { if (theirs.isNotBlank()) ask() }
         send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         result?.let outer@{ r ->
             OrbitLogic.safety(r)?.let { SafetyBox(it); return@outer }
             if (r.str("status") == "declined") { Text(r.str("message").orEmpty(), style = MaterialTheme.typography.bodyLarge); return@outer }
             val feelings = r.strs("feelings")
-            if (feelings.isNotEmpty()) { Eyebrow("What may be underneath"); feelings.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) } }
+            if (feelings.isNotEmpty()) { Heading("What may be underneath"); feelings.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) } }
             r.objs("replies").forEach { x -> Quote(OrbitLogic.TONE[x.str("tone")] ?: x.str("tone"), x.str("text").orEmpty(), x.str("why")) { clip.setText(AnnotatedString(x.str("text").orEmpty())) } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { ask("Make the replies softer.") }, Modifier.heightIn(min = 48.dp)) { Text("Softer") }
@@ -267,7 +245,7 @@ private fun TextPage(api: Api, back: () -> Unit) {
     FitnessPage("Before I text them", eyebrow = "Orbit", onBack = back) {
         Text("Write the message you want to send. If it sounds heated, take a breath before it goes.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Field("Your message", draft, 1500, 5) { draft = it }
-        Pill(if (send.busy.value) "Reading…" else "Check it", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) {
+        PillButton(if (send.busy.value) "Reading…" else "Check it") {
             if (draft.isNotBlank()) { left = -1; send.send("POST", "/orbit/cooldown", buildJsonObject { put("draft", draft) }) { result = it } }
         }
         send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
@@ -276,7 +254,7 @@ private fun TextPage(api: Api, back: () -> Unit) {
             if (r.bool("heated") != true) { Text("This reads calm. Send it when you are ready.", style = MaterialTheme.typography.bodyLarge); return@outer }
             Text("This sounds heated. A short pause usually helps.", style = MaterialTheme.typography.titleMedium)
             when {
-                left < 0 -> Pill("Start a 20-minute pause", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.heightIn(min = 48.dp)) { left = 20 * 60 }
+                left < 0 -> PillButton("Start a 20-minute pause", kind = ButtonKind.Secondary) { left = 20 * 60 }
                 left > 0 -> Text("%d:%02d".format(left / 60, left % 60), style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { contentDescription = "${left / 60} minutes left in your pause" })
                 else -> Text("Pause done. Take a slow breath, then read the softer version.", style = MaterialTheme.typography.bodyLarge)
             }
@@ -310,7 +288,7 @@ private fun QuestionBlock(api: Api, d: JsonObject, reload: () -> Unit) {
     } else {
         Field("Your answer", answer, 500, 3) { answer = it }
         send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Pill(if (send.busy.value) "Saving…" else "Save", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) {
+        PillButton(if (send.busy.value) "Saving…" else "Save") {
             if (answer.isNotBlank()) send.send("POST", "/orbit/question", buildJsonObject { put("answer", answer) }) { r -> OrbitLogic.safety(r)?.let { safety = it } ?: reload() }
         }
     }
@@ -322,18 +300,18 @@ private fun CheckinBlock(api: Api, d: JsonObject, reload: () -> Unit) {
     val prompts = d.obj("prompts")
     var answers by remember { mutableStateOf(mapOf<String, String>()) }
     var safety by remember { mutableStateOf<OrbitLogic.Safety?>(null) }
-    Eyebrow("This week")
+    Heading("This week")
     safety?.let { SafetyBox(it) }
     if (d.bool("answered") == true) {
         d.obj("my_answers")?.entries.orEmpty().forEach { (k, v) -> Quote(prompts?.str(k) ?: k, (v as? JsonPrimitive)?.content.orEmpty()) }
         val theirs = d.obj("partner_answers")
-        if (theirs != null) { Eyebrow("Theirs"); theirs.entries.forEach { (k, v) -> Quote(prompts?.str(k) ?: k, (v as? JsonPrimitive)?.content.orEmpty()) } }
+        if (theirs != null) { Heading("Theirs"); theirs.entries.forEach { (k, v) -> Quote(prompts?.str(k) ?: k, (v as? JsonPrimitive)?.content.orEmpty()) } }
         else if (d.bool("paired") == true) Text("Waiting for them. You will both see everything at the same time.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         Text("Three short questions. Skip any you like.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         prompts?.entries.orEmpty().forEach { (k, v) -> Field((v as? JsonPrimitive)?.content ?: k, answers[k].orEmpty(), 300, 2) { answers = answers + (k to it) } }
         send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Pill(if (send.busy.value) "Saving…" else "Save my check-in", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) {
+        PillButton(if (send.busy.value) "Saving…" else "Save my check-in") {
             val given = answers.filterValues { it.isNotBlank() }
             if (given.isNotEmpty()) send.send("POST", "/orbit/checkin", buildJsonObject { put("answers", buildJsonObject { given.forEach { (k, v) -> put(k, v) } }) }) { r -> OrbitLogic.safety(r)?.let { safety = it } ?: reload() }
         }
@@ -353,7 +331,7 @@ private fun FightPage(api: Api, back: () -> Unit) {
             Field(label, parts[k].orEmpty(), 400, if (k == "happened") 3 else 2) { parts = parts + (k to it) }
         }
         send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Pill(if (send.busy.value) "Writing…" else "Write a repair message", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) {
+        PillButton(if (send.busy.value) "Writing…" else "Write a repair message") {
             if (parts.values.all { it.isNotBlank() }) { kept = false; send.send("POST", "/orbit/repair", buildJsonObject { parts.forEach { (k, v) -> put(k, v) } }) { result = it } }
         }
         result?.let outer@{ r ->
@@ -380,19 +358,19 @@ private fun MapBody(api: Api, d: JsonObject, reload: () -> Unit) {
     var open by remember { mutableStateOf<String?>(null) }
     var text by remember { mutableStateOf("") }
     var safety by remember { mutableStateOf<OrbitLogic.Safety?>(null) }
-    Eyebrow("What you know")
+    Heading("What you know")
     val known = d.objs("known")
     if (known.isEmpty()) Text("Nothing yet. Tell me about them in a chat, or answer a question below.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     known.forEach { Text(it.str("text").orEmpty(), style = MaterialTheme.typography.bodyLarge); HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
     safety?.let { SafetyBox(it) }
     val ask = d.objs("ask")
-    if (ask.isNotEmpty()) Eyebrow("Worth asking tonight")
+    if (ask.isNotEmpty()) Heading("Worth asking tonight")
     ask.forEach { qn ->
         val id = qn.str("id").orEmpty()
-        OrbitRow(qn.str("text").orEmpty()) { open = if (open == id) null else id; text = "" }
+        ListRow(qn.str("text").orEmpty()) { open = if (open == id) null else id; text = "" }
         if (open == id) {
             Field("What you learned (only you can see this)", text, 600, 2) { text = it }
-            Pill(if (send.busy.value) "Saving…" else "Keep it", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) {
+            PillButton(if (send.busy.value) "Saving…" else "Keep it") {
                 if (text.isNotBlank()) send.send("POST", "/orbit/notes", buildJsonObject { put("kind", "love_map"); put("text", text); put("question_id", id) }) { r -> OrbitLogic.safety(r)?.let { safety = it } ?: run { open = null; reload() } }
             }
         }
@@ -408,7 +386,7 @@ private fun HarborPage(api: Api, back: () -> Unit) {
     FitnessPage("Feeling unsafe at home?", eyebrow = "Help", onBack = back) {
         Text("You do not have to explain anything here. These lines are free and private.", style = MaterialTheme.typography.titleMedium)
         LoadGate(harbor) { d ->
-            Eyebrow("People who can help")
+            Heading("People who can help")
             d.objs("resources").forEach { r ->
                 val dial = OrbitLogic.dial(r.str("number").orEmpty())
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -416,13 +394,13 @@ private fun HarborPage(api: Api, back: () -> Unit) {
                         Text(r.str("name").orEmpty(), style = MaterialTheme.typography.titleSmall)
                         Text(r.str("note").orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (dial.isNotEmpty()) Pill("Call ${r.str("number")}", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.heightIn(min = 48.dp)) { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$dial"))) }
+                    if (dial.isNotEmpty()) PillButton("Call ${r.str("number")}", kind = ButtonKind.Secondary) { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$dial"))) }
                     else r.str("number")?.takeIf { it.isNotBlank() }?.let { Text(it) }
                 }
             }
             d.str("note")?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        Eyebrow("A safety plan")
+        Heading("A safety plan")
         Text("Tick what you have done. This list stays only on this phone. It is not sent anywhere or saved to your account.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OrbitLogic.PLAN.forEach { (id, text) ->
             val on = id in checked

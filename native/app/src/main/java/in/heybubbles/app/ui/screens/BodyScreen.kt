@@ -1,5 +1,16 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.components.Heading
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.border
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.components.ListRow
+import `in`.heybubbles.app.ui.components.Chip
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.ButtonKind
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
@@ -12,11 +23,9 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +48,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import `in`.heybubbles.app.data.Api
@@ -52,32 +60,23 @@ import `in`.heybubbles.app.data.objs
 import `in`.heybubbles.app.data.safetyText
 import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.data.strs
-import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
-import `in`.heybubbles.app.ui.theme.Bubbles
 
-private fun statusTint(s: OrganStatus): Color = when (s) {
-    OrganStatus.TalkToDoctor -> Bubbles.TintUrgent
-    OrganStatus.WorthWatching -> Bubbles.TintSun
-    OrganStatus.Steady -> Bubbles.TintMint
-    OrganStatus.NoData -> Color(0xFFF1ECF8)
-}
-
-private fun statusDot(s: OrganStatus): Color = when (s) {
-    OrganStatus.TalkToDoctor -> Color(0xFF9A3A12)
-    OrganStatus.WorthWatching -> Color(0xFFFFC83D)
-    OrganStatus.Steady -> Color(0xFF22C39A)
-    OrganStatus.NoData -> Color(0xFFB9AFCB)
+@Composable
+private fun statusColour(s: OrganStatus): Color = when (s) {
+    OrganStatus.TalkToDoctor -> look.urgent
+    OrganStatus.WorthWatching -> look.watch
+    OrganStatus.Steady -> look.of(Hue.Mint)
+    OrganStatus.NoData -> look.gap
 }
 
 /**
  * The body map: a 3D body you can turn and tap, over a plain list that has everything the 3D view has. The picture only reflects what has
  * been logged; it is never a diagnosis, and an area with no entries is shown as a gap. If 3D can't start on this phone, the list stands alone.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun BodyScreen(api: Api, onBack: () -> Unit) {
     val map = rememberLoad(api, "/organs/map")
@@ -112,24 +111,22 @@ fun BodyScreen(api: Api, onBack: () -> Unit) {
 
             if (!failed && show3d) {
                 Box(
-                    Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFFFFF7FA))
+                    Modifier.fillMaxWidth().height(380.dp).clip(MaterialTheme.shapes.extraLarge).background(look.surface).border(1.dp, look.line, MaterialTheme.shapes.extraLarge)
                         .semantics { contentDescription = "3D body map. Turn it with one finger and tap a part to read about it. The same list is below." },
                 ) {
                     BodyWebView(onCreated = { web = it }, onReady = { ready = true }, onPick = { selected = it }, onError = { failed = true })
                     if (!ready) Text("Getting your body ready…", Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("front" to "Front", "side" to "Side", "back" to "Back").forEach { (id, label) ->
-                        Pill(label, if (view == id) Bubbles.Pink else MaterialTheme.colorScheme.surfaceVariant, if (view == id) Bubbles.White else MaterialTheme.colorScheme.onSurface) { view = id }
-                    }
-                    Pill("Hide 3D", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant) { show3d = false; ready = false; web = null; prefs.edit().putBoolean("body3d", false).apply() }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("front" to "Front", "side" to "Side", "back" to "Back").forEach { (id, label) -> Chip(label, view == id) { view = id } }
+                    PillButton("Hide 3D", kind = ButtonKind.Quiet) { show3d = false; ready = false; web = null; prefs.edit().putBoolean("body3d", false).apply() }
                 }
             } else {
                 Text(
                     if (failed) "The 3D view isn't available on this phone, so here is the same information as a list." else "3D is off. Here is the same information as a list.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (!failed) Pill("Show 3D", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) { show3d = true; prefs.edit().putBoolean("body3d", true).apply() }
+                if (!failed) PillButton("Show 3D", kind = ButtonKind.Secondary) { show3d = true; prefs.edit().putBoolean("body3d", true).apply() }
             }
 
             Text(data.str("notice").orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -137,16 +134,13 @@ fun BodyScreen(api: Api, onBack: () -> Unit) {
             val current = organs.firstOrNull { it.str("organ_id") == selected }
             if (current != null) OrganDetail(current) else Text("Tap a part of the body, or choose from the list.", style = MaterialTheme.typography.bodyMedium)
 
-            Eyebrow("All areas")
-            organs.forEach { o ->
-                val st = effectiveStatus(o)
-                BubbleCard(Modifier.fillMaxWidth(), tint = if (o.str("organ_id") == selected) statusTint(st) else null, onClick = { selected = o.str("organ_id") }) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        `in`.heybubbles.app.ui.components.Dot(statusDot(st), 12.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(o.str("name").orEmpty(), style = MaterialTheme.typography.titleMedium)
-                            Text(st.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+            Section {
+                Heading("All areas")
+                Column {
+                    organs.forEach { o ->
+                        val st = effectiveStatus(o)
+                        val id = o.str("organ_id")
+                        ListRow(o.str("name").orEmpty(), subtitle = st.label, dot = statusColour(st), selected = id == selected) { selected = id }
                     }
                 }
             }
@@ -157,27 +151,25 @@ fun BodyScreen(api: Api, onBack: () -> Unit) {
 @Composable
 private fun OrganDetail(o: JsonObject) {
     val st = effectiveStatus(o)
-    BubbleCard(Modifier.fillMaxWidth(), tint = statusTint(st)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(o.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge)
-            Text(st.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-            // Safety wording leads, in the server's own words; otherwise a general emergency line.
-            if (st == OrganStatus.TalkToDoctor) {
-                Text("${o.str("name").orEmpty()}: please check this with a doctor.", style = MaterialTheme.typography.titleSmall)
-                Text(o.safetyText() ?: GENERAL_EMERGENCY_LINE, style = MaterialTheme.typography.bodyMedium)
-            }
-            o.str("summary")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            o.strs("reasons").filter { it != o.str("summary") }.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
-            o.objs("evidence").take(5).takeIf { it.isNotEmpty() }?.let { ev ->
-                Text("From your entries", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
-                ev.forEach { e ->
-                    val value = e.num("value")?.let { " ${fmtNum(it)} ${e.str("unit").orEmpty()}".trimEnd() }.orEmpty()
-                    Text("${e.str("date").orEmpty()}: ${e.str("label").orEmpty()}$value", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Text(st.meaning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Next step: ${st.nextStep}", style = MaterialTheme.typography.bodyMedium)
+    Callout(statusColour(st), urgent = st == OrganStatus.TalkToDoctor) {
+        Text(o.str("name").orEmpty(), style = MaterialTheme.typography.titleLarge)
+        Text(st.label, style = MaterialTheme.typography.labelLarge)
+        // Safety wording leads, in the server's own words; otherwise a general emergency line.
+        if (st == OrganStatus.TalkToDoctor) {
+            Text("${o.str("name").orEmpty()}: please check this with a doctor.", style = MaterialTheme.typography.titleSmall)
+            Text(o.safetyText() ?: GENERAL_EMERGENCY_LINE, style = MaterialTheme.typography.bodyMedium)
         }
+        o.str("summary")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        o.strs("reasons").filter { it != o.str("summary") }.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+        o.objs("evidence").take(5).takeIf { it.isNotEmpty() }?.let { ev ->
+            Text("From your entries", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+            ev.forEach { e ->
+                val value = e.num("value")?.let { " ${fmtNum(it)} ${e.str("unit").orEmpty()}".trimEnd() }.orEmpty()
+                Text("${e.str("date").orEmpty()}: ${e.str("label").orEmpty()}$value", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(st.meaning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Next step: ${st.nextStep}", style = MaterialTheme.typography.bodyMedium)
     }
 }
 

@@ -1,19 +1,21 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.components.Heading
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.components.GapNote
+import `in`.heybubbles.app.ui.components.Tag
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.ButtonKind
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +23,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -35,12 +36,8 @@ import `in`.heybubbles.app.data.Api
 import `in`.heybubbles.app.data.Association
 import `in`.heybubbles.app.data.WeeklyItem
 import `in`.heybubbles.app.data.friendly
-import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.Dot
-import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
+import `in`.heybubbles.app.ui.components.BackLink
 import `in`.heybubbles.app.ui.components.ScreenTitle
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 data class PatternsState(
     val loading: Boolean = true,
@@ -88,51 +85,42 @@ fun PatternsScreen(api: Api, onBack: () -> Unit) {
     BackHandler { onBack() }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
-        Box(Modifier.padding(start = 12.dp, top = 12.dp).size(48.dp).clickable(role = Role.Button, onClickLabel = "Back") { onBack() }, contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-        }
+        BackLink(onBack)
         ScreenTitle("Patterns", "What your logs say")
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             s.error?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(it, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    Pill("Try again", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, onClick = vm::load)
+                    PillButton("Try again", kind = ButtonKind.Secondary, onClick = vm::load)
                 }
             }
             if (s.loading) Text("Looking through your logs…", style = MaterialTheme.typography.bodyLarge)
             if (s.links.isNotEmpty()) {
-                Eyebrow("Links between your logs", color = MaterialTheme.colorScheme.secondary)
-                s.links.forEach { p ->
-                    BubbleCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Dot(Bubbles.Grape, 8.dp, Modifier.padding(end = 8.dp))
-                                if (p.strength.isNotBlank()) Pill(p.strength.replaceFirstChar { it.uppercase() } + " link", Bubbles.TintGrape, Bubbles.GrapeDeep)
-                            }
-                            Text(p.text, style = MaterialTheme.typography.bodyLarge)
-                        }
+                Section {
+                    Heading("Links between your logs")
+                    s.links.forEach { p ->
+                        if (p.strength.isNotBlank()) Tag(p.strength.replaceFirstChar { it.uppercase() } + " link", look.of(Hue.Violet))
+                        Text(p.text, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
             if (s.week.isNotEmpty()) {
-                Eyebrow("This week", Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.primary)
-                s.week.forEach { w ->
-                    BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintPink) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(w.title, style = MaterialTheme.typography.titleMedium, color = Bubbles.PinkDeep)
-                            Text(w.description, style = MaterialTheme.typography.bodyMedium, color = Bubbles.Ink)
-                            if (w.confidenceLabel.isNotBlank()) Text("Confidence: ${w.confidenceLabel}", style = MaterialTheme.typography.labelSmall, color = Bubbles.InkSoft)
+                Section(Modifier.padding(top = 8.dp)) {
+                    Heading("This week")
+                    s.week.forEach { w ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(w.title, style = MaterialTheme.typography.titleMedium, color = look.accent)
+                            Text(w.description, style = MaterialTheme.typography.bodyMedium)
+                            if (w.confidenceLabel.isNotBlank()) Text("Confidence: ${w.confidenceLabel}", style = MaterialTheme.typography.labelSmall, color = look.muted)
                         }
                     }
                 }
             }
             // Missing data is a gap, never "healthy": say what Bubbles still can't compare.
             if (s.gaps.isNotEmpty()) {
-                BubbleCard(Modifier.fillMaxWidth(), tint = MaterialTheme.colorScheme.surfaceVariant) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Eyebrow("Not enough yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        s.gaps.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
+                Section(Modifier.padding(top = 8.dp)) {
+                    Heading("Not enough yet")
+                    s.gaps.forEach { GapNote(it) }
                 }
             }
             if (!s.loading && s.error == null && s.links.isEmpty() && s.week.isEmpty() && s.gaps.isEmpty()) {

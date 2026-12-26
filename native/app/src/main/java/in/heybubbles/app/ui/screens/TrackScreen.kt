@@ -1,7 +1,7 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.components.Heading
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,19 +11,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,8 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -70,14 +68,20 @@ import `in`.heybubbles.app.data.TrackerSpec
 import `in`.heybubbles.app.data.Trackers
 import `in`.heybubbles.app.data.dayLabel
 import `in`.heybubbles.app.data.friendly
+import `in`.heybubbles.app.ui.components.BackLink
 import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.BubbleGradient
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.Chip
+import `in`.heybubbles.app.ui.components.GapNote
+import `in`.heybubbles.app.ui.components.GapRing
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
+import `in`.heybubbles.app.ui.components.PillButton
 import `in`.heybubbles.app.ui.components.ScreenTitle
+import `in`.heybubbles.app.ui.components.Section
 import `in`.heybubbles.app.ui.components.Skeleton
 import `in`.heybubbles.app.ui.components.Sparkline
-import `in`.heybubbles.app.ui.theme.Bubbles
+import `in`.heybubbles.app.ui.theme.look
 import java.time.LocalDate
 import java.util.Locale
 
@@ -197,7 +201,7 @@ private fun Overview(s: TrackState, onOpen: (TrackerSpec) -> Unit, onRetry: () -
         if (s.error != null) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.error, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                Pill("Try again", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, onClick = onRetry)
+                PillButton("Try again", kind = ButtonKind.Secondary, onClick = onRetry)
             }
         }
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -214,6 +218,7 @@ private fun Overview(s: TrackState, onOpen: (TrackerSpec) -> Unit, onRetry: () -
 
 @Composable
 private fun TrackerCard(spec: TrackerSpec, entries: List<Entry>?, loading: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colour = look.of(spec.hue)
     val series = if (entries != null) daily(spec, entries) else emptyList()
     val last = series.lastOrNull()
     val whenText = when {
@@ -222,19 +227,17 @@ private fun TrackerCard(spec: TrackerSpec, entries: List<Entry>?, loading: Boole
         last.first == LocalDate.now() -> "Today"
         else -> entries?.firstOrNull { it.day == last.first }?.dayLabel().orEmpty()
     }
-    BubbleCard(modifier.semantics { contentDescription = "${spec.title}. ${if (last != null) fmtNum(last.second) + " " + spec.valueUnit + ", " + whenText else whenText}. Opens details." }, tint = spec.tint, onClick = onClick) {
+    BubbleCard(modifier.semantics { contentDescription = "${spec.title}. ${if (last != null) fmtNum(last.second) + " " + spec.valueUnit + ", " + whenText else whenText}. Opens details." }, onClick = onClick) {
         Column(Modifier.padding(16.dp)) {
-            Eyebrow(spec.title, color = spec.ink)
-            Text(
-                if (last != null) fmtNum(last.second) else "—",
-                Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineMedium, color = spec.ink,
-            )
+            Eyebrow(spec.title, color = colour)
+            if (last != null) Text(fmtNum(last.second), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.headlineMedium)
+            else GapRing(Modifier.padding(vertical = 10.dp), 24.dp)
             Text(
                 if (last != null && spec.valueUnit.isNotEmpty()) "${spec.valueUnit} · $whenText" else whenText,
-                style = MaterialTheme.typography.labelMedium, color = spec.ink.copy(alpha = 0.8f),
+                style = MaterialTheme.typography.labelMedium, color = look.muted,
             )
             Spacer(Modifier.height(8.dp))
-            if (series.size >= 2) Sparkline(series.map { it.second }, spec.ink, height = 44.dp) else Spacer(Modifier.height(44.dp))
+            if (series.size >= 2) Sparkline(series.map { it.second }, colour, height = 44.dp) else Spacer(Modifier.height(44.dp))
         }
     }
 }
@@ -249,63 +252,46 @@ internal fun Detail(spec: TrackerSpec, s: TrackState, vm: TrackViewModel, onBack
     val haptic = LocalHapticFeedback.current
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
-        Row(Modifier.padding(start = 12.dp, top = 12.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Back") { onBack() },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-        }
+        BackLink(onBack)
         ScreenTitle(eyebrow, spec.title)
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (spec.value != null) BubbleCard(Modifier.fillMaxWidth(), tint = spec.tint, shape = MaterialTheme.shapes.extraLarge) {
-                Column(Modifier.padding(20.dp)) {
-                    Eyebrow("Last 14 days", color = spec.ink)
-                    if (series.size >= 2) {
-                        Spacer(Modifier.height(8.dp))
-                        Sparkline(series.map { it.second }, spec.ink, height = 96.dp)
-                        val lo = series.minOf { it.second }; val hi = series.maxOf { it.second }
-                        Text("Low ${fmtNum(lo)} · High ${fmtNum(hi)} ${spec.valueUnit}", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium, color = spec.ink)
-                    } else {
-                        // One reading is not a trend, and no reading is a gap, never a "normal".
-                        Text(
-                            if (series.isEmpty()) "Nothing logged in the last 14 days." else "One day logged so far. A line appears once there are two.",
-                            Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = spec.ink,
-                        )
-                    }
+            val colour = look.of(spec.hue)
+            if (spec.value != null) Section {
+                Heading("Last 14 days")
+                if (series.size >= 2) {
+                    Sparkline(series.map { it.second }, colour, height = 96.dp)
+                    val lo = series.minOf { it.second }; val hi = series.maxOf { it.second }
+                    Text("Low ${fmtNum(lo)} · High ${fmtNum(hi)} ${spec.valueUnit}", style = MaterialTheme.typography.labelMedium, color = look.muted)
+                } else {
+                    // One reading is not a trend, and no reading is a gap, never a "normal".
+                    GapNote(if (series.isEmpty()) "Nothing logged in the last 14 days." else "One day logged so far. A line appears once there are two.")
                 }
             }
-            if (s.notice != null || s.pending > 0) BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintSun) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    s.notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                    if (s.pending > 0) Text(
-                        "${s.pending} ${if (s.pending == 1) "entry is" else "entries are"} waiting to go to Bubbles. They are kept safely on this phone until you are online.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (s.notice != null) Pill("OK", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { vm.clearNotice() }
-                }
+            if (s.notice != null || s.pending > 0) Callout(look.watch) {
+                s.notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                if (s.pending > 0) Text(
+                    "${s.pending} ${if (s.pending == 1) "entry is" else "entries are"} waiting to go to Bubbles. They are kept safely on this phone until you are online.",
+                    style = MaterialTheme.typography.bodySmall, color = look.muted,
+                )
+                if (s.notice != null) PillButton("OK", kind = ButtonKind.Secondary) { vm.clearNotice() }
             }
-            Box(
-                Modifier.fillMaxWidth().height(56.dp).background(BubbleGradient, RoundedCornerShape(28.dp))
-                    .clickable(role = Role.Button, onClickLabel = "Add a ${spec.title.lowercase()} entry") { sheet = true },
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Add, null, tint = androidx.compose.ui.graphics.Color.White)
-                    Text(spec.ask, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White)
-                }
+            Button({ sheet = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons.Rounded.Add, null)
+                Text(spec.ask, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
             }
-            if (entries.isNotEmpty()) Eyebrow("History", Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            entries.take(60).forEach { e ->
-                BubbleCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(start = 18.dp, top = 12.dp, bottom = 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (entries.isNotEmpty()) Heading("History", Modifier.padding(top = 10.dp))
+            Column {
+                entries.take(60).forEach { e ->
+                    Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(e.dayLabel(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(e.dayLabel(), style = MaterialTheme.typography.labelMedium, color = look.muted)
                             Text(spec.line(e).ifBlank { "Logged" }, style = MaterialTheme.typography.bodyLarge)
                         }
                         Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Delete this entry") { toDelete = e }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete entry", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Rounded.Delete, contentDescription = "Delete entry", tint = look.muted)
                         }
                     }
+                    HorizontalDivider(color = look.line)
                 }
             }
         }
@@ -341,11 +327,7 @@ private fun EntryForm(spec: TrackerSpec, saving: Boolean, error: String?, onSave
         Text(spec.ask, style = MaterialTheme.typography.headlineSmall)
         spec.fields.forEach { f -> FieldInput(f, values[f.key].orEmpty()) { values[f.key] = it } }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-        Box(
-            Modifier.fillMaxWidth().height(56.dp).background(BubbleGradient, RoundedCornerShape(28.dp))
-                .clickable(enabled = !saving, role = Role.Button, onClickLabel = "Save") { onSave(values.toMap()) },
-            contentAlignment = Alignment.Center,
-        ) { Text(if (saving) "Saving…" else "Save", style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White) }
+        PillButton(if (saving) "Saving…" else "Save", Modifier.fillMaxWidth(), enabled = !saving) { onSave(values.toMap()) }
     }
 }
 
@@ -358,11 +340,7 @@ private fun FieldInput(f: Field, value: String, onChange: (String) -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 k.options.forEach { opt ->
                     val on = value == opt
-                    Pill(
-                        opt.replaceFirstChar { it.uppercase() },
-                        if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                        if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    ) { onChange(if (on) "" else opt) }
+                    Chip(opt.replaceFirstChar { it.uppercase() }, on) { onChange(if (on) "" else opt) }
                 }
             }
         }

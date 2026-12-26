@@ -1,5 +1,13 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.Tag
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
+import androidx.compose.foundation.layout.FlowRow
+import `in`.heybubbles.app.ui.components.Heading
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,14 +43,11 @@ import `in`.heybubbles.app.data.strs
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.CheckRow
 import `in`.heybubbles.app.ui.components.ChoiceChips
-import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.FieldRow
-import `in`.heybubbles.app.ui.components.Pill
 import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
 import `in`.heybubbles.app.ui.screens.fitness.rememberSender
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 /**
  * Partner sharing: the owner chooses, category by category, what ONE trusted person sees (default nothing), connects them with a one-time
@@ -72,18 +77,16 @@ private fun SharedWithYou(api: Api, data: JsonObject, reload: () -> Unit) {
     var leaving by remember { mutableStateOf<JsonObject?>(null) }
     val shares = data.objs("shares")
 
-    Eyebrow("Shared with you")
+    Heading("Shared with you")
     if (shares.isEmpty()) Text("Nobody is sharing with you yet. If someone gave you a code, enter it below.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     shares.forEach { share ->
-        BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintPink) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("From ${share.str("from_name").orEmpty()}", style = MaterialTheme.typography.titleMedium)
-                val sections = share.objs("sections")
-                if (sections.isEmpty()) Text("There is nothing to show right now.", style = MaterialTheme.typography.bodyMedium)
-                sections.forEach { Section(it) }
-                share.str("notice")?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Pill("Leave", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { leaving = share }
-            }
+        Callout(look.of(Hue.Pink)) {
+            Text("From ${share.str("from_name").orEmpty()}", style = MaterialTheme.typography.titleMedium)
+            val sections = share.objs("sections")
+            if (sections.isEmpty()) Text("There is nothing to show right now.", style = MaterialTheme.typography.bodyMedium)
+            sections.forEach { Section(it) }
+            share.str("notice")?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            PillButton("Leave", kind = ButtonKind.Secondary) { leaving = share }
         }
     }
     BubbleCard(Modifier.fillMaxWidth()) {
@@ -92,10 +95,9 @@ private fun SharedWithYou(api: Api, data: JsonObject, reload: () -> Unit) {
             FieldRow("Invite code", code, { code = PartnerCalc.formatCode(it); said = null }, hint = "Like ABCD-EFGH", maxLength = 9)
             FieldRow("Your name (they will see it)", name, { name = it }, maxLength = PartnerCalc.NAME_MAX)
             send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            said?.let { Text(it, color = Bubbles.MintDeep, style = MaterialTheme.typography.bodyMedium) }
+            said?.let { Text(it, color = look.of(Hue.Mint), style = MaterialTheme.typography.bodyMedium) }
             val ready = PartnerCalc.codeComplete(code)
-            Pill(if (send.busy.value) "Connecting…" else "Connect", if (ready) Bubbles.Pink else MaterialTheme.colorScheme.surfaceVariant, if (ready) Bubbles.White else MaterialTheme.colorScheme.onSurfaceVariant) {
-                if (!ready) return@Pill
+            PillButton(if (send.busy.value) "Connecting…" else "Connect", enabled = ready) {
                 send.send("POST", "/partner-sharing/connect", buildJsonObject { put("code", code); put("name", name) }) {
                     code = ""; said = "You're connected. ${it.str("from_name").orEmpty()} can stop sharing at any time, and so can you."; reload()
                 }
@@ -107,7 +109,7 @@ private fun SharedWithYou(api: Api, data: JsonObject, reload: () -> Unit) {
             onDismissRequest = { leaving = null },
             title = { Text("Stop seeing their summary?") },
             text = { Text("They can see in their settings that you left.") },
-            confirmButton = { TextButton({ val id = share.str("id").orEmpty(); leaving = null; send.send("DELETE", "/partner-sharing/shared-with-me/$id") { said = "You've left."; reload() } }) { Text("Leave", color = Bubbles.Urgent) } },
+            confirmButton = { TextButton({ val id = share.str("id").orEmpty(); leaving = null; send.send("DELETE", "/partner-sharing/shared-with-me/$id") { said = "You've left."; reload() } }) { Text("Leave", color = look.urgent) } },
             dismissButton = { TextButton({ leaving = null }) { Text("Stay") } },
         )
     }
@@ -131,6 +133,7 @@ private fun Section(s: JsonObject) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun YourSharing(api: Api, data: JsonObject, reload: () -> Unit, onOpenChoices: () -> Unit) {
     val context = LocalContext.current
@@ -145,20 +148,18 @@ private fun YourSharing(api: Api, data: JsonObject, reload: () -> Unit, onOpenCh
 
     // Sharing is a privacy choice that starts off. Until it is on, the server refuses everything below, so say so instead of showing dead buttons.
     if (data.bool("consent") != true) {
-        Eyebrow("What you share")
-        BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintSun) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Partner sharing is off", style = MaterialTheme.typography.titleSmall)
-                Text("Turn it on in Your choices first. Nothing is shared until you also pick what, and you can switch it off again at any time.", style = MaterialTheme.typography.bodyMedium)
-                Pill("Open Your choices", Bubbles.Pink, Bubbles.White, onClick = onOpenChoices)
-            }
+        Heading("What you share")
+        Callout(look.watch) {
+            Text("Partner sharing is off", style = MaterialTheme.typography.titleSmall)
+            Text("Turn it on in Your choices first. Nothing is shared until you also pick what, and you can switch it off again at any time.", style = MaterialTheme.typography.bodyMedium)
+            PillButton("Open Your choices", onClick = onOpenChoices)
         }
         return
     }
 
     fun share(text: String) = context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send with"))
 
-    Eyebrow("What you share")
+    Heading("What you share")
     data.objs("available").forEach { c ->
         val key = c.str("key").orEmpty()
         BubbleCard(Modifier.fillMaxWidth()) {
@@ -174,10 +175,9 @@ private fun YourSharing(api: Api, data: JsonObject, reload: () -> Unit, onOpenCh
         supportingText = { Text("${note.length}/${PartnerCalc.NOTE_MAX}") }, minLines = 3, shape = MaterialTheme.shapes.medium,
     )
     send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-    said?.let { Text(it, color = Bubbles.MintDeep, style = MaterialTheme.typography.bodyMedium) }
+    said?.let { Text(it, color = look.of(Hue.Mint), style = MaterialTheme.typography.bodyMedium) }
     val ok = PartnerCalc.canSave(picked, note)
-    Pill(if (send.busy.value) "Saving…" else "Save what I share", if (ok) Bubbles.Pink else MaterialTheme.colorScheme.surfaceVariant, if (ok) Bubbles.White else MaterialTheme.colorScheme.onSurfaceVariant) {
-        if (!ok) return@Pill
+    PillButton(if (send.busy.value) "Saving…" else "Save what I share", enabled = ok) {
         send.send("PUT", "/partner-sharing/settings", buildJsonObject {
             put("categories", JsonArray(picked.map(::JsonPrimitive))); put("note", note); put("owner_name", name)
         }) { said = "Saved. This applies straight away to anyone connected."; reload() }
@@ -185,19 +185,17 @@ private fun YourSharing(api: Api, data: JsonObject, reload: () -> Unit, onOpenCh
 
     if (data.bool("configured") == true) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Eyebrow("Who can see it", Modifier.weight(1f))
-            Pill(if (data.bool("sharing") == true) "Sharing is on" else "Not shared with anyone yet", if (data.bool("sharing") == true) Bubbles.TintMint else MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface)
+            Heading("Who can see it", Modifier.weight(1f))
+            Tag(if (data.bool("sharing") == true) "Sharing is on" else "Not shared with anyone yet", if (data.bool("sharing") == true) look.of(Hue.Mint) else look.muted)
         }
         revealed?.let { (what, text) ->
-            BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintSun) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Your $what is ready", style = MaterialTheme.typography.titleSmall)
-                    Text(text, style = MaterialTheme.typography.bodyLarge)
-                    Text("It is shown only now. Send it to the one person you chose.", style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill("Share…", Bubbles.Pink, Bubbles.White) { share(text) }
-                        Pill("Done", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { revealed = null }
-                    }
+            Callout(look.watch) {
+                Text("Your $what is ready", style = MaterialTheme.typography.titleSmall)
+                Text(text, style = MaterialTheme.typography.bodyLarge)
+                Text("It is shown only now. Send it to the one person you chose.", style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillButton("Share…") { share(text) }
+                    PillButton("Done", kind = ButtonKind.Secondary) { revealed = null }
                 }
             }
         }
@@ -209,15 +207,15 @@ private fun YourSharing(api: Api, data: JsonObject, reload: () -> Unit, onOpenCh
                 Text("Connect their Bubbles account (recommended)", style = MaterialTheme.typography.titleSmall)
                 if (connection != null) {
                     Text("Connected with ${connection.str("name").orEmpty()} (the name they typed). They see only what you chose above.", style = MaterialTheme.typography.bodyMedium)
-                    Pill("Disconnect", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { confirm = Triple("Disconnect ${connection.str("name").orEmpty()}? They stop seeing your summary straight away.", "/partner-sharing/connection", "Disconnected.") }
+                    PillButton("Disconnect", kind = ButtonKind.Secondary) { confirm = Triple("Disconnect ${connection.str("name").orEmpty()}? They stop seeing your summary straight away.", "/partner-sharing/connection", "Disconnected.") }
                 } else {
                     Text("They sign in to their own Bubbles account and enter a one-time code. You can disconnect them at any time, and they can leave too.", style = MaterialTheme.typography.bodyMedium)
                     if (invite?.bool("active") == true) Text("An invite is waiting" + (PartnerCalc.hoursLeft(invite.str("expires_at"))?.let { " (about $it hours left)" } ?: "") + ". Codes work once.", style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill(if (invite?.bool("active") == true) "Make a new code" else "Make an invite code", Bubbles.Pink, Bubbles.White) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PillButton(if (invite?.bool("active") == true) "Make a new code" else "Make an invite code") {
                             send.send("POST", "/partner-sharing/invite") { r -> r.str("code")?.let { revealed = "invite code" to PartnerCalc.inviteMessage(it) }; reload() }
                         }
-                        if (invite?.bool("active") == true) Pill("Cancel code", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { confirm = Triple("Cancel the invite code?", "/partner-sharing/invite", "Invite code cancelled.") }
+                        if (invite?.bool("active") == true) PillButton("Cancel code", kind = ButtonKind.Secondary) { confirm = Triple("Cancel the invite code?", "/partner-sharing/invite", "Invite code cancelled.") }
                     }
                 }
             }
@@ -232,27 +230,25 @@ private fun YourSharing(api: Api, data: JsonObject, reload: () -> Unit, onOpenCh
                 }
                 if (link?.bool("expired") == true) Text("Your last link expired.", style = MaterialTheme.typography.bodySmall)
                 ChoiceChips("Works for", PartnerCalc.EXPIRY_DAYS.map { it.toString() to "$it days" }, days, { days = it })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill(if (link?.bool("active") == true) "Make a new link" else "Make a link", Bubbles.Pink, Bubbles.White) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillButton(if (link?.bool("active") == true) "Make a new link" else "Make a link") {
                         send.send("POST", "/partner-sharing/link", buildJsonObject { put("expires_in_days", days.toInt()) }) { r -> r.str("token")?.let { revealed = "link" to PartnerCalc.linkMessage(it) }; reload() }
                     }
-                    if (link?.bool("active") == true) Pill("Turn it off", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { confirm = Triple("Turn the link off? It stops working straight away.", "/partner-sharing/link", "Link turned off.") }
+                    if (link?.bool("active") == true) PillButton("Turn it off", kind = ButtonKind.Secondary) { confirm = Triple("Turn the link off? It stops working straight away.", "/partner-sharing/link", "Link turned off.") }
                 }
             }
         }
-        Pill("Stop all sharing", Bubbles.Urgent, Bubbles.White) {
+        PillButton("Stop all sharing", kind = ButtonKind.Danger) {
             confirm = Triple("Stop all sharing? Every link, code and connection stops working straight away, and your choices are cleared.", "/partner-sharing", "All sharing has stopped.")
         }
     }
 
-    BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintSky) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("If sharing ever feels unsafe", style = MaterialTheme.typography.titleSmall)
-            Text(
-                "You can stop everything with one tap above, and it takes effect immediately. If you are worried about your safety, call 112 (emergency) or the Women Helpline 181. For emotional support, Tele-MANAS is free on 14416.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+    Callout(look.of(Hue.Sky)) {
+        Text("If sharing ever feels unsafe", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "You can stop everything with one tap above, and it takes effect immediately. If you are worried about your safety, call 112 (emergency) or the Women Helpline 181. For emotional support, Tele-MANAS is free on 14416.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
     val never = data.strs("never_shared")
     if (never.isNotEmpty()) {
@@ -266,7 +262,7 @@ private fun YourSharing(api: Api, data: JsonObject, reload: () -> Unit, onOpenCh
             onDismissRequest = { confirm = null },
             title = { Text("Are you sure?") },
             text = { Text(question) },
-            confirmButton = { TextButton({ confirm = null; revealed = null; send.send("DELETE", path) { said = done; reload() } }) { Text("Yes", color = Bubbles.Urgent) } },
+            confirmButton = { TextButton({ confirm = null; revealed = null; send.send("DELETE", path) { said = done; reload() } }) { Text("Yes", color = look.urgent) } },
             dismissButton = { TextButton({ confirm = null }) { Text("No") } },
         )
     }

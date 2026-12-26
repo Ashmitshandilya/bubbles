@@ -1,5 +1,12 @@
 package `in`.heybubbles.app.ui.screens.fitness
 
+import `in`.heybubbles.app.ui.components.Heading
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.components.Callout
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.components.PillButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,9 +37,6 @@ import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.data.strs
 import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.ChoiceChips
-import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
-import `in`.heybubbles.app.ui.theme.Bubbles
 
 private val MEALS = listOf("" to "Any", "breakfast" to "Breakfast", "lunch" to "Lunch", "dinner" to "Dinner", "snack" to "Snack")
 
@@ -57,8 +61,8 @@ fun FoodLogScreen(api: Api, onBack: () -> Unit) {
         )
         ChoiceChips("Meal", MEALS, meal, { meal = it })
         send.error.value?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-        Pill(if (send.busy.value) "Working…" else "Estimate it", Bubbles.Pink, Bubbles.White) {
-            if (text.isBlank()) return@Pill
+        PillButton(if (send.busy.value) "Working…" else "Estimate it") {
+            if (text.isBlank()) return@PillButton
             send.send("POST", "/fitness/meal/parse", buildJsonObject { put("text", text) }) { preview = it }
         }
 
@@ -70,22 +74,20 @@ fun FoodLogScreen(api: Api, onBack: () -> Unit) {
             }
         }
 
-        Eyebrow("Today")
+        Heading("Today")
         LoadGate(loader) { log ->
             val entries = log.objs("entries")
             val totals = log.obj("totals")
             val budget = log.obj("budget")
             if (entries.isEmpty()) Text("Nothing logged today yet. That is not the same as eating nothing.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else {
-                BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintMint) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("About ${fmtNum(totals?.num("kcal"))} kcal so far", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Protein ${fmtNum(totals?.num("protein_g"))} g, carbs ${fmtNum(totals?.num("carbs_g"))} g, fat ${fmtNum(totals?.num("fat_g"))} g",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        budget?.num("remaining_kcal")?.let { Text(if (it >= 0) "About ${fmtNum(it)} kcal left today" else "A little over today, and that is fine", style = MaterialTheme.typography.bodyMedium) }
-                    }
+                Section {
+                    Text("About ${fmtNum(totals?.num("kcal"))} kcal so far", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Protein ${fmtNum(totals?.num("protein_g"))} g, carbs ${fmtNum(totals?.num("carbs_g"))} g, fat ${fmtNum(totals?.num("fat_g"))} g",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    budget?.num("remaining_kcal")?.let { Text(if (it >= 0) "About ${fmtNum(it)} kcal left today" else "A little over today, and that is fine", style = MaterialTheme.typography.bodyMedium) }
                 }
                 entries.forEach { e ->
                     BubbleCard(Modifier.fillMaxWidth()) {
@@ -97,7 +99,7 @@ fun FoodLogScreen(api: Api, onBack: () -> Unit) {
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Pill("Delete", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant) { deleting = e }
+                            PillButton("Delete", kind = ButtonKind.Secondary) { deleting = e }
                         }
                     }
                 }
@@ -111,7 +113,7 @@ fun FoodLogScreen(api: Api, onBack: () -> Unit) {
             onDismissRequest = { deleting = null },
             title = { Text("Delete this entry?") },
             text = { Text(e.str("text").orEmpty()) },
-            confirmButton = { TextButton({ val id = e.str("id").orEmpty(); deleting = null; send.send("DELETE", "/fitness/food-log/$id") { loader.reload() } }) { Text("Delete", color = Bubbles.Urgent) } },
+            confirmButton = { TextButton({ val id = e.str("id").orEmpty(); deleting = null; send.send("DELETE", "/fitness/food-log/$id") { loader.reload() } }) { Text("Delete", color = look.urgent) } },
             dismissButton = { TextButton({ deleting = null }) { Text("Keep it") } },
         )
     }
@@ -120,23 +122,21 @@ fun FoodLogScreen(api: Api, onBack: () -> Unit) {
 @Composable
 private fun PreviewCard(p: JsonObject, onConfirm: () -> Unit) {
     val totals = p.obj("totals")
-    BubbleCard(Modifier.fillMaxWidth(), tint = Bubbles.TintSun) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Here is what Bubbles heard", style = MaterialTheme.typography.titleSmall)
-            p.objs("items").forEach { i ->
-                Text("${fmtNum(i.num("quantity"))} ${i.str("unit").orEmpty()} ${i.str("food").orEmpty()}  ·  about ${fmtNum(i.num("kcal"))} kcal", style = MaterialTheme.typography.bodyMedium)
-            }
-            val low = totals?.num("kcal_low"); val high = totals?.num("kcal_high")
-            Text(
-                "About ${fmtNum(totals?.num("kcal"))} kcal" + if (low != null && high != null) " (somewhere between ${fmtNum(low)} and ${fmtNum(high)})" else "",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            p.strs("unrecognised").takeIf { it.isNotEmpty() }?.let { Text("Not recognised, so not counted: ${it.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            // Allergy and diet conflicts, and the gentle note when the wording sounds like food feels hard, come from the server and are always shown.
-            p.strs("warnings").forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Bubbles.PinkInk) }
-            p.strs("notes").forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-            p.str("support")?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Bubbles.GrapeDeep) }
-            if (p.objs("items").isNotEmpty()) Pill("Add to my day", Bubbles.Pink, Bubbles.White, onClick = onConfirm)
+    Callout(look.watch) {
+        Text("Here is what Bubbles heard", style = MaterialTheme.typography.titleSmall)
+        p.objs("items").forEach { i ->
+            Text("${fmtNum(i.num("quantity"))} ${i.str("unit").orEmpty()} ${i.str("food").orEmpty()}  ·  about ${fmtNum(i.num("kcal"))} kcal", style = MaterialTheme.typography.bodyMedium)
         }
+        val low = totals?.num("kcal_low"); val high = totals?.num("kcal_high")
+        Text(
+            "About ${fmtNum(totals?.num("kcal"))} kcal" + if (low != null && high != null) " (somewhere between ${fmtNum(low)} and ${fmtNum(high)})" else "",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        p.strs("unrecognised").takeIf { it.isNotEmpty() }?.let { Text("Not recognised, so not counted: ${it.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        // Allergy and diet conflicts, and the gentle note when the wording sounds like food feels hard, come from the server and are always shown.
+        p.strs("warnings").forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = look.watch) }
+        p.strs("notes").forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        p.str("support")?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = look.of(Hue.Violet)) }
+        if (p.objs("items").isNotEmpty()) PillButton("Add to my day", onClick = onConfirm)
     }
 }
