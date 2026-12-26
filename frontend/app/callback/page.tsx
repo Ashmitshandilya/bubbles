@@ -142,7 +142,7 @@ function CallbackContent() {
             <button
               type="button"
               onClick={() => router.push("/login")}
-              className="bubbles-press mt-2 min-h-[48px] rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-white bubbles-glow"
+              className="bubbles-press mt-2 min-h-[48px] rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-on-brand bubbles-glow"
             >
               Back to sign in
             </button>

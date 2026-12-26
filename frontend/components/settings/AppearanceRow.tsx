@@ -2,10 +2,10 @@
 
 // Settings > This device > Appearance: Dark / Light / Match my device. Stored like the other display preferences (this browser only),
 // applied at once by setting <html data-appearance>; the same value is set before first paint by a script in <head> (app/layout.tsx).
-// Until Phase 4 it changes only screens already on the Night Scan theme.
+// The sun and moon button (components/ThemeToggle.tsx) changes the same choice, and this row re-reads it when it does.
 
 import { useEffect, useState } from "react";
-import { APPEARANCES, readAppearance, resolveAppearance, writeAppearance, type Appearance } from "../../app/lib/appearance";
+import { APPEARANCES, APPEARANCE_EVENT, pickAppearance, readAppearance, resolveAppearance, type Appearance } from "../../app/lib/appearance";
 
 function storage(): Storage | null {
   try {
@@ -16,11 +16,17 @@ function storage(): Storage | null {
 }
 
 export function AppearanceRow({ rowClass }: { rowClass: string }) {
-  const [choice, setChoice] = useState<Appearance>("auto");
-  useEffect(() => setChoice(readAppearance(storage())), []);
+  const [choice, setChoice] = useState<Appearance | null>(null);
+  useEffect(() => {
+    const read = () => setChoice(readAppearance(storage()));
+    read();
+    window.addEventListener(APPEARANCE_EVENT, read);
+    return () => window.removeEventListener(APPEARANCE_EVENT, read);
+  }, []);
 
   // "Match my device" follows the device while the page is open.
   useEffect(() => {
+    if (!choice) return;
     const query = window.matchMedia("(prefers-color-scheme: light)");
     const apply = () => document.documentElement.setAttribute("data-appearance", resolveAppearance(choice, query.matches));
     apply();
@@ -30,8 +36,7 @@ export function AppearanceRow({ rowClass }: { rowClass: string }) {
   }, [choice]);
 
   const pick = (next: Appearance) => {
-    setChoice(next);
-    writeAppearance(storage(), next);
+    pickAppearance(next, window.matchMedia("(prefers-color-scheme: light)").matches, storage());
   };
 
   return (
@@ -39,7 +44,7 @@ export function AppearanceRow({ rowClass }: { rowClass: string }) {
       <dt className="min-w-0 max-w-[26rem] font-bold text-ink">
         <span id="appearance-label">Appearance</span>
         <span id="appearance-hint" className="block text-body-sm font-normal text-muted">
-          For the new look, as screens move over to it.
+          Day is the pink look, night is the dark one.
         </span>
       </dt>
       <dd className="m-0">

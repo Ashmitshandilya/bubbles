@@ -7,7 +7,7 @@ import { Box3, Color, FrontSide, Group, MeshPhysicalMaterial, NeutralToneMapping
 import { ORGAN_TINT, STATUS_META, partOwners, partsOf, type Organ } from "../../app/lib/organ-map";
 import type { BodyViewProps } from "./BodyFallback2D";
 import { protrudes } from "./groin";
-import { SELECTED_SCALE, isSettled, pulse, stepSpring, type SpringState } from "./motion";
+import { SELECTED_SCALE, isSettled, pulse, pulseStrength, stepSpring, type SpringState } from "./motion";
 
 // Load with next/dynamic({ ssr: false }) behind an error boundary. A failed model, a lost WebGL context or a missing
 // decoder all surface as a thrown error, and the page swaps in the flat body.
@@ -79,6 +79,7 @@ function Body({ anatomy = "neutral", organs, selected, hovered, onSelect, onHove
   const moved = useRef(false);
   // The organ the person chose (never the page's opening pick): it bumps up and, on a computer, gently pulses.
   const pumpId = useRef<string | null>(null);
+  const pickedAt = useRef(0); // when the current organ was picked, in ms
   const springs = useRef(new Map<string, SpringState>());
   const pivots = useRef(new Map<string, Group>());
   const phone = useRef(false);
@@ -235,21 +236,24 @@ function Body({ anatomy = "neutral", organs, selected, hovered, onSelect, onHove
       const strength = PAINTED.has(id) ? 0.45 : 1;
       material.emissiveIntensity = (status === "no_data" ? 0 : active ? 0.7 : near ? 0.45 : 0.22) * strength;
     }
-    pumpId.current = focus ? selected : null;
+    const pumped = focus ? selected : null;
+    if (pumped !== pumpId.current) pickedAt.current = performance.now();
+    pumpId.current = pumped;
     invalidate();
   }, [scene, materials, owners, selected, hovered, invalidate]);
 
-  // The bump: a slightly under-damped spring to a larger size, then (on a computer) a gentle pulse. Reduced motion just takes the larger size.
+  // The bump: a slightly under-damped spring to a larger size, then (on a computer) a few seconds of gentle pulse. Reduced motion just takes the larger size.
   useFrame((state, delta) => {
     let moving = false;
+    const strength = pulseStrength((performance.now() - pickedAt.current) / 1000); // wall clock, so a slow machine stops on time too
     for (const organ of organs) {
       const chosen = organ.id === pumpId.current;
       const target = chosen ? SELECTED_SCALE : 1;
       const spring = springs.current.get(organ.id) ?? { x: 1, v: 0 };
       const next = reduced ? { x: target, v: 0 } : stepSpring(spring, target, delta);
       springs.current.set(organ.id, next);
-      const beating = chosen && !reduced && !phone.current;
-      const scale = next.x * (1 + (beating ? pulse(organ.id, state.clock.elapsedTime) : 0));
+      const beating = chosen && !reduced && !phone.current && strength > 0;
+      const scale = next.x * (1 + (beating ? pulse(organ.id, state.clock.elapsedTime) * strength : 0));
       for (const part of partsOf(organ.id)) pivots.current.get(part)?.scale.setScalar(scale);
       if (beating || !isSettled(next, target)) moving = true;
     }
@@ -430,14 +434,14 @@ export default function BodyViewer(props: BodyViewProps) {
 
       {!ready && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center" role="status">
-          <span className="rounded-full bg-surface/90 px-4 py-2 text-body-sm font-bold text-muted shadow-[var(--shadow-sm)]">
+          <span className="rounded-full bg-surface px-4 py-2 text-body-sm font-bold text-muted shadow-[var(--shadow-sm)]">
             Loading the body model…
           </span>
         </div>
       )}
 
       <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-        <div role="group" aria-label="Camera view" className="inline-flex rounded-full border border-line bg-surface/90 p-1 shadow-[var(--shadow-xs)] backdrop-blur">
+        <div role="group" aria-label="Camera view" className="inline-flex rounded-full border border-line bg-surface p-1 shadow-[var(--shadow-xs)]">
           {(Object.keys(VIEWS) as View[]).map((side) => {
             const on = view.side === side;
             return (
@@ -447,7 +451,7 @@ export default function BodyViewer(props: BodyViewProps) {
                 aria-pressed={on}
                 disabled={!ready}
                 onClick={() => setView((v) => ({ side, nonce: v.nonce + 1 }))}
-                className={`${CONTROL} ${on ? "bg-ink text-white" : "text-ink-soft hover:bg-blush"} disabled:opacity-50`}
+                className={`${CONTROL} ${on ? "bg-ink text-on-brand" : "text-ink-soft hover:bg-blush"} disabled:opacity-50`}
               >
                 {VIEW_LABEL[side]}
               </button>
@@ -461,7 +465,7 @@ export default function BodyViewer(props: BodyViewProps) {
             aria-pressed={spin}
             disabled={!ready}
             onClick={() => setSpin((s) => !s)}
-            className={`${CONTROL} border border-line bg-surface/90 text-ink-soft shadow-[var(--shadow-xs)] backdrop-blur hover:bg-blush aria-pressed:bg-ink aria-pressed:text-white disabled:opacity-50`}
+            className={`${CONTROL} border border-line bg-surface text-ink-soft shadow-[var(--shadow-xs)] hover:bg-blush aria-pressed:bg-ink aria-pressed:text-on-brand disabled:opacity-50`}
           >
             Turn slowly
           </button>

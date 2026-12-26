@@ -304,7 +304,7 @@ function GenericTracker({
     <>
       <TrackerHero signal={signal} icon={icon} kicker={kicker} title={title} why={description} action={heroExtra ? <div className="flex flex-col gap-2 sm:flex-row">{log}{heroExtra}</div> : log} />
       {callout && (
-        <aside role="note" className="rounded-3xl border-2 border-[#FFD3C2] bg-tint-urgent p-4 sm:p-5">
+        <aside role="note" className="rounded-3xl border-2 border-bubbles-urgent/40 bg-tint-urgent p-4 sm:p-5">
           <h2 className="m-0 text-body font-extrabold text-bubbles-urgent">{callout.title}</h2>
           <p className="m-0 mt-1 text-body-sm text-ink-soft">{callout.text}</p>
         </aside>

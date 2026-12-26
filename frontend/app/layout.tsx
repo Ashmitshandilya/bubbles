@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anybody, Bricolage_Grotesque, Figtree, Fraunces, Fredoka, JetBrains_Mono, Nunito } from "next/font/google";
+import { Anybody, Figtree, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { PrivacyVeilProvider } from "../components/PrivacyVeil";
 import { AuthLinkRedirect } from "../components/AuthLinkRedirect";
@@ -10,31 +10,7 @@ import { APPEARANCE_SCRIPT } from "./lib/appearance";
 
 // Self-hosted by next/font (no runtime request to Google) with size-adjusted
 // fallback metrics, so text does not jump when the web fonts arrive.
-const nunito = Nunito({
-  subsets: ["latin"],
-  variable: "--font-nunito",
-  display: "swap",
-});
-
-const fredoka = Fredoka({
-  subsets: ["latin"],
-  variable: "--font-fredoka",
-  display: "swap",
-});
-
-// Pearl Lab type (DESIGN.md in bubbles-stitch-kit): Fraunces for headlines and big numbers, Figtree for UI and body,
-// JetBrains Mono only for tiny data labels.
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  display: "swap",
-  axes: ["SOFT", "opsz"],
-});
-
-// Landing-page button face, kept inside the app for filled buttons only.
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-btn", axes: ["opsz", "wdth"], display: "swap" });
-
-// Night Scan display type (renovation plan 3.3): variable width, self-hosted at build time. Only the scan kit uses it for now.
+// Anybody is the display face in both looks, Figtree the UI and body face, JetBrains Mono the tiny data labels.
 const anybody = Anybody({ subsets: ["latin"], variable: "--font-anybody", axes: ["wdth"], display: "swap" });
 
 const figtree = Figtree({
@@ -76,8 +52,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FFF6FA",
-  colorScheme: "light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFF5F9" },
+    { media: "(prefers-color-scheme: dark)", color: "#050A12" },
+  ],
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -90,7 +69,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${nunito.variable} ${fredoka.variable} ${fraunces.variable} ${figtree.variable} ${bricolage.variable} ${anybody.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${anybody.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       {/* Resolves Settings > Appearance onto <html data-appearance> before first paint, so the new look never flashes the wrong theme. */}
       <head><script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} /></head>
       <body className="bubbles-shell min-h-dvh flex flex-col">

@@ -321,7 +321,7 @@ function InsightDetailSheet({ target, onClose }: { target: SheetTarget | null; o
                 </h3>
                 <Link
                   href={detail.ask.href}
-                  className="bubbles-press inline-flex min-h-[48px] items-center self-start rounded-full bg-bubbles-grape px-5 text-sm font-extrabold text-white no-underline"
+                  className="bubbles-press inline-flex min-h-[48px] items-center self-start rounded-full bg-bubbles-grape px-5 text-sm font-extrabold text-on-brand no-underline"
                 >
                   {detail.ask.label}
                 </Link>
