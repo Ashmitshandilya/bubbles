@@ -351,6 +351,13 @@ html[data-ld-motion] .ld-card { position: sticky; top: calc(env(safe-area-inset-
 /* final */
 .ld-final { min-height: 100svh; display: grid; align-content: center; justify-items: center; padding-block: max(72px, 9svh) 5svh; text-align: center; }
 .ld-fin { max-width: none !important; margin-bottom: 30px !important; font-size: clamp(48px, min(9.6vw, 16svh), 190px) !important; line-height: 0.9; }
+/* the scanner's headline entrance (ScanReveals.tsx): the words are uncovered left to right, a beam riding the edge */
+.ld h2[data-scan="wait"] { opacity: 0; }
+.ld h2[data-scan="go"] { position: relative; animation: ld-scan-in 900ms cubic-bezier(0.6, 0, 0.2, 1) both; }
+.ld h2[data-scan="go"]::after { content: ""; position: absolute; top: -6%; bottom: -6%; left: 0; width: 100%; border-right: 3px solid var(--scan-accent); box-shadow: 14px 0 22px -14px var(--scan-accent); pointer-events: none; opacity: 0; animation: ld-scan-beam 900ms cubic-bezier(0.6, 0, 0.2, 1); }
+@keyframes ld-scan-in { from { clip-path: inset(-30% 100% -30% -6%); } to { clip-path: inset(-30% -6% -30% -6%); } }
+@keyframes ld-scan-beam { 0% { transform: translateX(-100%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+
 /* Bubbles in stars: the night's own unicorn (chapters/StarBubbles.tsx) */
 .ld-stars { height: clamp(120px, 24svh, 300px); width: auto; margin-bottom: 14px; overflow: visible; }
 .ld-star-line { fill: none; stroke: var(--scan-accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.6; }

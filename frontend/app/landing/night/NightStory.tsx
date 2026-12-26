@@ -3,6 +3,7 @@ import { ScanRoot } from "../../../components/scan/Root";
 import { ScanCursor } from "../../../components/scan/Cursor";
 import { FOOTER_EMERGENCY } from "./data";
 import { LandingRuntime } from "./LandingRuntime";
+import { ScanReveals } from "./ScanReveals";
 import { Chat } from "./chapters/Chat";
 import { Features } from "./chapters/Features";
 import { Final } from "./chapters/Final";
@@ -39,6 +40,7 @@ export function NightStory() {
       <div className="ld">
         <a href="#main" className="ld-skip">Skip to content</a>
         <LandingRuntime />
+        <ScanReveals />
         <Nav />
         <Rail />
         <main id="main" tabIndex={-1}>
