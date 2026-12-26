@@ -50,23 +50,6 @@ export const WHY_EXAMPLES = [
 
 export const WHY_SAFETY = "Sudden or severe? Do not wait for an app. In India, call 112.";
 
-export const SAY_IT = "slept 5 hours, two coffees, headache since lunch";
-export const SAID_TAGS = [
-  { text: "Sleep 5 h", tone: "grape", note: "saved" },
-  { text: "Coffee 2 cups", tone: "peach", note: "saved" },
-  { text: "Headache since lunch", tone: "pink", note: "asks you first" },
-] as const;
-
-export const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-/** A missing day is null: the chart leaves a gap and says so. */
-export const WEEK_SLEEP: readonly (number | null)[] = [7.2, 5.9, 6.6, null, 5.2, 7.6, 7.3];
-export const WEEK_MOOD: readonly (number | null)[] = [7, 5, 6, null, 4, 8, 7];
-export const WEEK_WATER: readonly (number | null)[] = [6, 3, 4, null, 2, 7, 6];
-export const WEEK_LINK = "On days after you slept longer, your mood tended to be higher. From your own logs, and never called a cause.";
-
-/** One guess per dot: 1 held, 0 did not. */
-export const GUESSES = [1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1] as const;
-
 export const FEATURES = [
   { key: "talk", name: "Talk", title: "Talk like you'd text a friend.", body: "Bubbles answers from your own logs, sentence by sentence. Each sentence is checked before you see it, and anything urgent comes first." },
   { key: "log", name: "Log", title: "Log a whole day in one sentence.", body: "Write it the way you'd say it. Clear things are saved at once. Symptoms and medicine are always asked first." },
@@ -75,8 +58,6 @@ export const FEATURES = [
   { key: "fitness", name: "Fitness", title: "Readiness in words, never a score.", body: "How ready you look today and why, from sleep, soreness and yesterday." },
   { key: "care", name: "Care", title: "Walk into the doctor's ready.", body: "Bubbles drafts the questions from your own weeks, so nothing gets forgotten in a seven minute visit." },
 ] as const;
-
-export const ALSO_INSIDE = ["Lab report reader", "Caring for a parent", "Quit support", "Calm and sleep sounds", "Body clock", "Orbit for couples", "Android app"] as const;
 
 export const TRUST = [
   { title: "Not a diagnosis.", body: "Bubbles notices and asks. It never names what you have, and it always tells you when to see a doctor." },

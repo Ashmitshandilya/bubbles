@@ -2,7 +2,7 @@
  * FINAL, APPROVED BUBBLES DESIGN (approved 2026-10-07).
  * Reference sheet: docs/brand/bubbles-identity-final.png. Do not change the drawing
  * (shapes, proportions, colours) without design sign-off; poses and animation live
- * in landing.css and story/BubblesHost.tsx.
+ * in day/day.css and day/story/BubblesHost.tsx.
  */
 /**
  * Bubbles' head, shared by the logo and the character so both always match: a
@@ -126,7 +126,7 @@ export function BubblesDefs({ u }: { u: string }) {
 }
 
 /** The neck, drawn separately so the character can tuck it into the coat collar. */
-function BubblesNeck({ u, still = false }: { u: string; still?: boolean }) {
+export function BubblesNeck({ u, still = false }: { u: string; still?: boolean }) {
   return (
     <g className={still ? undefined : "cf-neck"}>
       <path d={NECK_PATH} fill={`url(#${u}-furSide)`} />

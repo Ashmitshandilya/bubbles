@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · Two landing stories, one for day and one for night (PR #163)
+- What:  `/` shows one of two different scroll stories, picked by the one day and night switch. Night is the Night Scan story (body scan, chapters, playground); day is the pink story with the Bubbles unicorn, painted skies and the cycle of pearls. Both gained the "Why do I feel like this today?" card. Switching halfway down lands on the same beat of the other story. PR #158's still page is deleted.
+- Why:   the owner's request: the still page had no scroll effects or motion, and day and night are meant to feel like two different worlds.
+- Use:   visitors; it is also the showcase of the product's interface work.
+- Where: `frontend/app/landing/{LookSwitch.tsx,night/,day/,why.css}`, `app/page.tsx`, `public/models/body-scan.glb`.
+- Notes: the day story lost the parts that made the old page lag: no three.js, no WebGL bubbles, no backdrop blur. Skies are painted once and cross-faded, the unicorn is one SVG figure that is only moved and scaled, the bubbles drift on the compositor. Each look loads only its own assets (day never fetches the body model). Measured in headless Chromium with software graphics, the day story scrolls at 60 frames a second where the old pink page managed 37 to 47; no real phone was available. No 3D bubbles on chains. No safety wording changed.
+
 ### 2026-12-26 · Pending updates brought in after the redesign
 - What:  the two grouped minor and patch dependency updates (backend and web), newer versions of three build actions, and the Android fix that draws headings and bold in chat replies instead of showing the marks (entry below, 2026-12-25).
 - Why:   the owner asked for every useful unmerged change to reach main before the load test.

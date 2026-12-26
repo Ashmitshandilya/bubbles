@@ -31,7 +31,9 @@ export function LookSwitch({ day, night }: { day: ReactNode; night: ReactNode })
       const beats = Array.from(document.querySelectorAll<HTMLElement>(`.lk-${now} [data-beat]`));
       if (changed) {
         const to = beats.find((el) => el.dataset.beat === beat.current);
-        window.scrollTo(0, to && beat.current !== "hero" ? to.getBoundingClientRect().top + window.scrollY : 0);
+        // the day chapters are pinned and fade their words in, so arrive a third of the way through one, not at its first pixel
+        const into = to?.closest('[data-story="on"]') ? to.offsetHeight * 0.35 : 0;
+        window.scrollTo(0, to && beat.current !== "hero" ? to.getBoundingClientRect().top + window.scrollY + into : 0);
       }
       watch = new IntersectionObserver(
         (seen) => {

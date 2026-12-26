@@ -2,7 +2,7 @@
  * FINAL, APPROVED BUBBLES DESIGN (approved 2026-10-07).
  * Reference sheet: docs/brand/bubbles-identity-final.png. Do not change the drawing
  * (shapes, proportions, colours) without design sign-off; poses and animation live
- * in landing.css and story/BubblesHost.tsx.
+ * in day/day.css and day/story/BubblesHost.tsx.
  */
 import { useId, type CSSProperties } from "react";
 import { BubblesDefs, BubblesHead } from "./BubblesHead";
