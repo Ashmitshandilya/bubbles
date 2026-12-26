@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · The Android app gets the website's newer sections
+- What:  "Why do I feel like this today?", Mind, Calm, Quit, Family, the lab report reader and Wrapped are in the Kotlin app. The lab reader runs the website's own reading code in an offline page inside the app.
+- Why:   the owner asked for the Android app to be rebuilt with the new features and tested.
+- Use:   the same things on the phone as on the website; a lab report is still read on the device and never uploaded.
+- Where: `native/`, `frontend/app/labs/labWords.ts` (wording shared with the web reader), `.github/workflows/native.yml`.
+- Notes: the app calls the same routes and shows the server's words; no safety wording changed. Building it now needs Node and `npm ci` in `frontend/`, and the reader adds about 6 MB to the APK. Left for later: the Android app has no pop-up when a Wrapped or a Quit milestone arrives, and the version number is raised by whoever publishes.
+
 ### 2026-12-26 · Pending updates brought in after the redesign
 - What:  the two grouped minor and patch dependency updates (backend and web), newer versions of three build actions, and the Android fix that draws headings and bold in chat replies instead of showing the marks (entry below, 2026-12-25).
 - Why:   the owner asked for every useful unmerged change to reach main before the load test.

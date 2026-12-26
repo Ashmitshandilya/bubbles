@@ -10,10 +10,12 @@ Track (8 trackers: sleep, mood, water, food, activity, weight, symptoms, vitals)
 Patterns, Care (visit prep, six record types, share summary), Community (feed, compose, comments, reactions, report/block/delete,
 crisis support), Reminders (phone push through Firebase), Your choices (consent switches, Delete my data), light and dark themes.
 Fitness (with every server safeguard), Partner sharing, the 3D body map, offline logging with sync, the first-run tour and in-app
-account deletion. Publish a release with `node publish.mjs` (see `docs/ANDROID.md`).
+account deletion. "Why do I feel like this today?", Mind, Calm, Quit, Family (caring for a parent), the lab report reader (read on the
+phone, never uploaded) and Wrapped. Publish a release with `node publish.mjs` (see `docs/ANDROID.md`).
 
 ## Build and test
-Needs JDK 21 and the Android SDK (platform 36). On this PC: `~/.bubbles-toolchain/jdk21` and `%LOCALAPPDATA%\Android\Sdk`.
+Needs JDK 21, the Android SDK (platform 36), Node and the website's packages (`npm ci` in `frontend/`), which the lab report reader is
+bundled from. On this PC: `~/.bubbles-toolchain/jdk21` and `%LOCALAPPDATA%\Android\Sdk`.
 
 ```
 cd native
@@ -44,6 +46,3 @@ and a fresh clone still work. See `docs/FIREBASE.md`.
 - Nothing about the person is put in a notification, a log or a crash report. Tokens live in encrypted storage and are excluded
   from backup. Sign-out takes this phone off the server's reminder list first.
 - No Firebase Analytics, no ads, no tracking.
-
-## Not built yet
-The website's newer sections: Mind, Quit, Family, the lab report reader and Wrapped. Until they are ported, they work on the website.

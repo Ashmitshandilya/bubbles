@@ -20,7 +20,7 @@ The app asks, sends, and shows what the server answers. Never copy a rule into t
 | `data/FitnessCalc.kt`, `PartnerCalc.kt`, `OrganStatus.kt` | Pure rules with unit tests (unit conversion, code formatting, status words and "never calmer than the safety message"). |
 | `data/Trackers.kt`, `Onboarding.kt`, `Cycle.kt`, `Community.kt`, `Models.kt` | Older feature models. |
 | `ui/AppRoot.kt` | Auth gate, onboarding gate, `Home` (tabs, sections, tour overlay, reminder deep links, network callback for sync). |
-| `ui/screens/*` | Today, Talk, Track, Cycle, Patterns, Care, Community, Me, Choices, Reminders, Login, Onboarding, Partner, Body, TourOverlay. |
+| `ui/screens/*` | Today (with the Why today card), Talk, Track, Cycle, Patterns, Care, Community, Me, Choices, Reminders, Login, Onboarding, Partner, Body, TourOverlay, and one folder each for `calm`, `mind`, `quit`, `family`, `labs` and `wrapped`. |
 | `ui/screens/fitness/*` | `FitnessScreen` (hub + routing), `FitnessKit` (`rememberLoad`, `LoadGate`, `rememberSender`, page scaffold, clinical note), Body setup, Food log, Diet, Workouts, Transform, Progress. |
 | `ui/theme/*` | The look, the same as the website's Quit page: `Color.kt` (night teal and soft day pink, one choice for every screen), `Type.kt` (Anybody and Figtree, both SIL Open Font License), `Theme.kt`. Read colours as `look.accent` or `look.of(Hue.Sky)`, never as literals. |
 | `ui/components/*` | `Kit` (page titles, sections, rows, callouts, buttons, chips), `Forms` (fields, chips, tags, checkbox), `Charts`, `Mascot`. |
@@ -39,7 +39,7 @@ The app asks, sends, and shows what the server answers. Never copy a rule into t
 - **JSON shapes are the server's**: check the real response before writing a parser (a Python script hitting the preview API found that `grocery.aisles` is an object keyed by aisle, not a list, and that `alternative` is a code, not text).
 
 ## 4. Build, run, test
-Needs JDK 21 and the Android SDK (platform 36). On this PC: `JAVA_HOME=~/.bubbles-toolchain/jdk21`, SDK in `%LOCALAPPDATA%\Android\Sdk`.
+Needs JDK 21, the Android SDK (platform 36), Node and `npm ci` in `frontend/` (the lab reader is bundled from it). On this PC: `JAVA_HOME=~/.bubbles-toolchain/jdk21`, SDK in `%LOCALAPPDATA%\Android\Sdk`.
 ```
 cd native
 ./gradlew.bat assembleDebug testDebugUnitTest                      # compile + 40-odd unit tests
@@ -100,4 +100,15 @@ Open ideas: Room instead of the encrypted JSON queue if offline needs to cover m
 - **Orbit** (`ui/screens/orbit/OrbitScreen.kt`, `data/Orbit.kt`): home, Heart-to-heart, Help me reply, Before I text them, rituals, After a fight, Understand them, Feeling unsafe at home. `FLAG_SECURE` is set while Orbit is open.
 - **How Bubbles understands you** (`UnderstandingScreen.kt`) and the **Stars lens** (`StarsScreen.kt`, `data/Stars.kt`, tested in `StarsLogicTest`) are under Me. The server works out everything; the app checks the form and shows the answer.
 - The notice version (`AuthRules.NOTICE_VERSION`) must match `backend/consent.py` `POLICY_VERSION` (a test compares them).
+
+## Screens added in December 2026
+
+Each calls the same routes as the website, and the server keeps the rules and the wording about safety.
+
+- **Why today** (`ui/screens/WhyCard.kt`, `data/Why.kt`): the first card on Today, `GET /me/why`.
+- **Mind** (`ui/screens/mind/`, `data/Mind.kt`) and **Calm** (`ui/screens/calm/`, `data/Calm.kt`, `data/CalmSound.kt`): the sleep sounds are made in code on the phone, the same recipes as `frontend/app/lib/calm-audio.ts`.
+- **Quit** (`ui/screens/quit/`, `data/Quit.kt`): under Me, on Today when the server says it is in this person's menu, and from the links in a chat reply.
+- **Caring for a parent** (`ui/screens/family/`, `data/Family.kt`): under Me. The doctor summary prints through Android's print dialog.
+- **Lab report reader** (`ui/screens/labs/`, `data/LabReader.kt`): the website's reading code (`frontend/app/labs`), bundled by `scripts/reader-assets.mjs` into an offline page (`reader/`) that a WebView with the network blocked runs. A change to the website's reader reaches the app at its next build. `LabReaderDeviceTest` reads a typed PDF, a photo and a scanned PDF on a phone or emulator.
+- **Wrapped** (`ui/screens/wrapped/`, `data/Wrapped.kt`): open 15 December to 31 January; its dates are held to `frontend/app/wrapped/window.fixture.json` by a test.
 
