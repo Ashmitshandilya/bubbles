@@ -73,11 +73,14 @@ export function FirstRunTour() {
     const el = targetOf(step);
     if (!el) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Parts of Today arrive late and push the target down, so it is scrolled to again whenever the page changes height.
-    const follow = new ResizeObserver(() => el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }));
-    follow.observe(document.body);
     let frame = 0;
+    let height = 0;
     const measure = () => {
+      // Parts of Today arrive late and push the target down, so it is scrolled to again whenever the page changes height.
+      if (document.documentElement.scrollHeight !== height) {
+        height = document.documentElement.scrollHeight;
+        el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      }
       const r = el.getBoundingClientRect();
       const next = { top: Math.round(r.top) - 6, left: Math.round(r.left) - 6, width: Math.round(r.width) + 12, height: Math.round(r.height) + 12 };
       setBox((prev) => (prev && prev.top === next.top && prev.left === next.left && prev.width === next.width && prev.height === next.height ? prev : next));
@@ -86,10 +89,7 @@ export function FirstRunTour() {
     };
     frame = window.requestAnimationFrame(measure);
     heading.current?.focus();
-    return () => {
-      follow.disconnect();
-      window.cancelAnimationFrame(frame);
-    };
+    return () => window.cancelAnimationFrame(frame);
   }, [step]);
 
   const finish = useCallback((skipped: boolean) => {
