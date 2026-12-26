@@ -16,7 +16,7 @@ describe("the tour stops", () => {
 
   it("points at things Today still has (a missing first target holds the tour back for seconds, then it opens mid-scroll)", () => {
     const today = ["DashboardClient.tsx", "TodaySections.tsx"].map((f) => readFileSync(join(__dirname, "../dashboard/dashboard", f), "utf8")).join("\n");
-    for (const mark of ['id="today-log"', 'label="Today\'s signals"', 'id="today-quick-log"', 'href="/body"']) expect(today).toContain(mark);
+    for (const mark of ['id="today-log"', 'label="Last 7 days"', 'id="today-quick-log"', 'href="/body"']) expect(today).toContain(mark);
   });
 
   it("drops a stop whose target is not on the page (no body map card for a profile without one)", () => {

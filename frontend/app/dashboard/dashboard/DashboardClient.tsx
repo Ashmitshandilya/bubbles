@@ -274,7 +274,7 @@ export function DashboardClient() {
             </div>
             <div className="bubbles-stagger flex min-w-0 flex-col gap-5">
               <div className="app-card">
-                <Section label="Today's signals">
+                <Section label="Last 7 days">
                   <LivingBubbles signals={bubbles} onOpen={(id) => router.push(SIGNAL_META[id as SignalSlug].href)} />
                 </Section>
               </div>
