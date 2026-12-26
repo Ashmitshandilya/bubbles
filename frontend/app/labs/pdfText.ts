@@ -1,8 +1,10 @@
 // Reads a PDF on the phone. Most Indian labs send PDFs with a text layer, so the words are taken straight from it; a scanned PDF (pictures
 // of pages) is drawn to a picture and read like a photo (see ocr.ts). The file is never uploaded. pdfjs-dist is loaded only when the person
-// taps "Read a report", and its worker is served from /reader (scripts/copy-reader-assets.mjs).
+// taps "Read a report", and its worker is served from /reader (scripts/copy-reader-assets.mjs). Both are pdf.js's "legacy" build with
+// one fill (pdfFill.js): the usual build needs a browser newer than many phones have, and fails there before reading a word.
 
 import { layoutLines, type Piece } from "./labParse";
+import "./pdfFill.js";
 
 const MAX_PAGES = 12;
 /** A text layer with fewer letters than this is a scan with a few stray marks, not a typed report. */
@@ -23,7 +25,7 @@ export function piecesFromItems(items: TextItem[], pageHeight: number): Piece[] 
 }
 
 export async function readPdf(file: Blob, onPage?: (done: number, total: number) => void): Promise<PdfRead> {
-  const pdfjs = await import("pdfjs-dist");
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = "/reader/pdf.worker.min.mjs";
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   const doc = await task.promise;

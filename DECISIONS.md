@@ -14,6 +14,18 @@ Entry template:
 - Where: `native/app/src/main/java/in/heybubbles/app/{data/{Lanes,Month,Rooms,Voice}.kt,ui/,widget/}`.
 - Notes: the server owns every rule; no safety wording changed. A day or tracker with nothing is "not logged", one that could not be read is "not shown". Widgets never show mood, period, quit or relationship data, and the Today widget shows a number only if the app read it that same day. Night's attitude is on Today, Days, everyday saves and the empty chat only. Not on Android: the daily-look cards in "next", shared-element card transitions, sound. Walked on an Android 14 emulator in day and night against the preview server, including water in one tap and Undo, the logging tray, saved chips, the wheel and both widgets; a real phone (smoothness, the 3D body map, the haptic) is unchecked.
 
+### 2026-12-26 · Review pass after the 4.0 release
+- What:  on a phone, Today's log tiles now stand above the answer, three across, so both are on the first screen; the privacy notice is about half as tall and no longer covers the sign-in button or the landing page's first buttons; the loading screen is per place, so the landing page is whole without scripts; the lab report reader works on older browsers; "urge to smoke" is recognised as an urge; a screen that asks for data before the saved sign-in is read now waits instead of being refused; small contrast, heading and tour fixes.
+- Why:   found by walking the released app on an iPhone-size screen in day and night, plus two faults reported by the Android work.
+- Use:   everyone; first-time visitors most.
+- Where: `frontend/app/dashboard/dashboard/{CheckIn,DashboardClient}.tsx`, `app/looks.css`, `components/{PrivacyNotice,RouteLoading}.tsx`, `app/*/loading.tsx`, `app/labs/{pdfText.ts,pdfFill.js}`, `scripts/copy-reader-assets.mjs`, `native/scripts/reader-assets.mjs`, `backend/quit_talk.py`, `frontend/components/Providers.tsx`.
+- Notes: never add `app/loading.tsx` back: it wraps the landing page too. No safety wording changed. The privacy notice's words are unchanged.
+
+### 2026-12-26 · Real app screens at the end of both landing stories
+- **What:** each story now ends, before its finale, with four screens of the app itself (Today, Days, Tell, Spaces): pink in day, dark in night, swiped on a phone and fanned on a wide screen. They rise into place where the browser supports scroll-driven animation; elsewhere, with motion paused or reduced, they are simply there. No script.
+- **Why:** they were part of the 4.0 landing plan and both stories only drew the app, never showed it.
+- **Notes:** the screens are captures with sample data and say so. Each look only loads its own four images, lazily. They do not update themselves: retake them when those screens change. Also fixed here: the unicorn's hello now leaves when you scroll, so it no longer sits on the "Why today?" heading on a phone, and the last promise in the day story's sideways track rests at the page margin instead of the screen edge.
+
 ### 2026-12-26 · The Android app gets the website's newer sections (PR #167)
 - What:  "Why do I feel like this today?", Mind, Calm, Quit, Family, the lab report reader and Wrapped are in the Kotlin app. The lab reader runs the website's own reading code in an offline page inside the app.
 - Why:   the owner asked for the Android app to be rebuilt with the new features and tested.

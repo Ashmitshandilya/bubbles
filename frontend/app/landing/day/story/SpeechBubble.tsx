@@ -51,8 +51,10 @@ export function SpeechBubble() {
   useEffect(() => {
     let greeted = false;
     let greetTimer = 0;
+    let hello = false; // the line on screen is the greeting
     const turns: Partial<Record<ChapterKey, number>> = {};
     const show = (text: string, ms: number) => {
+      hello = false;
       setLine(text);
       hideAt.current = performance.now() + ms;
     };
@@ -81,10 +83,16 @@ export function SpeechBubble() {
       if (!el) return;
       if (!greeted && story.bubbles.visible) {
         greeted = true;
-        // only at the top: further down, a hello would sit on the words above her head
         greetTimer = window.setTimeout(() => {
-          if (story.y < story.vh * 0.4) show(greeting(new Date().getHours()), 3800);
+          if (story.y >= story.vh * 0.4) return;
+          show(greeting(new Date().getHours()), 3800);
+          hello = true;
         }, 900);
+      }
+      // the hello is for the top only: further down it would sit on the words above her head
+      if (hello && story.y >= story.vh * 0.4) {
+        hello = false;
+        hideAt.current = performance.now() - 1;
       }
       if (hideAt.current && performance.now() > hideAt.current) {
         hideAt.current = 0;

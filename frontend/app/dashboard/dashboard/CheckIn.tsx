@@ -1,7 +1,8 @@
 "use client";
 
 // Today's lanes: one line each for what a day is made of, showing what is logged or "Not logged", and logging it in place:
-// open a lane, tap a value, done. Meals and the cycle need a form, so their lanes open it. The same card stands on Track.
+// open a lane, tap a value, done. Meals and the cycle need a form, so their lanes open it. The same card stands on Track; on Today
+// it is `compact`, three tiles across, so it fits on a phone's first screen above the answer.
 // Its look differs between day (soap bubbles) and night (scan rows); see app/looks.css.
 
 import Link from "next/link";
@@ -113,7 +114,7 @@ export function CheckStatus({ check }: { check: CheckSave }) {
 /** A lane that opens its page's form instead of logging here (meals, cycle). `value` null = nothing to show yet. */
 export interface LinkLane { kind: "nutrition" | "cycle"; label: string; href: string; action: string; value: string | null; state: "loading" | "error" | "ready" }
 
-export function CheckIn({ trackers, links = [], title = "Log today in a tap" }: { trackers: Record<CheckKind, Loadable<TrackerResponse>>; links?: LinkLane[]; title?: string }) {
+export function CheckIn({ trackers, links = [], title = "Log today in a tap", compact = false }: { trackers: Record<CheckKind, Loadable<TrackerResponse>>; links?: LinkLane[]; title?: string; compact?: boolean }) {
   const check = useCheckSave();
   const { busy, note, setNote, save } = check;
   const [open, setOpen] = useState<CheckKind | null>(null);
@@ -126,8 +127,9 @@ export function CheckIn({ trackers, links = [], title = "Log today in a tap" }: 
     const text = todayValue(kind, tracker.data.entries, now);
     return { text: text ?? "Not logged", logged: text !== null };
   };
+  const choices = (kind: CheckKind) => <CheckChoices kind={kind} done={value(kind).logged} check={check} onSaved={() => setOpen(null)} />;
   return (
-    <section aria-labelledby="check-in-title" className="app-card checkin">
+    <section aria-labelledby="check-in-title" className="app-card checkin" data-compact={compact || undefined}>
       <h2 id="check-in-title" className="pearl-eyebrow checkin-title">{title}</h2>
       <ul className="lanes">
         {ORDER.map((kind) => {
@@ -143,10 +145,11 @@ export function CheckIn({ trackers, links = [], title = "Log today in a tap" }: 
                   <span className="checkin-value" data-private>{shown.text}</span>
                 </button>
                 {kind === "hydration" && (
-                  <button type="button" className="lane-quick bubbles-press" disabled={busy} onClick={() => save(kind, CHECKS.hydration.choices.findIndex((c) => c.label === "250 ml"))} aria-label="Add 250 ml of water">+250 ml</button>
+                  <button type="button" className="lane-quick bubbles-press" disabled={busy} onClick={() => save(kind, CHECKS.hydration.choices.findIndex((c) => c.label === "250 ml"))} aria-label="Add 250 ml of water">{compact ? "+250" : "+250 ml"}</button>
                 )}
               </div>
-              {expanded && <CheckChoices kind={kind} done={shown.logged} check={check} onSaved={() => setOpen(null)} />}
+              {/* compact tiles stand side by side, so the values to tap open under the whole row of them */}
+              {expanded && !compact && choices(kind)}
             </li>
           );
         })}
@@ -161,6 +164,7 @@ export function CheckIn({ trackers, links = [], title = "Log today in a tap" }: 
           </li>
         ))}
       </ul>
+      {compact && open && choices(open)}
       <CheckStatus check={check} />
     </section>
   );
