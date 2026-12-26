@@ -45,7 +45,7 @@ next-env.d.ts
 *storybook.log
 storybook-static
 
-# Android (Capacitor): build output stays out of git; signing keys live in ~/.bubbles-signing, never here
+# signing keys live in ~/.bubbles-signing, never here
 *.jks
 *.keystore
 keystore.properties

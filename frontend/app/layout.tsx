@@ -5,9 +5,7 @@ import { PrivacyVeilProvider } from "../components/PrivacyVeil";
 import { AuthLinkRedirect } from "../components/AuthLinkRedirect";
 import { PrivacyNotice } from "../components/PrivacyNotice";
 import { AppProviders } from "../components/Providers";
-import { NativeBridge } from "../components/NativeBridge";
 import { WakeApi } from "../components/WakeApi";
-import { isNativeApp } from "../lib/native";
 import { APPEARANCE_SCRIPT } from "./lib/appearance";
 
 // Self-hosted by next/font (no runtime request to Google) with size-adjusted
@@ -92,8 +90,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    // data-native switches on the Android app's own styles (the end of globals.css); the website never renders it.
-    <html lang="en" className={`${nunito.variable} ${fredoka.variable} ${fraunces.variable} ${figtree.variable} ${bricolage.variable} ${anybody.variable} ${jetbrainsMono.variable}`} data-native={isNativeApp ? "" : undefined} suppressHydrationWarning>
+    <html lang="en" className={`${nunito.variable} ${fredoka.variable} ${fraunces.variable} ${figtree.variable} ${bricolage.variable} ${anybody.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       {/* Resolves Settings > Appearance onto <html data-appearance> before first paint, so the new look never flashes the wrong theme. */}
       <head><script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} /></head>
       <body className="bubbles-shell min-h-dvh flex flex-col">
@@ -101,7 +98,6 @@ export default function RootLayout({
         <WakeApi />
         <PrivacyVeilProvider><AppProviders>{children}</AppProviders></PrivacyVeilProvider>
         <PrivacyNotice />
-        {isNativeApp && <NativeBridge />}
       </body>
     </html>
   );

@@ -51,13 +51,3 @@ export function BubblesMark({
     </svg>
   );
 }
-
-/** The mark with the "bubbles" wordmark. */
-export function BubblesLogo({ size = 34, className }: { size?: number; className?: string }) {
-  return (
-    <span className={`cw-logo ${className ?? ""}`}>
-      <BubblesMark size={size} />
-      <span className="cw-logo-word">bubbles</span>
-    </span>
-  );
-}

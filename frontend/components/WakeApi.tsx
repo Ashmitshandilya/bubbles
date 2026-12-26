@@ -9,7 +9,7 @@ import { wakeUrl } from "../app/lib/wake-api";
  */
 export function WakeApi() {
   useEffect(() => {
-    const url = wakeUrl(window.location.protocol, window.location.origin, process.env.NEXT_PUBLIC_BUBBLES_NATIVE === "1");
+    const url = wakeUrl(window.location.protocol, window.location.origin);
     if (!url) return;
     try {
       if (window.sessionStorage.getItem("bubbles-woke") === "1") return;
