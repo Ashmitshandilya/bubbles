@@ -524,6 +524,8 @@
 .pearl-bubbles { display: flex; justify-content: space-between; align-items: flex-end; margin: 22px 0 0; padding: 0; list-style: none; width: 100%; }
 .pearl-bubble { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 4px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
 .pearl-bubble:focus-visible { outline: 3px solid var(--mind); outline-offset: 2px; border-radius: 12px; }
+.pearl-bubbles > li, .pearl-bubble { min-width: 0; }
+.pearl-bubble-svg { max-width: 100%; height: auto; }   /* four full bubbles are wider than a 360 px phone's card */
 /* No endless float: moving an SVG redraws the page on every frame, which a phone feels. */
 .pearl-bubble-svg { --s: 1; transform: translateY(var(--drift, 0px)) scale(var(--s)); transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); overflow: visible; }
 .pearl-bubble:hover .pearl-bubble-svg, .pearl-bubble:focus-visible .pearl-bubble-svg { --s: 1.07; }

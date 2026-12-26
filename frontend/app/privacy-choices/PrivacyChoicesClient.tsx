@@ -18,7 +18,7 @@ import {
 
 export function PrivacyChoicesClient() {
   return (
-    <HubPage title="Privacy choices">
+    <HubPage title="Privacy">
       <PrivacyChoices />
     </HubPage>
   );

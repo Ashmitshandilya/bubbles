@@ -15,6 +15,12 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-26 · The overnight pull requests are combined, tested as one, and fixed
+- What:  one branch holds #150, #152 to #157 and (already on main) #151. Found by using the combined app and fixed: Talk's "how did I sleep last night?" called the night before last "last night" and named a different "usual" from "Why today?" (both now use `why_today.usual_of`); the first-run tour pointed at two things Today no longer has, so it waited six seconds and then opened while the person was already scrolling; on phones the top bar cut off long page names (it now shows the section name), "Medications" broke mid-word, Fitness descriptions and Today's short actions were squeezed or cut, and Today's four bubbles pushed a 360 px screen sideways; sign-in's main button did not use the accent.
+- Why:   each pull request was tested alone, so none of these showed.
+- Where: `backend/data_answers.py`, `why_today.py`; `components/Navigation.tsx`, `app/onboarding/tour.ts`, `app/tokens.css`, `HealthClient.tsx`, `FitnessClient.tsx`, `login/page.tsx`, `PrivacyChoicesClient.tsx`.
+- Notes: no safety or legal wording changed. Talk's sleep, mood, water and movement answers drop "a bit" before "above" or "below" your usual. Still open, as on main: with chat saving on and outside AI off, "my period started today" is not offered to save (the Cycle page's button works).
+
 ### 2026-12-25 · Removing or correcting an entry also takes away chat's old copy of it
 - What:  pressing Remove or saving an edit on a tracker entry that came from chat now retracts the chat event behind it (as weight and meals already did) and quiets what memory learned from it. After an edit chat reads the corrected row, all of it (steps included), not only the fields the edit sent.
 - Why:   the removed or wrong value stayed in what chat and Insights read.
