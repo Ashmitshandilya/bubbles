@@ -467,8 +467,8 @@
     radial-gradient(circle 46px at 42px 614px, transparent 0 72%, color-mix(in srgb, var(--bubbles-pink) 24%, transparent) 89%, color-mix(in srgb, var(--bubbles-grape) 28%, transparent) 95%, color-mix(in srgb, var(--bubbles-sky) 22%, transparent) 97%, transparent 100%),
     radial-gradient(600px 500px at 0% 0%, color-mix(in srgb, var(--bubbles-pink-ink) var(--wash-a), transparent), transparent 74%),
     radial-gradient(700px 580px at 100% 240px, color-mix(in srgb, var(--wash-second) var(--wash-b), transparent), transparent 74%),
-    radial-gradient(640px 560px at 0% 820px, color-mix(in srgb, var(--wash-second) 9%, transparent), transparent 74%),
-    radial-gradient(620px 540px at 100% 1300px, color-mix(in srgb, var(--bubbles-pink) 12%, transparent), transparent 74%);
+    radial-gradient(640px 560px at 0% 100%, color-mix(in srgb, var(--wash-second) 9%, transparent), transparent 74%),
+    radial-gradient(620px 540px at 100% 85%, color-mix(in srgb, var(--bubbles-pink) 12%, transparent), transparent 74%);
   --button-glow: var(--shadow-glow-brand);
   --section-line: linear-gradient(90deg, color-mix(in srgb, var(--bubbles-pink-ink) 60%, transparent), color-mix(in srgb, var(--wash-second) 50%, transparent) 55%, color-mix(in srgb, var(--bubbles-pink) 45%, transparent) 88%, transparent);
   --title-glow: none;

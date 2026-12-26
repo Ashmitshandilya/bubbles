@@ -28,7 +28,7 @@ export default function AndroidPage() {
   return (
     <main className="min-h-dvh bg-blush px-5 py-10">
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6 bubbles-rise">
-        <Link href="/" className="self-start text-body-sm font-extrabold text-bubbles-pink-ink">
+        <Link href="/" className="inline-flex min-h-[44px] items-center gap-1 self-start text-body-sm font-extrabold text-bubbles-pink-ink">
           <span aria-hidden="true">← </span>Back to Bubbles
         </Link>
 

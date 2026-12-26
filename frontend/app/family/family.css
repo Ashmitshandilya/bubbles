@@ -14,7 +14,7 @@
 .fam-field { display: grid; gap: 0.35rem; }
 .fam-field > span, .fam-field > legend { font-size: 0.85rem; font-weight: 650; color: var(--scan-ink); }
 .fam-field small { color: var(--scan-muted); font-size: 0.8rem; }
-.fam-input, .fam-select, .fam-text { width: 100%; min-height: 48px; padding: 0.6rem 0.9rem; border-radius: 14px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); color: var(--scan-ink); font: inherit; }
+.fam-input, .fam-select, .fam-text { width: 100%; min-height: 48px; padding: 0.6rem 0.9rem; border-radius: 14px; border: 1px solid var(--scan-line-strong); background: var(--scan-raised); color: var(--scan-ink); font: inherit; font-size: max(1rem, 1em); }
 .fam-text { min-height: 5.5rem; resize: vertical; }
 .fam-input::placeholder, .fam-text::placeholder { color: var(--scan-muted); }
 .fam-input:focus-visible, .fam-select:focus-visible, .fam-text:focus-visible { outline: 2px solid var(--scan-accent); outline-offset: 2px; }

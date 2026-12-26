@@ -64,7 +64,7 @@ export function CycleTabs() {
                   select(next, true);
                 }
               }}
-              className={`-mb-px min-h-[44px] shrink-0 whitespace-nowrap border-b-2 px-0.5 text-body-sm font-semibold transition-colors ${
+              className={`-mb-px min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap border-b-2 px-0.5 text-body-sm font-semibold transition-colors ${
                 active ? "border-[color:var(--ink)] text-ink" : "border-transparent text-ink-soft hover:text-ink"
               }`}
             >
