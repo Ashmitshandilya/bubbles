@@ -7,7 +7,7 @@
 // before first paint by a tiny script) turns on the pinned, scroll-driven layout. Reduced motion, Save-Data and a browser without WebGL2
 // stay on the still page. If the 3D scene cannot start, the still page comes back.
 import { useEffect, useRef, useState } from "react";
-import { FrameMonitor, canPromote, pickInitialTier, readStoredTier, writeStoredTier, type Tier } from "./perf/tier";
+import { FrameMonitor, nextTier, pickInitialTier, readStoredTier, startTier, writeStoredTier, type Tier } from "./perf/tier";
 import { onFrame, onFrameTime, stage, startLoop } from "./engine/stage";
 import { parsePose } from "./scroll";
 
@@ -55,7 +55,7 @@ export function LandingRuntime() {
       return;
     }
     root.setAttribute("data-ld-motion", "");
-    let tier: Exclude<Tier, "static"> = !mobile && canPromote(env) && env.storedTier !== "lite" ? "full" : "lite";
+    let tier: Exclude<Tier, "static"> = startTier(env);
     const cleanup: (() => void)[] = [];
     let dead = false;
 
@@ -131,12 +131,12 @@ export function LandingRuntime() {
         cleanup.push(
           onFrameTime((ms) => {
             monitor.push(ms);
-            if (tier === "full" && monitor.shouldDemote()) {
+            if (tier !== "low" && monitor.shouldDemote()) {
               // slow frames: a lower pixel ratio, remembered for this visit; no layout change mid-scroll
-              tier = "lite";
-              scene?.setTier("lite");
-              root.setAttribute("data-ld-tier", "lite");
-              writeStoredTier(sessionStore(), "lite");
+              tier = nextTier(tier);
+              scene?.setTier(tier);
+              root.setAttribute("data-ld-tier", tier);
+              writeStoredTier(sessionStore(), tier);
               monitor.reset();
             }
           }),

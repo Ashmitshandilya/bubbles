@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Bvh, Environment, Lightformer, OrbitControls, useGLTF } from "@react-three/drei";
+import { AdaptiveDpr, Bvh, Environment, Lightformer, OrbitControls, PerformanceMonitor, useGLTF } from "@react-three/drei";
 import { Box3, Color, FrontSide, Group, MeshPhysicalMaterial, NeutralToneMapping, Vector3, type BufferGeometry, type Mesh, type Object3D } from "three";
 import { ORGAN_TINT, STATUS_META, partOwners, partsOf, type Organ } from "../../app/lib/organ-map";
 import type { BodyViewProps } from "./BodyFallback2D";
@@ -382,16 +382,39 @@ export default function BodyViewer(props: BodyViewProps) {
     setLost(true);
   }, []);
   useEffect(() => () => glCanvas.current?.removeEventListener("webglcontextlost", onContextLost), [onContextLost]);
+  // The slow turn draws every frame, so it stops while the model is off screen or the tab is hidden, and goes on when it is back.
+  const stageEl = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = stageEl.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    let seen = true;
+    const apply = () => setInView(seen && document.visibilityState === "visible");
+    const io = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      apply();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", apply);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", apply);
+    };
+  }, []);
+  // Sharpness: up to 1.5 pixels per point, 1 once this device shows it cannot keep up. While the model is being turned or zoomed it
+  // draws at a lower ratio (AdaptiveDpr, OrbitControls' regress) and sharpens again the moment it is still.
+  const [maxDpr, setMaxDpr] = useState(1.5);
   const turning = spin && !reduced;
 
   if (lost) throw new Error("WebGL context lost"); // the page's boundary swaps in the flat body
 
   return (
     <div className="relative h-full w-full">
-      <div className="absolute inset-0" role="img" aria-label="3D body model. Use the list of body parts to choose one.">
+      <div ref={stageEl} className="absolute inset-0" role="img" aria-label="3D body model. Use the list of body parts to choose one.">
         <Canvas
-          frameloop={turning ? "always" : "demand"}
-          dpr={[1, 1.75]}
+          frameloop={turning && inView ? "always" : "demand"}
+          dpr={[1, maxDpr]}
+          performance={{ min: 0.5 }}
           camera={{ position: [0, HOME_TARGET.y + 0.11, HOME_DISTANCE], fov: 32, near: 0.05, far: 20 }}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: NeutralToneMapping }}
           onCreated={({ gl }) => {
@@ -399,6 +422,8 @@ export default function BodyViewer(props: BodyViewProps) {
             gl.domElement.addEventListener("webglcontextlost", onContextLost);
           }}
         >
+          <PerformanceMonitor onDecline={() => setMaxDpr(1)} />
+          <AdaptiveDpr />
           {/* Studio light built in the scene itself: no HDR file is fetched. */}
           <Environment resolution={128} frames={1}>
             <Lightformer form="rect" intensity={2.2} position={[0, 2.5, 3]} scale={[4, 1.6, 1]} />
@@ -415,6 +440,7 @@ export default function BodyViewer(props: BodyViewProps) {
 
           <OrbitControls
             makeDefault
+            regress
             target={[HOME_TARGET.x, HOME_TARGET.y, HOME_TARGET.z]}
             enablePan={false}
             enableDamping={!reduced}
