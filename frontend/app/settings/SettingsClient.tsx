@@ -91,7 +91,7 @@ function Settings() {
           <LinkRow href="/profile" label="Your details and memory" />
           <LinkRow href="/dashboard?tour=1" label="Replay tour" />
           {/* The Android app signs in with email + password only (no email links). */}
-          <LinkRow href="/password" label="Password" />
+          <LinkRow href="/password" label="Change password" />
           {partner.status === "loading" ? (
             <li className="p-5">
               <Skeleton className="h-8" />

@@ -16,9 +16,16 @@ export const isSupabaseConfigured = uiPreview || Boolean(
 // `isSupabaseConfigured` and show a configuration message instead. When it is
 // false the client points at the reserved `.invalid` TLD, which can never
 // resolve, so nothing can silently contact a placeholder project.
+const url = supabaseUrl || "https://supabase-not-configured.invalid";
+const key = supabasePublishableKey || "not-configured";
+
 export const supabase: SupabaseClient = createClient(
-  supabaseUrl || "https://supabase-not-configured.invalid",
-  supabasePublishableKey || "not-configured",
+  url,
+  key,
   // The session lives in sessionStorage unless the person chose to stay signed in (see lib/auth-storage.ts).
   { auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
 );
+
+/** A second client that keeps nothing, for checking a current password without touching the signed-in session. */
+export const passwordChecker = (): SupabaseClient =>
+  createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "bubbles.password-check" } });
