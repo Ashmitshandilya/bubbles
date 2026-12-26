@@ -1,6 +1,13 @@
 package `in`.heybubbles.app.ui
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +56,8 @@ import `in`.heybubbles.app.ui.components.PillButton
 import `in`.heybubbles.app.ui.components.Rule
 import `in`.heybubbles.app.ui.screens.CareScreen
 import `in`.heybubbles.app.ui.screens.CommunityScreen
+import `in`.heybubbles.app.ui.screens.DaysScreen
+import `in`.heybubbles.app.ui.screens.SpacesScreen
 import `in`.heybubbles.app.ui.screens.CycleScreen
 import `in`.heybubbles.app.ui.screens.LoginScreen
 import `in`.heybubbles.app.ui.screens.PatternsScreen
@@ -58,19 +67,32 @@ import `in`.heybubbles.app.ui.screens.TalkScreen
 import `in`.heybubbles.app.ui.screens.TodayScreen
 import `in`.heybubbles.app.ui.screens.TrackScreen
 import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.widget.TodayWidget
 
+private val SNAP = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+/** The five places, the same for everyone and in the website's order. Tell stands raised in the middle. */
 private enum class Tab(val label: String, val icon: ImageVector) {
     Today("Today", Icons.Rounded.Home),
-    Talk("Talk", ChatBubbleIcon),
-    Track("Track", TrackIcon),
+    Days("Days", DaysIcon),
+    Tell("Tell", ChatBubbleIcon),
+    Spaces("Spaces", SpacesIcon),
     Me("Me", Icons.Rounded.Person),
+}
+
+/** The place a screen opened on top belongs to, so that place stays lit. */
+private fun placeOf(section: String): Tab = when (section) {
+    "track", "patterns", "body", "wrapped" -> Tab.Days
+    "choices" -> Tab.Me
+    else -> Tab.Spaces
 }
 
 @Composable
 fun AppRoot(api: Api, session: Session, repo: Repo) {
     val signedIn by session.signedIn.collectAsState()
     val epoch = session.epoch
-    androidx.compose.runtime.LaunchedEffect(signedIn) { if (!signedIn) repo.clear() }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    androidx.compose.runtime.LaunchedEffect(signedIn) { if (!signedIn) { repo.clear(); TodayWidget.clear(appContext) } }
     androidx.compose.runtime.CompositionLocalProvider(LocalEpoch provides epoch) {
         BubblesBackground {
             Crossfade(signedIn, label = "auth") { yes ->
@@ -114,6 +136,9 @@ private fun Home(api: Api, repo: Repo, session: Session) {
     var tour by rememberSaveable { mutableStateOf(false) }
     val tourScope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.LaunchedEffect(Unit) { repo.loadSections() }
+    // The Today widget shows what the app last read.
+    val widgetContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    androidx.compose.runtime.LaunchedEffect(Unit) { repo.entries.collect { TodayWidget.publish(widgetContext, it) } }
     val bodyMapOpen by repo.bodyMapOpen.collectAsState()
     // Entries saved while offline go out when the app opens and whenever a connection comes back.
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -136,20 +161,28 @@ private fun Home(api: Api, repo: Repo, session: Session) {
     androidx.compose.runtime.LaunchedEffect(kind) {
         when (kind) {
             null -> return@LaunchedEffect
-            "water" -> { startSlug = "hydration"; tab = Tab.Track }
-            "winddown" -> { startSlug = "sleep"; tab = Tab.Track }
+            "water" -> { startSlug = "hydration"; section = "track" }
+            "winddown", "sleep" -> { startSlug = "sleep"; section = "track" }
+            "mood" -> { startSlug = "mood"; section = "track" }
             "med" -> { section = "care"; tab = Tab.Today }
             else -> tab = Tab.Today
         }
         `in`.heybubbles.app.push.Push.launchKind.value = null
     }
+    fun openTracker(slug: String) { startSlug = slug; section = "track" }
+    val night = look.dark
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.weight(1f)) {
                 // Screens are kept alive when you switch (state is held in each screen's own view model), only one is shown.
                 androidx.compose.animation.AnimatedContent(
                     targetState = section ?: tab.name,
-                    transitionSpec = { (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260)) { it / 24 }) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+                    transitionSpec = {
+                        // Day settles in softly; night snaps (docs/bubbles-4/motion.md). Android scales these off with "remove animations".
+                        val enter = if (night) tween<Float>(200, easing = SNAP) else tween(300)
+                        val slide = if (night) tween<IntOffset>(200, easing = SNAP) else spring(dampingRatio = 0.8f, stiffness = 380f)
+                        (fadeIn(enter) + slideInVertically(slide) { it / 24 }) togetherWith fadeOut(tween(120))
+                    },
                     label = "screen",
                 ) { _ ->
                 when {
@@ -162,8 +195,8 @@ private fun Home(api: Api, repo: Repo, session: Session) {
                     section == "fitness" -> `in`.heybubbles.app.ui.screens.fitness.FitnessScreen(api, onBack = { section = null })
                     section == "mind" -> `in`.heybubbles.app.ui.screens.mind.MindScreen(
                         api, onBack = { section = null },
-                        onTalk = { talkAsk = it; section = null; tab = Tab.Talk },
-                        onOpenMoodLog = { startSlug = "mood"; section = null; tab = Tab.Track },
+                        onTalk = { talkAsk = it; section = null; tab = Tab.Tell },
+                        onOpenMoodLog = { startSlug = "mood"; section = "track" },
                         onOpenBody = if (bodyMapOpen) ({ section = "body" }) else null,
                     )
                     section == "calm" -> `in`.heybubbles.app.ui.screens.calm.CalmScreen(api, onBack = { section = null })
@@ -178,10 +211,14 @@ private fun Home(api: Api, repo: Repo, session: Session) {
                     section == "choices" -> `in`.heybubbles.app.ui.screens.ChoicesScreen(api, onBack = { section = null }, onSignedOut = { api.signOut() })
                     section == "wrapped" -> `in`.heybubbles.app.ui.screens.wrapped.WrappedScreen(api, onBack = { section = null })
                     section == "winddown" -> `in`.heybubbles.app.ui.screens.calm.CalmScreen(api, onBack = { section = null }, start = "winddown")
+                    section == "track" -> TrackScreen(api, repo, startSlug, onStartUsed = { startSlug = null }, onBack = { section = null })
+                    section == "family" -> `in`.heybubbles.app.ui.screens.family.FamilyScreen(api, onBack = { section = null }, onOpenChoices = { section = "choices" })
+                    section == "partner" -> `in`.heybubbles.app.ui.screens.PartnerScreen(api, onBack = { section = null }, onOpenChoices = { section = "choices" })
                     else -> when (tab) {
-                    Tab.Today -> TodayScreen(api, repo, onTalk = { tab = Tab.Talk }, onOpenTracker = { startSlug = it; tab = Tab.Track }, onOpenSection = { quitPath = "/quit"; section = it })
-                    Tab.Talk -> TalkScreen(api, ask = talkAsk, onAsked = { talkAsk = null }, onOpenQuit = { quitPath = it; section = "quit" })
-                    Tab.Track -> TrackScreen(api, repo, startSlug, onStartUsed = { startSlug = null })
+                    Tab.Today -> TodayScreen(api, repo, onOpenTracker = ::openTracker, onOpenSection = { quitPath = "/quit"; section = it }, onOpenDays = { tab = Tab.Days })
+                    Tab.Days -> DaysScreen(api, repo, onOpenTracker = ::openTracker, onOpenSection = { section = it })
+                    Tab.Tell -> TalkScreen(api, ask = talkAsk, onAsked = { talkAsk = null }, onOpenQuit = { quitPath = it; section = "quit" }, repo = repo, onOpenTracker = ::openTracker, onOpenCycle = { section = "cycle" })
+                    Tab.Spaces -> SpacesScreen(api, repo, onOpenSection = { quitPath = "/quit"; section = it })
                     Tab.Me -> MeScreen(api, session, repo, onReplayTour = { tour = true })
                     }
                 }
@@ -190,7 +227,7 @@ private fun Home(api: Api, repo: Repo, session: Session) {
             // Room for the floating bar below the content.
             Box(Modifier.navigationBarsPadding().padding(bottom = 88.dp))
         }
-        FloatingBar(tab, onSelect = { section = null; tab = it }, Modifier.align(Alignment.BottomCenter))
+        FloatingBar(section?.let(::placeOf) ?: tab, onSelect = { section = null; tab = it }, Modifier.align(Alignment.BottomCenter))
         if (tour) `in`.heybubbles.app.ui.screens.TourOverlay { skipped ->
             tour = false
             tourScope.launch { runCatching { api.finishTour(skipped) } }
@@ -198,7 +235,7 @@ private fun Home(api: Api, repo: Repo, session: Session) {
     }
 }
 
-/** The floating dock: every place is named, the current one is lit, and Talk is the filled one. */
+/** The floating dock: every place is named, the current one is lit, and Tell is the raised middle button. */
 @Composable
 private fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val look = look
@@ -210,7 +247,7 @@ private fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifi
             .border(1.dp, look.lineStrong, shape),
     ) {
         Rule(Modifier.padding(horizontal = 40.dp))
-        Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
             Tab.entries.forEach { t ->
                 val on = t == selected
                 val ink = if (on) look.accent else look.muted
@@ -223,9 +260,9 @@ private fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifi
                         .semantics(mergeDescendants = true) { role = Role.Tab; this.selected = on; contentDescription = t.label },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val primary = t == Tab.Talk
-                    Box(Modifier.size(width = 44.dp, height = 28.dp).background(if (primary) look.accent else Color.Transparent, shape), contentAlignment = Alignment.Center) {
-                        Icon(t.icon, contentDescription = null, Modifier.size(22.dp), tint = if (primary) look.onAccent else ink)
+                    val primary = t == Tab.Tell
+                    Box(Modifier.size(width = if (primary) 52.dp else 44.dp, height = if (primary) 40.dp else 28.dp).background(if (primary) look.accent else Color.Transparent, shape), contentAlignment = Alignment.Center) {
+                        Icon(t.icon, contentDescription = null, Modifier.size(if (primary) 24.dp else 22.dp), tint = if (primary) look.onAccent else ink)
                     }
                     Text(t.label, style = MaterialTheme.typography.labelSmall, color = ink)
                 }

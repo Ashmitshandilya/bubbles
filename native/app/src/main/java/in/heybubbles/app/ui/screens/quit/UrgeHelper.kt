@@ -115,12 +115,14 @@ private fun UrgeTimer(tool: String) {
         tool == "breathe" -> if (breathingIn) 0.9f else 0.25f
         else -> (seconds / 600f).coerceAtMost(1f)
     }
-    val level by animateFloatAsState(0.08f + 0.92f * height, tween(if (motionOff()) 0 else 1000), label = "wave")
+    // Read where it is drawn, so the moving wave redraws without recomposing the screen every frame.
+    val wave = animateFloatAsState(0.08f + 0.92f * height, tween(if (motionOff()) 0 else 1000), label = "wave")
     val fill = look.wash(look.accent)
     val frame = look.raised
     Canvas(Modifier.fillMaxWidth().height(140.dp)) {
         val corner = CornerRadius(22.dp.toPx())
         drawRoundRect(frame, cornerRadius = corner)
+        val level = wave.value
         drawRoundRect(fill, Offset(0f, size.height * (1 - level)), Size(size.width, size.height * level), corner)
     }
     val words = when (tool) {

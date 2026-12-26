@@ -89,7 +89,7 @@ fun CalmScreen(api: Api, onBack: () -> Unit, start: String = "breathe") {
     DisposableEffect(Unit) { onDispose { if ((context as? Activity)?.isChangingConfigurations != true) vm.leave() } }
 
     Box(Modifier.fillMaxSize()) {
-        FitnessPage("Calm", "Track", onBack) {
+        FitnessPage("Calm", "Spaces", onBack) {
             Line("A few minutes to slow down. Breathe, wind down for the night, or fall asleep to a soft sound.")
             Chips {
                 listOf("breathe" to "Breathe", "winddown" to "Wind down", "sounds" to "Sleep sounds").forEach { (id, label) ->

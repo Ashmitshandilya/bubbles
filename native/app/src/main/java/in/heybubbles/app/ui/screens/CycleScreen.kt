@@ -159,7 +159,7 @@ fun CycleScreen(api: Api, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text("Log your period?") },
-            text = { Text("This saves that your period started today. You can remove it from the Track tab history.") },
+            text = { Text("This saves that your period started today. You can remove it in Days, under All trackers.") },
             confirmButton = { TextButton({ confirm = false; vm.periodStarted() }) { Text("Yes, log it") } },
             dismissButton = { TextButton({ confirm = false }) { Text("Not now") } },
         )

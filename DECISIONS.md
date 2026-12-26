@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · Android 4.0: five places, today's lanes, Days and two widgets (PR #170)
+- What:  the app has the website's five places (Today, Days, Tell, Spaces, Me) with Tell raised in the middle. Today leads with the answer, one next thing, lanes that log in a tap and the last 7 days. Tell has the logging tray, and what chat saved shows as chips with Undo. Days draws the last 30 days as a wheel or rows. Two home-screen widgets: log in a tap, and today. Version 4.0.0 (versionCode 14).
+- Why:   the owner's Bubbles 4.0 brief (`docs/bubbles-4/` on branch claude/project-thread-455bmb).
+- Use:   the same places and the same numbers as the website; water in one tap from Today or the home screen.
+- Where: `native/app/src/main/java/in/heybubbles/app/{data/{Lanes,Month,Rooms,Voice}.kt,ui/,widget/}`.
+- Notes: the server owns every rule; no safety wording changed. A day or tracker with nothing is "not logged", one that could not be read is "not shown". Widgets never show mood, period, quit or relationship data, and the Today widget shows a number only if the app read it that same day. Night's attitude is on Today, Days, everyday saves and the empty chat only. Not on Android: the daily-look cards in "next", shared-element card transitions, sound. Walked on an Android 14 emulator in day and night against the preview server, including water in one tap and Undo, the logging tray, saved chips, the wheel and both widgets; a real phone (smoothness, the 3D body map, the haptic) is unchecked.
+
 ### 2026-12-26 · Review pass after the 4.0 release
 - What:  on a phone, Today's log tiles now stand above the answer, three across, so both are on the first screen; the privacy notice is about half as tall and no longer covers the sign-in button or the landing page's first buttons; the loading screen is per place, so the landing page is whole without scripts; the lab report reader works on older browsers; "urge to smoke" is recognised as an urge; a screen that asks for data before the saved sign-in is read now waits instead of being refused; small contrast, heading and tour fixes.
 - Why:   found by walking the released app on an iPhone-size screen in day and night, plus two faults reported by the Android work.

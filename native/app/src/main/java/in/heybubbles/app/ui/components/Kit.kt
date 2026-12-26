@@ -1,5 +1,10 @@
 package `in`.heybubbles.app.ui.components
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.semantics.heading
 import androidx.compose.animation.core.RepeatMode
@@ -114,10 +119,20 @@ fun pageTitleStyle(): TextStyle {
 
 /** The top of a screen: a small label with a lit dot over the page's title. */
 @Composable
-fun ScreenTitle(eyebrow: String, title: String, modifier: Modifier = Modifier) {
+fun ScreenTitle(eyebrow: String, title: String, modifier: Modifier = Modifier, attitude: Boolean = false) {
+    // Night's attitude (docs/bubbles-4/night.md) is opt-in per screen: heavy, slanted, squeezed capitals over a short slash.
+    // Anything sensitive leaves it off and reads the same as by day.
+    val loud = attitude && look.dark
+    val accent = look.accent
     Column(modifier.fillMaxWidth().padding(horizontal = Space.xl, vertical = Space.lg), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PageLabel(eyebrow)
-        Text(title, style = pageTitleStyle())
+        val base = pageTitleStyle()
+        Text(
+            if (loud) title.uppercase() else title,
+            Modifier.semantics { heading(); contentDescription = title },
+            style = if (loud) base.copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, textGeometricTransform = TextGeometricTransform(scaleX = 0.86f)) else base,
+        )
+        if (loud) Box(Modifier.width(56.dp).height(3.dp).graphicsLayer { rotationZ = -8f }.background(accent))
     }
 }
 

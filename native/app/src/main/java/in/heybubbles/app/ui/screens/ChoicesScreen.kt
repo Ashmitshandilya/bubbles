@@ -141,7 +141,7 @@ fun ChoicesScreen(api: Api, onBack: () -> Unit, onSignedOut: () -> Unit) {
                     Text("Delete my data", style = MaterialTheme.typography.titleMedium, color = look.urgent)
                     Text(
                         "Removes your Fitness, Cycle and plan data and any Community posts, and switches every choice off. " +
-                            "Your tracker entries (sleep, weight and so on) stay until you delete them in Track. This can't be undone.",
+                            "Your tracker entries (sleep, weight and so on) stay until you delete them in Days. This can't be undone.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     if (s.deleted) Text("Done. Your data has been deleted.", style = MaterialTheme.typography.labelLarge, color = look.of(Hue.Mint))
