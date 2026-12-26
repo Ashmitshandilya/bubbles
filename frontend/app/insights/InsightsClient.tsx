@@ -363,7 +363,7 @@ function PatternCardView({ card, days }: { card: PatternCard; days: number }) {
       ? { id: card.id, days, fetch: false, base: toDetail({ kind: "pattern", item: card.source.item, days }) }
       : { id: card.id, days, fetch: false, base: toDetail({ kind: "correlation", item: card.source.item, days }) };
   return (
-    <article className={`${CARD} p-5`}>
+    <article className={`${CARD} cv-auto p-5`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className={`${PILL} ${CONFIDENCE_PILL[card.confidence]}`}>{card.confidence} confidence</span>
         <span className="text-chip font-bold text-muted">{card.window}</span>
@@ -450,7 +450,7 @@ function TrendView({ analysis, days }: { analysis: NonNullable<LongitudinalRespo
   return (
     <>
       {total > 0 && (
-        <figure className="app-card m-0">
+        <figure className="app-card cv-auto m-0">
           <figcaption>
             <span className="block font-display text-h4 text-ink">Your logging rhythm</span>
             <span className="block text-body-sm text-muted">

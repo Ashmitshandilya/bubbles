@@ -376,12 +376,13 @@ export function Header({
       <header data-app-bar className="sticky top-0 z-sticky w-full border-b border-soft bg-blush">
         <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-8 sm:py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/dashboard" className="-ml-1 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 text-default no-underline" aria-label="Bubbles home">
+            {/* A phone has no room for both the mascot and a long page name; the Today tab below goes home. */}
+            <Link href="/dashboard" className={`-ml-1 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 text-default no-underline ${currentPage ? "hidden sm:flex" : "flex"}`} aria-label="Bubbles home">
               <BubblesMascot size={36} animated={false} />
               <span className="hidden font-display text-h3 lg:inline" aria-hidden="true">bubbles</span>
             </Link>
             {currentPage && (
-              <p data-app-title className="m-0 truncate font-display text-h3 text-default lg:hidden">{currentPage}</p>
+              <span data-app-title className="min-w-0 truncate font-display text-body font-semibold text-default sm:text-h3 lg:hidden">{currentPage}</span>
             )}
           </div>
           <nav aria-label="Bubbles" className="hidden min-w-0 flex-1 justify-center lg:flex">
@@ -404,7 +405,7 @@ export function Header({
               })}
             </ul>
           </nav>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <span className="hidden sm:inline-flex lg:hidden"><StatusLine apiStatus={apiStatus} /></span>
             <VeilToggle />
             <ThemeToggle className={ROUND_BUTTON} />

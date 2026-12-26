@@ -62,7 +62,7 @@ function HealthHub() {
 
       <TrackerGroup id="care-records" title="Care records" items={CARE} />
 
-      <details className={`group ${CARD} px-5`}>
+      <details className={`group ${CARD} cv-auto px-5`}>
         <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 py-3 font-display text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
           Body systems
           <span className="transition-transform group-open:rotate-90"><Icon id="arrow" size={18} /></span>
@@ -129,7 +129,7 @@ function TrackerGroup({ id, title, items }: { id: string; title: string; items: 
       <ul className="bubbles-stagger m-0 mt-3 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
         {items.map((item) => (
           <li key={item.id} className="min-w-0">
-            <Link href={`/${item.id}`} className={`${CARD} bubbles-lift flex h-full min-h-[64px] items-center gap-3 p-4 no-underline`}>
+            <Link href={`/${item.id}`} className={`${CARD} cv-auto bubbles-lift flex h-full min-h-[64px] items-center gap-3 p-4 no-underline`}>
               <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${TONE[item.tone].bubble}`}>
                 <Icon id={item.id} />
               </span>

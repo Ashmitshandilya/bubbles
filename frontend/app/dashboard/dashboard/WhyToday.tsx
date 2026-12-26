@@ -37,8 +37,8 @@ export function WhyToday() {
           <Answer key={why.feeling ?? why.state} why={why} dim={busy} />
         </>
       ) : query.status === "loading" ? (
-        // On a phone the answer is taller than the screen: hold that much, so the cards under it don't show and then jump.
-        <div role="status" aria-label="Looking at your day" className="flex min-h-[560px] flex-col gap-3 lg:min-h-0">
+        // The answer is usually this tall or taller: hold that much, so the cards under it don't show and then jump.
+        <div role="status" aria-label="Looking at your day" className="flex min-h-[560px] flex-col gap-3">
           <Skeleton className="h-11 rounded-full" />
           <Skeleton className="h-28 rounded-2xl" />
         </div>

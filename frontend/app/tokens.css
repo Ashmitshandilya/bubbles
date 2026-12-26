@@ -477,6 +477,8 @@
 .pearl-lede { margin: 14px 0 0; font-size: 1.125rem; line-height: 1.5; color: var(--ink-soft); max-width: 38ch; }
 .pearl-section { margin-top: 36px; padding-top: 20px; border-top: 1px solid transparent; border-image: var(--section-line) 1; }
 .pearl-section > .pearl-eyebrow { margin-bottom: 8px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
+/* Cards further down a screen are styled and laid out only as they come near, so opening a screen does less work at once. */
+.app-card ~ .app-card, .cv-auto { content-visibility: auto; contain-intrinsic-size: auto 200px; }
 /* A card on a signed-in screen: the landing page's card. A card whose contents render nothing disappears. */
 .app-card { min-width: 0; border: 1px solid var(--bubbles-line); border-radius: 26px; background: var(--bubbles-white); box-shadow: var(--shadow-md); padding: clamp(18px, 2.4vw, 24px); }
 .app-card:empty { display: none; }
