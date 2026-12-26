@@ -14,8 +14,8 @@ Night Scan colours, scan line and scroll effects stay. Type, shape, motion, soun
 | Sound (off by default) | soft rounded notes | muted low thump on save, dry tick on scrub, short power-up on the switch |
 | Character | the white unicorn: warm, sparkly, close | the same Bubbles after dark: black coat, electric mane, half-lidded, says little ([art](mockups/unicorn-night.webp)) |
 
-Body text stays Figtree at the same size and contrast. The art is a recolour of the current unicorn for direction; final art needs
-a proper pass. The app already loads Anybody with the width axis; add the italic style.
+Body text stays Figtree at the same size and contrast. Use the vector version built for the landing page (`BubblesFigure dusk` with
+`app/landing/dusk.css`, PR 163) everywhere; the raster in mockups/ was only the first sketch. The app already loads Anybody with the width axis; add the italic style.
 
 ## Where the attitude applies (an allow-list: anything not listed is calm)
 1. **Full** (look, voice, character): the night landing story, Today's greeting and sleep, water and movement, Days, everyday
