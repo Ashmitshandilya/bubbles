@@ -22,7 +22,8 @@ const coreDir = dirname(createRequire(join(nm, "tesseract.js", "package.json")).
 
 for (const [from, to] of [
   [join(native, "reader", "index.html"), "index.html"],
-  [join(nm, "pdfjs-dist", "build", "pdf.worker.min.mjs"), "pdf.worker.min.mjs"],
+  // pdf.js's "legacy" build here and below: the usual one needs a WebView newer than many phones have.
+  [join(nm, "pdfjs-dist", "legacy", "build", "pdf.worker.min.mjs"), "pdf.worker.min.mjs"],
   [join(nm, "tesseract.js", "dist", "worker.min.js"), "worker.min.js"],
   // One build of the text reader: every Android WebView that can run this app has SIMD (ReaderFiles.kt answers the other names with it).
   [join(coreDir, "tesseract-core-simd-lstm.wasm.js"), "core/tesseract-core-simd-lstm.wasm.js"],
@@ -39,6 +40,7 @@ await require("esbuild").build({
   target: "es2022",
   minify: true,
   nodePaths: [nm],
+  alias: { "pdfjs-dist": "pdfjs-dist/legacy/build/pdf.mjs" },
   logLevel: "warning",
 });
 console.log("report reader built in", out);
