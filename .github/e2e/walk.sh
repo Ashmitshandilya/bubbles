@@ -23,7 +23,7 @@ one() {
 }
 if [ "$PART" = new ]; then
   # The two breathing screens go last: their endless animation is what takes a software-drawn emulator down.
-  tests="LabReaderDeviceTest LoginScreenTest WalkTest#t01_today WalkTest#t04_quit WalkTest#t05_family WalkTest#t06_wrapped WalkTest#t02_mind WalkTest#t03_calm"
+  tests="LabReaderDeviceTest LoginScreenTest WalkTest#t01_today WalkTest#t05_family WalkTest#t06_wrapped WalkTest#t04_quit WalkTest#t02_mind WalkTest#t03_calm"
 else
   tests="WalkTest#t07_talk WalkTest#t08_today_why WalkTest#t14_lanes WalkTest#t15_tray_and_chips WalkTest#t09_days WalkTest#t10_me_pages WalkTest#t11_people_and_cycle WalkTest#t12_care_and_lab_reader WalkTest#t16_widgets WalkTest#t13_body"
 fi
