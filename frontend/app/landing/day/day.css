@@ -260,7 +260,7 @@
 .cw-bg, .cw-portal, .cw-orbit, .cw-hub-threads, .cw-hub-seat, .cw-why-seat, .cw-final-seat { display: none; }
 
 /* ── Bubbles: the host (story mode) and the calm-mode illustrations ── */
-.cw-bubbles { display: none; }
+.cw-bubbles, .cw-glitter { display: none; }
 .cw-calm-bubbles { width: min(300px, 64vw); margin: 0 auto; }
 .cw-bubbles-hit {
   position: absolute;
@@ -821,6 +821,11 @@
     transition: opacity 400ms ease;
   }
   .cw:not([data-story="static"]) .cw-bubbles[data-show="1"] { opacity: 1; }
+  /* the sparkles she leaves behind when she flies (story/BubblesHost.tsx moves them) */
+  .cw:not([data-story="static"]) .cw-glitter { display: block; position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+  .cw-glitter span { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; opacity: 0; background: #ff5fa8; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+  .cw-glitter span:nth-child(3n + 1) { background: #ffb454; }
+  .cw-glitter span:nth-child(3n + 2) { background: #b79bff; }
 
   /* Bubbles' secondary motion and moods (individual rotate/scale compose with the pose transforms) */
   .cw-bubbles .cf-mane { rotate: calc(var(--wind, 0) * 7deg); }

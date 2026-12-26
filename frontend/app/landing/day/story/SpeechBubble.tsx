@@ -81,7 +81,10 @@ export function SpeechBubble() {
       if (!el) return;
       if (!greeted && story.bubbles.visible) {
         greeted = true;
-        greetTimer = window.setTimeout(() => show(greeting(new Date().getHours()), 3800), 900);
+        // only at the top: further down, a hello would sit on the words above her head
+        greetTimer = window.setTimeout(() => {
+          if (story.y < story.vh * 0.4) show(greeting(new Date().getHours()), 3800);
+        }, 900);
       }
       if (hideAt.current && performance.now() > hideAt.current) {
         hideAt.current = 0;

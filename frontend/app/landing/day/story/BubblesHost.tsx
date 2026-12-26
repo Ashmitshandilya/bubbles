@@ -63,6 +63,9 @@ const MOOD: Record<Pose, string> = {
 };
 
 /* Heart burst from the horn tip: six hearts and two sparkles, fanned out. */
+/** How many sparkles the trail reuses. */
+const GLITTER = 14;
+
 const SPARKS = Array.from({ length: 8 }, (_, k) => {
   const spread = (k / 7) * 2 - 1;
   return {
@@ -78,6 +81,7 @@ export function BubblesHost() {
   const wrap = useRef<HTMLDivElement>(null);
   const figure = useRef<HTMLDivElement>(null);
   const sparks = useRef<HTMLDivElement>(null);
+  const trail = useRef<HTMLDivElement>(null);
   const boopAt = useRef(NEVER);
   const hovered = useRef(false);
   const stroke = useRef({ x: 0, travelled: 0, since: 0, petAt: NEVER });
@@ -97,6 +101,8 @@ export function BubblesHost() {
     let lastSleep = "";
     let lastFace = 0;
     let lastShow = "";
+    let glitterAt = 0;
+    let glitterNext = 0;
     let lastBox = "";
     // travel one-shots
     let lastHop = 0;
@@ -240,11 +246,14 @@ export function BubblesHost() {
       const rate = h > 0 && h < 1 ? 12 : 4 + 14 * stiff;
       const k = sim.init ? 1 - Math.exp(-rate * dt) : 1;
       const px = sim.x;
+      const py = sim.y;
       sim.x += (gx - sim.x) * k;
       sim.y += (gy - sim.y) * k;
       sim.h += (a.tall + (b.tall - a.tall) * t - sim.h) * (sim.init ? 1 - Math.exp(-6 * dt) : 1);
       // A fresh sprite (first frame) has not travelled: no speed spike, no "fly" flash.
       sim.vx = trackSpeed(sim.vx, sim.init ? px : null, sim.x, dt);
+      // Glitter off her mane while she is flying to her next place.
+      const speed = sim.init ? Math.hypot(sim.x - px, sim.y - py) / Math.max(dt, 1e-3) : 0;
       sim.init = true;
 
       /* ── Activity (for forty winks) and scroll speed (for the wind) ── */
@@ -468,6 +477,22 @@ export function BubblesHost() {
         lastShow = show;
       }
 
+      const now2 = performance.now();
+      if (show === "1" && speed > story.vh * 0.45 && now2 - glitterAt > 55 && !story.paused && trail.current) {
+        glitterAt = now2;
+        const dot = trail.current.children[glitterNext++ % GLITTER] as HTMLElement;
+        const at = `${(sim.x - face * 34 * scale + (Math.random() - 0.5) * 70 * scale).toFixed(0)}px, ${(sim.y - (90 + Math.random() * 190) * scale).toFixed(0)}px, 0`;
+        // the Web Animations API keeps this off the main thread, and a finished sparkle is left invisible
+        dot.animate?.(
+          [
+            { transform: `translate3d(${at}) scale(0.4) rotate(0deg)`, opacity: 0 },
+            { transform: `translate3d(${at}) translate(0px, 8px) scale(1) rotate(45deg)`, opacity: 0.95, offset: 0.2 },
+            { transform: `translate3d(${at}) translate(${(-face * 18).toFixed(0)}px, 46px) scale(0.2) rotate(140deg)`, opacity: 0 },
+          ],
+          { duration: 750, easing: "ease-out" },
+        );
+      }
+
       // Publish head, horn and hooves for the bubble, the companion streams and the routes.
       story.bubbles.x = sim.x + face * 20 * scale;
       story.bubbles.y = sim.y - 300 * scale;
@@ -495,57 +520,64 @@ export function BubblesHost() {
   }, []);
 
   return (
-    <div ref={wrap} className="cw-bubbles" data-show="0">
-      <button
-        type="button"
-        className="cw-bubbles-hit"
-        aria-label="Say hi to Bubbles"
-        onClick={() => {
-          if (performance.now() - boopAt.current < 900) return;
-          boopAt.current = performance.now();
-          story.boops += 1;
-          window.dispatchEvent(new CustomEvent("bubbles:boop", { detail: story.boops }));
-        }}
-        onPointerEnter={() => {
-          hovered.current = true;
-        }}
-        onPointerLeave={() => {
-          hovered.current = false;
-        }}
-        onPointerMove={(event) => {
-          const now = performance.now();
-          const s = stroke.current;
-          if (now - s.since > 1000) {
-            s.since = now;
+    <>
+      <div ref={trail} className="cw-glitter" aria-hidden="true">
+        {Array.from({ length: GLITTER }, (_, k) => (
+          <span key={k} />
+        ))}
+      </div>
+      <div ref={wrap} className="cw-bubbles" data-show="0">
+        <button
+          type="button"
+          className="cw-bubbles-hit"
+          aria-label="Say hi to Bubbles"
+          onClick={() => {
+            if (performance.now() - boopAt.current < 900) return;
+            boopAt.current = performance.now();
+            story.boops += 1;
+            window.dispatchEvent(new CustomEvent("bubbles:boop", { detail: story.boops }));
+          }}
+          onPointerEnter={() => {
+            hovered.current = true;
+          }}
+          onPointerLeave={() => {
+            hovered.current = false;
+          }}
+          onPointerMove={(event) => {
+            const now = performance.now();
+            const s = stroke.current;
+            if (now - s.since > 1000) {
+              s.since = now;
+              s.travelled = 0;
+            } else s.travelled += Math.abs(event.clientX - s.x);
+            s.x = event.clientX;
+            if (s.travelled < PET_PX || now - s.petAt < 2400) return;
+            s.petAt = now;
             s.travelled = 0;
-          } else s.travelled += Math.abs(event.clientX - s.x);
-          s.x = event.clientX;
-          if (s.travelled < PET_PX || now - s.petAt < 2400) return;
-          s.petAt = now;
-          s.travelled = 0;
-          window.dispatchEvent(new CustomEvent("bubbles:spark", { detail: "heart" }));
-          say("Mmm. Right behind the ears.", 2000);
-        }}
-      />
-      <div ref={figure} className="cw-bubbles-figure">
-        <BubblesFigure uid="host" />
-        <div ref={sparks} className="cw-sparks" aria-hidden="true">
-          {SPARKS.map((s, k) => (
-            <span key={k} style={{ "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, "--r": `${s.r}deg`, "--d": `${s.d}ms` } as Vars}>
-              {s.heart ? (
-                <svg viewBox="-10 -5 20 17" width="12" height="11" focusable="false">
-                  <path d="M0 0c-2-4-9-3-9 2 0 4 6 7 9 9 3-2 9-5 9-9 0-5-7-6-9-2Z" fill="#FF5FA8" />
-                </svg>
-              ) : null}
-            </span>
-          ))}
+            window.dispatchEvent(new CustomEvent("bubbles:spark", { detail: "heart" }));
+            say("Mmm. Right behind the ears.", 2000);
+          }}
+        />
+        <div ref={figure} className="cw-bubbles-figure">
+          <BubblesFigure uid="host" />
+          <div ref={sparks} className="cw-sparks" aria-hidden="true">
+            {SPARKS.map((s, k) => (
+              <span key={k} style={{ "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, "--r": `${s.r}deg`, "--d": `${s.d}ms` } as Vars}>
+                {s.heart ? (
+                  <svg viewBox="-10 -5 20 17" width="12" height="11" focusable="false">
+                    <path d="M0 0c-2-4-9-3-9 2 0 4 6 7 9 9 3-2 9-5 9-9 0-5-7-6-9-2Z" fill="#FF5FA8" />
+                  </svg>
+                ) : null}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="cw-zzz" aria-hidden="true">
+          <span>z</span>
+          <span>z</span>
+          <span>z</span>
         </div>
       </div>
-      <div className="cw-zzz" aria-hidden="true">
-        <span>z</span>
-        <span>z</span>
-        <span>z</span>
-      </div>
-    </div>
+    </>
   );
 }
