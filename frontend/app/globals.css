@@ -346,8 +346,8 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 
 /* Soft press glow for coloured fills (buttons, the Talk button, your own chat messages). The glow takes the fill's deep
    colour: plain .bubbles-glow is Rani Pink, the modifiers match the signal fills. Never a hard offset edge. */
-.bubbles-glow { box-shadow: none; }   /* Pearl v2: actions are flat, with no coloured glow; the modifier classes stay so no markup had to change */
-.bubbles-glow-grape, .bubbles-glow-sun, .bubbles-glow-mint, .bubbles-glow-sky, .bubbles-glow-peach { --press-rgb: 30 27 46; }
+.bubbles-glow { box-shadow: var(--button-glow); }   /* a pink glow under the main action by day, flat at night (app/tokens.css) */
+.bubbles-glow-grape, .bubbles-glow-sun, .bubbles-glow-mint, .bubbles-glow-sky, .bubbles-glow-peach { --press-rgb: 30 27 46; --button-glow: none; }
 :is(a, button).bubbles-glow:hover:not(:disabled) { filter: brightness(0.94); }
 :is(a, button).bubbles-glow:active:not(:disabled) { filter: brightness(0.9); }
 
@@ -401,7 +401,7 @@ body:has([data-safety]) [data-mascot] { display: none; }
 
 /* ---------------- The page look (tokens in app/tokens.css) ----------------
    Every full screen shell (min-h-dvh on the page colour) stands on the same static ground as the Quit page; the sidebar stays flat. */
-.min-h-dvh.bg-blush:not(aside) { background-image: var(--page-ground); background-repeat: no-repeat, no-repeat, repeat; }
+.min-h-dvh.bg-blush:not(aside) { background-image: var(--page-ground); }
 /* Page titles that do not use .pearl-title. */
 main h1.text-h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; text-shadow: var(--title-glow); }
 /* A section of a page: a gradient hairline opens it, no box. */

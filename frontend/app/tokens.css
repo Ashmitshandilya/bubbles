@@ -196,10 +196,10 @@
 
   /* ── Shadows ── */
   --shadow-xs: 0 1px 2px rgba(43,26,63,.06);
-  --shadow-sm: 0 4px 12px rgba(43,26,63,.06);
-  --shadow-md: 0 10px 24px rgba(43,26,63,.08);
-  --shadow-lg: 0 16px 40px rgba(43,26,63,.12);
-  --shadow-xl: 0 24px 56px rgba(43,26,63,.16);
+  --shadow-sm: 0 6px 16px -6px rgba(214,36,111,.14);
+  --shadow-md: 0 16px 36px -14px rgba(214,36,111,.20), 0 2px 8px rgba(43,26,63,.04);
+  --shadow-lg: 0 22px 48px -14px rgba(214,36,111,.24);
+  --shadow-xl: 0 28px 60px -16px rgba(214,36,111,.28);
   --shadow-inner: inset 0 1px 0 rgba(255,255,255,.6);
   --shadow-glow-brand: 0 10px 24px rgba(214,36,111,.18);
   --shadow-glow-accent: 0 10px 24px rgba(106,69,245,.2);
@@ -308,7 +308,11 @@
   --wash-a: 15%;
   --wash-b: 14%;
   --wash-second: #3D8BFF;
-  --page-lines: repeating-linear-gradient(0deg, color-mix(in srgb, var(--bubbles-pink-ink) 3%, transparent) 0 1px, transparent 1px 3px);
+  --page-ground:
+    radial-gradient(520px 440px at 0% 0%, color-mix(in srgb, var(--bubbles-pink-ink) var(--wash-a), transparent), transparent 72%),
+    radial-gradient(620px 520px at 100% 240px, color-mix(in srgb, var(--wash-second) var(--wash-b), transparent), transparent 72%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--bubbles-pink-ink) 3%, transparent) 0 1px, transparent 1px 3px);
+  --button-glow: none;
   --title-glow: 0 0 6px rgba(92, 243, 255, 0.45), 0 0 26px rgba(92, 243, 255, 0.35);
 }
 
@@ -449,19 +453,29 @@
   --pearl-radius-l: 20px;
   --pearl-shadow-sheet: 0 -8px 40px rgba(30, 27, 46, 0.14);
 
-  /* The page look, taken from the Quit page: a static ground with one wash top left and one on the right, a gradient hairline that opens
-     each section, and a glow on page titles at night. The night values are in the dark block below. These are all static. */
-  --wash-a: 10%;
-  --wash-b: 8%;
+  /* The page look: a static ground, a gradient hairline that opens each section, and a glow on page titles at night. By day the ground
+     is soft and glowy: pink and lilac pools and two still soap bubbles in the margins, with a pink glow under cards (--shadow-*) and main buttons.
+     The night values are in the dark block below. All of it is painted once and nothing here moves. */
+  --wash-a: 13%;
+  --wash-b: 12%;
   --wash-second: var(--bubbles-grape);
-  --page-lines: linear-gradient(transparent, transparent);
+  --bubble-in: 52px;   /* how far the top bubble sits from the right edge */
   --page-ground:
-    radial-gradient(520px 440px at 0% 0%, color-mix(in srgb, var(--bubbles-pink-ink) var(--wash-a), transparent), transparent 72%),
-    radial-gradient(620px 520px at 100% 240px, color-mix(in srgb, var(--wash-second) var(--wash-b), transparent), transparent 72%),
-    var(--page-lines);
+    radial-gradient(circle 11px at calc(100% - var(--bubble-in) - 30px) 118px, var(--bubbles-white) 0 30%, transparent 100%),
+    radial-gradient(circle 78px at calc(100% - var(--bubble-in)) 150px, transparent 0 72%, color-mix(in srgb, var(--bubbles-pink) 24%, transparent) 89%, color-mix(in srgb, var(--bubbles-grape) 28%, transparent) 95%, color-mix(in srgb, var(--bubbles-sky) 22%, transparent) 97%, transparent 100%),
+    radial-gradient(circle 7px at 26px 596px, var(--bubbles-white) 0 30%, transparent 100%),
+    radial-gradient(circle 46px at 42px 614px, transparent 0 72%, color-mix(in srgb, var(--bubbles-pink) 24%, transparent) 89%, color-mix(in srgb, var(--bubbles-grape) 28%, transparent) 95%, color-mix(in srgb, var(--bubbles-sky) 22%, transparent) 97%, transparent 100%),
+    radial-gradient(600px 500px at 0% 0%, color-mix(in srgb, var(--bubbles-pink-ink) var(--wash-a), transparent), transparent 74%),
+    radial-gradient(700px 580px at 100% 240px, color-mix(in srgb, var(--wash-second) var(--wash-b), transparent), transparent 74%),
+    radial-gradient(640px 560px at 0% 820px, color-mix(in srgb, var(--wash-second) 9%, transparent), transparent 74%),
+    radial-gradient(620px 540px at 100% 1300px, color-mix(in srgb, var(--bubbles-pink) 12%, transparent), transparent 74%);
+  --button-glow: var(--shadow-glow-brand);
   --section-line: linear-gradient(90deg, color-mix(in srgb, var(--bubbles-pink-ink) 60%, transparent), color-mix(in srgb, var(--wash-second) 50%, transparent) 55%, color-mix(in srgb, var(--bubbles-pink) 45%, transparent) 88%, transparent);
   --title-glow: none;
 }
+
+/* A phone has no margin to spare: the top bubble hangs half off the edge, clear of the title. */
+@media (max-width: 640px) { :root { --bubble-in: -14px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .pearl-rise { animation: none !important; transition: none !important; }

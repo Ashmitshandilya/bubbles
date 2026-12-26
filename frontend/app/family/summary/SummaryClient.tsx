@@ -1,6 +1,6 @@
 "use client";
 
-// The doctor summary as a plain page: light, one column, and a Print button (the browser's print dialog also saves a PDF).
+// The doctor summary as a plain page: one column, in the chosen look on screen, black on white on paper, and a Print button (the browser's print dialog also saves a PDF).
 // Everything on it was entered by the carer; it says "not a diagnosis" and shows a missing series as a gap.
 
 import { useEffect, useState } from "react";
@@ -19,7 +19,7 @@ export function SummaryClient() {
     if (!loading && !session) router.replace("/login");
   }, [loading, session, router]);
   return (
-    <ScanRoot theme="light" aurora={false}>
+    <ScanRoot aurora={false}>
       <div className="fam-sheet">{loading || !session ? <p role="status">Opening the summary</p> : <Loaded />}</div>
     </ScanRoot>
   );

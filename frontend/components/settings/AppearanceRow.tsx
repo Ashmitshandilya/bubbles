@@ -1,11 +1,11 @@
 "use client";
 
 // Settings > This device > Appearance: Dark / Light / Match my device. Stored like the other display preferences (this browser only),
-// applied at once by setting <html data-appearance>; the same value is set before first paint by a script in <head> (app/layout.tsx).
+// applied at once; the script in <head> (app/layout.tsx) draws the same value before first paint and follows the device.
 // The sun and moon button (components/ThemeToggle.tsx) changes the same choice, and this row re-reads it when it does.
 
 import { useEffect, useState } from "react";
-import { APPEARANCES, APPEARANCE_EVENT, pickAppearance, readAppearance, resolveAppearance, type Appearance } from "../../app/lib/appearance";
+import { APPEARANCES, APPEARANCE_EVENT, pickAppearance, readAppearance, type Appearance } from "../../app/lib/appearance";
 
 function storage(): Storage | null {
   try {
@@ -23,17 +23,6 @@ export function AppearanceRow({ rowClass }: { rowClass: string }) {
     window.addEventListener(APPEARANCE_EVENT, read);
     return () => window.removeEventListener(APPEARANCE_EVENT, read);
   }, []);
-
-  // "Match my device" follows the device while the page is open.
-  useEffect(() => {
-    if (!choice) return;
-    const query = window.matchMedia("(prefers-color-scheme: light)");
-    const apply = () => document.documentElement.setAttribute("data-appearance", resolveAppearance(choice, query.matches));
-    apply();
-    if (choice !== "auto") return;
-    query.addEventListener("change", apply);
-    return () => query.removeEventListener("change", apply);
-  }, [choice]);
 
   const pick = (next: Appearance) => {
     pickAppearance(next, window.matchMedia("(prefers-color-scheme: light)").matches, storage());

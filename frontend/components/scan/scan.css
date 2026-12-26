@@ -31,7 +31,7 @@
     radial-gradient(closest-side at 52% 88%, var(--scan-pink), transparent 92%); }
 [data-theme="scan-day"] .sc-aurora, :root[data-appearance="light"] [data-theme="scan-auto"] .sc-aurora { display: none; }
 /* By day the kit screens stand on the same pink ground as the rest of the app. */
-.sc-root[data-theme="scan-day"], :root[data-appearance="light"] .sc-root[data-theme="scan-auto"] { background-image: var(--page-ground); background-repeat: no-repeat, no-repeat, repeat; }
+.sc-root[data-theme="scan-day"], :root[data-appearance="light"] .sc-root[data-theme="scan-auto"] { background-image: var(--page-ground); }
 
 /* ---- atmosphere (Landing v2): a soft vignette, fine scan lines and a little grain. Static, so they cost nothing per frame. ---- */
 .sc-atmos { position: absolute; inset: 0; z-index: -1; pointer-events: none; }

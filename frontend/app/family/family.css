@@ -53,7 +53,7 @@ fieldset.fam-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .fam-alert ul { margin: 0.6rem 0 0; padding-left: 1.2rem; color: var(--scan-ink); line-height: 1.5; }
 .fam-alert .fam-why { margin: 0.5rem 0 0; color: var(--scan-muted); font-size: 0.88rem; }
 
-/* the printed summary: light, plain, one column */
+/* the doctor summary: plain, one column; black on white when printed */
 .fam-sheet { max-width: 46rem; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
 .fam-sheet h1 { font-size: 1.7rem; margin: 0; }
 .fam-sheet h2 { font-size: 1.15rem; margin: 1.6rem 0 0.4rem; padding-top: 0.9rem; border-top: 1px solid var(--scan-line-strong); }
@@ -68,6 +68,7 @@ fieldset.fam-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 @media print {
   .fam-bar, .fam-noprint, .sc-aurora, .sc-atmos, .sc-grain { display: none !important; }
+  html, body { background: #fff !important; }
   .sc-root, .sc-root * { background: #fff !important; color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
   .fam-sheet { padding: 0; max-width: none; }
   .fam-sheet h2 { break-after: avoid; border-color: #888 !important; }
