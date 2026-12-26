@@ -32,7 +32,7 @@ export const CHECKS: Record<CheckKind, Check> = {
   sleep: { label: "Sleep", question: "How long did you sleep?", path: "/health/sleep", more: "/sleep?log=1", choices: [5, 6, 7, 8, 9].map(hours) },
   mood: { label: "Mood", question: "How are you feeling?", path: "/health/mood", more: "/mood?log=1", choices: MOOD_WORDS.map(([v, word]) => mood(v, word)) },
   hydration: { label: "Water", question: "How much water?", path: "/health/hydration", more: "/hydration?log=1", choices: [150, 250, 500].map(water) },
-  activity: { label: "Walk", question: "How long did you walk?", path: "/health/activity", more: "/activity?log=1", choices: [10, 20, 30, 45, 60].map(walk) },
+  activity: { label: "Movement", question: "How long did you walk?", path: "/health/activity", more: "/activity?log=1", choices: [10, 20, 30, 45, 60].map(walk) },
 };
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);

@@ -1,7 +1,7 @@
-// "Your week" recap on Today, built only from GET /insights/weekly. Pure: no fetching, no clock.
+// "Your week" recap on Days, built only from GET /insights/weekly. Pure: no fetching, no clock.
 // It counts and quotes what was recorded. It never diagnoses, suggests a dose or says one thing caused another,
 // and a missing record is stated as a gap, never read as "fine".
-import type { InsightItem, WeeklyInsights } from "./types";
+import type { InsightItem, WeeklyInsights } from "../dashboard/dashboard/types";
 
 export interface WeekRecap {
   /** Up to three plain-language lines about the last 7 days. May be empty when nothing was recorded. */

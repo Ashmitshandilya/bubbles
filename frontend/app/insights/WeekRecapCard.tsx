@@ -1,13 +1,13 @@
 "use client";
 
-import { Icon, SectionHeading } from "./TodaySections";
+import { Icon } from "../dashboard/dashboard/Icon";
 import type { WeekRecap } from "./recap";
 
 // The three highlight bubbles borrow the signal colours; they carry no meaning, so they never read as good or bad.
 const BUBBLE = ["bg-tint-pink text-bubbles-pink-deep", "bg-tint-grape text-bubbles-grape-deep", "bg-tint-sky text-bubbles-sky-deep"] as const;
 
 /**
- * "Your week" on Today. When the weekly call fails or cannot say how much was recorded it says so in one line, so the
+ * "Your week" on Days. When the weekly call fails or cannot say how much was recorded it says so in one line, so the
  * fold is never an empty box and a missing recap never reads as a quiet week.
  */
 export function WeekRecapCard({ state, recap, onRetry }: { state: "loading" | "error" | "ready"; recap: WeekRecap | null; onRetry?: () => void }) {
@@ -27,7 +27,7 @@ export function WeekRecapCard({ state, recap, onRetry }: { state: "loading" | "e
   return (
     <section aria-labelledby="today-week-recap" className="relative flex flex-col gap-5 overflow-hidden rounded-[24px] border border-line bg-surface p-5 shadow-sm sm:p-7">
       <div className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <SectionHeading id="today-week-recap">Your week</SectionHeading>
+        <h2 id="today-week-recap" className="m-0 font-display text-[1.375rem] font-semibold sm:text-2xl">Your week</h2>
         <span className="font-mono text-xs text-ink-soft">last 7 days, from what Bubbles recorded</span>
       </div>
 

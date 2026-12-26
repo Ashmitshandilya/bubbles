@@ -20,6 +20,7 @@ import {
 } from "../../components/hub/HubKit";
 import { formatWhen } from "../lib/dates";
 import { ConnectionsMap, ReviewsSection, TestsSection } from "./Loop";
+import { ThisWeek } from "./ThisWeek";
 import { DetailsButton, InsightSheetProvider, useOpenItemFromUrl } from "./InsightDetailSheet";
 import { toDetail } from "./detail";
 import {
@@ -130,6 +131,8 @@ function Patterns() {
           </button>
         ))}
       </div>
+
+      <ThisWeek />
 
       <div className="app-card"><ReviewsSection /></div>
 

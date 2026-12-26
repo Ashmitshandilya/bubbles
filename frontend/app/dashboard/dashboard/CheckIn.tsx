@@ -1,7 +1,8 @@
 "use client";
 
-// Today's one-tap log: open a tile, tap a value, done. It was a trip to another page and a form before.
-// Its look differs between day (soap bubbles) and night (scan keys); see app/looks.css.
+// Today's lanes: one line each for what a day is made of, showing what is logged or "Not logged", and logging it in place:
+// open a lane, tap a value, done. Meals and the cycle need a form, so their lanes open it. The same card stands on Track.
+// Its look differs between day (soap bubbles) and night (scan rows); see app/looks.css.
 
 import Link from "next/link";
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { CHECKS, todayValue, type CheckKind } from "../../lib/check-in";
 import { savedWords, type Words } from "../../lib/voice";
 import { Spoken } from "../../../components/Spoken";
 import { todayISO } from "../../../components/tracking/data";
-import { Icon } from "./TodaySections";
+import { Icon } from "./Icon";
 import { readTracker } from "./today";
 import type { Loadable, TrackerResponse } from "./types";
 import { useBubblesQuery, type Query } from "../../../components/hub/HubKit";
@@ -35,7 +36,10 @@ type Note =
   | { tone: "error"; words: Words }
   | null;
 
-export function CheckIn({ trackers }: { trackers: Record<CheckKind, Loadable<TrackerResponse>> }) {
+/** A lane that opens its page's form instead of logging here (meals, cycle). `value` null = nothing to show yet. */
+export interface LinkLane { kind: "nutrition" | "cycle"; label: string; href: string; action: string; value: string | null; state: "loading" | "error" | "ready" }
+
+export function CheckIn({ trackers, links = [], title = "Log today in a tap" }: { trackers: Record<CheckKind, Loadable<TrackerResponse>>; links?: LinkLane[]; title?: string }) {
   const { fetchBubbles } = useApi();
   const [open, setOpen] = useState<CheckKind | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,39 +85,54 @@ export function CheckIn({ trackers }: { trackers: Record<CheckKind, Loadable<Tra
     const text = todayValue(kind, tracker.data.entries, now);
     return { text: text ?? "Not logged", logged: text !== null };
   };
-  const check = open ? CHECKS[open] : null;
   // A second night's sleep would add to the first, so a logged night is changed on its page instead.
   const sleepDone = open === "sleep" && value("sleep").logged;
 
   return (
     <section aria-labelledby="check-in-title" className="app-card checkin">
-      <h2 id="check-in-title" className="pearl-eyebrow checkin-title">Log today in a tap</h2>
-      <ul className="checkin-tiles">
+      <h2 id="check-in-title" className="pearl-eyebrow checkin-title">{title}</h2>
+      <ul className="lanes">
         {ORDER.map((kind) => {
           const shown = value(kind);
+          const expanded = open === kind;
           return (
-            <li key={kind} className="min-w-0">
-              <button type="button" className="checkin-tile bubbles-press" data-kind={kind} data-logged={shown.logged} data-fresh={note?.tone === "ok" && note.kind === kind}
-                aria-expanded={open === kind} aria-controls="check-in-choices" onClick={() => { setOpen(open === kind ? null : kind); setNote(null); }}>
-                <span className="checkin-icon"><Icon name={kind} size={20} /></span>
-                <span className="checkin-name">{CHECKS[kind].label}</span>
-                <span className="checkin-value" data-private>{shown.text}</span>
-              </button>
+            <li key={kind}>
+              <div className="lane-line">
+                <button type="button" className="checkin-tile bubbles-press" data-kind={kind} data-logged={shown.logged} data-fresh={note?.tone === "ok" && note.kind === kind}
+                  aria-expanded={expanded} aria-controls={expanded ? "check-in-choices" : undefined} onClick={() => { setOpen(expanded ? null : kind); setNote(null); }}>
+                  <span className="checkin-icon"><Icon name={kind} size={20} /></span>
+                  <span className="checkin-name">{CHECKS[kind].label}</span>
+                  <span className="checkin-value" data-private>{shown.text}</span>
+                </button>
+                {kind === "hydration" && (
+                  <button type="button" className="lane-quick bubbles-press" disabled={busy} onClick={() => save(kind, CHECKS.hydration.choices.findIndex((c) => c.label === "250 ml"))} aria-label="Add 250 ml of water">+250 ml</button>
+                )}
+              </div>
+              {expanded && (
+                <div id="check-in-choices" className="checkin-choices">
+                  <p className="m-0 text-body-sm font-semibold text-ink">{sleepDone ? "Last night is already logged." : CHECKS[kind].question}</p>
+                  <div className="checkin-options" role="group" aria-label={CHECKS[kind].question}>
+                    {!sleepDone && CHECKS[kind].choices.map((choice, i) => (
+                      <button key={choice.label} type="button" className="checkin-option bubbles-press" disabled={busy} onClick={() => save(kind, i)}>{choice.label}</button>
+                    ))}
+                    <Link href={CHECKS[kind].more} className="checkin-more">{sleepDone ? "Change it" : "More detail"}</Link>
+                  </div>
+                </div>
+              )}
             </li>
           );
         })}
+        {links.map((lane) => (
+          <li key={lane.kind}>
+            <Link href={lane.href} className="checkin-tile bubbles-press" data-kind={lane.kind} data-logged={lane.value !== null}>
+              <span className="checkin-icon"><Icon name={lane.kind} size={20} /></span>
+              <span className="checkin-name">{lane.label}</span>
+              <span className="checkin-value" data-private>{lane.state === "loading" ? "…" : lane.state === "error" ? "Not loaded" : lane.value ?? "Not logged"}</span>
+              <span className="lane-action">{lane.action}</span>
+            </Link>
+          </li>
+        ))}
       </ul>
-      {check && open && (
-        <div id="check-in-choices" className="checkin-choices">
-          <p className="m-0 text-body-sm font-semibold text-ink">{sleepDone ? "Last night is already logged." : check.question}</p>
-          <div className="checkin-options" role="group" aria-label={check.question}>
-            {!sleepDone && check.choices.map((choice, i) => (
-              <button key={choice.label} type="button" className="checkin-option bubbles-press" disabled={busy} onClick={() => save(open, i)}>{choice.label}</button>
-            ))}
-            <Link href={check.more} className="checkin-more">{sleepDone ? "Change it" : "More detail"}</Link>
-          </div>
-        </div>
-      )}
       <p role="status" className="checkin-note empty:hidden" data-tone={note?.tone}>
         {note && (
           <>

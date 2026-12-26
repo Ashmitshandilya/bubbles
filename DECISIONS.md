@@ -488,12 +488,12 @@ Entry template:
 
 ## 3. Decision log
 
-### 2026-12-26 · Inside the app: two characters, and logging in two taps
-- What:  Day is the unicorn world (candy-coloured round tiles, soft reply bubbles, soap bubbles that rise once per screen, things that bounce). Night is Night Scan (corner-marked panels, readout lettering, a scan line that crosses once, things that slide in). Controls stay where they were. A "Log today in a tap" card on Today and Track saves sleep, mood, water or a walk in two taps with Undo, replacing a trip to a form.
-- Why:   the owner asked for different vibes by day and night, more design ideas inside the app, and fewer steps.
-- Use:   everyone signed in. A day with nothing logged still reads "Not logged".
-- Where: `frontend/app/looks.css`, `app/dashboard/dashboard/CheckIn.tsx`, `app/lib/check-in.ts`, `app/health/*`.
-- Notes: CSS only, transform and opacity, each movement runs once and none under reduced motion. Urgent, caution and Safe Harbor replies keep exactly their own look. Measured on a slowed, emulated phone, not a real iPhone.
+### 2026-12-26 · Inside the app: two characters, five places and a new Today
+- What:  (1) Day is the unicorn world (candy-coloured lanes, soft reply bubbles, soap bubbles that rise once per screen). Night is Night Scan (corner-marked panels, readout lettering, a scan line that crosses once). Controls stay where they were. (2) Five places replace the long menu: Today, Days, Tell, Spaces (new page of rooms) and Me (grouped rows). Every signed-in page is within two taps, held by a test. (3) Today is the "why" answer, one next thing ("more" opens the rest), today's lanes (sleep, mood, water, movement, meals, cycle; tap a line, tap a value, Undo) and the last 7 days. The seven folds moved: week, weekly patterns, body clock and body map to Days; blood test ideas to Care; "picked up from chat" to Me > How Bubbles understands you; coming up into the next thing; whole health into Spaces.
+- Why:   the owner asked for different vibes by day and night, a well organised inside ("not weird sections put there to click and explore") and fewer steps.
+- Use:   everyone signed in. A day with nothing logged reads "Not logged", never zero.
+- Where: `frontend/app/looks.css`, `app/places.css`, `app/lib/dock.ts`, `app/lib/places.ts`, `app/spaces/*`, `app/dashboard/dashboard/*`, `app/insights/ThisWeek.tsx`, `app/care/NutrientNudges.tsx`, `app/profile/understanding/*`.
+- Notes: CSS only, transform and opacity, each movement runs once and none under reduced motion. Urgent, caution and Safe Harbor replies keep exactly their own look; a care card is never hidden behind "more" and the Cycle page's urgent line also stands on its room. Addresses did not change. The old bubble row and its layout code were removed. Organisation spec: `docs/bubbles-4/organisation.md`. Measured on a slowed, emulated phone, not a real iPhone.
 
 ### 2026-12-25 · Android: no Markdown marks in chat replies
 - What: `ReplyText` removes heading and bold marks from Bubbles' replies and the words are drawn bold, in the normal and Safe Harbor layouts; screen readers get the plain words.

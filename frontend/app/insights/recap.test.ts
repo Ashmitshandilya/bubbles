@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { buildWeekRecap, RECAP_DISCLAIMER } from "./recap";
-import type { InsightItem, WeeklyInsights } from "./types";
+import type { InsightItem, WeeklyInsights } from "../dashboard/dashboard/types";
 
 const insight = (over: Partial<InsightItem>): InsightItem => ({
   title: "Repeated headache",

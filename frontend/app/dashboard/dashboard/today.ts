@@ -187,6 +187,12 @@ export function summarizeSignal(slug: DailySlug, entries: TrackerEntry[], now: D
   return summary;
 }
 
+/** How many meals are logged today, or null when none are (a gap, never zero). */
+export function todayValueMeals(entries: TrackerEntry[], now: Date): string | null {
+  const n = entries.filter((e) => daysAgo(e.date, now) === 0).length;
+  return n ? plural(n, "meal") : null;
+}
+
 // ── Cycle ──────────────────────────────────────────────────────────────────
 
 export interface CycleInfo {

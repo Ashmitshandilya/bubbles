@@ -7,20 +7,23 @@
 :root[data-appearance="dark"] .day-words { display: none; }
 :root[data-appearance="dark"] .night-words { display: inline; }
 
-/* ── One-tap log on Today ──────────────────────────────────────────────── */
+/* ── Today's lanes ─────────────────────────────────────────────────────── */
 .checkin-title { margin-bottom: 10px; }
-.checkin-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.checkin-tiles > li { display: flex; }
-.checkin-tile { position: relative; display: flex; width: 100%; min-height: 92px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden;
-  padding: 10px 4px; border: 1px solid var(--bubbles-line); border-radius: 22px; background: var(--bubbles-white); color: var(--ink); font: inherit; cursor: pointer; }
+.lanes { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lane-line { display: flex; align-items: stretch; gap: 8px; }
+.checkin-tile { position: relative; display: grid; width: 100%; min-width: 0; min-height: 56px; grid-template-columns: 36px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; overflow: hidden;
+  padding: 8px 12px; border: 1px solid var(--bubbles-line); border-radius: 18px; background: var(--bubbles-white); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .checkin-tile[aria-expanded="true"] { border-color: var(--brand); }
 .checkin-tile[data-logged="false"] { border-style: dashed; }
 .checkin-icon { display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 50%; color: var(--bubbles-pink-ink);
   background: radial-gradient(circle at 32% 28%, var(--bubbles-white) 0 14%, color-mix(in srgb, var(--bubbles-pink) 30%, transparent) 62%, color-mix(in srgb, var(--bubbles-grape) 32%, transparent)); }
-.checkin-name { font-size: 0.8125rem; font-weight: 700; }
-.checkin-value { font-size: 0.8125rem; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: center; line-height: 1.25; min-height: 2.5em; }
+.checkin-name { font-size: 0.9375rem; font-weight: 700; }
+.checkin-value { justify-self: end; font-size: 0.875rem; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.25; }
 .checkin-tile[data-logged="true"] .checkin-value { color: var(--ink); }
-.checkin-choices { margin-top: 12px; }
+.lane-action { font-size: 0.8125rem; font-weight: 700; color: var(--bubbles-pink-ink); white-space: nowrap; }
+.lane-quick { flex: none; min-width: 84px; padding: 0 10px; border: 1px solid var(--bubbles-line); border-radius: 18px; background: var(--bubbles-white); color: var(--bubbles-pink-ink); font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
+.lane-quick:disabled { opacity: 0.55; cursor: wait; }
+.checkin-choices { padding: 10px 2px 4px; }
 .checkin-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .checkin-option { min-width: 56px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--bubbles-line); border-radius: 999px; background: var(--bubbles-white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .checkin-option:hover { border-color: var(--brand); }
@@ -30,15 +33,41 @@
 .checkin-note .pearl-link { margin-left: 10px; min-height: 44px; }
 .checkin-note[data-tone="error"] { color: var(--bubbles-urgent); }
 
+/* ── Today's next thing ────────────────────────────────────────────────── */
+.next-thing .pearl-thread:last-of-type, .next-thing > .pearl-rows:last-of-type .pearl-row { border-bottom: 0; }
+.next-thing .pearl-thread { padding: 12px 0; }
+/* A step is a sentence, so its action stands under it instead of squeezing beside it. */
+.next-thing .pearl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+.next-thing .pearl-row-value { grid-column: 1; justify-self: start; text-align: left; color: var(--bubbles-pink-ink); font-weight: 700; }
+.next-thing .pearl-row > svg { grid-column: 2; grid-row: 1 / span 2; }
+.next-more { min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--bubbles-pink-ink); font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
+
+/* ── The last 7 days ───────────────────────────────────────────────────── */
+.ribbon-link { display: block; color: inherit; text-decoration: none; }
+.ribbon-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ribbon-open { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; font-weight: 700; color: var(--bubbles-pink-ink); }
+.ribbon-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 14px; font-size: 0.75rem; font-weight: 700; color: var(--ink-soft); }
+.ribbon-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ribbon-day[data-today] { color: var(--ink); }
+.ribbon-dot { width: 30px; height: 30px; border-radius: 50%; background: var(--bubbles-line); }
+/* Day: a soft bubble that fills with what was logged; a day with nothing is a dotted empty ring. */
+.ribbon-day[data-level] .ribbon-dot { --fill: 30%; background: radial-gradient(circle at 32% 28%, var(--bubbles-white) 0 14%, color-mix(in srgb, var(--bubbles-pink) var(--fill), var(--bubbles-white)) 62%, color-mix(in srgb, var(--bubbles-grape) var(--fill), var(--bubbles-white))); border: 1px solid color-mix(in srgb, var(--bubbles-pink) 55%, var(--bubbles-white)); }
+.ribbon-day[data-level="2"] .ribbon-dot { --fill: 58%; }
+.ribbon-day[data-level="3"] .ribbon-dot { --fill: 90%; }
+.ribbon-day[data-level="0"] .ribbon-dot { background: none; border: 2px dotted var(--ink-soft); }
+
 /* ── Day: the unicorn world ────────────────────────────────────────────── */
 :root:not([data-appearance="dark"]) header[data-app-bar] ~ main :is(.app-card, .bb-card, .lp-why) { border-radius: 30px; }
 /* Each thing you log has its own candy colour. */
-:root:not([data-appearance="dark"]) .checkin-tile { --candy: var(--bubbles-grape); border-color: color-mix(in srgb, var(--candy) 30%, var(--bubbles-white)); border-radius: 26px; background: linear-gradient(var(--bubbles-white), color-mix(in srgb, var(--candy) 11%, var(--bubbles-white))); }
+:root:not([data-appearance="dark"]) .checkin-tile { --candy: var(--bubbles-grape); border-color: color-mix(in srgb, var(--candy) 30%, var(--bubbles-white)); border-radius: 26px; background: linear-gradient(90deg, var(--bubbles-white) 40%, color-mix(in srgb, var(--candy) 11%, var(--bubbles-white))); }
 :root:not([data-appearance="dark"]) .checkin-tile[data-kind="mood"] { --candy: var(--bubbles-peach); }
 :root:not([data-appearance="dark"]) .checkin-tile[data-kind="hydration"] { --candy: var(--bubbles-sky); }
 :root:not([data-appearance="dark"]) .checkin-tile[data-kind="activity"] { --candy: var(--bubbles-mint); }
+:root:not([data-appearance="dark"]) .checkin-tile[data-kind="nutrition"] { --candy: var(--bubbles-sun); }
+:root:not([data-appearance="dark"]) .checkin-tile[data-kind="cycle"] { --candy: var(--bubbles-pink); }
 :root:not([data-appearance="dark"]) .checkin-tile[aria-expanded="true"] { border-color: var(--candy); }
 :root:not([data-appearance="dark"]) .checkin-tile .checkin-icon { color: color-mix(in srgb, var(--candy) 45%, var(--ink)); background: radial-gradient(circle at 32% 28%, var(--bubbles-white) 0 14%, color-mix(in srgb, var(--candy) 28%, var(--bubbles-white)) 55%, color-mix(in srgb, var(--candy) 55%, var(--bubbles-white))); }
+:root:not([data-appearance="dark"]) .lane-quick { border-radius: 26px; }
 :root:not([data-appearance="dark"]) .checkin-option { background: radial-gradient(circle at 30% 22%, var(--bubbles-white) 0 16%, color-mix(in srgb, var(--bubbles-pink) 16%, var(--bubbles-white)) 70%, color-mix(in srgb, var(--bubbles-grape) 14%, var(--bubbles-white))); }
 /* A sparkle beside each page title. */
 :root:not([data-appearance="dark"]) header[data-app-bar] ~ main :is(.pearl-title, h1.text-h1)::after { content: " ✦"; font-size: 0.5em; vertical-align: super; color: var(--bubbles-pink); }
@@ -56,18 +85,23 @@
 /* Today's greeting: condensed, leaning, in capitals, with a slash under it. */
 :root[data-appearance="dark"] .today-title { font-style: italic; font-weight: 900; font-stretch: 68%; text-transform: uppercase; letter-spacing: 0; }
 :root[data-appearance="dark"] .today-title::after { content: ""; display: block; width: 64px; height: 5px; margin-top: 8px; background: var(--brand); transform: skewX(-32deg); }
-:root[data-appearance="dark"] header[data-app-bar] ~ main :is(.pearl-eyebrow, .checkin-name, .checkin-value, .pearl-bubble-value, .pearl-bubble-label) { font-family: var(--font-mono); }
+:root[data-appearance="dark"] header[data-app-bar] ~ main :is(.pearl-eyebrow, .checkin-name, .checkin-value) { font-family: var(--font-mono); }
 :root[data-appearance="dark"] header[data-app-bar] ~ main .pearl-eyebrow { color: var(--brand); }
 :root[data-appearance="dark"] header[data-app-bar] ~ main .pearl-section > .pearl-eyebrow { color: var(--ink); font-family: var(--font-display); }
-:root[data-appearance="dark"] :is(.checkin-tile, .checkin-option) { border-radius: 2px; }
+:root[data-appearance="dark"] :is(.checkin-tile, .checkin-option, .lane-quick) { border-radius: 2px; }
+:root[data-appearance="dark"] :is(.lane-quick, .lane-action, .next-more, .ribbon-open) { font-family: var(--font-mono); }
+/* Night: each logged day is a lit star; a day with nothing is unlit. */
+:root[data-appearance="dark"] .ribbon-dot { border-radius: 0; border: 0 !important; clip-path: polygon(50% 0, 61% 36%, 98% 35%, 68% 57%, 79% 93%, 50% 71%, 21% 93%, 32% 57%, 2% 35%, 39% 36%); }
+:root[data-appearance="dark"] .ribbon-day[data-level] .ribbon-dot { background: color-mix(in srgb, var(--brand) 45%, transparent); }
+:root[data-appearance="dark"] .ribbon-day[data-level="2"] .ribbon-dot { background: color-mix(in srgb, var(--brand) 70%, transparent); }
+:root[data-appearance="dark"] .ribbon-day[data-level="3"] .ribbon-dot { background: var(--brand); }
+:root[data-appearance="dark"] .ribbon-day[data-level="0"] .ribbon-dot { background: color-mix(in srgb, var(--ink-soft) 28%, transparent); }
 :root[data-appearance="dark"] .checkin-option { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
 :root[data-appearance="dark"] .checkin-icon { border-radius: 0; background: none; color: var(--brand); }
 :root[data-appearance="dark"] .checkin-name { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.75rem; }
 :root[data-appearance="dark"] .checkin-value { font-size: 0.6875rem; }
 :root[data-appearance="dark"] .checkin-option { font-family: var(--font-mono); }
 /* Today's signals read as scan rings, not soap bubbles. */
-:root[data-appearance="dark"] .pearl-bubble-svg circle { fill: transparent; stroke-width: 2; }
-:root[data-appearance="dark"] .pearl-bubble-svg ellipse { display: none; }
 /* Talk: square readouts, your own words outlined. */
 :root[data-appearance="dark"] header[data-app-bar] :is(nav a[aria-current="page"]) { border-radius: 4px; }
 :root[data-appearance="dark"] ul[data-dock] { border-radius: 10px; }

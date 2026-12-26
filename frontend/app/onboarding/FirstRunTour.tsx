@@ -9,8 +9,7 @@ const BTN = "bubbles-press inline-flex min-h-[44px] items-center justify-center 
 
 function targetOf(step: TourStep): HTMLElement | null {
   // The first one on screen: the places are in the page twice, on the phone's bar and the computer's.
-  for (const found of document.querySelectorAll<HTMLElement>(step.selector)) {
-    const el = (step.closest ? found.closest<HTMLElement>(step.closest) : null) ?? found;
+  for (const el of document.querySelectorAll<HTMLElement>(step.selector)) {
     if (el.getClientRects().length > 0) return el;
   }
   return null;
