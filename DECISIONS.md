@@ -8,10 +8,10 @@ Entry template:
 
 ```
 ### 2026-12-26 · Review pass after the 4.0 release
-- What:  on a phone, Today's log tiles now stand above the answer, three across, so both are on the first screen; the privacy notice is about half as tall and no longer covers the sign-in button or the landing page's first buttons; the loading screen is per place, so the landing page is whole without scripts; the lab report reader works on older browsers; "urge to smoke" is recognised as an urge; small contrast, heading and tour fixes.
+- What:  on a phone, Today's log tiles now stand above the answer, three across, so both are on the first screen; the privacy notice is about half as tall and no longer covers the sign-in button or the landing page's first buttons; the loading screen is per place, so the landing page is whole without scripts; the lab report reader works on older browsers; "urge to smoke" is recognised as an urge; a screen that asks for data before the saved sign-in is read now waits instead of being refused; small contrast, heading and tour fixes.
 - Why:   found by walking the released app on an iPhone-size screen in day and night, plus two faults reported by the Android work.
 - Use:   everyone; first-time visitors most.
-- Where: `frontend/app/dashboard/dashboard/{CheckIn,DashboardClient}.tsx`, `app/looks.css`, `components/{PrivacyNotice,RouteLoading}.tsx`, `app/*/loading.tsx`, `app/labs/{pdfText.ts,pdfFill.js}`, `scripts/copy-reader-assets.mjs`, `native/scripts/reader-assets.mjs`, `backend/quit_talk.py`.
+- Where: `frontend/app/dashboard/dashboard/{CheckIn,DashboardClient}.tsx`, `app/looks.css`, `components/{PrivacyNotice,RouteLoading}.tsx`, `app/*/loading.tsx`, `app/labs/{pdfText.ts,pdfFill.js}`, `scripts/copy-reader-assets.mjs`, `native/scripts/reader-assets.mjs`, `backend/quit_talk.py`, `frontend/components/Providers.tsx`.
 - Notes: never add `app/loading.tsx` back: it wraps the landing page too. No safety wording changed. The privacy notice's words are unchanged.
 
 ### 2026-12-26 · Real app screens at the end of both landing stories

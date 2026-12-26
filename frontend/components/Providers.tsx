@@ -362,7 +362,19 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
   useEffect(() => {
     statusRef.current = apiStatus;
   }, [apiStatus]);
-  const { session, signOut } = useAuth();
+  const { session, signOut, loading: authLoading } = useAuth();
+  // A page can ask before the saved sign-in has been read (a child's effect runs before its provider's). Such a call waits, instead of
+  // going out unsigned and coming back as "Missing Authorization header". /health needs no sign-in and never waits.
+  const [signIn] = useState(() => {
+    let known = () => {};
+    const ready = new Promise<void>((resolve) => { known = resolve; });
+    return { ready, known };
+  });
+  const tokenRef = useRef(session?.access_token);
+  useEffect(() => {
+    tokenRef.current = session?.access_token;
+    if (!authLoading) signIn.known();
+  }, [authLoading, session, signIn]);
 
   const rawFetch = useCallback(async (path: string, options: RequestInit = {}, limits: FetchBubblesOptions = {}) => {
     const { timeoutMs = 15000, retries = 1 } = limits;
@@ -382,6 +394,9 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
       throw error;
     }
 
+    if (path !== "/health") await signIn.ready;
+    const token = session?.access_token ?? tokenRef.current;
+
     candidateLoop: for (const baseUrl of candidates) {
       for (let attempt = 0; attempt <= retries; attempt += 1) {
         const controller = new AbortController();
@@ -392,7 +407,7 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
             signal: controller.signal,
             cache: "no-store",
             headers: {
-              ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
               "Content-Type": "application/json",
               // the user's clock, so "today" is their day and not UTC (the backend ignores a missing/invalid value)
               "X-Tz-Offset-Minutes": String(-new Date().getTimezoneOffset()),
@@ -434,7 +449,7 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
       void shareInFlight(probing, () => probeRef.current());
     }
     throw Object.assign(new Error(message), { timedOut, networkError: !timedOut, corsOrigin });
-  }, [session]);
+  }, [session, signIn]);
 
   /** rawFetch behind the short read cache: revisiting a screen is instant and identical reads in flight are shared. */
   const uid = session?.user?.id ?? null;
