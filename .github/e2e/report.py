@@ -2,19 +2,16 @@
 import base64
 import glob
 import io
-import xml.etree.ElementTree as ET
 
 from PIL import Image
 
-for path in glob.glob("/tmp/results-*/**/*.xml", recursive=True):
-    for case in ET.parse(path).getroot().iter("testcase"):
-        bad = case.find("failure")
-        print("RESULT", path.split("/")[2], case.get("classname"), case.get("name"), "FAIL" if bad is not None else "ok")
-        if bad is not None:
-            print("\n".join((bad.text or "").splitlines()[:14]))
-for path in sorted(glob.glob("/tmp/logcat-*.txt")):
-    print("LOGCAT", path)
-    print("".join(l for l in open(path, errors="replace") if "LabReader" in l or "WalkTest" in l or "AndroidRuntime" in l)[-6000:])
+print(open("/tmp/results.txt", errors="replace").read())
+keep = ("LabReader", "WalkTest", "AndroidRuntime", "FATAL", "DEBUG   ", "TestRunner", "lowmemorykiller")
+print("LOGCAT")
+lines = open("/tmp/logcat.txt", errors="replace").read().splitlines()
+print("\n".join([l for l in lines if any(k in l for k in keep)][-150:]))
+print("LOGCAT END")
+print("\n".join(lines[-60:]))
 for path in sorted(glob.glob("/tmp/shots/*.png")):
     image = Image.open(path).convert("RGB")
     image.thumbnail((360, 800))

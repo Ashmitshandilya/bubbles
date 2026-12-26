@@ -184,8 +184,10 @@ class WalkTest {
         rule.waitUntil("wrapped", 60_000) { has("A look back at your days") || has("Back to Today") }
         shot("17_wrapped_intro")
         if (has("Back to Today") && !has("1 of")) return
-        repeat(12) {
-            if (has("Share or save the card")) return@repeat
+        // The pager builds the next page early, so wait for the last page itself and not only for its button.
+        fun onLast() = (2..20).any { n -> has("$n of $n") }
+        repeat(14) {
+            if (onLast()) return@repeat
             rule.onAllNodes(hasContentDescription("story", substring = true)).onFirst().performTouchInput { swipeLeft() }
             rule.waitForIdle()
             if (it == 0) shot("18_wrapped_card")
@@ -227,7 +229,7 @@ class WalkTest {
         for ((row, name) in listOf("Gentle nudges on this phone" to "reminders", "What it has noticed" to "understanding", "A traditional lens" to "stars", "Choose what one trusted person" to "partner", "What Bubbles may do with your data" to "choices")) {
             tab("Today"); tab("Me")
             tapPart(row)
-            Thread.sleep(2500)
+            Thread.sleep(7000)
             shot("25_me_$name")
             back()
         }
@@ -242,7 +244,7 @@ class WalkTest {
             see("Explore")
             if (count(hasText(row, substring = true) and hasClickAction()) == 0) { missing += name; continue }
             tapPart(row)
-            Thread.sleep(3500)
+            Thread.sleep(7000)
             shot("27_$name")
         }
         android.util.Log.i("WalkTest", "Not offered for this demo person: $missing")

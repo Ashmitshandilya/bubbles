@@ -1,18 +1,29 @@
 #!/bin/bash
-# TEMPORARY, removed before the pull request. Runs the walk in one look ($THEME) against the preview server.
+# TEMPORARY, removed before the pull request. Runs the walk in one look ($THEME) against the preview server, one test at a time, so
+# that a lost emulator names the test it was lost on.
 set -u
 root="$PWD"
+theme="$THEME"
+pkg=in.heybubbles.app.debug
 mkdir -p /tmp/shots
-for theme in "$THEME"; do
-  (cd "$root/backend" && BUBBLES_PREVIEW=1 python preview_server.py > /tmp/preview-$theme.log 2>&1) &
-  for i in $(seq 1 120); do curl -sf http://127.0.0.1:8001/health > /dev/null && break; sleep 2; done
-  python "$root/.github/e2e/reset.py"
-  adb logcat -c
-  (cd "$root/native" && ./gradlew connectedDebugAndroidTest --no-daemon -PBUBBLES_API_URL=http://10.0.2.2:8001 -Pandroid.testInstrumentationRunnerArguments.theme=$theme) || echo "WALK $theme FAILED"
-  adb logcat -d -s LabReader:* LabReaderTest:* WalkTest:* AndroidRuntime:E TestRunner:* > /tmp/logcat-$theme.txt
-  mkdir -p /tmp/results-$theme && cp -r "$root/native/app/build/outputs/androidTest-results/." /tmp/results-$theme/
-  adb pull /data/local/tmp/shots/. /tmp/shots/
-  grep -E "Traceback|Error|\" 5[0-9][0-9] " /tmp/preview-$theme.log | head -30
-  pkill -f preview_server.py
-  sleep 3
+: > /tmp/results.txt
+(cd "$root/backend" && BUBBLES_PREVIEW=1 python preview_server.py > /tmp/preview.log 2>&1) &
+for i in $(seq 1 120); do curl -sf http://127.0.0.1:8001/health > /dev/null && break; sleep 2; done
+python "$root/.github/e2e/reset.py"
+(cd "$root/native" && ./gradlew installDebug installDebugAndroidTest --no-daemon -q -PBUBBLES_API_URL=http://10.0.2.2:8001) || echo "WALK install FAILED"
+adb logcat -c
+adb logcat -v time > /tmp/logcat.txt 2>&1 &
+one() {
+  timeout 240 adb shell am instrument -w -e theme "$theme" -e class "in.heybubbles.app.$1" $pkg.test/androidx.test.runner.AndroidJUnitRunner > /tmp/one.txt 2>&1
+  if grep -q "^OK (" /tmp/one.txt; then echo "RESULT $theme $1 ok"; else echo "RESULT $theme $1 FAIL"; head -40 /tmp/one.txt; fi >> /tmp/results.txt
+  timeout 60 adb pull /data/local/tmp/shots/. /tmp/shots/ > /dev/null 2>&1
+  if ! timeout 20 adb shell true; then echo "EMULATOR LOST after $1" >> /tmp/results.txt; tail -5 /tmp/results.txt; return 1; fi
+}
+for t in LabReaderDeviceTest LoginScreenTest WalkTest#t01_today WalkTest#t02_mind WalkTest#t03_calm WalkTest#t04_quit WalkTest#t05_family \
+         WalkTest#t06_wrapped WalkTest#t07_talk WalkTest#t08_today_why WalkTest#t09_track WalkTest#t10_me_pages WalkTest#t11_older_places; do
+  one "$t" || break
 done
+grep -E "Traceback|Error|\" 5[0-9][0-9] " /tmp/preview.log | head -30
+pkill -f preview_server.py
+pkill -f "adb logcat"
+true
