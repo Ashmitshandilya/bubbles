@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -79,7 +80,8 @@ fun BreathRun(technique: Technique, totalSeconds: Int, onFinish: (Double) -> Uni
     var shown by remember { mutableStateOf(elapsed.toInt()) }
     val scale = remember { mutableFloatStateOf(Breathing.scaleOf(moment?.fill ?: 0f)) }
     val still = motionOff()
-    val done = elapsed >= totalSeconds
+    // Read through a derived value: `elapsed` changes every frame, and the page is only redrawn when this flips.
+    val done by remember(technique.id, totalSeconds) { derivedStateOf { elapsed >= totalSeconds } }
 
     val view = LocalView.current
     DisposableEffect(paused, done) {

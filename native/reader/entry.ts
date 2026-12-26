@@ -2,6 +2,7 @@
 // offline WebView. The app draws the list; this page reads the file, checks each row and builds what is saved. Built by
 // native/scripts/reader-assets.mjs. Nothing here can reach the network.
 
+import "./polyfills";
 import { checkRow, indexCatalog, isBlocked, isReady, parseReport, readNumber, type Catalog, type Index, type ParsedRow } from "../../frontend/app/labs/labParse";
 import { alreadySaved, rowBody, type SavedLab } from "../../frontend/app/labs/labSave";
 import { NOTHING_FOUND, REASON_TEXT, UNREADABLE } from "../../frontend/app/labs/labWords";

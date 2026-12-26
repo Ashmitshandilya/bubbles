@@ -1,7 +1,7 @@
 // Builds the Android report reader's page into the folder given as the only argument (Gradle runs this before every build). The reading
 // code is the website's (frontend/app/labs); the libraries are the website's pinned ones, so run `npm ci` in frontend/ first.
 
-import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,14 +22,16 @@ const coreDir = dirname(createRequire(join(nm, "tesseract.js", "package.json")).
 
 for (const [from, to] of [
   [join(native, "reader", "index.html"), "index.html"],
-  // pdf.js's "legacy" build here and below: the usual one needs a WebView newer than many phones have.
-  [join(nm, "pdfjs-dist", "legacy", "build", "pdf.worker.min.mjs"), "pdf.worker.min.mjs"],
   [join(nm, "tesseract.js", "dist", "worker.min.js"), "worker.min.js"],
   // One build of the text reader: every Android WebView that can run this app has SIMD (ReaderFiles.kt answers the other names with it).
   [join(coreDir, "tesseract-core-simd-lstm.wasm.js"), "core/tesseract-core-simd-lstm.wasm.js"],
   // Not named .gz: the Android build would unpack it and drop the ending.
   [join(nm, "@tesseract.js-data", "eng", "4.0.0_best_int", "eng.traineddata.gz"), "lang/eng.bin"],
 ]) copyFileSync(from, join(out, to));
+
+// pdf.js's "legacy" build, here and below: the usual one needs a WebView newer than many phones have.
+const worker = [join(native, "reader", "polyfills.js"), join(nm, "pdfjs-dist", "legacy", "build", "pdf.worker.min.mjs")];
+writeFileSync(join(out, "pdf.worker.min.mjs"), worker.map((file) => readFileSync(file, "utf8")).join("\n"));
 
 await require("esbuild").build({
   entryPoints: [join(native, "reader", "entry.ts")],

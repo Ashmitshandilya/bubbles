@@ -1,9 +1,9 @@
 #!/bin/bash
-# TEMPORARY, removed before the pull request. Runs the walk in day and then night against the preview server.
+# TEMPORARY, removed before the pull request. Runs the walk in one look ($THEME) against the preview server.
 set -u
 root="$PWD"
 mkdir -p /tmp/shots
-for theme in Light Dark; do
+for theme in "$THEME"; do
   (cd "$root/backend" && BUBBLES_PREVIEW=1 python preview_server.py > /tmp/preview-$theme.log 2>&1) &
   for i in $(seq 1 120); do curl -sf http://127.0.0.1:8001/health > /dev/null && break; sleep 2; done
   python "$root/.github/e2e/reset.py"

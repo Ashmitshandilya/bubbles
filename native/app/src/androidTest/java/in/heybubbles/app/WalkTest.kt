@@ -94,16 +94,22 @@ class WalkTest {
         tap("Save check-in")
         see("Check-in saved")
         shot("03_mind_saved")
-        tapPart("Panicky right now?")
+        rule.mainClock.autoAdvance = false
+        tapPart("Feeling panicky?")
+        rule.mainClock.advanceTimeBy(1500)
         see("I feel a bit better")
         shot("04_mind_breathe")
     }
 
     @Test fun t03_calm() {
         tapPart("Breathe, wind down, sleep sounds")
+        // The breathing bubble asks for every frame, so the test drives the clock instead of waiting for the screen to settle.
+        rule.mainClock.autoAdvance = false
         tap("Start")
-        Thread.sleep(3000)
+        repeat(30) { rule.mainClock.advanceTimeByFrame(); Thread.sleep(100) }
         shot("05_calm_breathing")
+        tap("Stop")
+        rule.mainClock.autoAdvance = true
         back()
         tapPart("Breathe, wind down, sleep sounds")
         tap("Sleep sounds")
@@ -191,7 +197,7 @@ class WalkTest {
 
     @Test fun t07_talk() {
         tab("Talk")
-        type("Tell me anything", "I have a strong urge to smoke right now")
+        type("Tell me anything", "I am craving a cigarette right now")
         click(hasContentDescription("Send") and hasClickAction(), "Send")
         see("Open the urge helper", 60_000)
         shot("20_talk_urge")
@@ -212,7 +218,7 @@ class WalkTest {
         tab("Track")
         see("What's your day like?")
         shot("23_track")
-        tapPart("Water")
+        tapPart("WATER")
         see("Save")
         shot("24_track_water")
     }
