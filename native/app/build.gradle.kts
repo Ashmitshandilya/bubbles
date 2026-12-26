@@ -63,6 +63,18 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
+// The lab report reader is the website's own reading code (frontend/app/labs), bundled into the app with its text tools so that a report
+// is read on the phone. Needs Node and the website's libraries (`npm ci` in frontend/).
+val readerAssets by tasks.registering(Exec::class) {
+    val out = layout.buildDirectory.dir("generated/readerAssets")
+    inputs.files(fileTree("../reader"), fileTree("../../frontend/app/labs"), file("../scripts/reader-assets.mjs"), file("../../frontend/package-lock.json"))
+    outputs.dir(out)
+    workingDir(rootDir)
+    commandLine("node", "scripts/reader-assets.mjs", out.get().asFile.absolutePath)
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/readerAssets"))
+tasks.named("preBuild") { dependsOn(readerAssets) }
+
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2025.08.00")
     implementation(bom)
@@ -77,6 +89,7 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("androidx.core:core:1.16.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")

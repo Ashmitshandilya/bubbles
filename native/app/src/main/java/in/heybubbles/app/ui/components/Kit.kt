@@ -289,3 +289,17 @@ fun Skeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.
     val a by t.animateFloat(0.35f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "alpha")
     Box(modifier.background(look.raised.copy(alpha = a), shape))
 }
+
+/** A paragraph. */
+@Composable
+fun Body(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge)
+
+/** A quiet aside. */
+@Composable
+fun Small(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = look.muted)
+
+/** Why something did not work, when there is a reason to say. */
+@Composable
+fun Problem(text: String?) {
+    if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+}

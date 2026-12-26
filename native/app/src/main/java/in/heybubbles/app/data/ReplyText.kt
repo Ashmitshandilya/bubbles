@@ -1,7 +1,7 @@
 package `in`.heybubbles.app.data
 
 /**
- * Server replies use a little Markdown, mostly the fixed urgent and crisis copy (`### ` headings and `**bold**`). A Compose Text
+ * Server replies use a little Markdown, mostly the fixed urgent and crisis copy (`### ` headings, `**bold**` and links to the app's own pages). A Compose Text
  * shows those marks as typed, so they are taken out here and the words they wrapped are marked to be drawn bold.
  */
 object ReplyText {
@@ -9,10 +9,15 @@ object ReplyText {
 
     private val HEADING = Regex("""^\s{0,3}#{1,6}\s+(.*)$""")
     private val BOLD = Regex("""\*\*(.+?)\*\*""")
+    /** A link to a page of Bubbles, such as `[Open Quit](/quit)`. */
+    private val LINK = Regex("""\[([^\]]+)]\((/[^)\s]*)\)""")
+
+    /** The pages a reply links to, as (label, path), so the app can offer them as buttons. */
+    fun links(reply: String): List<Pair<String, String>> = LINK.findAll(reply).map { it.groupValues[1] to it.groupValues[2] }.toList()
 
     fun spans(reply: String): List<Span> {
         val out = mutableListOf<Span>()
-        reply.split("\n").forEachIndexed { index, line ->
+        reply.replace(LINK) { it.groupValues[1] }.split("\n").forEachIndexed { index, line ->
             if (index > 0) out += Span("\n", false)
             val heading = HEADING.find(line)
             if (heading != null) {

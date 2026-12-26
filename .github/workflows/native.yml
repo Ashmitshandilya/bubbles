@@ -5,9 +5,9 @@ name: Native app
 on:
   push:
     branches: [main]
-    paths: ["native/**", ".github/workflows/native.yml"]
+    paths: ["native/**", "frontend/app/labs/**", "frontend/package-lock.json", ".github/workflows/native.yml"]
   pull_request:
-    paths: ["native/**", ".github/workflows/native.yml"]
+    paths: ["native/**", "frontend/app/labs/**", "frontend/package-lock.json", ".github/workflows/native.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,14 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      # The lab reader inside the app is bundled from the website's own code (scripts/reader-assets.mjs).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
       - run: chmod +x gradlew
       - run: ./gradlew testDebugUnitTest --no-daemon
       - run: ./gradlew assembleDebug assembleQa --no-daemon

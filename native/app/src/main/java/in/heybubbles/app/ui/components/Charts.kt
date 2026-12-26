@@ -57,3 +57,30 @@ fun Sparkline(values: List<Double>, color: Color, modifier: Modifier = Modifier,
         drawCircle(hole, strokeWidth.toPx() * 0.7f, pts.last())
     }
 }
+
+/**
+ * One slot per day, oldest first. A day with no value stays empty, and the line joins only days that follow each other, so a gap is
+ * seen as a gap.
+ */
+@Composable
+fun DayChart(values: List<Double?>, color: Color, modifier: Modifier = Modifier, height: Dp = 96.dp) {
+    val base = look.line
+    Canvas(modifier.fillMaxWidth().height(height)) {
+        val dot = 4.dp.toPx()
+        drawLine(base, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        val present = values.filterNotNull()
+        if (present.isEmpty()) return@Canvas
+        val lo = present.min()
+        val hi = present.max()
+        val step = (size.width - dot * 2) / maxOf(values.size - 1, 1)
+        fun at(i: Int, v: Double) = Offset(
+            dot + step * i,
+            if (hi - lo < 1e-9) size.height / 2 else dot + (size.height - dot * 3) * (1 - ((v - lo) / (hi - lo)).toFloat()),
+        )
+        values.forEachIndexed { i, v ->
+            if (v == null) return@forEachIndexed
+            values.getOrNull(i + 1)?.let { next -> drawLine(color, at(i, v), at(i + 1, next), 2.dp.toPx(), StrokeCap.Round) }
+            drawCircle(color, dot, at(i, v))
+        }
+    }
+}

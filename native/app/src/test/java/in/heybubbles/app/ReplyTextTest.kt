@@ -19,4 +19,13 @@ class ReplyTextTest {
             assertEquals(it, ReplyText.plain(it))
         }
     }
+
+    @Test
+    fun linksToOwnPagesBecomeTheirWordsAndAreListed() {
+        val reply = "Ride it out.\n\n[Open the urge helper](/quit?urge=tobacco)"
+        assertEquals("Ride it out.\n\nOpen the urge helper", ReplyText.plain(reply))
+        assertEquals(listOf("Open the urge helper" to "/quit?urge=tobacco"), ReplyText.links(reply))
+        // An outside address is left as typed: nothing in a reply may open the web from a button.
+        assertEquals("[x](https://example.com)", ReplyText.plain("[x](https://example.com)"))
+    }
 }

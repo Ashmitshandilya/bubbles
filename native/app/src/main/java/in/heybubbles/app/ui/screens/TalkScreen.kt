@@ -91,6 +91,7 @@ import `in`.heybubbles.app.data.ChatEvent
 import `in`.heybubbles.app.data.Harbor
 import `in`.heybubbles.app.data.ReplyText
 import `in`.heybubbles.app.data.friendly
+import `in`.heybubbles.app.data.quitLink
 import `in`.heybubbles.app.ui.ChatBubbleIcon
 import `in`.heybubbles.app.ui.components.ButtonKind
 import `in`.heybubbles.app.ui.components.Mascot
@@ -125,8 +126,12 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
     val state: StateFlow<TalkState> = _state
     private var conversationId: String? = null
     private var lastUserText: String? = null
+    /** A question handed over from another screen, held until the latest chat is open so it lands in that chat. */
+    private var queued: String? = null
 
     init { load() }
+
+    fun ask(text: String) { if (_state.value.loading || _state.value.sending) queued = text else send(text) }
 
     fun load() = viewModelScope.launch {
         if (mode == "orbit") { _state.update { it.copy(loading = false, notice = null, msgs = emptyList()) }; return@launch }   // a Heart-to-heart starts as a blank thread of its own
@@ -136,6 +141,7 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
             _state.update { it.copy(loading = false, notice = null, msgs = latest.messages.map { m ->
                 Msg(m.id, m.role == "user", m.content, urgent = m.safetyLevel == "RED", harbor = if (m.role == "user") null else m.harbor?.shown())
             }) }
+            queued?.let { queued = null; send(it) }
         } catch (e: Exception) {
             _state.update { it.copy(loading = false, notice = e.friendly()) }
         }
@@ -183,8 +189,11 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
 }
 
 @Composable
-fun TalkScreen(api: Api, mode: String = "talk", onBack: (() -> Unit)? = null) {
+fun TalkScreen(
+    api: Api, mode: String = "talk", onBack: (() -> Unit)? = null, ask: String? = null, onAsked: () -> Unit = {}, onOpenQuit: ((String) -> Unit)? = null,
+) {
     val vm = viewModel<TalkViewModel>(key = "talk$mode${`in`.heybubbles.app.ui.LocalEpoch.current}") { TalkViewModel(api, mode) }
+    LaunchedEffect(ask) { if (ask != null) { vm.ask(ask); onAsked() } }
     if (onBack != null) androidx.activity.compose.BackHandler { onBack() }
     val s by vm.state.collectAsState()
     val list = rememberLazyListState()
@@ -220,6 +229,10 @@ fun TalkScreen(api: Api, mode: String = "talk", onBack: (() -> Unit)? = null) {
                         } else {
                             Bubble(m)
                             if (harbor != null) HelpPill { helpFor = harbor }
+                            // A reply that points at the Quit page gets it as a button.
+                            if (!m.fromUser && onOpenQuit != null) ReplyText.links(m.text).filter { quitLink(it.second) != null }.forEach { (label, path) ->
+                                PillButton(label, kind = ButtonKind.Secondary) { onOpenQuit(path) }
+                            }
                         }
                         if (m.asking.isNotEmpty()) EventAsk(m.asking, onSave = { vm.answerEvents(m.id, true) }, onSkip = { vm.answerEvents(m.id, false) })
                         if (m.consentAsk) ConsentRow(onYes = { vm.answerConsent(true) }, onNo = { vm.answerConsent(false) })
@@ -253,7 +266,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 /** Opens the phone app with the number filled in. It never dials by itself: the person presses call. */
-private fun dial(context: Context, number: String) {
+internal fun dial(context: Context, number: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {

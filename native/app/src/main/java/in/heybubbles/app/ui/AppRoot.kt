@@ -108,10 +108,13 @@ private fun Gate(api: Api, repo: Repo, session: Session) {
 private fun Home(api: Api, repo: Repo, session: Session) {
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
     var startSlug by rememberSaveable { mutableStateOf<String?>(null) }
+    var talkAsk by rememberSaveable { mutableStateOf<String?>(null) }
     var section by rememberSaveable { mutableStateOf<String?>(null) }
+    var quitPath by rememberSaveable { mutableStateOf("/quit") }
     var tour by rememberSaveable { mutableStateOf(false) }
     val tourScope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.LaunchedEffect(Unit) { repo.loadSections() }
+    val bodyMapOpen by repo.bodyMapOpen.collectAsState()
     // Entries saved while offline go out when the app opens and whenever a connection comes back.
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { repo.sync() } }
@@ -157,9 +160,27 @@ private fun Home(api: Api, repo: Repo, session: Session) {
                     section == "community" -> CommunityScreen(api, onBack = { section = null })
                     section == "body" -> `in`.heybubbles.app.ui.screens.BodyScreen(api, onBack = { section = null })
                     section == "fitness" -> `in`.heybubbles.app.ui.screens.fitness.FitnessScreen(api, onBack = { section = null })
+                    section == "mind" -> `in`.heybubbles.app.ui.screens.mind.MindScreen(
+                        api, onBack = { section = null },
+                        onTalk = { talkAsk = it; section = null; tab = Tab.Talk },
+                        onOpenMoodLog = { startSlug = "mood"; section = null; tab = Tab.Track },
+                        onOpenBody = if (bodyMapOpen) ({ section = "body" }) else null,
+                    )
+                    section == "calm" -> `in`.heybubbles.app.ui.screens.calm.CalmScreen(api, onBack = { section = null })
+                    section == "quit" -> {
+                        val (urge, slip) = `in`.heybubbles.app.data.quitLink(quitPath) ?: (null to null)
+                        `in`.heybubbles.app.ui.screens.quit.QuitScreen(
+                            api, urge = urge, slip = slip,
+                            onBack = { section = null; tourScope.launch { repo.loadSections() } },
+                            onOpenChoices = { section = "choices" },
+                        )
+                    }
+                    section == "choices" -> `in`.heybubbles.app.ui.screens.ChoicesScreen(api, onBack = { section = null }, onSignedOut = { api.signOut() })
+                    section == "wrapped" -> `in`.heybubbles.app.ui.screens.wrapped.WrappedScreen(api, onBack = { section = null })
+                    section == "winddown" -> `in`.heybubbles.app.ui.screens.calm.CalmScreen(api, onBack = { section = null }, start = "winddown")
                     else -> when (tab) {
-                    Tab.Today -> TodayScreen(api, repo, onTalk = { tab = Tab.Talk }, onOpenTracker = { startSlug = it; tab = Tab.Track }, onOpenSection = { section = it })
-                    Tab.Talk -> TalkScreen(api)
+                    Tab.Today -> TodayScreen(api, repo, onTalk = { tab = Tab.Talk }, onOpenTracker = { startSlug = it; tab = Tab.Track }, onOpenSection = { quitPath = "/quit"; section = it })
+                    Tab.Talk -> TalkScreen(api, ask = talkAsk, onAsked = { talkAsk = null }, onOpenQuit = { quitPath = it; section = "quit" })
                     Tab.Track -> TrackScreen(api, repo, startSlug, onStartUsed = { startSlug = null })
                     Tab.Me -> MeScreen(api, session, repo, onReplayTour = { tour = true })
                     }

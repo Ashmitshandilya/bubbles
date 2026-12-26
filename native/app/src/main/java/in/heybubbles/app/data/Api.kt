@@ -233,11 +233,15 @@ class Api(private val session: Session) {
 
     suspend fun weekly(): List<WeeklyItem> = json.decodeFromString<WeeklyResponse>(get("/insights/weekly")).insights.insights
 
-    /** The sections the server says this person should see (it hides Cycle for some profiles). Null if the profile isn't built yet. */
-    suspend fun visibleSections(): Set<String>? {
+    /**
+     * What the server says belongs in this person's menu: the sections (it hides Cycle for some profiles) and whether Quit is listed and
+     * under which name. Null if the profile isn't built yet.
+     */
+    suspend fun menu(): Menu? {
         val exp = json.parseToJsonElement(get("/experience")).jsonObject["experience"] as? JsonObject ?: return null
-        val sections = exp["sections"] as? JsonObject ?: return null
-        return (sections["visible"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.toSet()
+        val visible = (exp.obj("sections")?.get("visible") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.toSet()
+        val quit = exp.obj("quit")
+        return Menu(visible, quit?.bool("shown") == true, if (quit?.str("name") == "Habits") "Habits" else "Quit")
     }
 
     /** Whether the body map is shown for this profile (not for some), and which body model it uses ("female", "male" or a general one). */

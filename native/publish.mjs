@@ -79,6 +79,8 @@ console.log(`API:      ${API_URL}\nSupabase: ${supabaseUrl}\nFirebase: ${existsS
 
 // ---- build ---------------------------------------------------------------------------------------------------------
 rmSync(builtApk, { force: true });
+// The lab reader inside the app is bundled from the website's own code, so the website's packages have to be installed.
+run("npm", ["ci"], { cwd: frontend });
 const gradlew = `"${join(here, process.platform === "win32" ? "gradlew.bat" : "gradlew")}"`;
 run(gradlew, ["testDebugUnitTest", "assembleRelease", "--no-daemon", `-PBUBBLES_API_URL=${API_URL}`, `-PBUBBLES_SUPABASE_URL=${supabaseUrl}`, `-PBUBBLES_SUPABASE_KEY=${supabaseKey}`], { cwd: here, env: toolEnv });
 if (!existsSync(builtApk)) fail("Gradle did not produce app-release.apk.");
