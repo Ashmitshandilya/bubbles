@@ -213,7 +213,7 @@ private fun CheckIn(api: Api, overview: JsonObject, onSaved: () -> Unit) {
                 Chip(f.str("label").orEmpty(), face == n) { face = n; missing = false; saved = false }
             }
         }
-        MultiChips("What have you been up to? (optional)", overview.strs("activities").map { it to humanize(it) }, acts.toSet()) { acts = it.toList() }
+        MultiChips("What have you been up to? (optional)", overview.strs("activities").map { it to humanize(it) }, acts.toSet(), { acts = it.toList() })
         PillButton(if (more) "Hide stress and anxiety" else "Add stress or anxiety (optional)", kind = ButtonKind.Quiet) { more = !more }
         if (more) {
             Level("Stress today", stress) { stress = it }
