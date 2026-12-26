@@ -324,8 +324,8 @@ export function BubblesHost() {
         mood = "surprised";
         if (!wasDizzy) {
           wasDizzy = true;
-          // never over the why question: its words sit right above her head
-          if (document.querySelector<HTMLElement>(".cw")?.dataset.active !== "why") say("Whoa! Hold on to my horn.", 1800);
+          // never around the why question (the first flick from the top lands on it): its words sit right above her head
+          if (!["enter", "why"].includes(document.querySelector<HTMLElement>(".cw")?.dataset.active ?? "")) say("Whoa! Hold on to my horn.", 1800);
         }
       }
 

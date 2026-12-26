@@ -1141,6 +1141,8 @@
     transform: scale(calc(0.9 + 0.1 * var(--act)));
   }
   .cw:not([data-story="static"]) .cw-web[data-hovering] .cw-link-label { opacity: 0; }
+  /* the answer for a tapped signal takes the hint's place */
+  .cw:not([data-story="static"]) .cw-web[data-hovering] .cw-web-hint { visibility: hidden; }
   .cw:not([data-story="static"]) .cw-link-label .cw-mono { color: var(--cw-apricot); font-size: 0.62rem; }
   .cw:not([data-story="static"]) .cw-nodes { display: block; position: absolute; inset: 0; }
   .cw:not([data-story="static"]) .cw-nodes li { position: absolute; left: var(--x); top: var(--y); }
