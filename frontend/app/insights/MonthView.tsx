@@ -3,7 +3,7 @@
 // Your last 30 days as a wheel or as rows: four lanes, one mark a day. A day with nothing is drawn as a dotted gap, never zero.
 // Pick a day by touching it or with the slider, then open it to read, edit or remove its logs.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ErrorCard, Skeleton, useBubblesQuery } from "../../components/hub/HubKit";
 import { TODAY_PATH, readBundle } from "../dashboard/dashboard/bundle";
@@ -28,32 +28,32 @@ type ViewProps = { month: Month; picked: number; onPick: (i: number) => void };
 
 function Wheel({ month, picked, onPick, onOpen }: ViewProps & { onOpen: () => void }) {
   const day = month.days[picked];
+  // The marks only change with the logs, so sliding through the days redraws nothing but the outline.
+  const marks = useMemo(() => month.days.map((d, i) => {
+    const a0 = i * DEGREES + 0.7;
+    const a1 = (i + 1) * DEGREES - 0.7;
+    return LANES.map((lane, ring) => {
+      const value = d.values[lane.id];
+      const r = RINGS[ring];
+      if (value === undefined) return null;
+      if (value === null) {
+        const [x, y] = point(r + BAND / 2, (a0 + a1) / 2).split(" ");
+        return <circle key={`${d.key}-${lane.id}`} cx={x} cy={y} r="1.7" className="month-gap" />;
+      }
+      return (
+        <g key={`${d.key}-${lane.id}`} className={`lane-${lane.id}`}>
+          <path d={sector(r, r + BAND, a0, a1)} className="month-track" />
+          <path d={sector(r, r + BAND * share(value, month.top[lane.id]), a0, a1)} className="month-fill" />
+        </g>
+      );
+    });
+  }), [month]);
   return (
     <svg viewBox="0 0 320 320" className="month-wheel" role="img" aria-label="Your last 30 days as a wheel. Use the slider below to hear each day.">
       {LANES.map((lane, ring) => (
         <text key={lane.id} x="150" y={160 - RINGS[ring] - BAND / 2 + 4} textAnchor="end" className="month-name">{lane.label}</text>
       ))}
-      <g className="month-marks">
-        {month.days.map((d, i) => {
-          const a0 = i * DEGREES + 0.7;
-          const a1 = (i + 1) * DEGREES - 0.7;
-          return LANES.map((lane, ring) => {
-            const value = d.values[lane.id];
-            const r = RINGS[ring];
-            if (value === undefined) return null;
-            if (value === null) {
-              const [x, y] = point(r + BAND / 2, (a0 + a1) / 2).split(" ");
-              return <circle key={`${d.key}-${lane.id}`} cx={x} cy={y} r="1.7" className="month-gap" />;
-            }
-            return (
-              <g key={`${d.key}-${lane.id}`} className={`lane-${lane.id}`}>
-                <path d={sector(r, r + BAND, a0, a1)} className="month-track" />
-                <path d={sector(r, r + BAND * share(value, month.top[lane.id]), a0, a1)} className="month-fill" />
-              </g>
-            );
-          });
-        })}
-      </g>
+      <g>{marks}</g>
       <path d={sector(62, 153, picked * DEGREES, (picked + 1) * DEGREES)} className="month-picked" />
       {month.days.map((d, i) => (
         <path key={d.key} d={sector(62, 154, i * DEGREES, (i + 1) * DEGREES)} fill="transparent" className="month-hit" onClick={() => onPick(i)} />
@@ -111,9 +111,10 @@ export function MonthView() {
   const [picked, setPicked] = useState(MONTH_DAYS - 1);
   const [open, setOpen] = useState(false);
 
+  const month = useMemo(() => (query.status === "ready" ? buildMonth(readBundle(query.data).trackers, new Date()) : null), [query]);
+
   if (query.status === "loading") return <Skeleton className="h-[420px] rounded-3xl" />;
-  if (query.status === "error") return <ErrorCard title="Your month didn't load" message={query.message} onRetry={reload} />;
-  const month = buildMonth(readBundle(query.data).trackers, new Date());
+  if (query.status === "error" || !month) return <ErrorCard title="Your month didn't load" message={query.status === "error" ? query.message : ""} onRetry={reload} />;
   const day = month.days[picked];
   const step = (by: number) => setPicked((i) => Math.min(MONTH_DAYS - 1, Math.max(0, i + by)));
 

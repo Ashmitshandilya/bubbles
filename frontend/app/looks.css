@@ -312,10 +312,9 @@
 :root[data-appearance="dark"] :is(.month-cell, .month-cell > span, .night > span) { border-radius: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .month-marks { transform-origin: 160px 160px; animation: month-turn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .month-cell > span, .night > span { transform-origin: bottom; animation: bar-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .answer { animation: answer-in 0.24s ease-out both; }
+  /* The whole picture moves as one layer: a mark each would cost a phone far more. */
+  .month-wheel { animation: month-turn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .month-rows, .answer { animation: answer-in 0.24s ease-out both; }
 }
 @keyframes month-turn { from { opacity: 0; transform: rotate(-35deg) scale(0.92); } }
-@keyframes bar-rise { from { transform: scaleY(0); } }
 @keyframes answer-in { from { opacity: 0; transform: translateY(8px); } }
