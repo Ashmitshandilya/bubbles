@@ -55,3 +55,5 @@ jobs:
       - run: npm run deadcode
       - run: npx vitest run
       - run: npm run build
+      # The speed budget: JavaScript per page and the landing's images and models may not grow past perf-budget.json.
+      - run: npm run check:perf

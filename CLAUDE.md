@@ -63,6 +63,7 @@ cd frontend
 npm ci
 npm run lint
 npm run build
+npm run check:perf   # after build: JavaScript per page and landing images/models against perf-budget.json
 npm run dev
 ```
 
