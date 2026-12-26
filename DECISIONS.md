@@ -488,6 +488,13 @@ Entry template:
 
 ## 3. Decision log
 
+### 2026-12-26 · Inside the app: two characters, and logging in two taps
+- What:  Day is the unicorn world (candy-coloured round tiles, soft reply bubbles, soap bubbles that rise once per screen, things that bounce). Night is Night Scan (corner-marked panels, readout lettering, a scan line that crosses once, things that slide in). Controls stay where they were. A "Log today in a tap" card on Today and Track saves sleep, mood, water or a walk in two taps with Undo, replacing a trip to a form.
+- Why:   the owner asked for different vibes by day and night, more design ideas inside the app, and fewer steps.
+- Use:   everyone signed in. A day with nothing logged still reads "Not logged".
+- Where: `frontend/app/looks.css`, `app/dashboard/dashboard/CheckIn.tsx`, `app/lib/check-in.ts`, `app/health/*`.
+- Notes: CSS only, transform and opacity, each movement runs once and none under reduced motion. Urgent, caution and Safe Harbor replies keep exactly their own look. Measured on a slowed, emulated phone, not a real iPhone.
+
 ### 2026-12-25 · Android: no Markdown marks in chat replies
 - What: `ReplyText` removes heading and bold marks from Bubbles' replies and the words are drawn bold, in the normal and Safe Harbor layouts; screen readers get the plain words.
 - Why: the fixed crisis and urgent replies showed `###` and `**` in the app.

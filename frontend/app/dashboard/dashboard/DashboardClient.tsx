@@ -19,10 +19,13 @@ import { Shortcuts } from "./Shortcuts";
 import type { Shortcut } from "./shortcuts";
 import { LastUpdatedCard } from "./LastUpdatedCard";
 import { WhyToday } from "./WhyToday";
+import { CheckIn } from "./CheckIn";
 import { WrappedLine } from "./WrappedLine";
 import { pickLastUpdate } from "../../lib/data-sync";
 import { buildWeekRecap } from "./recap";
 import { TODAY_PATH, bubbleSignals, readBundle } from "./bundle";
+import { Spoken } from "../../../components/Spoken";
+import { greetingWords } from "../../lib/voice";
 import { SIGNAL_META, buildPatterns, buildTodayItems, greeting, summarizeCycle, summarizeSignal, upcomingVisits, type SignalSummary } from "./today";
 import type { IntelligenceBrief, LivingMapData, Loadable, ProfileData, SignalSlug, TrackerEntry, TrackerResponse, WeeklyInsights } from "./types";
 
@@ -256,14 +259,16 @@ export function DashboardClient() {
 
           <header className="bubbles-rise">
             <p className="pearl-eyebrow">{date}{cycle?.day ? ` · Cycle day ${cycle.day}` : ""}</p>
-            <h1 className="pearl-title">{name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}</h1>
+            <h1 className="pearl-title today-title"><Spoken words={greetingWords(greeting(now), name)} /></h1>
             {/* Two lines are held for the lede while it loads, so the cards below don't jump when it arrives. */}
-            {lede || brief.status === "loading" ? <div className="min-h-[68px]">{lede && <Lede>{lede}</Lede>}</div> : brief.status === "error" && trackers.sleep.status === "error" ? (
+            {lede || brief.status === "loading" ? <div className="min-h-[109px]">{lede && <Lede>{lede}</Lede>}</div> : brief.status === "error" && trackers.sleep.status === "error" ? (
               <Lede>Bubbles couldn&apos;t load today. Your data is safe. <button type="button" onClick={reload} className="pearl-link">Try again</button></Lede>
             ) : null}
             {notice ? <InlineNote>{notice}</InlineNote> : null}
             {checked ? <InlineNote>{checked}</InlineNote> : null}
           </header>
+
+          <CheckIn trackers={trackers} />
 
           {/* The answer on the left, the day's numbers and the logging beside it; on a phone they stack in that order. */}
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -280,7 +285,7 @@ export function DashboardClient() {
               </div>
               <div className="app-card">
                 <LogInput />
-                <QuickLog onAddWater={addWater} waterBusy={water === "saving"} status={waterStatus} cycle={showCycle} />
+                <QuickLog status={waterStatus} cycle={showCycle} />
               </div>
               <div className="app-card"><Shortcuts items={shortcuts} /></div>
               <div className="app-card">

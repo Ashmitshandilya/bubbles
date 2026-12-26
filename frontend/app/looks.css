@@ -1,0 +1,158 @@
+/* The app's two characters. Day is the pink unicorn world: round and soft, things bounce and soap bubbles rise. Night is Night Scan: squared-off
+   panels with corner marks, readouts and a scan line. The controls sit in the same places in both; only shape, light and motion change.
+   Night has some attitude, but only for everyday things: urgent, caution, error and Safe Harbor screens keep their own calm look.
+   Every movement here runs once, moves only transform and opacity, and is left out under reduced motion. */
+
+.night-words { display: none; }
+:root[data-appearance="dark"] .day-words { display: none; }
+:root[data-appearance="dark"] .night-words { display: inline; }
+
+/* ── One-tap log on Today ──────────────────────────────────────────────── */
+.checkin-title { margin-bottom: 10px; }
+.checkin-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.checkin-tiles > li { display: flex; }
+.checkin-tile { position: relative; display: flex; width: 100%; min-height: 92px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden;
+  padding: 10px 4px; border: 1px solid var(--bubbles-line); border-radius: 22px; background: var(--bubbles-white); color: var(--ink); font: inherit; cursor: pointer; }
+.checkin-tile[aria-expanded="true"] { border-color: var(--brand); }
+.checkin-tile[data-logged="false"] { border-style: dashed; }
+.checkin-icon { display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 50%; color: var(--bubbles-pink-ink);
+  background: radial-gradient(circle at 32% 28%, var(--bubbles-white) 0 14%, color-mix(in srgb, var(--bubbles-pink) 30%, transparent) 62%, color-mix(in srgb, var(--bubbles-grape) 32%, transparent)); }
+.checkin-name { font-size: 0.8125rem; font-weight: 700; }
+.checkin-value { font-size: 0.8125rem; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: center; line-height: 1.25; min-height: 2.5em; }
+.checkin-tile[data-logged="true"] .checkin-value { color: var(--ink); }
+.checkin-choices { margin-top: 12px; }
+.checkin-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.checkin-option { min-width: 56px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--bubbles-line); border-radius: 999px; background: var(--bubbles-white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.checkin-option:hover { border-color: var(--brand); }
+.checkin-option:disabled { opacity: 0.55; cursor: wait; }
+.checkin-more { display: inline-flex; min-height: 44px; align-items: center; padding: 0 6px; font-size: 0.875rem; font-weight: 600; color: var(--bubbles-pink-ink); }
+.checkin-note { margin: 10px 0 0; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
+.checkin-note .pearl-link { margin-left: 10px; min-height: 44px; }
+.checkin-note[data-tone="error"] { color: var(--bubbles-urgent); }
+
+/* ── Day: the unicorn world ────────────────────────────────────────────── */
+:root:not([data-appearance="dark"]) header[data-app-bar] ~ main :is(.app-card, .bb-card, .lp-why) { border-radius: 30px; }
+/* Each thing you log has its own candy colour. */
+:root:not([data-appearance="dark"]) .checkin-tile { --candy: var(--bubbles-grape); border-color: color-mix(in srgb, var(--candy) 30%, var(--bubbles-white)); border-radius: 26px; background: linear-gradient(var(--bubbles-white), color-mix(in srgb, var(--candy) 11%, var(--bubbles-white))); }
+:root:not([data-appearance="dark"]) .checkin-tile[data-kind="mood"] { --candy: var(--bubbles-peach); }
+:root:not([data-appearance="dark"]) .checkin-tile[data-kind="hydration"] { --candy: var(--bubbles-sky); }
+:root:not([data-appearance="dark"]) .checkin-tile[data-kind="activity"] { --candy: var(--bubbles-mint); }
+:root:not([data-appearance="dark"]) .checkin-tile[aria-expanded="true"] { border-color: var(--candy); }
+:root:not([data-appearance="dark"]) .checkin-tile .checkin-icon { color: color-mix(in srgb, var(--candy) 45%, var(--ink)); background: radial-gradient(circle at 32% 28%, var(--bubbles-white) 0 14%, color-mix(in srgb, var(--candy) 28%, var(--bubbles-white)) 55%, color-mix(in srgb, var(--candy) 55%, var(--bubbles-white))); }
+:root:not([data-appearance="dark"]) .checkin-option { background: radial-gradient(circle at 30% 22%, var(--bubbles-white) 0 16%, color-mix(in srgb, var(--bubbles-pink) 16%, var(--bubbles-white)) 70%, color-mix(in srgb, var(--bubbles-grape) 14%, var(--bubbles-white))); }
+/* A sparkle beside each page title. */
+:root:not([data-appearance="dark"]) header[data-app-bar] ~ main :is(.pearl-title, h1.text-h1)::after { content: " ✦"; font-size: 0.5em; vertical-align: super; color: var(--bubbles-pink); }
+
+/* ── Night: the scan ───────────────────────────────────────────────────── */
+/* Cut corners, each cut edged in light. Error cards are left round. */
+:root[data-appearance="dark"] header[data-app-bar] ~ main :is(.app-card, .bb-card, .lp-why):not([role="alert"]) {
+  border-radius: 2px;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  background-image: linear-gradient(225deg, transparent 12px, var(--brand) 12px 14px, transparent 14px), linear-gradient(45deg, transparent 12px, var(--brand) 12px 14px, transparent 14px);
+  background-repeat: no-repeat;
+  background-size: 20px 20px;
+  background-position: right top, left bottom;
+}
+/* Today's greeting: condensed, leaning, in capitals, with a slash under it. */
+:root[data-appearance="dark"] .today-title { font-style: italic; font-weight: 900; font-stretch: 68%; text-transform: uppercase; letter-spacing: 0; }
+:root[data-appearance="dark"] .today-title::after { content: ""; display: block; width: 64px; height: 5px; margin-top: 8px; background: var(--brand); transform: skewX(-32deg); }
+:root[data-appearance="dark"] header[data-app-bar] ~ main :is(.pearl-eyebrow, .checkin-name, .checkin-value, .pearl-bubble-value, .pearl-bubble-label) { font-family: var(--font-mono); }
+:root[data-appearance="dark"] header[data-app-bar] ~ main .pearl-eyebrow { color: var(--brand); }
+:root[data-appearance="dark"] header[data-app-bar] ~ main .pearl-section > .pearl-eyebrow { color: var(--ink); font-family: var(--font-display); }
+:root[data-appearance="dark"] :is(.checkin-tile, .checkin-option) { border-radius: 2px; }
+:root[data-appearance="dark"] .checkin-option { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+:root[data-appearance="dark"] .checkin-icon { border-radius: 0; background: none; color: var(--brand); }
+:root[data-appearance="dark"] .checkin-name { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.75rem; }
+:root[data-appearance="dark"] .checkin-value { font-size: 0.6875rem; }
+:root[data-appearance="dark"] .checkin-option { font-family: var(--font-mono); }
+/* Today's signals read as scan rings, not soap bubbles. */
+:root[data-appearance="dark"] .pearl-bubble-svg circle { fill: transparent; stroke-width: 2; }
+:root[data-appearance="dark"] .pearl-bubble-svg ellipse { display: none; }
+/* Talk: square readouts, your own words outlined. */
+:root[data-appearance="dark"] header[data-app-bar] :is(nav a[aria-current="page"]) { border-radius: 4px; }
+:root[data-appearance="dark"] ul[data-dock] { border-radius: 10px; }
+
+/* ── Talk ──────────────────────────────────────────────────────────────── */
+/* Ordinary replies only: urgent, caution and Safe Harbor wording keep exactly their own look. */
+:root:not([data-appearance="dark"]) ol[aria-label="Messages"] li.items-start > div > [data-private] { border: 1px solid var(--bubbles-line); border-radius: 24px 24px 24px 8px; background: var(--bubbles-white); padding: 14px 18px; }
+:root:not([data-appearance="dark"]) ol[aria-label="Messages"] li.self-end > p { background: linear-gradient(140deg, var(--bubbles-lilac), color-mix(in srgb, var(--bubbles-grape) 16%, var(--bubbles-white))); border-radius: 24px 24px 8px 24px; }
+:root[data-appearance="dark"] ol[aria-label="Messages"] li.items-start > div > [data-private] { border-left: 2px solid var(--brand); padding: 4px 0 4px 14px; }
+:root[data-appearance="dark"] ol[aria-label="Messages"] li.self-end > p { border: 1px solid var(--brand); border-radius: 8px 8px 2px 8px; background: transparent; }
+:root:not([data-appearance="dark"]) .pearl-suggest { border: 1px solid var(--bubbles-line-strong); border-radius: 999px; background: var(--bubbles-white); padding: 8px 14px; }
+:root[data-appearance="dark"] .pearl-suggest { border: 1px solid var(--bubbles-line-strong); border-radius: 6px; padding: 8px 14px; }
+:root:not([data-appearance="dark"]) #bubbles-message ~ button:not(:disabled) { background: linear-gradient(140deg, var(--bubbles-pink-ink), var(--bubbles-grape)); color: var(--color-text-on-brand); }
+:root[data-appearance="dark"] form > div:has(> #bubbles-message), :root[data-appearance="dark"] #bubbles-message ~ button { border-radius: 8px; }
+
+/* ── Sub-pages and tracker tiles ───────────────────────────────────────── */
+/* The pill is drawn behind the tab, so nothing moves when the look changes. */
+:root:not([data-appearance="dark"]) nav[aria-label$=" pages"] a[aria-current="page"] { position: relative; isolation: isolate; border-color: transparent; color: var(--bubbles-pink-ink); }
+:root:not([data-appearance="dark"]) nav[aria-label$=" pages"] a[aria-current="page"]::before { content: ""; position: absolute; inset: 6px -10px; z-index: -1; border-radius: 999px; background: color-mix(in srgb, var(--bubbles-pink) 18%, transparent); }
+:root[data-appearance="dark"] nav[aria-label$=" pages"] a[aria-current="page"] { border-color: var(--brand); color: var(--brand); }
+:root:not([data-appearance="dark"]) .bb-card > span[aria-hidden="true"].rounded-full { background-image: radial-gradient(circle at 32% 28%, var(--bubbles-white) 0 12%, transparent 48%); }
+:root[data-appearance="dark"] .bb-card > span[aria-hidden="true"].rounded-full { border: 1px solid currentColor; border-radius: 6px; background-color: transparent; }
+:root[data-appearance="dark"] header[data-app-bar] ~ main .bb-card :is(a, button).rounded-full { border-radius: 6px; }
+
+/* ── Movement ──────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  /* What was already entering a screen now enters each world's own way: day bounces up, night slides in like a readout. */
+  :root:not([data-appearance="dark"]) :is(header[data-app-bar] ~ main, ol[aria-label="Messages"]) :is(.bubbles-rise, .bubbles-stagger > *) { animation-name: day-rise; animation-duration: 0.42s; }
+  :root[data-appearance="dark"] :is(header[data-app-bar] ~ main, ol[aria-label="Messages"]) :is(.bubbles-rise, .bubbles-stagger > *) { animation-name: night-in; animation-duration: 0.22s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+
+  /* Once per screen: soap bubbles lift from the bottom by day, a scan line crosses by night. It sits over the page and takes no taps. */
+  :root header[data-app-bar]::after { content: ""; position: fixed; right: 0; left: 0; pointer-events: none; }
+  :root:not([data-appearance="dark"]) header[data-app-bar]::after {
+    bottom: 0; height: 220px;
+    background:
+      radial-gradient(circle 17px at 9% 72%, transparent 70%, color-mix(in srgb, var(--bubbles-pink) 70%, transparent) 92%, transparent),
+      radial-gradient(circle 9px at 24% 40%, transparent 60%, color-mix(in srgb, var(--bubbles-grape) 70%, transparent) 90%, transparent),
+      radial-gradient(circle 25px at 43% 84%, transparent 74%, color-mix(in srgb, var(--bubbles-sky) 70%, transparent) 93%, transparent),
+      radial-gradient(circle 12px at 61% 30%, transparent 62%, color-mix(in srgb, var(--bubbles-pink) 70%, transparent) 91%, transparent),
+      radial-gradient(circle 21px at 77% 66%, transparent 72%, color-mix(in srgb, var(--bubbles-grape) 70%, transparent) 93%, transparent),
+      radial-gradient(circle 10px at 92% 44%, transparent 60%, color-mix(in srgb, var(--bubbles-pink) 70%, transparent) 90%, transparent);
+    animation: day-bubbles 1.1s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+  }
+  :root[data-appearance="dark"] header[data-app-bar]::after {
+    top: 0; height: 110px;
+    border-bottom: 1px solid var(--brand);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--brand) 16%, transparent));
+    animation: night-sweep 0.7s cubic-bezier(0.4, 0, 0.6, 1) both;
+  }
+
+  /* The place you are: day's pill swells, night's underline draws. */
+  :root:not([data-appearance="dark"]) :is(ul[data-dock], header[data-app-bar] nav) a[aria-current="page"] { animation: day-swell 0.4s cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+  :root[data-appearance="dark"] :is(ul[data-dock], header[data-app-bar] nav) a[aria-current="page"] { position: relative; }
+  :root[data-appearance="dark"] :is(ul[data-dock], header[data-app-bar] nav) a[aria-current="page"]::after { content: ""; position: absolute; right: 18%; bottom: 2px; left: 18%; height: 2px; background: var(--brand); animation: night-draw 0.22s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+  /* Choices arrive: bubbles pop in one by one; scan keys slide in. */
+  :root:not([data-appearance="dark"]) .checkin-option { animation: day-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  :root[data-appearance="dark"] .checkin-option { animation: night-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  :root[data-appearance="dark"] .today-title::after { animation: night-slash 0.24s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .checkin-option:nth-child(2) { animation-delay: 30ms; }
+  .checkin-option:nth-child(3) { animation-delay: 60ms; }
+  .checkin-option:nth-child(4) { animation-delay: 90ms; }
+  .checkin-option:nth-child(5) { animation-delay: 120ms; }
+
+  /* Saved: the tile wobbles like jelly and throws sparkles by day; a bar scans across it by night. */
+  :root:not([data-appearance="dark"]) .checkin-tile[data-fresh="true"] { animation: day-jelly 0.44s ease-out both; }
+  .checkin-tile[data-fresh="true"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+  :root:not([data-appearance="dark"]) .checkin-tile[data-fresh="true"]::after {
+    background:
+      radial-gradient(circle 4px at 18% 22%, var(--bubbles-pink) 60%, transparent), radial-gradient(circle 3px at 82% 18%, var(--bubbles-grape) 60%, transparent),
+      radial-gradient(circle 3px at 12% 72%, var(--bubbles-sky) 60%, transparent), radial-gradient(circle 5px at 86% 70%, var(--bubbles-pink) 60%, transparent),
+      radial-gradient(circle 3px at 50% 8%, var(--bubbles-pink) 60%, transparent);
+    animation: day-sparkle 0.7s ease-out both;
+  }
+  :root[data-appearance="dark"] .checkin-tile[data-fresh="true"]::after { border-right: 2px solid var(--brand); background: linear-gradient(90deg, transparent 40%, color-mix(in srgb, var(--brand) 30%, transparent)); animation: night-across 0.6s ease-in-out both; }
+}
+
+@keyframes day-rise { from { opacity: 0; transform: translateY(22px) scale(0.96); } 68% { opacity: 1; transform: translateY(-3px) scale(1.005); } to { opacity: 1; transform: none; } }
+@keyframes night-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes day-bubbles { 0% { opacity: 0; transform: translateY(70px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-190px); visibility: hidden; } }
+@keyframes night-sweep { 0% { opacity: 1; transform: translateY(-110px); } 80% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(100vh); visibility: hidden; } }
+@keyframes day-swell { from { transform: scale(0.82); } to { transform: none; } }
+@keyframes night-slash { from { transform: skewX(-32deg) scaleX(0); } to { transform: skewX(-32deg); } }
+@keyframes night-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes day-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes day-jelly { 0% { transform: scale(1); } 30% { transform: scale(1.07, 0.94); } 60% { transform: scale(0.97, 1.04); } 85% { transform: scale(1.01, 0.99); } 100% { transform: none; } }
+@keyframes day-sparkle { from { opacity: 1; transform: scale(0.6); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes night-across { from { transform: translateX(-100%); } to { transform: translateX(100%); visibility: hidden; } }

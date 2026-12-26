@@ -174,7 +174,7 @@ export function toneFor(signal: string): Tone {
 /* ── Small UI ───────────────────────────────────────────── */
 
 // The landing page's card (.lp-card): a soft raised surface. For forms and truly separate things.
-export const CARD = "rounded-[26px] border border-line bg-surface shadow-md";
+export const CARD = "bb-card rounded-[26px] border border-line bg-surface shadow-md";
 // An unboxed group: a gradient hairline above and room around it (.bb-section, globals.css). Use for sections of a page; keep CARD for forms
 // and truly separate things.
 export const SECTION = "bb-section py-6";

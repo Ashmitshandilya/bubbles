@@ -98,28 +98,21 @@ export function MoreFold({ title, hint, children }: { title: string; hint?: stri
 // ── Quick log ──────────────────────────────────────────────────────────────
 // Chips open the tracker with its log sheet already open (`?log=1`). Cycle has no such flag, so it opens the page.
 
-const QUICK_LOG: Array<{ slug: SignalSlug | "symptom"; label: string; href: string; icon: keyof typeof ICONS }> = [
-  { slug: "cycle", label: "Period", href: SIGNAL_META.cycle.log, icon: "cycle" },
-  { slug: "symptom", label: "Symptom", href: "/symptoms?log=1", icon: "symptom" },
-  { slug: "sleep", label: "Sleep", href: SIGNAL_META.sleep.log, icon: "sleep" },
-  { slug: "mood", label: "Mood", href: SIGNAL_META.mood.log, icon: "mood" },
-  { slug: "activity", label: "Movement", href: SIGNAL_META.activity.log, icon: "activity" },
-  { slug: "hydration", label: "+250 ml water", href: SIGNAL_META.hydration.log, icon: "hydration" },
-  { slug: "nutrition", label: "Meal", href: SIGNAL_META.nutrition.log, icon: "nutrition" },
+const QUICK_LOG: Array<{ slug: SignalSlug | "symptom"; label: string; href: string }> = [
+  { slug: "cycle", label: "Period", href: SIGNAL_META.cycle.log },
+  { slug: "symptom", label: "Symptom", href: "/symptoms?log=1" },
+  { slug: "nutrition", label: "Meal", href: SIGNAL_META.nutrition.log },
 ];
 
-export function QuickLog({ onAddWater, waterBusy, status, cycle = true }: { onAddWater: () => void; waterBusy: boolean; status: { text: string; tone: "ok" | "error" } | null; cycle?: boolean }) {
+/** What a single tap can't carry: these open their page with the form already up. Sleep, mood, water and walks are in CheckIn. */
+export function QuickLog({ status, cycle = true }: { status: { text: string; tone: "ok" | "error" } | null; cycle?: boolean }) {
   return (
     <section aria-labelledby="today-quick-log" className="pearl-section">
-      <h2 id="today-quick-log" className="pearl-eyebrow">Log in a tap</h2>
+      <h2 id="today-quick-log" className="pearl-eyebrow">Log something else</h2>
       <ul className="pearl-chips" style={{ listStyle: "none", padding: 0 }}>
         {QUICK_LOG.filter((entry) => cycle || entry.slug !== "cycle").map((entry) => (
           <li key={entry.slug}>
-            {entry.slug === "hydration" ? (
-              <button type="button" onClick={onAddWater} disabled={waterBusy} className="pearl-chip" style={{ opacity: waterBusy ? 0.6 : 1 }}>{entry.label}</button>
-            ) : (
-              <Link href={entry.href} className="pearl-chip" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>{entry.label}</Link>
-            )}
+            <Link href={entry.href} className="pearl-chip" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>{entry.label}</Link>
           </li>
         ))}
       </ul>
