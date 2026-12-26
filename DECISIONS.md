@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-27 · One colour source for the website and the Android app
+- What:  `design/tokens.json` holds every colour of the Android look, day and night, and says which variable of `frontend/app/tokens.css` each one is. `scripts/tokens.mjs` writes the Android looks (`native/.../ui/theme/Looks.kt`) from it and, with `--check`, fails when a linked colour differs from the website, an Android-only colour has no written reason, a colour drops below its contrast (text 4.5, drawn shapes 3, on bg, surface and raised) or `Looks.kt` was edited by hand. It runs in both CI jobs.
+- Why:   the owner's research brief (top item: one token system, web and Compose, with a check in CI). The Android colours were copied by hand and could drift without anyone seeing.
+- Use:   change a colour in `design/tokens.json`, run `node scripts/tokens.mjs`, and the check tells you if the website disagrees.
+- Where: `design/tokens.json`, `scripts/tokens.mjs`, `scripts/tokens.test.mjs`, `native/app/src/main/java/in/heybubbles/app/ui/theme/{Color.kt,Looks.kt}`, `.github/workflows/{ci,native}.yml`.
+- Notes: no colour changed: `Looks.kt` has exactly the values `Color.kt` had. 26 of 42 colours match the website; the rest are Android's own and say why. Four day colours differ from the website on purpose and are the owner's call to unify: accent (#BE1D62 vs #D6246F, which reads only 4.39:1 on Android's raised fill), urgent (#B81F30 vs #C42B3B), violet and peach. `tokens.css` stays hand-written; the script only reads it.
+
 ### 2026-12-26 · Android 4.0: five places, today's lanes, Days and two widgets (PR #170)
 - What:  the app has the website's five places (Today, Days, Tell, Spaces, Me) with Tell raised in the middle. Today leads with the answer, one next thing, lanes that log in a tap and the last 7 days. Tell has the logging tray, and what chat saved shows as chips with Undo. Days draws the last 30 days as a wheel or rows. Two home-screen widgets: log in a tap, and today. Version 4.0.0 (versionCode 14).
 - Why:   the owner's Bubbles 4.0 brief (`docs/bubbles-4/` on branch claude/project-thread-455bmb).
