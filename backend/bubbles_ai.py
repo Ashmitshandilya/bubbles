@@ -5,7 +5,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, Field, field_validator
 
 import admin_settings
-from ai_provider import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT, reply_stream, ProviderError, ProviderResult, _extract_json, call_fallback, call_timeout, reply_budget
+from ai_provider import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT, reply_stream, ProviderError, ProviderResult, _extract_json, ai_slot, call_fallback, call_timeout, is_resting, note_outcome, reply_budget
 
 
 # ============================================================
@@ -184,8 +184,11 @@ def _call_gemini(
     import time
     started = time.perf_counter()
     try:
-        return _call_gemini_inner(message, system_instruction)
+        answer = _call_gemini_inner(message, system_instruction)
+        note_outcome("Gemini")
+        return answer
     except Exception as error:
+        note_outcome("Gemini", error)
         try:
             from ai_telemetry import classify_error, outcome_for, record
             category = classify_error(error)
@@ -353,9 +356,14 @@ def ask_bubbles(
     safety_context: str = "",
     conversation_context: str = "",
 ) -> BubblesAIResponse:
-    # One deadline for the whole reply: Gemini and every fallback share it, and a spent budget ends in the degraded reply.
-    with reply_budget():
-        result = _ask_bubbles(message, memory_context, evidence_context, safety_context, conversation_context)
+    with ai_slot() as free:
+        if not free:
+            import time
+            _record_reply("degraded", time.perf_counter())
+            return _degraded()
+        # One deadline for the whole reply: Gemini and every fallback share it, and a spent budget ends in the degraded reply.
+        with reply_budget():
+            result = _ask_bubbles(message, memory_context, evidence_context, safety_context, conversation_context)
     live = reply_stream.get()
     if live is not None and live.active and not is_degraded(result):
         live.end()   # the answer parsed as a whole: the last, unfinished sentence may go out
@@ -406,7 +414,7 @@ def _ask_bubbles(
     started = time.perf_counter()
     gemini_tried = False
 
-    if not admin_settings.is_paused("Gemini"):   # an administrator can pause a provider; nothing else about the chain changes
+    if not admin_settings.is_paused("Gemini") and not is_resting("Gemini"):   # paused by an administrator, or failing just now
         gemini_tried = True
         try:
 
@@ -458,12 +466,11 @@ def _ask_bubbles(
             context={"fallback_action": "returning_degraded_response"},
         )
         _record_reply("degraded", started)
+        return _degraded()
 
-        return BubblesAIResponse(
-            response=DEGRADED_RESPONSE_TEXT,
-            sentiment="neutral",
-            health_events=[],
-        )
+
+def _degraded() -> BubblesAIResponse:
+    return BubblesAIResponse(response=DEGRADED_RESPONSE_TEXT, sentiment="neutral", health_events=[])
 
 
 def _record_reply(outcome: str, started: float, *, provider: str | None = None, model: str | None = None, attempts: int | None = None) -> None:

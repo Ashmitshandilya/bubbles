@@ -12,7 +12,7 @@ import time
 from typing import Any, Callable, TypeVar
 
 import admin_settings
-from ai_provider import MAX_OUTPUT_TOKENS, ProviderError, call_fallback, call_timeout, reply_budget
+from ai_provider import MAX_OUTPUT_TOKENS, ProviderError, ai_slot, call_fallback, call_timeout, is_resting, note_outcome, reply_budget
 
 T = TypeVar("T")
 
@@ -57,16 +57,25 @@ def _gemini_text(system_instruction: str, message: str) -> str:
 
 
 def ask_json(system_instruction: str, message: str, validate: Callable[[Any], T]) -> T | None:
-    """The validated answer, or None when no provider gave a usable one."""
-    with reply_budget():
-        if not admin_settings.is_paused("Gemini"):
+    """The validated answer, or None when no provider gave a usable one (or too many people are waiting on one)."""
+    with ai_slot() as free:
+        if not free:
+            return None
+        with reply_budget():
+            if not admin_settings.is_paused("Gemini") and not is_resting("Gemini"):
+                try:
+                    try:
+                        text = _gemini_text(system_instruction, message)
+                    except Exception as error:
+                        note_outcome("Gemini", error)
+                        raise
+                    note_outcome("Gemini")
+                    return validate(json.loads(text))
+                except Exception as error:  # noqa: BLE001
+                    _log("gemini", error)
             try:
-                return validate(json.loads(_gemini_text(system_instruction, message)))
+                result = call_fallback(system_instruction=system_instruction, user_message=message, health_data=True, first_position=2)
+                return validate(json.loads(result.content))
             except Exception as error:  # noqa: BLE001
-                _log("gemini", error)
-        try:
-            result = call_fallback(system_instruction=system_instruction, user_message=message, health_data=True, first_position=2)
-            return validate(json.loads(result.content))
-        except Exception as error:  # noqa: BLE001
-            _log("fallback", error)
+                _log("fallback", error)
     return None

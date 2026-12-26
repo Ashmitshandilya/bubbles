@@ -1,5 +1,6 @@
 import json
 import os
+import threading
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -9,6 +10,7 @@ from typing import Any
 import requests
 
 import admin_settings
+from ai_telemetry import classify_error
 
 
 # ============================================================
@@ -97,6 +99,79 @@ def call_timeout(cap: float = REQUEST_TIMEOUT) -> float:
 
 
 # ============================================================
+# MANY PEOPLE AT ONCE
+# ============================================================
+
+# How many replies may wait on a model at the same time. Waiting holds a server thread, so without a cap a burst of chats would hold
+# them all and nothing else (logging, Today, the urgent copy) would be answered. Past the cap a chat gets the same honest "I can't
+# reach my AI helper" reply as when every provider is down.
+AI_MAX_CONCURRENT = max(1, int(os.getenv("AI_MAX_CONCURRENT", "32")))
+AI_SLOT_WAIT_S = 3.0
+_slots = threading.BoundedSemaphore(AI_MAX_CONCURRENT)
+
+
+@contextmanager
+def ai_slot():
+    """Yields True when a model call may start now, False when too many are already waiting on one."""
+    got = _slots.acquire(timeout=AI_SLOT_WAIT_S)
+    try:
+        yield got
+    finally:
+        if got:
+            _slots.release()
+
+
+# A provider that is out of quota or failing is left alone for a while, so that each message does not spend seconds asking it again.
+REST_SECONDS = 60
+REST_MAX_SECONDS = 3600
+REST_AFTER_FAILURES = 3
+_rest_until: dict[str, float] = {}
+_failures: dict[str, int] = {}
+_rest_lock = threading.Lock()
+
+
+def is_resting(provider: str) -> bool:
+    return _rest_until.get(provider, 0.0) > time.monotonic()
+
+
+def note_outcome(provider: str, error: BaseException | None = None) -> None:
+    """Call after every real attempt. A "too many requests" answer rests the provider at once (for as long as it asked, up to an hour);
+    other failures rest it after three in a row. An answer we could not use is not an outage."""
+    category = classify_error(error) if error is not None else None
+    if category in {"invalid_json", "budget_spent", "not_configured"}:
+        return
+    with _rest_lock:
+        if category is None:
+            _failures.pop(provider, None)
+            _rest_until.pop(provider, None)
+            return
+        _failures[provider] = _failures.get(provider, 0) + 1
+        if category == "rate_limited":
+            seconds = getattr(error, "retry_after", None) or REST_SECONDS
+        elif _failures[provider] >= REST_AFTER_FAILURES:
+            seconds = REST_SECONDS
+        else:
+            return
+        _rest_until[provider] = time.monotonic() + min(seconds, REST_MAX_SECONDS)
+
+
+def reset_resting() -> None:
+    with _rest_lock:
+        _rest_until.clear()
+        _failures.clear()
+
+
+def _http_error(provider: str, response: Any, body_chars: int) -> ProviderError:
+    """The error for an HTTP failure, carrying the provider's Retry-After (seconds) when it sent one."""
+    error = ProviderError(f"{provider}: HTTP {response.status_code}: {response.text[:body_chars]}")
+    try:
+        error.retry_after = float(response.headers.get("retry-after"))
+    except (AttributeError, TypeError, ValueError):
+        error.retry_after = None
+    return error
+
+
+# ============================================================
 # HELPERS
 # ============================================================
 
@@ -176,7 +251,7 @@ def _stream_openai_compatible(provider: str, url: str, api_key: str, model: str,
             response = _SESSION.post(url, headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, json=body,
                                      timeout=call_timeout(), stream=True)
         if response.status_code >= 400:
-            raise ProviderError(f"{provider}: HTTP {response.status_code}: {response.text[:300]}")
+            raise _http_error(provider, response, 300)
         parts: list[str] = []
         usage: dict[str, Any] | None = None
         # Provider streams are UTF-8. requests guesses ISO-8859-1 for a text/event-stream with no charset, which turned every
@@ -286,9 +361,9 @@ def _post_openai_compatible(
                     json=payload,
                     timeout=call_timeout(),
                 )
-            if response.status_code == 429 or response.status_code >= 500:
+            if response.status_code >= 500:
                 raise ProviderError(f"HTTP {response.status_code}")
-            break
+            break   # including 429: asking again at once cannot help, the next provider can
         except requests.exceptions.Timeout as error:
             last_error = error
             response = None
@@ -309,8 +384,7 @@ def _post_openai_compatible(
         raise ProviderError(f"{provider}: no response received") from last_error
 
     if response.status_code >= 400:
-        body = response.text[:1000]
-        raise ProviderError(f"{provider}: HTTP {response.status_code}: {body}")
+        raise _http_error(provider, response, 1000)
 
     try:
         data = response.json()
@@ -822,8 +896,8 @@ def provider_pool(*, health_data: bool) -> list[tuple[str, Any]]:
     providers = list(AUTHENTICATED_PROVIDERS)
     if ALLOW_KEYLESS_AI and (not health_data or ALLOW_KEYLESS_HEALTH_DATA):
         providers.extend(KEYLESS_PROVIDERS)
-    # After the policy gate: an administrator's pause can only remove a provider, never add or reorder one (admin_settings).
-    return [(name, fn) for name, fn in providers if not admin_settings.is_paused(name)]
+    # After the policy gate: an administrator's pause, or a rest after failures, can only remove a provider, never add or reorder one.
+    return [(name, fn) for name, fn in providers if not admin_settings.is_paused(name) and not is_resting(name)]
 
 
 # ============================================================
@@ -855,6 +929,7 @@ def call_fallback(
                 system_instruction=system_instruction,
                 user_message=user_message,
             )
+            note_outcome(provider_name)
             if accept is not None:
                 accept(result)   # raises when this provider's answer is not usable: the next one is tried
 
@@ -887,6 +962,7 @@ def call_fallback(
                 f"{provider_name}: {message}"
             )
 
+            note_outcome(provider_name, error)
             from logging_util import logger
             logger.error(
                 component="AI_PROVIDER",

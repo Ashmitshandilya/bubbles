@@ -538,7 +538,7 @@ function ApiProviderOwn({ children }: { children: ReactNode }) {
     });
   }, [uid]);
 
-  // Live: while the app is open and visible it asks again every minute, and at once when it is seen again after a while or the
+  // Live: while the app is open and visible it asks again every few minutes, and at once when it is seen again after a while or the
   // network returns, so a change made on another device (or in the other app) appears without a reload.
   useEffect(() => {
     if (!uid || typeof document === "undefined") return;

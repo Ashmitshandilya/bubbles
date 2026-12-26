@@ -13,6 +13,7 @@ from typing import Any
 import air_weather
 import association_insights as ai
 import mind_checkins as Mind
+import parallel
 import pattern_notices
 import rag_links
 import sleep_engine as S
@@ -278,8 +279,9 @@ def chat_block(db: Any, uid: str, tz_offset_minutes: int | None = None) -> str:
         with _lock:
             start = uid not in _running
             _running.add(uid)
-        if start:
-            threading.Thread(target=_bg, args=(db, uid, tz_offset_minutes), daemon=True).start()
+        if start and not parallel.later(_bg, db, uid, tz_offset_minutes):
+            with _lock:
+                _running.discard(uid)
         return ""
     lines = ai.chat_lines(result)
     if not lines:

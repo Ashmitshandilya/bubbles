@@ -36,6 +36,7 @@ import inspector_loop
 import mind_checkins as Mind
 import open_threads
 import orbit_knowledge
+import parallel
 import ops_telemetry
 import pattern_notices
 import prediction_api
@@ -657,8 +658,9 @@ def today(db: Any, uid: str, tz: int | None = None, *, now: datetime | None = No
             with _lock:
                 start = uid not in _running
                 _running.add(uid)
-            if start:
-                threading.Thread(target=_background, args=(db, uid, tz), daemon=True).start()
+            if start and not parallel.later(_background, db, uid, tz):
+                with _lock:
+                    _running.discard(uid)
         return {"enabled": True, "items": read(db, uid, day, run)}
     except Exception:  # noqa: BLE001 - if the inspector fails for a person they see no inbox, never a half-written one
         ops_telemetry.record("error", category="inspector", component="inspector", severity="warning")

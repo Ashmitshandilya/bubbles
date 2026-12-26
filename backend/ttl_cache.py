@@ -84,12 +84,13 @@ class TTLCache:
                 flight.done.set()   # whatever happened above, nobody keeps waiting
 
     def _evict(self) -> None:
+        """Over the limit: drop what has expired, then the oldest, down to 90%, so the next full scan is many inserts away."""
         if len(self._data) <= self.max_entries:
             return
         now = self._clock()
         for k in [k for k, (exp, _) in self._data.items() if exp <= now]:
             self._data.pop(k, None)
-        while len(self._data) > self.max_entries:
+        while len(self._data) > self.max_entries - self.max_entries // 10:
             self._data.pop(next(iter(self._data)))
 
     def peek(self, key: Any) -> Any:

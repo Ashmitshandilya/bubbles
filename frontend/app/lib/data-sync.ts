@@ -130,8 +130,11 @@ export function listenForChanges(uid: string | null, onChange: (update: LastUpda
   return () => channel.close();
 }
 
-/** How often an open screen quietly asks again, so a change made on another device appears without a reload. */
-export const LIVE_REFRESH_MS = 60_000;
+/**
+ * How often an open screen quietly asks again, so a change made on another device appears without a reload (coming back to the tab
+ * refreshes at once). Every open screen does this, so it is most of the server's load when many people are on: minutes, not seconds.
+ */
+export const LIVE_REFRESH_MS = 5 * 60_000;
 /** A tab that was hidden at least this long refreshes the moment it is seen again. */
 const RESUME_REFRESH_AFTER_MS = 10_000;
 
