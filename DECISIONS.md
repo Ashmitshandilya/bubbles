@@ -7,6 +7,12 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-27 · Day landing: no dark box behind the cycle copy, and phase cards on the right day
+- What:  (1) with "reduce transparency" on (Windows: Transparency effects off), the day story's cycle chapter drew a solid dark box behind its copy on a wide screen, where the copy normally stands on the sky; that fallback now applies only on a phone, where the copy has a panel. (2) The phase cards changed about a day early (Luteal, "Days 17 to 28", faded in on day 16 while the counter still showed ovulation colours); each card now shows for exactly the days its label names (`cycleDayStart` in `story/feel.ts`, held to the counter by `story/cycle-days.test.ts`).
+- Why:   the owner saw the box and the half-faded Luteal text on the live day landing.
+- Where: `frontend/app/landing/day/{day.css,DayStory.tsx,story/feel.ts,story/CycleDay.tsx,story/cycle-days.test.ts}`.
+- Notes: night story untouched; no new motion, only opacity and transform as before. No wording changed.
+
 ### 2026-12-27 · A speed budget in CI
 - What:  after the production build, `npm run check:perf` (`frontend/scripts/perf-budget.mjs`) measures the JavaScript each page makes a phone download before it runs (gzip, its own entry plus every layout above it) and the size of the landing's images and 3D models, and fails when one grows past `frontend/perf-budget.json`: the recorded size plus 5 kB or 3%, whichever is larger; a new page may be up to 250 kB.
 - Why:   the owner's research brief (Top 10 #5, Top 15 #14: a performance budget in CI) and the rule of no lag on cheap Android phones. Until now a page could double in weight and every check stayed green.
