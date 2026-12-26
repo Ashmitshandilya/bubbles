@@ -1,0 +1,167 @@
+"use client";
+
+// Today's lanes: one line each for what a day is made of, showing what is logged or "Not logged", and logging it in place:
+// open a lane, tap a value, done. Meals and the cycle need a form, so their lanes open it. The same card stands on Track.
+// Its look differs between day (soap bubbles) and night (scan rows); see app/looks.css.
+
+import Link from "next/link";
+import { useState } from "react";
+import { useApi } from "../../../components/Providers";
+import { CHECKS, todayValue, type CheckKind } from "../../lib/check-in";
+import { savedWords, type Words } from "../../lib/voice";
+import { Spoken } from "../../../components/Spoken";
+import { todayISO } from "../../../components/tracking/data";
+import { Icon } from "./Icon";
+import { readTracker } from "./today";
+import type { Loadable, TrackerResponse } from "./types";
+import { useBubblesQuery, type Query } from "../../../components/hub/HubKit";
+
+const ORDER: CheckKind[] = ["sleep", "mood", "hydration", "activity"];
+
+const same = (text: string): Words => ({ day: text, night: text });
+
+const asTracker = (query: Query<unknown>): Loadable<TrackerResponse> => (query.status === "ready" ? { status: "ready", data: readTracker(query.data) } : query);
+
+/** The same card where today's entries aren't already loaded (Track), so it reads them itself. */
+export function OwnCheckIn() {
+  const [sleep] = useBubblesQuery<unknown>("/health/sleep?days=30");
+  const [mood] = useBubblesQuery<unknown>("/health/mood?days=30");
+  const [hydration] = useBubblesQuery<unknown>("/health/hydration?days=30");
+  const [activity] = useBubblesQuery<unknown>("/health/activity?days=30");
+  return <CheckIn trackers={{ sleep: asTracker(sleep), mood: asTracker(mood), hydration: asTracker(hydration), activity: asTracker(activity) }} />;
+}
+
+type Note =
+  | { tone: "ok"; words: Words; kind: CheckKind; undo?: string }
+  | { tone: "error"; words: Words }
+  | null;
+
+/** Saving and undoing one quick log: the lanes here and Talk's tray share it. */
+export function useCheckSave() {
+  const { fetchBubbles } = useApi();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<Note>(null);
+
+  async function save(kind: CheckKind, index: number): Promise<boolean> {
+    const check = CHECKS[kind];
+    const choice = check.choices[index];
+    setBusy(true);
+    setNote(null);
+    try {
+      const response = await fetchBubbles(check.path, { method: "POST", body: JSON.stringify(choice.body(todayISO(new Date()))) });
+      if (!response.ok) throw new Error(`save failed with ${response.status}`);
+      const payload = (await response.json()) as { status?: string; entry?: { id?: string } };
+      const waiting = payload.status === "queued";
+      setNote({ tone: "ok", kind, words: waiting ? same(`Kept on this phone: ${choice.said}. It sends when you're back online.`) : savedWords(kind, choice.said), undo: payload.entry?.id });
+      return true;
+    } catch {
+      setNote({ tone: "error", words: same("That didn't save. Please try again.") });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function undo(kind: CheckKind, id: string) {
+    setBusy(true);
+    try {
+      const response = await fetchBubbles(`${CHECKS[kind].path}/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error(`undo failed with ${response.status}`);
+      setNote({ tone: "ok", kind, words: same("Removed.") });
+    } catch {
+      setNote({ tone: "error", words: same("That couldn't be removed. You can delete it on its page.") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { busy, note, setNote, save, undo };
+}
+
+type CheckSave = ReturnType<typeof useCheckSave>;
+
+/** The values to tap for one kind. A second night's sleep would add to the first, so a logged night is changed on its page instead. */
+export function CheckChoices({ kind, done, check, onSaved }: { kind: CheckKind; done: boolean; check: CheckSave; onSaved: () => void }) {
+  const blocked = kind === "sleep" && done;
+  return (
+    <div id="check-in-choices" className="checkin-choices">
+      <p className="m-0 text-body-sm font-semibold text-ink">{blocked ? "Last night is already logged." : CHECKS[kind].question}</p>
+      <div className="checkin-options" role="group" aria-label={CHECKS[kind].question}>
+        {!blocked && CHECKS[kind].choices.map((choice, i) => (
+          <button key={choice.label} type="button" className="checkin-option bubbles-press" disabled={check.busy} onClick={async () => { if (await check.save(kind, i)) onSaved(); }}>{choice.label}</button>
+        ))}
+        <Link href={CHECKS[kind].more} className="checkin-more">{blocked ? "Change it" : "More detail"}</Link>
+      </div>
+    </div>
+  );
+}
+
+export function CheckStatus({ check }: { check: CheckSave }) {
+  const { note } = check;
+  return (
+    <p role="status" className="checkin-note empty:hidden" data-tone={note?.tone}>
+      {note && (
+        <>
+          <Spoken words={note.words} />
+          {note.tone === "ok" && note.undo && <button type="button" className="pearl-link" disabled={check.busy} onClick={() => check.undo(note.kind, note.undo!)}>Undo</button>}
+        </>
+      )}
+    </p>
+  );
+}
+
+/** A lane that opens its page's form instead of logging here (meals, cycle). `value` null = nothing to show yet. */
+export interface LinkLane { kind: "nutrition" | "cycle"; label: string; href: string; action: string; value: string | null; state: "loading" | "error" | "ready" }
+
+export function CheckIn({ trackers, links = [], title = "Log today in a tap" }: { trackers: Record<CheckKind, Loadable<TrackerResponse>>; links?: LinkLane[]; title?: string }) {
+  const check = useCheckSave();
+  const { busy, note, setNote, save } = check;
+  const [open, setOpen] = useState<CheckKind | null>(null);
+  const now = new Date();
+
+  const value = (kind: CheckKind) => {
+    const tracker = trackers[kind];
+    if (tracker.status === "loading") return { text: "…", logged: false };
+    if (tracker.status === "error") return { text: "Not loaded", logged: false };
+    const text = todayValue(kind, tracker.data.entries, now);
+    return { text: text ?? "Not logged", logged: text !== null };
+  };
+  return (
+    <section aria-labelledby="check-in-title" className="app-card checkin">
+      <h2 id="check-in-title" className="pearl-eyebrow checkin-title">{title}</h2>
+      <ul className="lanes">
+        {ORDER.map((kind) => {
+          const shown = value(kind);
+          const expanded = open === kind;
+          return (
+            <li key={kind}>
+              <div className="lane-line">
+                <button type="button" className="checkin-tile bubbles-press" data-kind={kind} data-logged={shown.logged} data-fresh={note?.tone === "ok" && note.kind === kind}
+                  aria-expanded={expanded} aria-controls={expanded ? "check-in-choices" : undefined} onClick={() => { setOpen(expanded ? null : kind); setNote(null); }}>
+                  <span className="checkin-icon"><Icon name={kind} size={20} /></span>
+                  <span className="checkin-name">{CHECKS[kind].label}</span>
+                  <span className="checkin-value" data-private>{shown.text}</span>
+                </button>
+                {kind === "hydration" && (
+                  <button type="button" className="lane-quick bubbles-press" disabled={busy} onClick={() => save(kind, CHECKS.hydration.choices.findIndex((c) => c.label === "250 ml"))} aria-label="Add 250 ml of water">+250 ml</button>
+                )}
+              </div>
+              {expanded && <CheckChoices kind={kind} done={shown.logged} check={check} onSaved={() => setOpen(null)} />}
+            </li>
+          );
+        })}
+        {links.map((lane) => (
+          <li key={lane.kind}>
+            <Link href={lane.href} className="checkin-tile bubbles-press" data-kind={lane.kind} data-logged={lane.value !== null}>
+              <span className="checkin-icon"><Icon name={lane.kind} size={20} /></span>
+              <span className="checkin-name">{lane.label}</span>
+              <span className="checkin-value" data-private>{lane.state === "loading" ? "…" : lane.state === "error" ? "Not loaded" : lane.value ?? "Not logged"}</span>
+              <span className="lane-action">{lane.action}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <CheckStatus check={check} />
+    </section>
+  );
+}

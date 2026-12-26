@@ -11,17 +11,17 @@ describe("the tour stops", () => {
       expect(`${step.title} ${step.body}`).not.toMatch(/[—–]/);
       expect(step.body.length).toBeLessThan(110);
     }
-    expect(TOUR_STEPS.map((s) => s.id)).toEqual(["ask", "log", "week", "body", "me"]);
+    expect(TOUR_STEPS.map((s) => s.id)).toEqual(["ask", "log", "week", "me"]);
   });
 
   it("points at things Today still has (a missing first target holds the tour back for seconds, then it opens mid-scroll)", () => {
-    const today = ["DashboardClient.tsx", "TodaySections.tsx"].map((f) => readFileSync(join(__dirname, "../dashboard/dashboard", f), "utf8")).join("\n");
-    for (const mark of ['id="today-log"', 'label="Last 7 days"', 'id="today-quick-log"', 'href="/body"']) expect(today).toContain(mark);
+    const today = ["CheckIn.tsx", "Ribbon.tsx"].map((f) => readFileSync(join(__dirname, "../dashboard/dashboard", f), "utf8")).join("\n");
+    for (const mark of ['className="app-card checkin"', 'aria-label="Last 7 days"']) expect(today).toContain(mark);
   });
 
-  it("drops a stop whose target is not on the page (no body map card for a profile without one)", () => {
-    const steps = usableSteps((s) => s.id !== "body");
-    expect(steps.map((s) => s.id)).toEqual(["ask", "log", "week", "me"]);
+  it("drops a stop whose target is not on the page", () => {
+    const steps = usableSteps((s) => s.id !== "week");
+    expect(steps.map((s) => s.id)).toEqual(["ask", "log", "me"]);
   });
 });
 

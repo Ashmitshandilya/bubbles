@@ -40,7 +40,7 @@ import reply_stream
 import rich_blocks
 from request_guard import LOOPBACK_ORIGIN, BodyLimitMiddleware, admin_ids, frontend_origins, install_access_log_redaction
 from supabase_client import supabase
-from bubbles_ai import ask_bubbles, is_degraded
+from bubbles_ai import SYSTEM_INSTRUCTION, ask_bubbles, is_degraded
 from rag import hybrid_search, build_evidence_context
 from evidence_package import build_package, package_audit, plan_task
 from health_logs import build_router as build_health_logs_router
@@ -87,6 +87,8 @@ from onboarding_api import build_router as build_onboarding_router
 from consent import chat_prompt, has_ai_consent, persist_chat_events
 from mind_chat import loneliness_no_consent_reply, mind_support_block
 import safe_harbor
+import scope_guard
+import chat_limits
 from import_api import build_router as build_import_router
 from cycle_api import build_router as build_cycle_router
 from partner_sharing import build_router as build_partner_router
@@ -168,6 +170,8 @@ async def bubbles_security_headers(request, call_next):
     started = perf_counter()
     global _in_flight
     blocked = _guard_request(request)
+    if blocked is not None and blocked.status_code == 429 and request.url.path in _CHAT_PATHS and await _urgent_body(request):
+        blocked = None   # an address limit never holds back a message that triage or Safe Harbor flags
     if blocked is None and _in_flight >= MAX_IN_FLIGHT and request.method != "OPTIONS" and request.url.path not in _ALWAYS_SERVED:
         blocked = JSONResponse(status_code=429, content=_BUSY, headers={"Retry-After": "5"})
     if blocked is None and _is_admin_path(request.url.path):
@@ -205,6 +209,19 @@ async def bubbles_security_headers(request, call_next):
 # --------------------------------------------------
 # ADMIN GATE AND REQUEST TELEMETRY
 # --------------------------------------------------
+
+_CHAT_PATHS = ("/chat", "/chat/stream")
+
+
+async def _urgent_body(request) -> bool:
+    """For a chat request an address limit is about to refuse: does its message read as urgent? Such requests have a ceiling of their own,
+    so the wording cannot be used to get round the limit without end."""
+    try:
+        message = str(json.loads(await request.body()).get("message") or "")[:8000]
+    except Exception:  # noqa: BLE001 - not a chat message (bad JSON, too large): the limit stands
+        return False
+    return await run_in_threadpool(chat_limits.reads_as_urgent, message) and _urgent_limiter.allow("ip:" + (edge_client_ip(request) or "?"))
+
 
 def _is_admin_path(path: str) -> bool:
     return path == "/admin" or path.startswith("/admin/")
@@ -303,6 +320,7 @@ _public_limiter = RateLimiter(limit=30, window=60.0)    # the unauthenticated pa
 _ip_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_IP_RATE_LIMIT", "900")), window=60.0)
 _auth_fail_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_AUTH_FAIL_LIMIT", "30")), window=60.0)
 _connect_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_CONNECT_RATE_LIMIT", "20")), window=3600.0)  # partner invite codes: slows guessing across accounts
+_urgent_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_URGENT_RATE_LIMIT", "120")), window=60.0)
 _TOO_FAST = {"detail": "You're going a little fast. Please wait a moment and try again.", "code": "rate_limited"}
 
 
@@ -716,13 +734,13 @@ def _touch_conversation(conversation_id: str, user_id: str) -> None:
 # CHAT
 # --------------------------------------------------
 
-_chat_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_CHAT_RATE_LIMIT", "30")), window=60.0)
+_chat_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_CHAT_RATE_LIMIT", "15")), window=60.0)   # per person; a safety message is never held back (_chat_gate)
 
 # Optional enrichers are time-boxed: a slow evidence lookup is dropped (the reply says no outside evidence was found), a slow read of
 # the person's own context is waited for longer and logged, never dropped quietly.
 RAG_BUDGET_S = max(0.5, float(os.getenv("CHAT_RAG_BUDGET_S", "2.0")))
 CONTEXT_BUDGET_S = max(2.0, float(os.getenv("CHAT_CONTEXT_BUDGET_S", "8.0")))
-_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"} | {"safe_harbor", "orbit_redirect", "own_data", "knowledge", "companion", "quit", "why", "screen_support"}
+_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"} | {"safe_harbor", "orbit_redirect", "own_data", "knowledge", "companion", "quit", "why", "screen_support", "off_topic"}
 
 
 def _debug_trace_enabled() -> bool:
@@ -749,6 +767,7 @@ class _ChatState:
     name: str = ""
     rule_events: list = field(default_factory=list)
     consent_required: bool = False
+    limited: bool = False   # today's model replies are used up (chat_limits): answered here instead
     fresh: bool = False   # the user message was just created (not a retry), so none of its events exist yet
     timings: dict = field(default_factory=dict)
     harbor_ctx: Any = None   # the Safe Harbor documents read for this message (safe_harbor.HarborContext), reused when the state is written
@@ -759,7 +778,7 @@ class _ChatState:
 
     @property
     def deterministic(self) -> bool:
-        return self.turn is not None and (self.turn.route in _DETERMINISTIC_ROUTES or self.consent_required)
+        return self.turn is not None and (self.turn.route in _DETERMINISTIC_ROUTES or self.consent_required or self.limited)
 
     def meta(self) -> dict:
         """What is known as soon as the safety gate is: shown by the stream before any reply text exists."""
@@ -771,11 +790,19 @@ class _ChatState:
                 "kind": reply_kind(self.turn.route), "consent_required": self.consent_required}
 
 
+def _safety_first(user_id: str, request) -> bool:
+    """Asked only when someone is over the per-minute limit: is this a message that must be answered anyway? (no model, two small reads)"""
+    text, conversation_id = request.message.strip(), request.conversation_id
+    history = load_history(supabase, user_id, conversation_id) if conversation_id else []
+    ctx = safe_harbor.load_context(supabase, user_id, conversation_id, text, history) if conversation_id else None
+    return chat_limits.safety_comes_first(analyze_turn(text, history, harbor_ctx=ctx, mode=request.mode))
+
+
 def _chat_gate(user, request) -> str:
     """Rate limit and profile sync for one chat request. Returns the user id."""
     user_id = str(user.id)
-    if not _chat_limiter.allow(user_id):
-        raise HTTPException(status_code=429, detail="You're sending messages very quickly. Please wait a moment and try again.")
+    if not _chat_limiter.allow(user_id) and not _safety_first(user_id, request):
+        raise HTTPException(status_code=429, detail=chat_limits.SLOW_DOWN, headers={"Retry-After": "60"})
     sync_profile_from_auth(user)
     return user_id
 
@@ -859,9 +886,13 @@ def _chat_prepare(user, user_id: str, request: ChatRequest) -> _ChatState:
     # Only open-ended replies go to an outside AI model, and only after a clear yes (consent.py). Everything else, including every
     # emergency, is answered here and never depends on it.
     state.consent_required = turn.route not in _DETERMINISTIC_ROUTES and not has_ai_consent(supabase, user_id)
+    if turn.route not in _DETERMINISTIC_ROUTES and not state.consent_required:
+        limit = chat_limits.SAFETY_DAILY if chat_limits.safety_comes_first(turn) else chat_limits.DAILY
+        state.limited = not chat_limits.ai_quota.take(supabase, user_id, limit=limit)
     # Technical facts only, from fixed lists (ops_telemetry.NOTE_VALUES): which kind of reply, the safety level, whether a model was asked.
     try:
-        ops_telemetry.note(route_kind="consent_needed" if state.consent_required else ("ai" if turn.route == "orbit" else turn.route), safety_level=turn.safety.level,
+        kind = "consent_needed" if state.consent_required else "ai_limit" if state.limited else ("ai" if turn.route == "orbit" else turn.route)
+        ops_telemetry.note(route_kind=kind, safety_level=turn.safety.level,
                            ai_called=not state.deterministic, stage_pre_ms=_ms(started))
     except Exception:  # noqa: BLE001 - telemetry never interrupts a reply
         pass
@@ -1003,7 +1034,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
     cards: list = []
     stage: dict[str, float] = {}   # only the stages this turn really ran: a skipped stage is left out, never recorded as 0
     post_started = perf_counter()
-    if turn.route in _DETERMINISTIC_ROUTES or state.consent_required:
+    if turn.route in _DETERMINISTIC_ROUTES or state.consent_required or state.limited:
         # Deterministic copy: RED is a hard gate, so neither the message nor health context reaches a provider.
         t0 = perf_counter()
         # While waiting for the yes nothing is saved: the same message is asked again after it and saved once then (saving both would count a symptom twice).
@@ -1017,12 +1048,17 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 loneliness_no_consent_reply(turn, name) or (f"{lite}\n\n{consent_ask['reply']}" if lite else consent_ask["reply"]))
         else:
             note, off, confirmed = "", "", None
-            if persisted and safety.state == "NO_REDFLAG" and not turn.conflicts and turn.route in ("daily_log",):
+            if persisted and safety.state == "NO_REDFLAG" and not turn.conflicts and (turn.route == "daily_log" or state.limited):
                 done = event_autosave.autosave(supabase, user_id, persisted, defer)   # what was stated plainly is saved now; the rest waits for an OK
                 note, confirmed = event_autosave.status_note(done["saved"], done["ask"]), len(done["saved"])
             elif not persisted and state.rule_events and turn.route == "daily_log":
                 off = event_autosave.off_note(supabase, user_id)
-            response_text = deterministic_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]), status_note=note, confirmed=confirmed)
+            if state.limited:   # today's model replies are used up: an urgent or worried message still gets its fixed safety text at once
+                response_text = urgent_fallback_response(safety) if safety.state == "URGENT" else safe_harbor.lite_fixed_reply(turn.harbor) or chat_limits.USED_UP
+                if note:
+                    response_text += "\n\n" + note
+            else:
+                response_text = deterministic_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]), status_note=note, confirmed=confirmed)
             if off:
                 response_text += "\n\n" + off
         if turn.route in {"fitness_support", "fitness_answer"}:
@@ -1034,6 +1070,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
         elif turn.route == "remembered" and not state.consent_required and not state.memory_saved:
             response_text = "I couldn't save that just now. Would you tell me again in a moment?"   # never say "I'll remember" when nothing was saved
     else:
+        defer(chat_limits.ai_quota.save, supabase, user_id)
         # The person's own context, the evidence lookup and the tone settings do not depend on each other: started together, after the
         # safety gate (evidence is never fetched before it, and only for topics the person actually raised, never for denied or other
         # people's symptoms).
@@ -1117,7 +1154,8 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
         token = None
         if stream is not None and reply_stream.can_stream(plan):
             # Only model replies stream, and only through the sentence checks (reply_stream.py); the whole-reply checks below still decide the saved text.
-            stream.configure(reply_stream.SentenceGuard(people=state.people, user_message=user_message, orbit=turn.route == "orbit", one_question=reply_stream.plan_allows_questions(plan)))
+            stream.configure(reply_stream.SentenceGuard(people=state.people, user_message=user_message, orbit=turn.route == "orbit", one_question=reply_stream.plan_allows_questions(plan),
+                                                        instructions=SYSTEM_INSTRUCTION))
             token = ai_provider.reply_stream.set(stream)
         try:
             ai_result = ask_bubbles(
@@ -1165,6 +1203,8 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
             response_text = strip_attribution(normalize_response(ai_result.response))
             # Output guard: a medicine amount or schedule never reaches the user, whatever the model wrote (the no-dosing rule).
             response_text, _dose_removed = scrub_doses(response_text)
+            if scope_guard.leaked(response_text, SYSTEM_INSTRUCTION):   # code, or the model's own instructions: neither reaches the person
+                response_text = scope_guard.decline(user_message, hinglish=is_hinglish(user_message))
             response_text, _orbit_removed, plan_issues = talk_plan.finish(response_text, plan, user_message, orbit=turn.route == "orbit")   # one question, no verdicts, the fixed balance line when asked
             _issues = lint(response_text, user_message=user_message, grounding=memory_context + "\n" + conversation_context + "\n" + evidence_context) + (["dose_removed"] if _dose_removed else []) + [f"orbit_removed_{c}" for c in _orbit_removed] + [f"plan_{c}" for c in plan_issues]
             if _issues:

@@ -1,7 +1,7 @@
 "use client";
 
 import { VeilToggle } from "./PrivacyVeil";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AskBubbles } from "./AskBubbles";
@@ -10,7 +10,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { BubblesMascot } from "./BubblesMascot";
 import { useApi, useExperience } from "./Providers";
 import { filterSections } from "../app/lib/experience";
-import { navTabs } from "../app/lib/dock";
+import { PLACES, placeOf } from "../app/lib/dock";
 import { connectionBanner, reconnectStatus } from "../app/lib/connection";
 import { OfflineQueueNote } from "./OfflineQueueNote";
 
@@ -42,7 +42,8 @@ const ICON_PATHS: Record<string, string> = {
   visits: "M4 21V8l8-5 8 5v13M9 21v-6h6v6",
   profile: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0",
   fitness: "M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11",
-  menu: "M4 7h16M4 12h16M4 17h16",
+  days: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2",
+  spaces: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   body: "M12 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 9.5l6 1.5 6-1.5M12 11v5M9 21l3-5 3 5",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20.5 20.5 16 16",
   settings: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1",
@@ -90,20 +91,21 @@ export const ORBIT_LABEL = "Orbit";
 
 export const SECTIONS: readonly Section[] = [
   { id: "today", label: "Today", icon: "dashboard", href: "/dashboard", match: ["/dashboard"] },
-  { id: "talk", label: "Talk", icon: "companion", href: "/companion", match: ["/companion"] },
+  { id: "talk", label: "Tell", icon: "companion", href: "/companion", match: ["/companion"] },
+  { id: "spaces", label: "Spaces", icon: "spaces", href: "/spaces", match: ["/spaces"] },
   {
     id: "orbit", label: ORBIT_LABEL, icon: "orbit", href: "/orbit", match: ["/orbit", "/partner"],
     tabs: [{ label: ORBIT_LABEL, href: "/orbit", exact: true }, { label: "Partner sharing", href: "/partner" }],
   },
   {
-    id: "patterns", label: "Patterns", icon: "insights", href: "/insights", match: ["/insights", "/body"],
-    tabs: [{ label: "Patterns", href: "/insights" }, { label: "Body map", href: "/body" }],
+    id: "patterns", label: "Days", icon: "days", href: "/insights", match: ["/insights", "/body"],
+    tabs: [{ label: "Days", href: "/insights" }, { label: "Body map", href: "/body" }],
   },
   {
     id: "track", label: "Track", icon: "activity", href: "/health",
-    match: ["/health", "/sleep", "/calm", "/hydration", "/symptoms", "/eyes", "/vitals", "/weight", "/activity", "/nutrition"],
+    match: ["/health", "/sleep", "/hydration", "/symptoms", "/eyes", "/vitals", "/weight", "/activity", "/nutrition"],
     tabs: [
-      { label: "Overview", href: "/health" }, { label: "Sleep", href: "/sleep" }, { label: "Calm", href: "/calm" }, { label: "Water", href: "/hydration" }, 
+      { label: "Overview", href: "/health" }, { label: "Sleep", href: "/sleep" }, { label: "Water", href: "/hydration" },
       { label: "Symptoms", href: "/symptoms" }, { label: "Eyes", href: "/eyes" }, { label: "Vitals", href: "/vitals" }, { label: "Weight", href: "/weight" },
       { label: "Activity", href: "/activity" }, { label: "Food", href: "/nutrition" },
     ],
@@ -112,6 +114,8 @@ export const SECTIONS: readonly Section[] = [
     id: "mind", label: "Mind", icon: "mood", href: "/mind", match: ["/mind", "/mood"],
     tabs: [{ label: "Mind", href: "/mind" }, { label: "Mood log", href: "/mood" }],
   },
+  { id: "calm", label: "Calm", icon: "sleep", href: "/calm", match: ["/calm"] },
+  { id: "family", label: "Family", icon: "people", href: "/family", match: ["/family"] },
   { id: "community", label: "Community", icon: "people", href: "/community", match: ["/community"] },
   {
     id: "cycle", label: "Cycle", icon: "cycle", href: "/cycle", match: ["/cycle"],
@@ -134,10 +138,10 @@ export const SECTIONS: readonly Section[] = [
   },
 ];
 
-/** Account pages: reached from the bottom of the menu and the profile button, not a main place. */
+/** Account pages, under the Me place. */
 export const ME: Section = {
-  id: "me", label: "Me", icon: "profile", href: "/profile", match: ["/profile", "/settings", "/notifications", "/family"],
-  tabs: [{ label: "Me", href: "/profile" }, { label: "Settings", href: "/settings" }, { label: "Reminders", href: "/notifications" }, { label: "Family", href: "/family" }],
+  id: "me", label: "Me", icon: "profile", href: "/profile", match: ["/profile", "/settings", "/notifications", "/privacy-choices"],
+  tabs: [{ label: "Me", href: "/profile" }, { label: "Settings", href: "/settings" }, { label: "Reminders", href: "/notifications" }],
 };
 
 function isActive(pathname: string, href: string, exact = false) {
@@ -198,142 +202,25 @@ export function SectionTabs() {
   );
 }
 
-/**
- * The menu: every group and link, your own pages first. A native modal dialog, so the browser traps focus, Escape closes it, the page
- * behind is inert and focus returns to the menu button. Rises from the bottom on a phone, slides in from the right on a computer.
- */
-function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { experience } = useExperience();
-  const ref = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const pathname = usePathname() ?? "";
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!open || !dialog) return;
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const root = document.documentElement;
-    const overflow = root.style.overflow;
-    if (!dialog.open) dialog.showModal();
-    root.style.overflow = "hidden";
-    heading.current?.focus({ preventScroll: true });
-    dialog.scrollTop = 0;
-    return () => {
-      if (dialog.open) dialog.close();
-      root.style.overflow = overflow;
-      trigger?.focus();
-    };
-  }, [open]);
-
-  // Following a link closes the sheet.
-  const lastPath = useRef(pathname);
-  useEffect(() => {
-    if (lastPath.current !== pathname) {
-      lastPath.current = pathname;
-      onClose();
-    }
-  }, [pathname, onClose]);
-
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby="more-title"
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-transparent p-0 text-default backdrop:bg-ink/55 lg:ml-auto lg:mt-0 lg:h-dvh lg:max-h-dvh lg:w-[420px]"
-    >
-      {open && (
-        <div className="bubbles-sheet-up min-h-full rounded-t-[26px] bg-surface px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 lg:rounded-none">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 id="more-title" ref={heading} tabIndex={-1} className="m-0 font-display text-h2 outline-none">
-              Everything in Bubbles
-            </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="bubbles-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-                <path d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
-          </div>
-          {[ME, ...filterSections(SECTIONS, experience)].map((section) => (
-            <section key={section.id} aria-label={section.label} className="mb-3">
-              <h3 className="m-0 px-1 pb-1 text-label text-subtle">{section.label}</h3>
-              <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0">
-                {(section.tabs ?? [{ label: section.label, href: section.href }]).map((tab) => {
-                  const active = tabActive(pathname, tab);
-                  return (
-                    <li key={tab.href}>
-                      <Link
-                        href={tab.href}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex min-h-[44px] items-center gap-2 rounded-2xl px-3 text-body-sm font-extrabold no-underline ${
-                          active ? "bg-blush font-semibold text-bubbles-pink-ink" : "text-default hover:bg-blush"
-                        }`}
-                      >
-                        {tab.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-    </dialog>
-  );
-}
-
-/** The menu button and its sheet. In the top bar on every screen; Talk puts it in its own header on a phone. */
-export function MenuButton({ className = "" }: { className?: string }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
-  return (
-    <>
-      <button
-        type="button"
-        data-menu
-        aria-label="Menu, everything in Bubbles"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-        className={`${ROUND_BUTTON} ${className}`}
-      >
-        <NavIcon id="menu" size={20} />
-      </button>
-      <MoreSheet open={open} onClose={close} />
-    </>
-  );
-}
-
 /** The phone's tab bar: the same places as the top bar (app/lib/dock.ts), with Talk raised in the centre. */
 export function MobileNav() {
   const pathname = usePathname() ?? "";
-  const { experience } = useExperience();
-  const current = sectionFor(pathname);
-  const tabs = navTabs(experience);
-  const talk = tabs[1];
-  const order = [tabs[0], tabs[2], talk, ...tabs.slice(3)];
+  const current = placeOf(sectionFor(pathname)?.id);
   return (
     <nav
       className="lg:hidden sticky bottom-0 z-sticky px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 bg-gradient-to-t from-blush via-blush/95 to-transparent"
       aria-label="Bubbles navigation"
     >
       <ul data-dock className="m-0 flex list-none items-end justify-around gap-1 rounded-[28px] border border-line bg-surface px-2 py-1.5 shadow-md">
-        {order.map((item) => {
-          const active = current?.id === item.id;
+        {PLACES.map((item) => {
+          const active = current === item.id;
           return (
             <li key={item.id}>
-              {item === talk ? (
+              {item.id === "talk" ? (
                 <Link
                   href={item.href}
-                  aria-label="Talk to Bubbles"
+                  aria-label="Tell Bubbles, or ask"
+                  data-place={item.id}
                   aria-current={active ? "page" : undefined}
                   className="bubbles-press -mt-7 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-bubbles-pink-ink text-on-brand no-underline bubbles-glow"
                 >
@@ -343,7 +230,7 @@ export function MobileNav() {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  data-tab
+                  data-place={item.id}
                   className={`flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl text-chip font-semibold no-underline ${
                     active ? "bg-tint-pink text-bubbles-pink-ink" : "text-muted"
                   }`}
@@ -369,8 +256,8 @@ export function Header({
   currentPage?: string;
 }) {
   const pathname = usePathname() ?? "";
-  const { experience } = useExperience();
   const current = sectionFor(pathname);
+  const place = placeOf(current?.id);
   return (
     <>
       <header data-app-bar className="sticky top-0 z-sticky w-full border-b border-soft bg-blush">
@@ -388,12 +275,13 @@ export function Header({
           </div>
           <nav aria-label="Bubbles" className="hidden min-w-0 flex-1 justify-center lg:flex">
             <ul className="m-0 flex list-none gap-1 p-0">
-              {navTabs(experience).map((item) => {
-                const active = current?.id === item.id;
+              {PLACES.map((item) => {
+                const active = place === item.id;
                 return (
                   <li key={item.id}>
                     <Link
                       href={item.href}
+                      data-place={item.id}
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-[44px] items-center rounded-full px-4 text-nav font-semibold no-underline transition-colors ${
                         active ? "bg-tint-pink text-default" : "text-muted hover:bg-tint-pink hover:text-default"
@@ -422,7 +310,6 @@ export function Header({
               <NavIcon id="search" size={20} />
             </button>
             <NotificationBell />
-            <MenuButton />
           </div>
         </div>
       </header>

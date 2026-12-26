@@ -2,17 +2,31 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useApi } from "../../../components/Providers";
-import { BTN_SECONDARY, ErrorCard, HubPage, Skeleton, PageHead } from "../../../components/hub/HubKit";
+import { BTN_SECONDARY, ErrorCard, HubPage, Skeleton, PageHead, useBubblesQuery } from "../../../components/hub/HubKit";
+import { TODAY_PATH, readBundle } from "../../dashboard/dashboard/bundle";
+import { LivingSignalMap } from "./LivingSignalMap";
 import { actionBody, joinWords, readUnderstanding, type Understanding } from "./understanding";
 import { readLearned, type LearnedRow } from "./learned";
 
 export function UnderstandingClient() {
   return (
     <HubPage title="How Bubbles understands you">
-      <PageHead eyebrow="Me" title="How Bubbles understands you" />
+      <div className="mx-auto max-w-2xl"><PageHead eyebrow="Me" title="How Bubbles understands you" /></div>
       <Understood />
       <Learned />
+      <FromChats />
     </HubPage>
+  );
+}
+
+/** What the chats added up to (it stood in a fold on Today). Same read as Today, so usually already here. */
+function FromChats() {
+  const [query, reload] = useBubblesQuery<unknown>(TODAY_PATH);
+  const map = query.status === "ready" ? readBundle(query.data).livingMap : undefined;
+  return (
+    <div className="mx-auto mt-12 max-w-2xl">
+      <LivingSignalMap state={query.status === "loading" ? "loading" : map ? "ready" : "error"} map={map ?? null} onRetry={reload} />
+    </div>
   );
 }
 

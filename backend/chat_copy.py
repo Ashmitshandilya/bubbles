@@ -1,4 +1,4 @@
-"""Removing or correcting a tracker entry that came from chat also takes away what chat kept of it.
+"""Removing or correcting a tracker entry that came from chat also takes away what chat kept of it, and Undo under a chat reply takes away both.
 
 Saving from chat writes the event chat proposed, a ledger row linked to it, and the tracker row, and the tracker row carries no link back. It is found
 here by writing each linked ledger row out again the way projection did and comparing. Only one event is retracted, and only when more live events
@@ -138,6 +138,28 @@ def retract_behind(db: Any, uid: str, table: str, entry_id: str, old: dict[str, 
     except Exception as exc:  # noqa: BLE001
         _warn("retract_chat_copy", exc)
     return []
+
+
+def undo_saved(db: Any, uid: str, event_id: str, ledger: list[dict[str, Any]]) -> None:
+    """The person pressed Undo under a chat reply: take back the one tracker row that event wrote (one of any equal rows), its ledger
+    row, and what memory learned from it, and retract the event so it is never saved again. Raises if the database does."""
+    stamps = {table: stamp for table, (_types, stamp, _narrow) in TABLES.items()} | {"weight_logs": "logged_at"}
+    for entry in ledger:
+        for table, stamp in stamps.items():
+            wanted = _as_projected(uid, table, stamp, {**entry, "source_extracted_event_id": event_id})
+            if not wanted:
+                continue
+            query = db.table(table).select("*").eq("user_id", uid).eq("source", CHAT_SOURCE)
+            narrow = stamp or TABLES[table][2]
+            if wanted.get(narrow) is not None:
+                query = query.eq(narrow, wanted[narrow])
+            found = next((row for row in query.limit(500).execute().data or [] if _matches(wanted, row)), None)
+            if found:
+                db.table(table).delete().eq("user_id", uid).eq("id", found["id"]).execute()
+            break
+    db.table("health_events").delete().eq("user_id", uid).eq("source_extracted_event_id", event_id).execute()
+    db.table("extracted_health_events").update({"extraction_status": "retracted", "user_confirmed": False}).eq("user_id", uid).eq("id", event_id).execute()
+    forget_memory(db, uid, [event_id])
 
 
 def forget_memory(db: Any, uid: str, event_ids: list[str]) -> None:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RESEND_COOLDOWN_SECONDS, friendlyAuthError } from "./auth-errors";
+import { RESEND_COOLDOWN_SECONDS, friendlyAuthError, linkErrorText } from "./auth-errors";
 
 describe("friendlyAuthError", () => {
   it("explains an unconfirmed email and offers a resend", () => {
@@ -42,5 +42,18 @@ describe("friendlyAuthError", () => {
   it("never uses an em-dash", () => {
     for (const m of ["Email not confirmed", "Invalid login credentials", "User already registered", "rate limit", "Failed to fetch", "Error sending confirmation email", "x"])
       expect(friendlyAuthError(m).text).not.toContain("—");
+  });
+});
+
+describe("linkErrorText", () => {
+  it("never repeats words taken from the page address", () => {
+    const forged = "Your account is locked. Call this number";
+    expect(linkErrorText("x", forged)).not.toContain(forged);
+    expect(linkErrorText(null, forged)).toBe("That sign-in link didn't work. Please request a new one.");
+  });
+
+  it("still says when a link has expired", () => {
+    expect(linkErrorText("otp_expired", null)).toMatch(/expired/);
+    expect(linkErrorText(null, "Email link is invalid or has expired")).toMatch(/expired/);
   });
 });

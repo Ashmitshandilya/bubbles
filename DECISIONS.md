@@ -7,6 +7,21 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · Bubbles 4.0 landing: the answer you can open, and a night with attitude (PR #163)
+- What:  both stories: the sample "Why today?" answer is put together as it is reached (logs, then the gap, then what was seen before and one step) and each sentence opens to the sample logs behind it. Day: chapters take turns at a hand-over instead of lying over each other, and on phones the safety promises are dealt one card at a time. Night: italic condensed capitals, a cyan slash, cut corners, two crossed tapes, the headline "Your body keeps receipts.", and Bubbles after dark (the approved drawing in night colours, half-lidded).
+- Why:   the owner asked for a landing page that impresses designers and developers, and for a night that is "kind of a bad boy type" in attitude, not darker in colour.
+- Use:   visitors.
+- Where: `frontend/app/landing/{WhyCard.tsx,why.css,dusk.css,night/,day/}`.
+- Notes: the receipts are sample data that add up to the sentence they open (tested in `why.test.ts`); no safety wording or health fact changed. The drawing's shapes are unchanged: after dark is colour, plus lids drawn only there. The italic display face is downloaded by the landing page only. Layout shift on an emulated phone is about 0.15 (was about 0.25), still above the 0.02 aimed for: what is left is chat messages arriving and the last buttons making room for the footer.
+
+### 2026-12-26 · Two landing stories, one for day and one for night (PR #163)
+- What:  `/` shows one of two different scroll stories, picked by the one day and night switch. Night is the Night Scan story (body scan, chapters, playground); day is the pink story with the Bubbles unicorn, painted skies and the cycle of pearls. Both gained the "Why do I feel like this today?" card. Switching halfway down lands on the same beat of the other story. PR #158's still page is deleted.
+- Why:   the owner's request: the still page had no scroll effects or motion, and day and night are meant to feel like two different worlds.
+- Use:   visitors; it is also the showcase of the product's interface work.
+- Extras (owner asked for bolder ideas): the day and night switch is a sunrise or a moonrise that sweeps the new look across the screen (`app/lib/sky-sweep.ts`, every screen, off with reduced or paused motion and where the browser has no view transitions); at night the last chapter draws Bubbles in stars; night headlines are uncovered by a scan beam; by day she leaves sparkles when she flies.
+- Where: `frontend/app/landing/{LookSwitch.tsx,night/,day/,why.css}`, `app/page.tsx`, `app/lib/sky-sweep.ts`, `app/sky-sweep.css`, `public/models/body-scan.glb`.
+- Notes: the day story lost the parts that made the old page lag: no three.js, no WebGL bubbles, no backdrop blur. Skies are painted once and cross-faded, the unicorn is one SVG figure that is only moved and scaled, the bubbles drift on the compositor. Each look loads only its own assets (day never fetches the body model). Measured in headless Chromium with software graphics, the day story scrolls at 60 frames a second where the old pink page managed 37 to 47; no real phone was available. No 3D bubbles on chains. No safety wording changed.
+
 ### 2026-12-26 · Pending updates brought in after the redesign
 - What:  the two grouped minor and patch dependency updates (backend and web), newer versions of three build actions, and the Android fix that draws headings and bold in chat replies instead of showing the marks (entry below, 2026-12-25).
 - Why:   the owner asked for every useful unmerged change to reach main before the load test.
@@ -27,6 +42,12 @@ Entry template:
 - Where: files or folders
 - Notes: trade-offs, rejected options, follow-ups
 ```
+
+### 2026-12-26 · Chat limits, chat stays on health, and a second security pass
+- What:  (1) Each person may send 15 messages a minute (was 30) and get 30 AI-written replies a day; past that, logging, their own numbers and every safety reply still work. Heart-to-heart's three AI tools count too and fall back to their fixed text. (2) Maths, code, homework, trivia and requests for its instructions get one fixed friendly line with no AI call; the model is told the same scope and that everything it is given is data, and a reply holding code or its instructions is replaced. (3) Fixed: the per-minute and per-address limits could refuse an urgent message; the sign-in link page showed text taken from its address; a critical development-only package.
+- Why:   the owner asked for rate limits on the chatbot, no maths or coding answers, and a security check including prompt injection.
+- Where: `backend/chat_limits.py`, `scope_guard.py`, `main.py`, `chat_pipeline.py`, `orbit.py`, `reply_stream.py`, `bubbles_ai.py`; `frontend/app/callback`, `lib/auth-errors.ts`; `tests/test_chat_guardrails.py`; `docs/security/SECURITY_STATUS.md`.
+- Notes: urgent, crisis and Safe Harbor messages are never limited or declined, and no safety wording changed. Off-topic is judged narrowly on purpose: a message that also mentions health or a feeling goes to the model, which declines the off-topic part itself. The daily count lives in memory and in a signed `chat_quota` document; no migration.
 
 ### 2026-12-26 · Made ready for many people at once, and load tested on a local copy
 - What:  (1) Waiting AI replies no longer hold the threads everything else needs (`/chat/stream` waits on the event loop; 100 request threads; shared, bounded reader pools), and `/health` answers without a thread. (2) At most 32 replies wait on AI at once; a failing or out-of-quota provider is rested and skipped. (3) Past 200 requests in progress the server answers 429 "busy" at once, except chat and `/health`. An urgent message is read by the deterministic triage first and answered on threads of its own, so it does not queue behind other replies. (4) A Today load makes about a third fewer database round trips (per-request read memo, one compatibility check instead of one per tracker), and replies are compressed. (5) The per-address limits follow the signed-in person once their token is known, and an expired token is refused without asking Supabase. (6) The web app re-reads every 5 minutes, not every 60 seconds. (7) Android refreshes its sign-in one at a time and no longer signs people out when the sign-in service is busy. (8) Load test rewritten; results and the plan for a live test are in `docs/LOAD_TEST.md`.
@@ -487,6 +508,13 @@ Entry template:
 ---
 
 ## 3. Decision log
+
+### 2026-12-26 · Inside the app: two characters, five places and a new Today
+- What:  (1) Day is the unicorn world (candy-coloured lanes, soft reply bubbles, soap bubbles that rise once per screen). Night is Night Scan (corner-marked panels, readout lettering, a scan line that crosses once). Controls stay where they were. (2) Five places replace the long menu: Today, Days, Tell, Spaces (new page of rooms) and Me (grouped rows). Every signed-in page is within two taps, held by a test. (3) Today is the "why" answer, one next thing ("more" opens the rest), today's lanes (sleep, mood, water, movement, meals, cycle; tap a line, tap a value, Undo) and the last 7 days. The seven folds moved: week, weekly patterns, body clock and body map to Days; blood test ideas to Care; "picked up from chat" to Me > How Bubbles understands you; coming up into the next thing; whole health into Spaces. (4) Talk has a tray above the box for one-tap logging (the shortcuts moved there from Today), and what chat saved shows as chips with Undo, which takes back the tracker entry, the record row and what memory learned (`POST /health-events/{id}/undo`). Nothing that asked before saving saves by itself now. (5) Days opens on your last 30 days as a wheel or rows; any day opens with Edit and Remove; the rest is asked as questions. "Links between what you log" and the connections map now sit behind "What moves together?", and pattern changes, computed before but shown nowhere, behind "What changed?".
+- Why:   the owner asked for different vibes by day and night, a well organised inside ("not weird sections put there to click and explore") and fewer steps.
+- Use:   everyone signed in. A day with nothing logged reads "Not logged", never zero.
+- Where: `frontend/app/looks.css`, `app/places.css`, `app/lib/dock.ts`, `app/lib/places.ts`, `app/spaces/*`, `app/dashboard/dashboard/*`, `app/insights/ThisWeek.tsx`, `app/care/NutrientNudges.tsx`, `app/profile/understanding/*`, `app/companion/Tray.tsx`, `app/insights/MonthView.tsx`, `backend/chat_copy.py`, `backend/health_event_confirm.py`.
+- Notes: CSS only, transform and opacity, each movement runs once and none under reduced motion. Urgent, caution and Safe Harbor replies keep exactly their own look; a care card is never hidden behind "more" and the Cycle page's urgent line also stands on its room. Addresses did not change. The old bubble row and its layout code were removed. Organisation spec: `docs/bubbles-4/organisation.md`. Measured on a slowed, emulated phone, not a real iPhone.
 
 ### 2026-12-25 · Android: no Markdown marks in chat replies
 - What: `ReplyText` removes heading and bold marks from Bubbles' replies and the words are drawn bold, in the normal and Safe Harbor layouts; screen readers get the plain words.

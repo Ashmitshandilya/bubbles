@@ -22,7 +22,8 @@ import {
 } from "../../components/hub/HubKit";
 import type { Entry } from "../../components/tracking/data";
 import { readEntries } from "../lib/api-adapters";
-import { noteForLab, readLabNotes, type LabNote } from "../lib/nutrients";
+import { noteForLab, readLabNotes, readNudges, type LabNote } from "../lib/nutrients";
+import { NutrientNudges } from "./NutrientNudges";
 import { formatWhen } from "../lib/dates";
 import {
   QUESTION_MAX,
@@ -163,6 +164,7 @@ function DoctorPrep() {
   // Plain notes on logged results (an extra: if it does not load, the badges alone stay).
   const [nutrientQuery] = useBubblesQuery<unknown>("/nutrients/nudges");
   const labNotes = nutrientQuery.status === "ready" ? readLabNotes(nutrientQuery.data) : [];
+  const bloodTests = nutrientQuery.status === "ready" ? readNudges(nutrientQuery.data) : [];
   const [showAll, setShowAll] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
@@ -476,6 +478,12 @@ function DoctorPrep() {
         </div>
 
         {/* Records on file: each one scannable, each one a gap when empty. */}
+        {bloodTests.length > 0 && (
+          <Fold title="Blood test ideas" hint={String(bloodTests.length)}>
+            <NutrientNudges items={bloodTests} />
+          </Fold>
+        )}
+
         <Fold title="Records on file">
           <div className="flex flex-col gap-2">
             {RECORD_SECTIONS.map((section) => (

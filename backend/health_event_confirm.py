@@ -2,6 +2,7 @@
 
 POST  /health-events/confirmation        {decisions: [{id, confirmed}]}  (1-30 at once, one sign-in check)
 PATCH /health-events/{id}/confirmation   {confirmed}                     (the old single route, same code)
+POST  /health-events/{id}/undo                                           (take back something chat saved by itself)
 
 The decision is durable the moment the status update commits, and that is all the request waits for: one read of the current statuses and
 one update per decision value. Copying a saved detail into the health record (and into memory) runs after the response, and a failure there
@@ -21,10 +22,13 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from pydantic import BaseModel, Field
 
+import ttl_cache
 from calc_core import local_today
+from chat_copy import undo_saved
 from cycle_api import record_period_end
 from db_access import is_permission_denied
 from event_filters import DEAD_STATUSES
+from event_policy import AUTO_TYPES
 from health_event_projection import project_confirmed_events
 from memory_promotion import promote_health_event
 
@@ -184,6 +188,37 @@ def _record_period_ends(db: Any, user_id: str, rows: list[dict[str, Any]], resul
             logger.warning(component="CYCLE", operation="period_end_from_chat", error=error, user_id=user_id, fallback_action="add_it_on_the_cycle_page")
 
 
+def undo(db: Any, user_id: str, event_id: str) -> None:
+    try:
+        event_id = str(UUID(event_id))
+    except ValueError:
+        raise HTTPException(status_code=404, detail="That item was not found.") from None
+    found = db.table("extracted_health_events").select(_COLUMNS + ",updated_at").eq("user_id", user_id).eq("id", event_id).execute().data or []
+    if not found:
+        raise HTTPException(status_code=404, detail="That item was not found.")
+    row, state = found[0], _state(found[0])
+    if state in DEAD_STATUSES:
+        return   # already taken back
+    if state != "confirmed" or str(row.get("event_type")) not in AUTO_TYPES:
+        raise HTTPException(status_code=409, detail="This one can't be undone here. You can remove it on its own page.")
+    ledger = db.table("health_events").select("event_type,event_date,data").eq("user_id", user_id).eq("source_extracted_event_id", event_id).execute().data or []
+    # The copy into the record runs just after the reply; undoing in the middle of it would leave the copy behind.
+    if not ledger and _just_now(row.get("updated_at")):
+        raise HTTPException(status_code=409, detail="Still saving. Try Undo again in a few seconds.")
+    undo_saved(db, user_id, event_id, ledger)
+    cache = ttl_cache.get("wrapped")
+    if cache is not None:
+        cache.invalidate(user_id)
+
+
+def _just_now(stamp: Any) -> bool:
+    try:
+        then = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return (datetime.now(timezone.utc) - then).total_seconds() < 30
+
+
 def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
     router = APIRouter()
 
@@ -193,6 +228,13 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
         answers, to_project, _updated = decide(db, user_id, request.decisions)
         background.add_task(project_and_remember, db, user_id, to_project)
         return {"status": "success", "results": answers}
+
+    @router.post("/health-events/{event_id}/undo")
+    def undo_one(event_id: str, authorization: str | None = Header(default=None)):
+        """Take back something chat saved by itself (event_policy's "auto" kinds only)."""
+        user_id = str(get_user(authorization).id)
+        undo(db, user_id, event_id)
+        return {"status": "success"}
 
     @router.patch("/health-events/{event_id}/confirmation")
     def confirm_one(event_id: str, request: SingleRequest, background: BackgroundTasks, authorization: str | None = Header(default=None)):

@@ -1,0 +1,27 @@
+/* The day and night switch (app/lib/sky-sweep.ts): the new look rises from the horizon with a sun or a moon. Only clip-path,
+   transform and opacity move, on the browser's own snapshots of the two looks. */
+html[data-sweep]::view-transition-image-pair(root) { isolation: auto; }
+html[data-sweep]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+html[data-sweep]::view-transition-new(root) { mix-blend-mode: normal; animation: sky-sweep 1000ms cubic-bezier(0.65, 0, 0.25, 1) both; }
+html[data-sweep]::view-transition-group(sky-orb) { animation: none; }
+html[data-sweep]::view-transition-old(sky-orb) { display: none; }
+html[data-sweep]::view-transition-new(sky-orb) { animation: sky-rise 1150ms cubic-bezier(0.3, 0, 0.25, 1) both; }
+
+.sky-orb { position: fixed; left: calc(50% - 60px); bottom: 0; width: 120px; height: 120px; border-radius: 50%; pointer-events: none; view-transition-name: sky-orb; }
+/* a sun: a warm core inside a soft halo */
+.sky-orb--light { background: radial-gradient(circle, #fffbe8 0 30%, #ffd978 34% 40%, rgb(255 190 110 / 0.55) 50%, rgb(255 150 150 / 0) 72%); }
+/* a full moon: a pale disc with two quiet seas and a cool halo */
+.sky-orb--dark {
+  background:
+    radial-gradient(circle at 43% 42%, rgb(120 150 190 / 0.45) 0 7%, transparent 8%),
+    radial-gradient(circle at 58% 57%, rgb(120 150 190 / 0.35) 0 5%, transparent 6%),
+    radial-gradient(circle, #f3f8ff 0 34%, #cfe4ff 36%, rgb(92 243 255 / 0.3) 40%, rgb(92 243 255 / 0) 70%);
+}
+
+@keyframes sky-sweep { from { clip-path: circle(0 at 50% 108%); } to { clip-path: circle(160vmax at 50% 108%); } }
+@keyframes sky-rise {
+  0% { transform: translateY(60px) scale(0.7); opacity: 0; }
+  18% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(-82vh) scale(1.15); opacity: 0; }
+}

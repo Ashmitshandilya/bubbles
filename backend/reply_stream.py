@@ -20,6 +20,7 @@ from typing import Any, Callable
 
 import name_privacy
 import response_quality
+import scope_guard
 import talk_plan
 from response_quality import strip_attribution
 
@@ -163,7 +164,9 @@ class SentenceGuard:
     amount dropped, a Heart-to-heart verdict or stereotype dropped, a second question dropped when the plan allows one. The whole-reply decisions (the pharmacist
     note, the neutral line, the fallback line) belong to ``done``."""
 
-    def __init__(self, *, people: dict | None = None, user_message: str = "", orbit: bool = False, one_question: bool = False) -> None:
+    def __init__(self, *, people: dict | None = None, user_message: str = "", orbit: bool = False, one_question: bool = False, instructions: str = "") -> None:
+        self.instructions = instructions
+        self.stopped = False   # set once a sentence held code or the instructions: nothing after it is streamed, and ``done`` carries the fixed reply
         self.people = people or {}
         self.orbit = orbit
         self.ask_astro = response_quality.asks_astrology(user_message)
@@ -194,6 +197,9 @@ class SentenceGuard:
 
     def _check(self, sentence: str) -> str:
         if not sentence.strip():
+            return ""
+        if self.stopped or scope_guard.leaked(sentence, self.instructions):
+            self.stopped = True
             return ""
         if self.people:
             sentence = name_privacy.unmask(sentence, self.people)
