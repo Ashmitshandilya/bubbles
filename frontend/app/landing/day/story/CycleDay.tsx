@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { phaseInk } from "../atmosphere/palette";
-import { feelAt, feelBand, type FeelBand } from "./feel";
+import { CYCLE_FROM, CYCLE_TO, feelAt, feelBand, type FeelBand } from "./feel";
 import { CHAPTER_INDEX, focusOn, isLead, onStoryFrame, range, say, story } from "./store";
 
 // Text ink, not the raw phase colour: the day number is large type on a sky tinted by that same colour (see phaseInk).
@@ -29,7 +29,7 @@ export function CycleDay() {
     let checkedIn = false;
     return onStoryFrame(() => {
       const p = story.chapters[CHAPTER_INDEX.cycle].p;
-      const df = range(p, 0.04, 0.62) * 27.999;
+      const df = range(p, CYCLE_FROM, CYCLE_TO) * 27.999;
       const d = Math.min(28, Math.floor(df) + 1);
       if (day.current && day.current.textContent !== String(d)) day.current.textContent = String(d);
       box.current?.style.setProperty("--day-c", PHASE_COLOR(d));
