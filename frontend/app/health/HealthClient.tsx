@@ -129,11 +129,11 @@ function TrackerGroup({ id, title, items }: { id: string; title: string; items: 
       <ul className="bubbles-stagger m-0 mt-3 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
         {items.map((item) => (
           <li key={item.id} className="min-w-0">
-            <Link href={`/${item.id}`} className={`${CARD} cv-auto bubbles-lift flex h-full min-h-[64px] items-center gap-3 p-4 no-underline`}>
+            <Link href={`/${item.id}`} className={`${CARD} cv-auto bubbles-lift flex h-full min-h-[64px] flex-col items-start gap-3 p-4 no-underline sm:flex-row sm:items-center`}>
               <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${TONE[item.tone].bubble}`}>
                 <Icon id={item.id} />
               </span>
-              <span className="min-w-0 flex-1 break-words font-display text-h4 text-ink">{item.title}</span>
+              <span className="min-w-0 max-w-full break-words font-display text-h4 text-ink sm:flex-1">{item.title}</span>
             </Link>
           </li>
         ))}

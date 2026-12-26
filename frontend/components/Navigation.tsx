@@ -381,8 +381,9 @@ export function Header({
               <BubblesMascot size={36} animated={false} />
               <span className="hidden font-display text-h3 lg:inline" aria-hidden="true">bubbles</span>
             </Link>
+            {/* The section's short name: a long page name was cut off here, and the page opens with its own full heading just below. */}
             {currentPage && (
-              <span data-app-title className="min-w-0 truncate font-display text-body font-semibold text-default sm:text-h3 lg:hidden">{currentPage}</span>
+              <span data-app-title className="min-w-0 truncate font-display text-body font-semibold text-default sm:text-h3 lg:hidden">{current?.label ?? currentPage}</span>
             )}
           </div>
           <nav aria-label="Bubbles" className="hidden min-w-0 flex-1 justify-center lg:flex">
