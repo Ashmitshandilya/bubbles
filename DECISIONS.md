@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-27 · A speed budget in CI
+- What:  after the production build, `npm run check:perf` (`frontend/scripts/perf-budget.mjs`) measures the JavaScript each page makes a phone download before it runs (gzip, its own entry plus every layout above it) and the size of the landing's images and 3D models, and fails when one grows past `frontend/perf-budget.json`: the recorded size plus 5 kB or 3%, whichever is larger; a new page may be up to 250 kB.
+- Why:   the owner's research brief (Top 10 #5, Top 15 #14: a performance budget in CI) and the rule of no lag on cheap Android phones. Until now a page could double in weight and every check stayed green.
+- Use:   a deliberate growth is recorded with `node scripts/perf-budget.mjs --write` after a build, and the PR says why.
+- Where: `frontend/scripts/perf-budget.{mjs,test.mjs}`, `frontend/perf-budget.json`, `frontend/package.json`, `.github/workflows/ci.yml`.
+- Notes: the numbers run higher than the build's "First Load JS" column, which leaves out the root layout's scripts (about 89 kB) that every page loads too. Heaviest at the start: the landing page, 296 kB, because both stories' scripts load whichever look is shown (night's scroll effects bring the `motion` library, about 40 kB, to day visitors too). It measures download size only; frame times on a real phone still need a device.
+
 ### 2026-12-26 · Android 4.0: five places, today's lanes, Days and two widgets (PR #170)
 - What:  the app has the website's five places (Today, Days, Tell, Spaces, Me) with Tell raised in the middle. Today leads with the answer, one next thing, lanes that log in a tap and the last 7 days. Tell has the logging tray, and what chat saved shows as chips with Undo. Days draws the last 30 days as a wheel or rows. Two home-screen widgets: log in a tap, and today. Version 4.0.0 (versionCode 14).
 - Why:   the owner's Bubbles 4.0 brief (`docs/bubbles-4/` on branch claude/project-thread-455bmb).

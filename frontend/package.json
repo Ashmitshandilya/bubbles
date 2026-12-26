@@ -9,6 +9,7 @@
     "lint": "eslint . && node scripts/design-lint.mjs",
     "e2e:refetch": "node scripts/e2e-refetch-guard.mjs",
     "check:renovation": "node scripts/renovation-check.mjs",
+    "check:perf": "node scripts/perf-budget.mjs",
     "deadcode": "knip",
     "postinstall": "node scripts/copy-reader-assets.mjs"
   },
