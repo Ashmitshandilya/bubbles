@@ -12,7 +12,7 @@ Entry template:
 - Why:   the owner saw a dark landing page, a light app and a dark Quit page on the live site, and asked for one look at a time, a cuter day and smooth use on an iPhone.
 - Use:   everyone. Pick day or night once.
 - Where: `frontend/app/lib/appearance.ts`, `app/tokens.css`, `app/globals.css`, `app/family/*`; `native/.../data/Appearance.kt`, `ui/components/Kit.kt`, `ui/theme/*`, `ui/screens/orbit/OrbitScreen.kt`.
-- Notes: the page ground is now one fixed layer behind the page, which stopped frames being dropped while scrolling (slowed, emulated phone; no real iPhone or Android phone was available). No field is under 16px, so iPhone Safari does not zoom in on a tap. No safety or legal wording changed.
+- Notes: the page ground is now one fixed layer behind the page, which stopped frames being dropped while scrolling (slowed, emulated phone; no real iPhone or Android phone was available). No field is under 16px, so iPhone Safari does not zoom in on a tap. The first-run tour could dim an iPhone screen with its card out of view on a first visit; it now follows its stop and the card stays on screen. No safety or legal wording changed.
 
 ### YYYY-MM-DD · Title (PR #n)
 - What:  the change, one or two lines
