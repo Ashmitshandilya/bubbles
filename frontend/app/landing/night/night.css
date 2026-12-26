@@ -461,3 +461,10 @@ html[data-ld-motion] .ld-ptop { flex-direction: column; align-items: flex-start;
 /* the tapes are one layer above her, so the loud one always passes in front */
 .ld-marq > div:first-child { position: relative; z-index: 1; }
 @media (min-width: 760px) { .ld .ld-marq { padding-top: clamp(230px, 36vh, 360px); } }
+
+/* the app's own screens */
+.ld-app .ld-kick { justify-content: center; }
+.ld-app .ld-sub { margin-inline: auto; }
+.ld .ld-app h2.ld-disp { margin-inline: auto; }
+.ld-app .aps-phone b { color: var(--scan-accent); }
+.ld-app .aps-phone figcaption, .ld-app .aps-note { color: var(--scan-muted); }
