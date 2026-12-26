@@ -1,9 +1,5 @@
 package `in`.heybubbles.app.ui.screens.orbit
 
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
-import `in`.heybubbles.app.ui.theme.LookTheme
-import `in`.heybubbles.app.ui.theme.DuskLook
 import `in`.heybubbles.app.ui.theme.look
 import `in`.heybubbles.app.ui.components.ListRow
 import `in`.heybubbles.app.ui.components.Heading
@@ -16,13 +12,10 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.view.WindowManager
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -63,6 +56,7 @@ import `in`.heybubbles.app.data.obj
 import `in`.heybubbles.app.data.objs
 import `in`.heybubbles.app.data.str
 import `in`.heybubbles.app.data.strs
+import `in`.heybubbles.app.ui.components.BubbleCard
 import `in`.heybubbles.app.ui.components.ChoiceChips
 import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.MultiChips
@@ -71,12 +65,6 @@ import `in`.heybubbles.app.ui.screens.fitness.FitnessPage
 import `in`.heybubbles.app.ui.screens.fitness.LoadGate
 import `in`.heybubbles.app.ui.screens.fitness.rememberLoad
 import `in`.heybubbles.app.ui.screens.fitness.rememberSender
-
-/** The dusk look, with its own ground. */
-@Composable
-private fun Dusk(shape: Shape = RectangleShape, content: @Composable () -> Unit) {
-    LookTheme(DuskLook) { Box(Modifier.fillMaxSize().background(DuskLook.bg, shape)) { content() } }
-}
 
 /** No screenshots and a blank recent-apps card while Orbit is open (plan 7.6.2). Cleared when the screen is left. */
 @Composable
@@ -102,7 +90,7 @@ fun OrbitScreen(api: Api, onBack: () -> Unit) {
     SecureWindow()
     val back = { page = "home" }
     when (page) {
-        "talk" -> Dusk { TalkScreen(api, mode = "orbit", onBack = back) }
+        "talk" -> TalkScreen(api, mode = "orbit", onBack = back)
         "reply" -> ReplyPage(api, back)
         "text" -> TextPage(api, back)
         "ritual" -> RitualPage(api, back)
@@ -118,7 +106,7 @@ private fun OrbitHome(api: Api, onHide: () -> Unit, go: (String) -> Unit) {
     val home = rememberLoad(api, "/orbit")
     FitnessPage("Orbit", eyebrow = "Your closest people", onBack = onHide) {
         LoadGate(home) { h ->
-            Dusk(MaterialTheme.shapes.large) {
+            BubbleCard {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Eyebrow("Orbit", color = look.accent)
                     Text(OrbitLogic.lede(h), style = MaterialTheme.typography.titleLarge)

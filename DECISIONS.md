@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · One day or night choice everywhere, and a soft, glowy day look
+- What:  (1) The choice made on the landing page or in Settings now holds on every screen: the browser's own bar is coloured by the choice (not the phone's setting) and the printable doctor summary follows it on screen (it still prints black on white). (2) Day keeps the current pink colours and design, with the softer glow and layout of the first pink: washes, two still soap bubbles at the edges, pink-tinted shadows. Night is unchanged. (3) Android: no screen keeps a look of its own (Orbit's dusk is removed), day has the same glow and bubbles, and Android 12 and later is told the choice so the opening screen matches.
+- Why:   the owner saw a dark landing page, a light app and a dark Quit page on the live site, and asked for one look at a time, a cuter day and smooth use on an iPhone.
+- Use:   everyone. Pick day or night once.
+- Where: `frontend/app/lib/appearance.ts`, `app/tokens.css`, `app/globals.css`, `app/family/*`; `native/.../data/Appearance.kt`, `ui/components/Kit.kt`, `ui/theme/*`, `ui/screens/orbit/OrbitScreen.kt`.
+- Notes: the page ground is now one fixed layer behind the page, which stopped frames being dropped while scrolling (slowed, emulated phone; no real iPhone or Android phone was available). No field is under 16px, so iPhone Safari does not zoom in on a tap. The first-run tour could dim an iPhone screen with its card out of view on a first visit; it now follows its stop and the card stays on screen. No safety or legal wording changed.
+
 ### YYYY-MM-DD · Title (PR #n)
 - What:  the change, one or two lines
 - Why:   the reason or the owner's request

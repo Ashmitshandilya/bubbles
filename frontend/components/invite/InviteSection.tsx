@@ -124,7 +124,7 @@ export function InviteSection() {
       </label>
       {link ? (
         <div className="mt-3 flex flex-col gap-2">
-          <input readOnly aria-label="Your invite link" value={link} onFocus={(e) => e.currentTarget.select()} className="w-full rounded-[14px] border border-[color:var(--hairline)] bg-transparent px-3 py-2 text-body-sm" />
+          <input readOnly aria-label="Your invite link" value={link} onFocus={(e) => e.currentTarget.select()} className="w-full rounded-[14px] border border-[color:var(--hairline)] bg-transparent px-3 py-2" />
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_PRIMARY} onClick={() => void share()}>Share or copy</button>
             <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void makeLink()}>Make a new link</button>

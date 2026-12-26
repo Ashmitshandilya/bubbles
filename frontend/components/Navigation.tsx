@@ -184,7 +184,7 @@ export function SectionTabs() {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`-mb-px inline-flex min-h-[44px] items-center whitespace-nowrap border-b-2 px-0.5 text-body-sm font-semibold no-underline transition-colors ${
+                className={`-mb-px inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap border-b-2 px-0.5 text-body-sm font-semibold no-underline transition-colors ${
                   active ? "border-[color:var(--ink)] text-ink" : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >

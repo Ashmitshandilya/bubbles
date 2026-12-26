@@ -54,12 +54,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import `in`.heybubbles.app.ui.theme.Hue
 import `in`.heybubbles.app.ui.theme.Space
 import `in`.heybubbles.app.ui.theme.look
 
 /**
- * The app's ground, as on the website: a wash of colour at the top left and another on the right, plain between them. At night faint
- * lines run across it. Nothing here moves.
+ * The app's ground, as on the website. By day it is soft and glowy: pink and lilac washes and two still soap bubbles at the edges. At
+ * night there is a wash top left and on the right, with faint lines across. Nothing here moves.
  */
 @Composable
 fun BubblesBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
@@ -68,20 +69,40 @@ fun BubblesBackground(modifier: Modifier = Modifier, content: @Composable BoxSco
         // Built once per screen size and theme, so scrolling and typing never rebuild it.
         modifier.fillMaxSize().background(look.bg).drawWithCache {
             val right = Offset(size.width, 240.dp.toPx())
-            val first = Brush.radialGradient(listOf(look.accent.copy(alpha = if (look.dark) 0.15f else 0.10f), Color.Transparent), Offset.Zero, size.width)
-            val second = Brush.radialGradient(listOf(look.blue.copy(alpha = if (look.dark) 0.14f else 0.08f), Color.Transparent), right, size.width * 1.1f)
+            val first = Brush.radialGradient(listOf(look.accent.copy(alpha = if (look.dark) 0.15f else 0.13f), Color.Transparent), Offset.Zero, size.width)
+            val second = Brush.radialGradient(listOf(look.blue.copy(alpha = if (look.dark) 0.14f else 0.12f), Color.Transparent), right, size.width * 1.1f)
+            val low = Offset(0f, size.height)
+            val third = Brush.radialGradient(listOf(look.blue.copy(alpha = 0.09f), Color.Transparent), low, size.width)
+            // Centre and radius of each day bubble, with the small highlight that makes it read as a soap bubble.
+            val bubbles = if (look.dark) emptyList() else listOf(
+                SoapBubble(Offset(size.width + 14.dp.toPx(), 150.dp.toPx()), 78.dp.toPx(), Offset(size.width - 16.dp.toPx(), 118.dp.toPx()), 11.dp.toPx()),
+                SoapBubble(Offset(42.dp.toPx(), 614.dp.toPx()), 46.dp.toPx(), Offset(26.dp.toPx(), 596.dp.toPx()), 7.dp.toPx()),
+            )
+            val films = bubbles.map {
+                Brush.radialGradient(
+                    0.72f to Color.Transparent, 0.89f to look.pinkGlow.copy(alpha = 0.24f), 0.95f to look.blue.copy(alpha = 0.28f),
+                    0.97f to look.of(Hue.Sky).copy(alpha = 0.22f), 1f to Color.Transparent, center = it.centre, radius = it.radius,
+                )
+            }
             val step = 3.dp.toPx()
             val lines = if (look.dark) List((size.height / step).toInt()) { Offset(0f, it * step) } else emptyList()
             val line = Size(size.width, 1.dp.toPx())
             onDrawBehind {
                 drawCircle(first, size.width, Offset.Zero)
                 drawCircle(second, size.width * 1.1f, right)
+                if (!look.dark) drawCircle(third, size.width, low)
+                bubbles.forEachIndexed { i, bubble ->
+                    drawCircle(films[i], bubble.radius, bubble.centre)
+                    drawCircle(Color.White, bubble.shineRadius * 0.6f, bubble.shine, alpha = 0.9f)
+                }
                 lines.forEach { drawRect(look.accent, it, line, alpha = 0.03f) }
             }
         },
         content = content,
     )
 }
+
+private class SoapBubble(val centre: Offset, val radius: Float, val shine: Offset, val shineRadius: Float)
 
 /** The heading style of a page: the display face, with a neon glow at night. One per screen. */
 @Composable
@@ -162,8 +183,10 @@ fun BubbleCard(modifier: Modifier = Modifier, selected: Boolean = false, onClick
     val look = look
     val shape = MaterialTheme.shapes.large
     val border = BorderStroke(1.dp, if (selected) look.accent else look.line)
-    if (onClick != null) Surface(onClick = onClick, modifier = modifier, shape = shape, color = look.surface, border = border) { content() }
-    else Surface(modifier = modifier, shape = shape, color = look.surface, border = border) { content() }
+    // A soft pink glow under the card by day; flat at night.
+    val lift = if (look.dark) modifier else modifier.shadow(10.dp, shape, ambientColor = look.accent.copy(alpha = 0.3f), spotColor = look.accent.copy(alpha = 0.3f))
+    if (onClick != null) Surface(onClick = onClick, modifier = lift, shape = shape, color = look.surface, border = border) { content() }
+    else Surface(modifier = lift, shape = shape, color = look.surface, border = border) { content() }
 }
 
 /** A note that asks to be noticed: a raised box with a coloured bar down its left edge. [urgent] adds a red wash. */
@@ -193,7 +216,7 @@ fun PillButton(text: String, modifier: Modifier = Modifier, kind: ButtonKind = B
     }
     when (kind) {
         ButtonKind.Primary -> {
-            val glow = if (look.dark && enabled) Modifier.shadow(14.dp, CircleShape, ambientColor = look.accent, spotColor = look.accent) else Modifier
+            val glow = if (enabled) Modifier.shadow(14.dp, CircleShape, ambientColor = look.accent, spotColor = look.accent) else Modifier
             Button(onClick, sized.then(glow), enabled) { label() }
         }
         ButtonKind.Danger -> Button(onClick, sized, enabled, colors = ButtonDefaults.buttonColors(containerColor = look.urgentFill, contentColor = Color.White)) { label() }

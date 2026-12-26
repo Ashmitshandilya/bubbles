@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * One look, two times of day, taken from the website's Quit page (frontend/app/tokens.css): a dark teal night with a cyan accent,
- * and the same layout in pink for day.
+ * and the same layout in soft, glowy pink for day. Every screen follows the one choice.
  */
 @Immutable
 data class Look(
@@ -59,11 +59,4 @@ val DayLook = Look(
     watch = Color(0xFF7A5300), urgent = Color(0xFFB81F30), urgentFill = Color(0xFFB81F30),
     gap = Color(0xFF7A6B8C),
     violet = Color(0xFF5B3FD0), pink = Color(0xFFA8155A), sky = Color(0xFF11589A), peach = Color(0xFFA8481A), mint = Color(0xFF0D6B52),
-)
-
-/** Heart-to-heart and the Orbit hero: a late-night conversation, clearly different from Talk, the same in day and night. */
-val DuskLook = NightLook.copy(
-    bg = Color(0xFF1B1626), surface = Color(0xFF2A2238), raised = Color(0xFF332A45), line = Color(0xFF43385A), lineStrong = Color(0xFF6A5C88),
-    ink = Color(0xFFF3ECE6), muted = Color(0xFFC9BFD6), accent = Color(0xFFE9C98B), onAccent = Color(0xFF1B1626), title = Color(0xFFF3ECE6),
-    blue = Color(0xFFA39AFF),
 )

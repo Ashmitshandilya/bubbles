@@ -5,7 +5,7 @@
 
 .lp { position: relative; isolation: isolate; overflow-x: clip; color: var(--bubbles-ink); }
 /* The app's own ground, still and behind everything. */
-.lp::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: var(--page-ground); background-repeat: no-repeat, no-repeat, repeat; }
+.lp::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: var(--page-ground); }
 
 .lp-wrap { width: min(72rem, 100%); margin: 0 auto; padding-inline: clamp(16px, 4vw, 32px); }
 .lp h1, .lp h2, .lp h3 { margin: 0; color: var(--bubbles-ink); text-wrap: balance; overflow-wrap: break-word; }
