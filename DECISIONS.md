@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-27 · One colour source for the website and the Android app
+- What:  `design/tokens.json` holds every colour of the Android look, day and night, and says which variable of `frontend/app/tokens.css` each one is. `scripts/tokens.mjs` writes the Android looks (`native/.../ui/theme/Looks.kt`) from it and, with `--check`, fails when a linked colour differs from the website, an Android-only colour has no written reason, a colour drops below its contrast (text 4.5, drawn shapes 3, on bg, surface and raised) or `Looks.kt` was edited by hand. It runs in both CI jobs.
+- Why:   the owner's research brief (top item: one token system, web and Compose, with a check in CI). The Android colours were copied by hand and could drift without anyone seeing.
+- Use:   change a colour in `design/tokens.json`, run `node scripts/tokens.mjs`, and the check tells you if the website disagrees.
+- Where: `design/tokens.json`, `scripts/tokens.mjs`, `scripts/tokens.test.mjs`, `native/app/src/main/java/in/heybubbles/app/ui/theme/{Color.kt,Looks.kt}`, `.github/workflows/{ci,native}.yml`.
+- Notes: no colour changed: `Looks.kt` has exactly the values `Color.kt` had. 26 of 42 colours match the website; the rest are Android's own and say why. Four day colours differ from the website on purpose, and the owner chose to keep them (the Android app should have its own, deeper look, not feel like a website wrapper): accent (#BE1D62 vs #D6246F, which reads only 4.39:1 on Android's raised fill), urgent (#B81F30 vs #C42B3B), violet and peach. `tokens.css` stays hand-written; the script only reads it.
+
 ### 2026-12-26 · Change password on the website
 - What:  `/password` (Settings > Account > Change password) asks for the current password, has a way to get a link by email for someone who forgot it or never set one, and a way back to Settings. Arriving from such a link, only the new password is asked. Fixed: a password link landed on Today, because the callback page dropped `?next=password` from the address; with two-step sign-in on, the code step now goes on to the password page too.
 - Why:   the owner asked that anyone can change their password on the site itself.
