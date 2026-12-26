@@ -3,7 +3,7 @@
 import { buildEditBody, editableFields, isChanged } from "../../app/lib/entry-edit";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ApiAlert, Header, MobileNav, SectionTabs, Sidebar } from "../Navigation";
+import { ApiAlert, Header, MobileNav, SectionTabs } from "../Navigation";
 import { BubblesMascot } from "../BubblesMascot";
 import { SoapPop } from "../SoapPop";
 import { LoadingBubbles } from "../hub/HubKit";
@@ -115,21 +115,18 @@ export function TrackerShell({ title, children }: { title: string; children: Rea
   if (!session) return null;
 
   return (
-    // Same frame as HubPage: sidebar on the left, then header, notices and the page in one column.
-    <div className="flex min-h-dvh bg-blush">
+    // Same frame as HubPage: the top bar, notices and the page in one column.
+    <div className="flex min-h-dvh flex-col bg-blush">
       <a href="#main" className="pearl-skip">Skip to content</a>
-      <Sidebar apiStatus={apiStatus} />
-      <div className="flex min-w-0 flex-1 flex-col">
         <Header apiStatus={apiStatus} currentPage={title} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
-        <main id="main" className="min-w-0 flex-1 px-4 pb-10 pt-4 sm:px-8 sm:pt-7">
+        <main id="main" className="w-full min-w-0 flex-1 px-4 pb-10 pt-4 sm:px-8 sm:pt-7">
           <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6">
             <SectionTabs />
             {children}
           </div>
         </main>
         <MobileNav />
-      </div>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { ackStore, flushAcknowledgement } from "../app/lib/acknowledgement";
 import { CLIENT_KEY_HEADER, clearQueue, hasRoom, indexedQueueStore, isQueueable, liveItems, newClientKey, type QueuedWrite } from "../app/lib/offline-queue";
 import { flushQueue, type FlushResult, type ReplayOutcome } from "../app/lib/offline-sync";
 import { registerOfflineShell } from "../app/lib/offline-shell";
+import { releaseTappedLink } from "../app/lib/tap-release";
 import { BubblesMascot } from "./BubblesMascot";
 import { AppLockProvider } from "./AppLock";
 
@@ -329,6 +330,10 @@ export function ApiProvider({ children }: { children: ReactNode }) {
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
+  useEffect(() => {
+    document.addEventListener("click", releaseTappedLink, true);
+    return () => document.removeEventListener("click", releaseTappedLink, true);
+  }, []);
   if (!needsProviders(pathname)) return <>{children}</>;
   return <AuthProvider><ApiProvider>{children}</ApiProvider></AuthProvider>;
 }

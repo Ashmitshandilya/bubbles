@@ -9,3 +9,5 @@ components/cycle/YearView.tsx tile-grid  the year view is twelve months of a cal
 app/admin/panels-insights.tsx tile-grid  internal admin console: data panels, outside the signed-in product restyle
 app/admin/panels-lab.tsx tile-grid  internal admin console: data panels, outside the signed-in product restyle
 app/admin/panels-wording.tsx tile-grid  internal admin console: data panels, outside the signed-in product restyle
+app/health/HealthClient.tsx tile-grid  care record links laid out as cards to tap, not stat tiles
+app/health/QuickLogGrid.tsx tile-grid  one card per tracker with its own log button (a launcher), not stat tiles

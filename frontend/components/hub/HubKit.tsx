@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Header, Sidebar, MobileNav, ApiAlert, SectionTabs } from "../Navigation";
+import { Header, MobileNav, ApiAlert, SectionTabs } from "../Navigation";
 import { useAuth, useApi } from "../Providers";
 import { classifyFailure, failureFromError } from "../../app/lib/connection";
 import { responseFailure } from "../../lib/api";
@@ -32,10 +32,8 @@ export function HubPage({ title, children }: { title: string; children: ReactNod
   }
 
   return (
-    <div className="flex min-h-dvh bg-blush text-ink">
+    <div className="flex min-h-dvh flex-col bg-blush text-ink">
       <a href="#main" className="pearl-skip">Skip to content</a>
-      <Sidebar apiStatus={apiStatus} />
-      <div className="flex min-w-0 flex-1 flex-col">
         <Header apiStatus={apiStatus} currentPage={title} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
         <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-4 sm:px-8 sm:pt-7">
@@ -44,7 +42,6 @@ export function HubPage({ title, children }: { title: string; children: ReactNod
           {children}
         </main>
         <MobileNav />
-      </div>
     </div>
   );
 }
@@ -156,8 +153,8 @@ export function toneFor(signal: string): Tone {
 
 /* ── Small UI ───────────────────────────────────────────── */
 
-// Pearl surface: hairline edge on raised paper, no shadow. A box is for something truly separate; new screens use components/pearl instead.
-export const CARD = "rounded-[20px] border border-[color:var(--hairline)] bg-[color:var(--paper-raised)]";
+// The landing page's card (.lp-card): a soft raised surface. For forms and truly separate things.
+export const CARD = "rounded-[26px] border border-line bg-surface shadow-md";
 // An unboxed group: a gradient hairline above and room around it (.bb-section, globals.css). Use for sections of a page; keep CARD for forms
 // and truly separate things.
 export const SECTION = "bb-section py-6";

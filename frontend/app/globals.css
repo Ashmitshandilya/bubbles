@@ -379,10 +379,6 @@ html[data-app-lock-away] [data-private] {
 @keyframes soap-drop { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); } }
 @keyframes soap-ring { 0% { opacity: .9; transform: scale(.55); } 100% { opacity: 0; transform: scale(1.7); } }
 
-/* Reserve room under the floating Ask Bubbles button so the last rows of any page
-   can scroll clear of it instead of hiding beneath it. */
-body:has(.bubbles-ask-fab) main { padding-bottom: 7rem; }
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .bubbles-float, .bubbles-breathe, .bubbles-blink, .bubbles-tilt, .bubbles-hop,

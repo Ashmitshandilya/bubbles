@@ -519,6 +519,14 @@
 .pearl-lede { margin: 14px 0 0; font-size: 1.125rem; line-height: 1.5; color: var(--ink-soft); max-width: 38ch; }
 .pearl-section { margin-top: 36px; padding-top: 20px; border-top: 1px solid transparent; border-image: var(--section-line) 1; }
 .pearl-section > .pearl-eyebrow { margin-bottom: 8px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
+/* Cards further down a screen are styled and laid out only as they come near, so opening a screen does less work at once. */
+.app-card ~ .app-card, .cv-auto { content-visibility: auto; contain-intrinsic-size: auto 200px; }
+/* A card on a signed-in screen: the landing page's card. A card whose contents render nothing disappears. */
+.app-card { min-width: 0; border: 1px solid var(--bubbles-line); border-radius: 26px; background: var(--bubbles-white); box-shadow: var(--shadow-md); padding: clamp(18px, 2.4vw, 24px); }
+.app-card:empty { display: none; }
+.app-card > .pearl-section:first-child, .app-card > .pearl-log:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.app-card > .pearl-log + .pearl-section { margin-top: 24px; }
+.app-card :is(.pearl-rows, .pearl-section) > :last-child .pearl-row, .app-card .pearl-thread:last-child, .app-card > details:last-child { border-bottom: 0; }
 .pearl-rows { margin: 0; padding: 0; list-style: none; }
 .pearl-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 14px 2px; background: none; border: 0; border-bottom: 1px solid var(--hairline);
   text-align: left; color: var(--ink); font: inherit; cursor: pointer; text-decoration: none; }
@@ -561,6 +569,7 @@
 .pearl-bubbles { display: flex; justify-content: space-between; align-items: flex-end; margin: 22px 0 0; padding: 0; list-style: none; width: 100%; }
 .pearl-bubble { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 4px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
 .pearl-bubble:focus-visible { outline: 3px solid var(--mind); outline-offset: 2px; border-radius: 12px; }
+/* No endless float: moving an SVG redraws the page on every frame, which a phone feels. */
 .pearl-bubble-svg { --s: 1; transform: translateY(var(--drift, 0px)) scale(var(--s)); transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); overflow: visible; }
 .pearl-bubble:hover .pearl-bubble-svg, .pearl-bubble:focus-visible .pearl-bubble-svg { --s: 1.07; }
 .pearl-bubble:active .pearl-bubble-svg { --s: 0.97; }

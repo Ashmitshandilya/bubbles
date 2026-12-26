@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Sidebar, MobileNav, ApiAlert } from "../../components/Navigation";
+import { Header, MenuButton, MobileNav, ApiAlert } from "../../components/Navigation";
 import { useAuth, useApi } from "../../components/Providers";
 import { BubblesMascot } from "../../components/BubblesMascot";
 import { LoadingBubbles } from "../../components/hub/HubKit";
@@ -743,10 +743,11 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
       <Suspense fallback={null}>
         <SearchWatcher onChange={setUrlSearch} />
       </Suspense>
+      {/* A phone gives the chat the whole height: its own header row carries the menu there. */}
+      <div className="hidden lg:block"><Header apiStatus={apiStatus} /></div>
       <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
 
       <div className="flex min-h-0 flex-1">
-        <Sidebar apiStatus={apiStatus} />
 
         <aside aria-label="History" className={`${mode === "orbit" ? "hidden" : "hidden lg:flex"} w-[280px] shrink-0 flex-col overflow-y-auto border-r border-[color:var(--hairline)] bg-surface px-4 py-6`}>
           {conversationList(false)}
@@ -772,13 +773,14 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
               ) : (
                 <button type="button" onClick={openHistory} aria-haspopup="dialog" aria-expanded={drawerOpen} className={headerButton}>
                   <Icon d={ICONS.menu} size={18} />
-                  History
+                  <span className="sr-only sm:not-sr-only">History</span>
                 </button>
               )}
               <button type="button" onClick={startNewChat} className={`${headerButton} border-bubbles-pink-ink text-bubbles-pink-ink`}>
                 <Icon d={ICONS.plus} size={18} strokeWidth={2.6} />
-                New chat
+                <span className="sr-only sm:not-sr-only">New chat</span>
               </button>
+              <MenuButton className="lg:hidden" />
             </div>
             <p className="m-0 w-full text-[0.75rem] font-semibold text-ink-soft sm:w-auto sm:text-[0.8125rem]">
               Not a diagnosis · for emergencies call your local number
