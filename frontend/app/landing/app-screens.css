@@ -1,0 +1,28 @@
+.aps { view-timeline: --aps block; overflow-x: clip; padding: clamp(72px, 11vh, 140px) 0 clamp(48px, 8vh, 96px); text-align: center; }
+.aps-head { padding: 0 max(5vw, 20px); }
+.aps-row { display: flex; gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 40px calc(50% - min(33vw, 135px)) 16px; }
+.aps-row::-webkit-scrollbar { display: none; }
+.aps-phone { flex: none; width: min(66vw, 270px); margin: 0; scroll-snap-align: center; }
+.aps-phone img { display: block; width: 100%; height: auto; padding: 7px; border-radius: 36px; }
+.aps-phone figcaption { margin-top: 14px; font-size: 0.9375rem; line-height: 1.45; }
+.aps-phone figcaption b { display: block; font-size: 1.05rem; }
+.aps-note { margin: 8px 20px 0; font-size: 0.8125rem; opacity: 0.75; }
+
+/* day: soft rounded phones with a pink shadow */
+.aps-row--day img { background: #fff; box-shadow: 0 30px 60px -28px rgb(150 30 90 / 0.45), 0 0 0 1px rgb(150 30 90 / 0.12); }
+/* night: hard corners, a thin lit edge */
+.aps-row--night img { border-radius: 8px; background: var(--scan-raised); box-shadow: 0 0 0 1px var(--scan-line-strong), 0 30px 70px -30px var(--scan-accent); clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px); }
+
+@media (min-width: 1200px) {
+  /* all four fit: a shallow fan, level in the middle */
+  .aps-row { justify-content: center; overflow: visible; gap: 28px; padding-inline: 24px; }
+  .aps-phone { width: min(21vw, 270px); transform: translateY(calc((var(--k) - 1.5) * (var(--k) - 1.5) * 14px)) rotate(calc((var(--k) - 1.5) * 2.4deg)); }
+}
+
+@supports (animation-timeline: --aps) {
+  @media (prefers-reduced-motion: no-preference) {
+    .aps-phone { animation: aps-rise linear both; animation-timeline: --aps; animation-range: entry calc(var(--k) * 4%) entry calc(52% + var(--k) * 8%); }
+    [data-paused] .aps-phone { animation: none; }
+  }
+}
+@keyframes aps-rise { from { opacity: 0; translate: 0 120px; scale: 0.86; rotate: calc((var(--k) - 1.5) * 9deg); } }

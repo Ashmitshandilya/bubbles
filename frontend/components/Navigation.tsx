@@ -232,7 +232,7 @@ export function MobileNav() {
                   aria-current={active ? "page" : undefined}
                   data-place={item.id}
                   className={`flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl text-chip font-semibold no-underline ${
-                    active ? "bg-tint-pink text-bubbles-pink-ink" : "text-muted"
+                    active ? "bg-tint-pink text-bubbles-pink-deep" : "text-muted"
                   }`}
                 >
                   <NavIcon id={item.icon} size={22} />

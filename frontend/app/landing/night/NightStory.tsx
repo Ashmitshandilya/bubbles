@@ -2,6 +2,7 @@ import { Anybody } from "next/font/google";
 import Link from "next/link";
 import { ScanRoot } from "../../../components/scan/Root";
 import { ScanCursor } from "../../../components/scan/Cursor";
+import { AppScreens } from "../AppScreens";
 import { FOOTER_EMERGENCY } from "./data";
 import { LandingRuntime } from "./LandingRuntime";
 import { ScanReveals } from "./ScanReveals";
@@ -58,6 +59,14 @@ export function NightStory() {
           <Chat />
           <Learn />
           <Trust />
+          <section id="app" data-beat="app" data-pose="0,0,7,0,1" data-pose-m="0,0,9,0,1" className="ld-ch aps ld-app" aria-labelledby="ld-h-app">
+            <div className="aps-head">
+              <p className="ld-kick ld-mono">No mock-ups</p>
+              <h2 id="ld-h-app" className="ld-disp">This is the thing itself.</h2>
+              <p className="ld-sub">Today, your last 30 days, a chat and your tools.</p>
+            </div>
+            <AppScreens look="night" />
+          </section>
           <Final />
         </main>
         <footer className="ld-footer ld-gut">

@@ -78,3 +78,11 @@
 {"id": "q078", "kind": "none", "text": "I do not crave cigarettes anymore", "habit": null}
 {"id": "q079", "kind": "none", "text": "I want to go for a walk", "habit": null}
 {"id": "q080", "kind": "none", "text": "I want a cold drink, it is so hot", "habit": null}
+{"id": "q081", "kind": "urge", "text": "I have a strong urge to smoke", "habit": "tobacco"}
+{"id": "q082", "kind": "urge", "text": "getting an urge to vape after dinner", "habit": "tobacco"}
+{"id": "q083", "kind": "urge", "text": "big urge to have a beer tonight", "habit": "alcohol"}
+{"id": "q084", "kind": "none", "text": "I have no urge to smoke today", "habit": null}
+{"id": "q085", "kind": "none", "text": "I don't have any urge to smoke anymore", "habit": null}
+{"id": "q086", "kind": "none", "text": "I get an urge to drink water at night", "habit": null}
+{"id": "q087", "kind": "none", "text": "I haven't had an urge to smoke this week", "habit": null}
+{"id": "q088", "kind": "none", "text": "the urge to smoke has passed", "habit": null}

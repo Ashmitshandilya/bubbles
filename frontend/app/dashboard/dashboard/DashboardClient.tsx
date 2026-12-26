@@ -207,7 +207,7 @@ export function DashboardClient() {
         <Header apiStatus={apiStatus} />
         <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
 
-        <main id="main" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 sm:px-8 sm:pt-7">
+        <main id="main" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-4 px-4 pb-10 pt-4 sm:gap-6 sm:px-8 sm:pt-7">
           {safety.level !== "GREEN" && <SafetyBanner level={safety.level} reasons={safety.reasons} />}
 
           <header className="bubbles-rise">
@@ -221,15 +221,18 @@ export function DashboardClient() {
             {checked ? <InlineNote>{checked}</InlineNote> : null}
           </header>
 
-          {/* The answer and the one next thing on the left, today's lanes and the week beside them; on a phone they stack in that order. */}
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-            <div className="bubbles-stagger flex min-w-0 flex-col gap-5">
+          {/* A phone reads it in this order: today's lanes, then the answer and the one next thing, then the week. A wide screen puts the
+              answer on the left, with the lanes and the week beside it. */}
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:grid-rows-[auto_1fr]">
+            <div className="bubbles-rise min-w-0 lg:col-start-2 lg:row-start-1">
+              <CheckIn trackers={trackers} links={lanes} title="Today" compact />
+            </div>
+            <div className="bubbles-stagger flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
               <WhyToday />
               <NextThing key={cards.map((i) => i.id).join("|")} cards={cards} rows={rows} />
             </div>
-            <div className="bubbles-stagger flex min-w-0 flex-col gap-5">
-              <CheckIn trackers={trackers} links={lanes} title="Today" />
-              <p className="-mt-2 m-0 flex flex-wrap gap-x-5 px-1 text-body-sm font-semibold">
+            <div className="bubbles-stagger flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
+              <p className="-my-2 m-0 flex flex-wrap gap-x-5 px-1 text-body-sm font-semibold">
                 <Link href="/symptoms?log=1" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Log a symptom</Link>
                 <Link href="/companion" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Tell Bubbles anything else</Link>
               </p>
