@@ -9,9 +9,11 @@ picture and sound differ**, so the two feel like different places (the owner's "
 | A logged day | a soft bubble that fills with its colour | a star that lights |
 | A gap | a dotted empty ring, "not logged" | an unlit star, "not logged" |
 | Saving | the chip floats into its lane, small sparkle (12 particles at most, once) | the chip docks, one scan line crosses the lane |
-| Reveals | spring, slight overshoot (bounce 0.2 at most), 350-450 ms | ease-out `cubic-bezier(.2,.8,.2,1)`, 220-320 ms, no overshoot |
-| Guide | the unicorn, at welcome, empty states and saves only | the scan reticle |
-| Sound (off by default) | soft rounded notes | short quiet ticks |
+| Reveals | spring, slight overshoot (bounce 0.2 at most), 350-450 ms | snap `cubic-bezier(.16,1,.3,1)`, 160-240 ms, no overshoot |
+| Guide | the unicorn, at welcome, empty states and saves only | Bubbles after dark and the scan reticle |
+| Sound (off by default) | soft rounded notes | low muted thump, dry ticks |
+
+Night's type, shapes, voice, character and where they apply: [night.md](night.md).
 
 No chains or linking lines between bubbles (the owner finds them creepy). Night may draw constellation lines.
 

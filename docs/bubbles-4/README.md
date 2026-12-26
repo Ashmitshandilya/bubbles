@@ -7,6 +7,7 @@ do not change anywhere.
 - [organisation.md](organisation.md): the five places and where every current page goes
 - [data.md](data.md): how a person's own logs come alive
 - [motion.md](motion.md): day and night, movement, sound and the hard limits
+- [night.md](night.md): the night attitude, its character and voice, and where it stays calm
 - [research.md](research.md): what was looked at, with sources and what could not be checked
 - Clickable screens: https://claude.ai/artifact/MLHQWKTdCMEEipa33vd7sW (private to the owner); stills in [mockups/](mockups/)
 
