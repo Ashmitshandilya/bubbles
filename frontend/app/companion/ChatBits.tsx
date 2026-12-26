@@ -285,6 +285,7 @@ function EventCard({
 }) {
   const resultRef = useRef<HTMLDivElement>(null);
   const [undoing, setUndoing] = useState<string | null>(null);
+  const undo = async (id: string) => { setUndoing(id); await onUndo(id); setUndoing(null); };
   const view = cardView(events, decisions);
   const { pendingIds, saved, skipped, withdrawn, removed, checking, resolved, recordSaved, decidable } = view;
 
@@ -309,8 +310,7 @@ function EventCard({
               <li key={event.id} className="saved-chip">
                 <span data-private>{event.description}</span>
                 {canUndo(event) && (
-                  <button type="button" disabled={undoing === event.id} aria-label={`Undo ${eventLabel(event)}`}
-                    onClick={async () => { setUndoing(event.id); await onUndo(event.id!); setUndoing(null); }}>Undo</button>
+                  <button type="button" disabled={undoing === event.id} aria-label={`Undo ${eventLabel(event)}`} onClick={() => undo(event.id!)}>Undo</button>
                 )}
               </li>
             ))}
@@ -372,6 +372,9 @@ function EventCard({
                 <span className="inline-flex items-center gap-1 text-body-sm font-extrabold text-bubbles-grape-deep">
                   <Icon d={ICONS.check} size={16} strokeWidth={3} />
                   Saved
+                  {canUndo(event) && (
+                    <button type="button" disabled={undoing === event.id} aria-label={`Undo ${eventLabel(event)}`} onClick={() => undo(event.id!)} className="pearl-link ml-2">Undo</button>
+                  )}
                 </span>
               )}
               {state === "dismissed" && <span className="text-body-sm font-extrabold text-ink-soft">Skipped</span>}
@@ -392,7 +395,8 @@ function EventCard({
           );
         })}
       </ul>
-      {pendingIds.length > 0 && (
+      {/* One thing left among several already has its own Keep and Not right; a second pair would be a duplicate. */}
+      {pendingIds.length > (many ? 1 : 0) && (
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => onDecide(pendingIds, true)} className="pearl-link">
             {pendingIds.length === 1 ? "Keep" : "Keep all"}
