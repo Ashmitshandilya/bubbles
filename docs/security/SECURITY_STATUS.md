@@ -43,6 +43,19 @@ Last reviewed 2026-10-11. This is an honest list: what is in place, what was add
 | 19 | Sensitive data in logs | Improved: share tokens and query strings are removed from the server access log; the chat log line no longer lists symptom concepts. Logs already scrub emails, long tokens and numbers. Dead code that printed full prompts (`omniroute_client.py`) was deleted. |
 | 20 | Vulnerable dependencies | Checked and fixed: server (pip-audit) reported 3 packages; all updated and tested, now clean. Website (npm audit, production packages): the PostCSS issue inside Next.js is fixed with an override; clean. Two development-only tools (`braces`, `eslint-config-next`) still report issues; they do not ship to visitors. An automated weekly check is a good next step. |
 
+## Second pass (2026-12-26): chat limits, AI security, and a review of what changed since
+
+| Area | Result |
+|---|---|
+| Chat limits | 15 messages a minute and 30 AI-written replies a day per person (`chat_limits.py`). Safety messages are never held back, by these or by the address limits. |
+| Prompt injection and leaks | The model is told its scope and that every context block and pasted text is data; a reply holding code or a line of its instructions is replaced, on the live stream too. Names are still masked, family records and community posts still never reach a model, and the only cross-person prompt text (the Playbook) still needs the owner's approval. |
+| Sign-in on every route | All 282 routes called without a token: only the documented public ones answer. |
+| Sign-in link page | It no longer shows text taken from the page address. |
+| Secrets | No key or private key found in the tracked files or their history. |
+| Dependencies | Server (pip-audit) and website production packages clean. The critical development-only one (`vite`) is updated; six moderate lint-tool reports remain and do not ship. |
+| Android | No change needed: only the launcher activity is exported, backups are off, the session is encrypted, the one WebView loads bundled files only. |
+| Still open | A sign-in link made for one account and opened by someone else signs them into it (how Supabase's email links work; changing it would break links opened on another device). |
+
 ## Before real users (founder and later work)
 
 1. **Rotate every key that was ever pasted in a chat** (Supabase secret key, AI provider keys). First set `BUBBLES_DOC_SIGNING_KEY` on Render to the current service-key value.

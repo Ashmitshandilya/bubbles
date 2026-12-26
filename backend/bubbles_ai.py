@@ -5,6 +5,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, Field, field_validator
 
 import admin_settings
+from scope_guard import MODEL_RULES
 from ai_provider import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT, reply_stream, ProviderError, ProviderResult, _extract_json, ai_slot, call_fallback, call_timeout, is_resting, note_outcome, reply_budget
 
 
@@ -133,7 +134,7 @@ Rules:
 - confidence must be between 0 and 1.
 - Do not invent missing values.
 - Voice, format and length rules are in BUBBLES RESPONSE STYLE below; follow them.
-"""
+""" + MODEL_RULES
 
 
 # ============================================================

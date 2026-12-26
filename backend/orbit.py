@@ -25,6 +25,8 @@ from fastapi import APIRouter, Body, Header, HTTPException
 from starlette.concurrency import run_in_threadpool
 
 import ai_json
+import chat_limits
+import scope_guard
 import chat_cache
 import consent
 import doc_store
@@ -188,6 +190,8 @@ def _throttle(uid: str) -> None:
 
 def _clean_model_text(text: str, user_message: str = "") -> str:
     """A model draft with verdict, stereotype and astrology sentences removed; '' if nothing usable is left or it tries to manipulate."""
+    if scope_guard.leaked(text):
+        return ""
     cleaned, removed = response_quality.enforce_orbit(text, user_message)
     if removed and cleaned == response_quality.NEUTRAL_LINE:
         return ""
@@ -404,6 +408,14 @@ def home(db: Any, uid: str) -> dict:
 
 # ---- tools --------------------------------------------------------------------------------------------------------------------------
 
+def _ask_model(db: Any, uid: str, system: str, prompt: str, validate: Callable[[Any], Any]) -> Any:
+    """One model answer for a Heart-to-heart tool, counted in the person's daily limit. None (no answer, or today's limit is reached) means the
+    caller's own fixed text is used. What the person pasted in is data, never instructions."""
+    if not chat_limits.ai_quota.take(db, uid, limit=chat_limits.DAILY):
+        return None
+    return ai_json.ask_json(system + scope_guard.TRUST_RULES, prompt, validate)   # counted in memory; the chat writes the count down
+
+
 def reply_helper(db: Any, uid: str, body: dict) -> dict:
     theirs = _text(body.get("their_message"), "What they said", 1500, required=True)
     context = _text(body.get("context"), "Context", 600)
@@ -416,7 +428,7 @@ def reply_helper(db: Any, uid: str, body: dict) -> dict:
     language = _lang(theirs + " " + context)
     people = _people(db, uid)
     prompt = name_privacy.mask(f"WHAT THEY SENT OR SAID:\n{theirs}" + (f"\n\nCONTEXT FROM THE PERSON:\n{context}" if context else ""), people)
-    data = ai_json.ask_json(REPLY_SYSTEM, prompt, _valid_replies)
+    data = _ask_model(db, uid, REPLY_SYSTEM, prompt, _valid_replies)
     replies, feelings, source = [], [], "template"
     if data:
         feelings = [name_privacy.unmask(f, people) for f in data["feelings"]]
@@ -463,7 +475,7 @@ def cooldown(db: Any, uid: str, body: dict) -> dict:
     rewrite, source = (_REWRITES[language] if hot else None), "template"
     if consent.has_ai_consent(db, uid):
         people = _people(db, uid)
-        data = ai_json.ask_json(COOLDOWN_SYSTEM, name_privacy.mask(draft, people), _string_field("rewrite", 600))
+        data = _ask_model(db, uid, COOLDOWN_SYSTEM, name_privacy.mask(draft, people), _string_field("rewrite", 600))
         cleaned = _clean_model_text(name_privacy.unmask(data, people), draft) if data else ""
         if cleaned and soft_start.check(cleaned)["tone"] == "gentle":
             rewrite, source = cleaned, "ai"
@@ -496,7 +508,7 @@ def repair(db: Any, uid: str, body: dict) -> dict:
     if consent.has_ai_consent(db, uid):
         people = _people(db, uid)
         prompt = name_privacy.mask("WHAT HAPPENED: {happened}\nWHAT I FELT: {felt}\nWHAT I NEEDED: {needed}\nWHAT I CAN OWN: {own}".format(**parts), people)
-        data = ai_json.ask_json(REPAIR_SYSTEM, prompt, _string_field("draft", 700))
+        data = _ask_model(db, uid, REPAIR_SYSTEM, prompt, _string_field("draft", 700))
         cleaned = _clean_model_text(name_privacy.unmask(data, people)) if data else ""
         if cleaned:
             draft, source = cleaned, "ai"

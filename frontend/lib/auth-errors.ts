@@ -23,5 +23,15 @@ export function friendlyAuthError(raw: string | null | undefined, code?: string 
   return { text: message || "Something went wrong. Please try again.", needsConfirmation: false };
 }
 
+/**
+ * What a failed email link says on screen. The reason arrives in the page address, which anyone can write, so none of its own words are
+ * ever shown: it only picks between two fixed sentences.
+ */
+export function linkErrorText(code: string | null | undefined, description: string | null | undefined): string {
+  return code === "otp_expired" || /expired/i.test(description ?? "")
+    ? "That link has expired or was already used. Request a new one and open it on the same device."
+    : "That sign-in link didn't work. Please request a new one.";
+}
+
 /** Seconds a person must wait before asking for another confirmation email. */
 export const RESEND_COOLDOWN_SECONDS = 60;

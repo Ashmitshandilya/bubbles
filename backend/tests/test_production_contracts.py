@@ -60,7 +60,7 @@ def test_red_safety_path_has_hard_llm_gate():
     source = _read_main()
     routes = '_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"}'
     assert routes in source          # emergency is on the list of routes that never reach a model
-    gate = 'if turn.route in _DETERMINISTIC_ROUTES or state.consent_required:'
+    gate = 'if turn.route in _DETERMINISTIC_ROUTES or state.consent_required or state.limited:'   # today's limit can only add a reason not to call a model
     assert gate in source
     assert 'state.consent_required = turn.route not in _DETERMINISTIC_ROUTES and not has_ai_consent(' in source  # consent can only ADD a reason not to call a model
     start = source.index(gate)

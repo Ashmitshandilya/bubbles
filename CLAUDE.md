@@ -144,6 +144,8 @@ Chat persistence is backend-owned. The browser sends the optional conversation I
 
 `backend/safety_engine.py` is deterministic and runs before generative AI. RED is a hard gate: urgent responses are generated without sending the message or health context to a provider. AMBER routes to cautious guidance without diagnosis or false reassurance. GREEN is not proof that no emergency exists.
 
+`chat_limits.py` holds the per-person limits (messages a minute, AI replies a day) and `safety_comes_first`: any new limit must ask it, so a safety message is never held back. `scope_guard.py` turns away maths, code and homework without a model (after every safety route) and replaces a model reply holding code or its instructions; add both a turned-away and a let-through case to `tests/test_chat_guardrails.py` when changing it.
+
 `backend/ai_provider.py` implements the free-provider allowlist and provider error handling. `backend/ai_orchestrator.py` holds the price table and cost estimates (`ops_metrics` reads them). The default policy is `$0 AI`: paid routing and keyless routing are disabled, and keyless health-data routing is disabled. Do not enable paid or keyless health-data routing without explicitly revisiting policy, privacy, and provider terms.
 
 ### Operational telemetry and caches

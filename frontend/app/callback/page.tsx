@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { BubblesMascot } from "../../components/BubblesMascot";
 import { needsSecondStep } from "../../lib/mfa";
+import { linkErrorText } from "../../lib/auth-errors";
 
 /** Where to go once the link has signed the person in: the code step first when the account has two-step sign-in on. */
 async function nextPath(after: string): Promise<string> {
@@ -91,11 +92,7 @@ function CallbackContent() {
         const errorDescription = searchParams.get("error_description") ?? fragment.get("error_description");
         if (error) {
           setStatus("error");
-          setMessage(
-            fragment.get("error_code") === "otp_expired" || /expired/i.test(errorDescription ?? "")
-              ? "That link has expired or was already used. Request a new one and open it on the same device."
-              : `${error}: ${errorDescription || "Unknown error"}`,
-          );
+          setMessage(linkErrorText(fragment.get("error_code"), errorDescription));
         } else {
           // Try to get session from Supabase (cookie-based)
           try {

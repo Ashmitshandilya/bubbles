@@ -248,6 +248,17 @@ def test_the_reply_helper_returns_feelings_and_three_replies_and_saves_nothing(e
     assert len(env.db.rows(doc_store.TABLE)) == before, "ephemeral: nothing is stored"
 
 
+def test_past_the_daily_limit_the_tools_use_their_own_text_and_ask_no_model(env, monkeypatch):
+    import chat_limits
+    monkeypatch.setattr(chat_limits, "DAILY", 1)
+    grant_consent(env.db, A, "ai_chat_processing")
+    env.ai.answer = GOOD
+    body = {"their_message": "you never listen to me"}
+    assert env.client.post("/orbit/reply-helper", json=body, headers=HA).json()["source"] == "ai"
+    again = env.client.post("/orbit/reply-helper", json=body, headers=HA).json()
+    assert again["source"] == "template" and len(again["replies"]) == 3 and len(env.calls) == 1
+
+
 def test_names_are_replaced_before_the_model_and_put_back_in_the_answer(env):
     grant_consent(env.db, A, "ai_chat_processing")
     env.db.table("memory_items").insert({"user_id": A, "memory_type": "L2", "is_active": True, "verification_status": "user_confirmed",
