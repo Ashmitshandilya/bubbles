@@ -654,6 +654,10 @@
 .cw-final-glow { position: absolute; inset: 0; background: radial-gradient(40% 46% at 50% 58%, rgb(255 143 190 / 0.45), transparent 70%); }
 
 /* footer */
+/* the app's own screens: opaque and above the stage, like the footer */
+.cw-app { position: relative; z-index: 9; background: linear-gradient(#f4e8f4, #fdf1f6 40%, #fff2ea); color: #22101d; box-shadow: 0 -24px 60px -30px rgb(120 30 80 / 0.35); border-radius: 32px 32px 0 0; }
+.cw-app .cw-h2 { margin: 0 auto; max-width: 14ch; color: #22101d; text-shadow: none; }
+.cw-app-lede { margin: 12px auto 0; max-width: 34ch; font-size: 1.05rem; color: #5b4053; }
 .cw-footer { position: relative; z-index: 9; background: #f7eef3; color: #22101d; border-top: 1px solid rgb(34 16 29 / 0.08); }
 .cw-footer-inner {
   display: grid;
@@ -1289,7 +1293,7 @@
     display: flex;
     gap: 9vw;
     padding-left: 46vw;
-    transform: translate3d(calc(var(--p) * -1 * (var(--n) * 62vw - 16vw)), -50%, 0);
+    transform: translate3d(calc(var(--p) * -1 * (var(--n) * 62vw - 16vw - var(--pad))), -50%, 0);
     will-change: transform;
   }
   .cw:not([data-story="static"]) .cw-statement {

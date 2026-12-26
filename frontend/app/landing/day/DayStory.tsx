@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Bricolage_Grotesque, Geist_Mono } from "next/font/google";
 import { AuthCta } from "../AuthCta";
 import { BubblesMark } from "../BubblesMark";
+import { AppScreens } from "../AppScreens";
 import { WhyCard } from "../WhyCard";
 import { FOOTER_EMERGENCY, LEDE } from "../data";
 import { ThemeToggle } from "../../../components/ThemeToggle";
@@ -412,6 +413,15 @@ export function DayStory() {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* ── The app itself: it rides over the pinned stage like a curtain, then the finale waits underneath ── */}
+        <section className="aps cw-app" data-beat="app" aria-labelledby="cw-app-title">
+          <div className="aps-head">
+            <h2 id="cw-app-title" className="cw-h2">And this is it, on your phone.</h2>
+            <p className="cw-app-lede">Today, your last 30 days, a chat and your tools.</p>
+          </div>
+          <AppScreens look="day" />
         </section>
 
         {/* ── Bubbles ──────────────────────────────────────────── */}
