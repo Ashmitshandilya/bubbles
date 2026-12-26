@@ -7,6 +7,12 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · Pending updates brought in after the redesign
+- What:  the two grouped minor and patch dependency updates (backend and web), newer versions of three build actions, and the Android fix that draws headings and bold in chat replies instead of showing the marks (entry below, 2026-12-25).
+- Why:   the owner asked for every useful unmerged change to reach main before the load test.
+- Where: `backend/requirements*.txt`, `frontend/package.json`, `.github/workflows/*`, `native/.../data/ReplyText.kt`, `ui/screens/TalkScreen.kt`.
+- Notes: left out on purpose: major library upgrades (vitest 5, websockets 17, multidict 7), `gradle/actions` 6 (its caching has new terms of use, the owner's call), and the unmerged feature branches.
+
 ### 2026-12-26 · One day or night choice everywhere, and a soft, glowy day look
 - What:  (1) The choice made on the landing page or in Settings now holds on every screen: the browser's own bar is coloured by the choice (not the phone's setting) and the printable doctor summary follows it on screen (it still prints black on white). (2) Day keeps the current pink colours and design, with the softer glow and layout of the first pink: washes, two still soap bubbles at the edges, pink-tinted shadows. Night is unchanged. (3) Android: no screen keeps a look of its own (Orbit's dusk is removed), day has the same glow and bubbles, and Android 12 and later is told the choice so the opening screen matches.
 - Why:   the owner saw a dark landing page, a light app and a dark Quit page on the live site, and asked for one look at a time, a cuter day and smooth use on an iPhone.
