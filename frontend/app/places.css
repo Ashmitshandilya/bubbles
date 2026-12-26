@@ -1,0 +1,31 @@
+/* Spaces and Me: rooms as cards in two columns (the person's own across the top), and quiet rows for the rest.
+   The two looks come from app/looks.css and the tokens. */
+.rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.room { --room: var(--bubbles-grape); display: flex; min-height: 168px; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; }
+.room[data-own], .room[data-room="care"] { grid-column: 1 / -1; min-height: 0; }
+.room[data-room="cycle"] { --room: var(--bubbles-pink); }
+.room[data-room="care"] { --room: var(--bubbles-peach); }
+.room[data-room="calm"], .room[data-room="orbit"] { --room: var(--bubbles-sky); }
+.room[data-room="fitness"] { --room: var(--bubbles-mint); }
+.room[data-room="family"], .room[data-room="quit"] { --room: var(--bubbles-sun); }
+:root:not([data-appearance="dark"]) .room { background-image: linear-gradient(165deg, color-mix(in srgb, var(--room) 20%, transparent), transparent 62%); }
+.room-line { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--ink-soft); }
+.room[data-own] .room-line { font-size: 1rem; color: var(--ink); }
+.room-links { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0; padding: 0; list-style: none; }
+.room-link { display: inline-flex; min-height: 44px; align-items: center; font-size: 0.875rem; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.room-action { display: inline-flex; min-height: 44px; align-items: center; margin-top: auto; padding: 0 16px; border: 1px solid var(--bubbles-line-strong); border-radius: 999px; font-size: 0.875rem; font-weight: 700; color: var(--bubbles-pink-ink); text-decoration: none; }
+:root[data-appearance="dark"] .room-action { border-radius: 2px; border-color: var(--brand); }
+@media (min-width: 768px) { .rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.rows { margin: 8px 0 0; padding: 0; list-style: none; }
+.row { display: flex; min-height: 56px; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--hairline); color: var(--ink); text-decoration: none; }
+.row-name { display: block; font-weight: 700; }
+.row-hint { display: block; font-size: 0.8125rem; color: var(--ink-soft); }
+:root[data-appearance="dark"] .row-name { font-family: var(--font-mono); font-size: 0.875rem; }
+
+/* Single trackers, one tap from Days. */
+.chips { display: flex; gap: 8px; margin: 8px -16px 0; padding: 0 16px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+.chips > li { flex: none; }
+@media (min-width: 640px) { .chips { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; } }
+.chip-link { display: inline-flex; min-height: 44px; align-items: center; padding: 0 14px; border: 1px solid var(--bubbles-line-strong); border-radius: 999px; background: var(--bubbles-white); font-size: 0.875rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+:root[data-appearance="dark"] .chip-link { border-radius: 2px; font-family: var(--font-mono); font-size: 0.8125rem; }

@@ -41,6 +41,7 @@ from response_formatter import repair_text
 import orbit_knowledge
 import paragraph_extras
 import response_quality
+import scope_guard
 import topic_tags
 import safe_harbor
 from safe_harbor import Harbor, HarborContext
@@ -458,6 +459,9 @@ def route_turn(turn: Turn) -> str:
         return "screen_support"   # "nearly every day" to a low-mood question: the reviewed check-in reply, not a model line
     if turn.follow.kind in ("answers", "repair", "quiz") and state == "NO_REDFLAG":
         return "orbit" if turn.mode == "orbit" else "ai"   # these need the conversation: no keyword route may take them
+    if (state == "NO_REDFLAG" and turn.harbor.tier == 0 and not turn.harbor.about_other and not turn.facts and not turn.log.metrics and not turn.log.is_daily_log
+            and not standing_safety_reply(turn.last_reply) and scope_guard.off_topic(turn.text)):
+        return "off_topic"   # maths, code, homework, or asking for the instructions: a fixed friendly line, no model (scope_guard.py)
     fitness = _fitness_route(turn.text)
     if fitness == "fitness_support" and state in ("URGENT", POTENTIAL):
         turn.pause_strict_plan = True    # the safety reply wins, but the strict plan is still paused (main.py)
@@ -659,6 +663,8 @@ def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, stat
         return orbit_redirect_reply(turn.text)
     if route == "screen_support":
         return follow_up.support_reply(turn.country)
+    if route == "off_topic":
+        return scope_guard.decline(turn.text, hinglish=is_hinglish(turn.text))
     if route == "small_talk":
         return small_talk_reply(turn.text, name=name)
     if route == "remembered":

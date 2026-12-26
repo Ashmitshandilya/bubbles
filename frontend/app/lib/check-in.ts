@@ -1,0 +1,56 @@
+// One-tap logging on Today: what each tile offers, what it shows for today, and the body each tap sends.
+// A tile with nothing logged says so (a gap); a tracker that could not be read says that instead.
+import { daysAgo } from "../dashboard/dashboard/today";
+import type { TrackerEntry } from "../dashboard/dashboard/types";
+
+export type CheckKind = "sleep" | "mood" | "hydration" | "activity";
+
+interface Choice {
+  label: string;
+  /** What the status line says once it is saved. */
+  said: string;
+  body: (today: string) => Record<string, string | number>;
+}
+
+interface Check {
+  label: string;
+  question: string;
+  path: string;
+  more: string;
+  choices: Choice[];
+}
+
+const hours = (n: number): Choice => ({ label: `${n} h`, said: `${n} h of sleep`, body: (date) => ({ duration: n, date }) });
+const mood = (value: number, label: string): Choice => ({ label, said: `mood: ${label.toLowerCase()}`, body: () => ({ mood: value }) });
+const water = (ml: number): Choice => ({ label: `${ml} ml`, said: `${ml} ml of water`, body: () => ({ volume: ml }) });
+const walk = (min: number): Choice => ({ label: `${min} min`, said: `a ${min} minute walk`, body: () => ({ type: "Walk", duration: min }) });
+
+/** The same five words and numbers as the Mood page. */
+const MOOD_WORDS: Array<[number, string]> = [[2, "Awful"], [4, "Low"], [6, "Okay"], [8, "Good"], [10, "Great"]];
+
+export const CHECKS: Record<CheckKind, Check> = {
+  sleep: { label: "Sleep", question: "How long did you sleep?", path: "/health/sleep", more: "/sleep?log=1", choices: [5, 6, 7, 8, 9].map(hours) },
+  mood: { label: "Mood", question: "How are you feeling?", path: "/health/mood", more: "/mood?log=1", choices: MOOD_WORDS.map(([v, word]) => mood(v, word)) },
+  hydration: { label: "Water", question: "How much water?", path: "/health/hydration", more: "/hydration?log=1", choices: [150, 250, 500].map(water) },
+  activity: { label: "Movement", question: "How long did you walk?", path: "/health/activity", more: "/activity?log=1", choices: [10, 20, 30, 45, 60].map(walk) },
+};
+
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Today's total (sleep, water, movement) or latest word (mood) from the person's own entries; null when nothing is logged today. */
+export function todayValue(kind: CheckKind, entries: TrackerEntry[], now: Date): string | null {
+  const today = entries.filter((e) => daysAgo(e.date, now) === 0);
+  const pick = (read: (e: TrackerEntry) => number | undefined) => today.map(read).filter((n): n is number => typeof n === "number" && Number.isFinite(n));
+  if (kind === "mood") {
+    const latest = [...today].filter((e) => typeof e.mood === "number").sort((a, b) => b.date.localeCompare(a.date))[0]?.mood;
+    if (latest === undefined) return null;
+    return MOOD_WORDS.find(([v]) => v === latest)?.[1] ?? `${latest} / 10`;
+  }
+  const values = pick(kind === "hydration" ? (e) => e.volume : (e) => e.duration);
+  if (!values.length) return null;
+  const total = sum(values);
+  if (kind === "sleep") return `${round1(total)} h`;
+  if (kind === "activity") return `${Math.round(total)} min`;
+  return total >= 1000 ? `${round1(total / 1000)} L` : `${Math.round(total)} ml`;
+}

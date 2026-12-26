@@ -1,10 +1,10 @@
 "use client";
 
 // Today's first card: "Why do I feel like this today?". Your usual against today, what went with it before, what is missing and one
-// thing to try. It wears the landing page's card (app/landing/landing.css), so the page that promises it and the app that answers it
+// thing to try. It wears the landing page's card (app/landing/why.css), so the page that promises it and the app that answers it
 // look the same. Every word and number comes from the server (why.ts); a safety answer shows nothing but the safety line.
 
-import "../../landing/landing.css";
+import "../../landing/why.css";
 import Link from "next/link";
 import { useState } from "react";
 import { ErrorCard, Skeleton, useBubblesQuery } from "../../../components/hub/HubKit";

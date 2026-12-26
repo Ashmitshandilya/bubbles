@@ -5,7 +5,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
-import { describeBubble, layoutBubbles, type BubbleSignal } from "../../app/lib/bubbles-layout";
 
 export function Page({ eyebrow, title, lede, wide = false, children }: { eyebrow?: string; title?: string; lede?: string; wide?: boolean; children?: ReactNode }) {
   return (
@@ -129,41 +128,6 @@ export function TwoBubbles({ you = "you", other, paired }: { you?: string; other
       <text x="70" y="64" textAnchor="middle" fontSize="13" fill="currentColor" opacity="0.85">{you}</text>
       <text x="250" y="64" textAnchor="middle" fontSize="13" fill="currentColor" opacity="0.85">{paired && other ? other.slice(0, 10) : "someone"}</text>
     </svg>
-  );
-}
-
-/** The signature visual: one soft bubble per signal. Size is amount, drift is trend, an empty outline means no entries. Each is a button that opens detail. */
-export function LivingBubbles({ signals, onOpen, width = 360 }: { signals: BubbleSignal[]; onOpen?: (id: string) => void; width?: number }) {
-  const placed = layoutBubbles(signals, width);
-  return (
-    <ul className="pearl-bubbles" style={{ maxWidth: width }}>
-      {placed.map((b, i) => {
-        const size = b.r * 2 + 4;
-        const gradient = `pj-film-${b.id}`;
-        return (
-          <li key={b.id}>
-            <button type="button" className="pearl-bubble" onClick={() => onOpen?.(b.id)} aria-label={describeBubble(signals[i])}>
-              <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true" className="pearl-bubble-svg"
-                style={{ ["--drift" as string]: `${b.drift}px` }}>
-                <defs>
-                  <radialGradient id={gradient} cx="34%" cy="28%" r="78%">
-                    <stop offset="0%" style={{ stopColor: "#fff", stopOpacity: 0.95 }} />
-                    <stop offset="48%" style={{ stopColor: b.color, stopOpacity: 0.2 }} />
-                    <stop offset="100%" style={{ stopColor: b.color, stopOpacity: 0.42 }} />
-                  </radialGradient>
-                </defs>
-                <circle cx={b.r + 2} cy={b.r + 2} r={b.r} fill={b.empty ? "none" : `url(#${gradient})`} stroke={b.empty ? "currentColor" : b.color}
-                  strokeOpacity={b.empty ? 0.45 : 0.85} strokeWidth="1.25" strokeDasharray={b.empty ? "3 5" : undefined} />
-                {!b.empty && <ellipse cx={b.r * 0.78} cy={b.r * 0.62} rx={b.r * 0.22} ry={b.r * 0.12} fill="#fff" opacity="0.7" transform={`rotate(-28 ${b.r * 0.78} ${b.r * 0.62})`} />}
-                <text x={b.r + 2} y={b.r + 6} textAnchor="middle" className="pearl-bubble-value">{b.empty ? "–" : b.valueText ?? ""}</text>
-              </svg>
-              <span className="pearl-bubble-label">{b.label}</span>
-              {b.empty && <span className="pearl-bubble-gap">no entries</span>}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

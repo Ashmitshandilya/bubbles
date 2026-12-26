@@ -9,7 +9,7 @@ import { warmApi } from "../../lib/warm-api";
  * Auth-aware call to action. Renders the signed-out version on the server and on first paint (no hydration mismatch), then switches to
  * "Open my Bubbles" when a session exists.
  */
-export function AuthCta({ variant }: { variant: "nav" | "hero" | "final" }) {
+export function AuthCta({ variant, kit = "lp", how = "#how" }: { variant: "nav" | "hero" | "final"; /** the class prefix of the page it stands on */ kit?: "lp" | "ld" | "cw"; /** where the hero's second button goes */ how?: string }) {
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
@@ -27,11 +27,11 @@ export function AuthCta({ variant }: { variant: "nav" | "hero" | "final" }) {
     };
   }, []);
 
-  const size = variant === "nav" ? "lp-btn--sm" : "";
+  const size = variant === "nav" ? `${kit}-btn--sm` : "";
   if (signedIn) {
     return (
-      <div className={`lp-ctas lp-ctas--${variant}`}>
-        <Link href="/dashboard" className={`lp-btn lp-btn--hot ${size}`}>
+      <div className={`${kit}-ctas ${kit}-ctas--${variant}`}>
+        <Link href="/dashboard" className={`${kit}-btn ${kit}-btn--hot ${size}`}>
           Open my Bubbles
           <Arrow />
         </Link>
@@ -39,23 +39,23 @@ export function AuthCta({ variant }: { variant: "nav" | "hero" | "final" }) {
     );
   }
   return (
-    <div className={`lp-ctas lp-ctas--${variant}`}>
+    <div className={`${kit}-ctas ${kit}-ctas--${variant}`}>
       {variant === "nav" && (
-        <Link href="/login" className="lp-btn lp-btn--line lp-btn--sm">
+        <Link href="/login" className={`${kit}-btn ${kit}-btn--line ${kit}-btn--sm`}>
           Sign in
         </Link>
       )}
-      <Link href="/login?mode=signup" className={`lp-btn lp-btn--hot ${size}`}>
+      <Link href="/login?mode=signup" className={`${kit}-btn ${kit}-btn--hot ${size}`}>
         {variant === "nav" ? "Start" : "Start with Bubbles"}
         {variant !== "nav" && <Arrow />}
       </Link>
       {variant === "hero" && (
-        <a href="#how" className="lp-btn lp-btn--line">
-          See how it connects
+        <a href={how} className={`${kit}-btn ${kit}-btn--line`}>
+          {kit === "ld" ? "See how it reads you" : "See how it connects"}
         </a>
       )}
       {variant === "final" && (
-        <Link href="/android" className="lp-btn lp-btn--line">
+        <Link href="/android" className={`${kit}-btn ${kit}-btn--line`}>
           Get the Android app
         </Link>
       )}

@@ -1,30 +1,21 @@
-// The website's one navigation (components/Navigation.tsx): the top bar on a computer and the tab bar on a phone show these same
-// places, following the person's setup (app/lib/experience.ts). Everything else is in the menu.
+// The app's one navigation (components/Navigation.tsx): five places, the same for everyone, on the top bar of a computer and the
+// tab bar of a phone. Which rooms stand inside Spaces follows the person's setup (app/lib/places.ts).
 
-import type { Experience } from "./experience";
+export type Place = "today" | "days" | "talk" | "spaces" | "me";
+export type NavTab = { id: Place; label: string; href: string; icon: string };
 
-export type NavTab = { id: string; label: string; href: string; icon: string };
+/** In the order they stand; Tell is the raised middle button on a phone. */
+export const PLACES: readonly NavTab[] = [
+  { id: "today", label: "Today", href: "/dashboard", icon: "dashboard" },
+  { id: "days", label: "Days", href: "/insights", icon: "days" },
+  { id: "talk", label: "Tell", href: "/companion", icon: "companion" },
+  { id: "spaces", label: "Spaces", href: "/spaces", icon: "spaces" },
+  { id: "me", label: "Me", href: "/profile", icon: "profile" },
+];
 
-const shown = (id: string, experience: Experience | null) =>
-  !experience || (!experience.hiddenSections.includes(id) && (id !== "cycle" || experience.cycleVisible));
-
-/**
- * Today, Talk, Patterns, Track, then the person's own place: Cycle when the profile has it, else Quit (or Habits) when that is in the
- * menu, else Mind. Nobody gets a tab the menu hides.
- */
-export function navTabs(experience: Experience | null): NavTab[] {
-  const own: NavTab | null = shown("cycle", experience)
-    ? { id: "cycle", label: "Cycle", href: "/cycle", icon: "cycle" }
-    : experience?.quit.shown
-      ? { id: "quit", label: experience.quit.name, href: "/quit", icon: "quit" }
-      : shown("mind", experience)
-        ? { id: "mind", label: "Mind", href: "/mind", icon: "mood" }
-        : null;
-  return [
-    { id: "today", label: "Today", href: "/dashboard", icon: "dashboard" },
-    { id: "talk", label: "Talk", href: "/companion", icon: "companion" },
-    { id: "patterns", label: "Patterns", href: "/insights", icon: "insights" },
-    { id: "track", label: "Track", href: "/health", icon: "activity" },
-    ...(own ? [own] : []),
-  ];
+/** The place a section of pages belongs to, so it stays lit on all of them. Anything that is a tool of its own is in Spaces. */
+export function placeOf(section: string | undefined): Place | undefined {
+  if (!section) return undefined;
+  if (section === "today" || section === "talk" || section === "me") return section;
+  return section === "patterns" || section === "track" ? "days" : "spaces";
 }

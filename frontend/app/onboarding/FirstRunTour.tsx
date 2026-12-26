@@ -8,9 +8,11 @@ const CARD_WIDTH = 340;
 const BTN = "bubbles-press inline-flex min-h-[44px] items-center justify-center rounded-full px-5 font-extrabold";
 
 function targetOf(step: TourStep): HTMLElement | null {
-  const found = document.querySelector<HTMLElement>(step.selector);
-  const el = (step.closest ? found?.closest<HTMLElement>(step.closest) : null) ?? found;
-  return el && el.getClientRects().length > 0 ? el : null;
+  // The first one on screen: the places are in the page twice, on the phone's bar and the computer's.
+  for (const el of document.querySelectorAll<HTMLElement>(step.selector)) {
+    if (el.getClientRects().length > 0) return el;
+  }
+  return null;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));

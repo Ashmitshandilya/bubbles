@@ -11,7 +11,7 @@ import { APPEARANCE_SCRIPT } from "./lib/appearance";
 // Self-hosted by next/font (no runtime request to Google) with size-adjusted
 // fallback metrics, so text does not jump when the web fonts arrive.
 // Anybody is the display face in both looks, Figtree the UI and body face, JetBrains Mono the tiny data labels.
-const anybody = Anybody({ subsets: ["latin"], variable: "--font-anybody", axes: ["wdth"], display: "swap" });
+const anybody = Anybody({ subsets: ["latin"], variable: "--font-anybody", axes: ["wdth"], style: ["normal", "italic"], display: "swap" });
 
 const figtree = Figtree({
   subsets: ["latin"],

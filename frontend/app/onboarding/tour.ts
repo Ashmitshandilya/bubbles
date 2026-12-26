@@ -2,19 +2,17 @@
 
 export interface TourStep {
   id: string;
-  /** Where the coach mark points. `closest` widens the target to its nearest ancestor that matches (the form around the Ask box). */
+  /** Where the coach mark points. */
   selector: string;
-  closest?: string;
   title: string;
   body: string;
 }
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  { id: "ask", selector: "#today-log", closest: "form", title: "Say it your way", body: "Type how today went, or a question. It opens Talk, where Bubbles keeps it short and kind." },
-  { id: "log", selector: '[aria-labelledby="today-quick-log"]', title: "Log in a tap", body: "Water, mood, sleep and more. One tap each, no typing needed." },
-  { id: "week", selector: 'section[aria-label="Last 7 days"]', title: "Your last 7 days", body: "These bubbles sum up what you have logged this past week. Tap one to see more." },
-  { id: "body", selector: 'main a[href="/body"]', title: "Your body map", body: "Tap a part of the body to see what you have logged about it." },
-  { id: "me", selector: "header button[data-menu]", title: "You, and everything else", body: "Your profile, privacy choices and every other page live in this menu. You can replay this tour from Settings." },
+  { id: "ask", selector: '[data-place="talk"]', title: "Say it your way", body: "Tell Bubbles how today went, or ask a question. It keeps it short and kind." },
+  { id: "log", selector: "section.checkin", title: "Today at a glance", body: "Sleep, mood, water and more. Tap a line, tap a value, done." },
+  { id: "week", selector: 'section[aria-label="Last 7 days"]', title: "Your last 7 days", body: "Each day you log fills in. Tap to open Days." },
+  { id: "me", selector: '[data-place="me"]', title: "You and your choices", body: "Your details, privacy choices and settings live here. You can replay this tour from Settings." },
 ];
 
 /** The stops whose target is on the page right now, in order. */

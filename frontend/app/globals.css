@@ -1,5 +1,8 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./looks.css";
+@import "./places.css";
+@import "./sky-sweep.css";
 
 /* ============================================================
    BUBBLES GLOBALS — bright & cute theme

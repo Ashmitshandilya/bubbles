@@ -5,6 +5,7 @@ import { BubblesMascot } from "../../components/BubblesMascot";
 import { CARD, ErrorCard, HubPage, Icon, Skeleton, TONE, useBubblesQuery, type Query, type Tone } from "../../components/hub/HubKit";
 import { readHealthSummary, type HealthSummary } from "../lib/api-adapters";
 import { formatWhen } from "../lib/dates";
+import { OwnCheckIn } from "../dashboard/dashboard/CheckIn";
 import { OrganTracker } from "./OrganTracker";
 import { QuickLog } from "./QuickLogGrid";
 
@@ -53,6 +54,8 @@ function HealthHub() {
         <h1 className="m-0 text-h1 text-ink">Track</h1>
         <p className="m-0 mt-1 text-body text-muted">One tap to log. A day with nothing in it stays a gap.</p>
       </header>
+
+      <OwnCheckIn />
 
       <QuickLog items={DAILY} />
 

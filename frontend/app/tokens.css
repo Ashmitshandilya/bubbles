@@ -496,8 +496,7 @@
 /* A card on a signed-in screen: the landing page's card. A card whose contents render nothing disappears. */
 .app-card { min-width: 0; border: 1px solid var(--bubbles-line); border-radius: 26px; background: var(--bubbles-white); box-shadow: var(--shadow-md); padding: clamp(18px, 2.4vw, 24px); }
 .app-card:empty { display: none; }
-.app-card > .pearl-section:first-child, .app-card > .pearl-log:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-.app-card > .pearl-log + .pearl-section { margin-top: 24px; }
+.app-card > .pearl-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .app-card :is(.pearl-rows, .pearl-section) > :last-child .pearl-row, .app-card .pearl-thread:last-child, .app-card > details:last-child { border-bottom: 0; }
 .pearl-rows { margin: 0; padding: 0; list-style: none; }
 .pearl-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 14px 2px; background: none; border: 0; border-bottom: 1px solid var(--hairline);
@@ -535,27 +534,11 @@
 .pearl-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--brand) 12%, transparent); border-color: var(--brand); color: color-mix(in srgb, var(--brand) 82%, var(--ink)); box-shadow: 0 6px 14px -8px var(--brand); }
 /* A word the draft studio underlines: a wavy line, not a colour alarm, so it reads as "look here" and never as "wrong". */
 .pearl-flag { background: transparent; color: inherit; text-decoration: underline wavy; text-decoration-color: var(--brand); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
-.pearl-bubbles { display: flex; justify-content: space-between; align-items: flex-end; margin: 22px 0 0; padding: 0; list-style: none; width: 100%; }
-.pearl-bubble { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 4px; background: none; border: 0; color: var(--ink); font: inherit; cursor: pointer; }
-.pearl-bubble:focus-visible { outline: 3px solid var(--mind); outline-offset: 2px; border-radius: 12px; }
-.pearl-bubbles > li, .pearl-bubble { min-width: 0; }
-.pearl-bubble-svg { max-width: 100%; height: auto; }   /* four full bubbles are wider than a 360 px phone's card */
 /* No endless float: moving an SVG redraws the page on every frame, which a phone feels. */
-.pearl-bubble-svg { --s: 1; transform: translateY(var(--drift, 0px)) scale(var(--s)); transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); overflow: visible; }
-.pearl-bubble:hover .pearl-bubble-svg, .pearl-bubble:focus-visible .pearl-bubble-svg { --s: 1.07; }
-.pearl-bubble:active .pearl-bubble-svg { --s: 0.97; }
-.pearl-bubble-value { font-size: 0.78rem; font-weight: 600; fill: var(--ink); }
-.pearl-bubble-label { font-size: 0.8125rem; font-weight: 600; }
-.pearl-bubble-gap { font-size: 0.75rem; color: var(--ink-soft); }
 .pearl-thread { padding: 18px 0; border-bottom: 1px solid var(--hairline); }
 .pearl-thread-ends { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--ink-soft); }
 .pearl-thread-ends i { flex: 1; border-top: 1.5px dotted var(--gold-line); }
 .pearl-thread-text { margin: 8px 0 0; font-size: 1.125rem; line-height: 1.5; }
-@media (prefers-reduced-motion: reduce) { .pearl-bubble-svg { transition: none; } }
-.pearl-log { margin-top: 32px; }
-.pearl-log-row { display: flex; gap: 10px; margin-top: 8px; }
-.pearl-log-input { flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--paper-raised); color: var(--ink); font: inherit; }
-.pearl-log-input:focus-visible { outline: 3px solid var(--mind); outline-offset: 1px; }
 
 /* A suggested follow-up: quiet text with a small arrow, not an underlined link */
 .pearl-suggest { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 0; background: none; border: 0; color: var(--ink-soft); font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer; transition: color 160ms; }
@@ -565,21 +548,11 @@
 .pearl-suggest:focus-visible { outline: 3px solid var(--mind); outline-offset: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .pearl-suggest, .pearl-suggest::before { transition: none; } }
 
-/* Today's signal bubbles surface once, one after another, like soap bubbles; the float afterwards keeps them alive. */
-@keyframes pearl-surface { from { opacity: 0; transform: translateY(22px) scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes pearl-fade { from { opacity: 0; } to { opacity: 1; } }
-.pearl-bubbles > li { animation: pearl-surface 720ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.pearl-bubbles > li:nth-child(2) { animation-delay: 70ms; }
-.pearl-bubbles > li:nth-child(3) { animation-delay: 140ms; }
-.pearl-bubbles > li:nth-child(4) { animation-delay: 210ms; }
-.pearl-bubbles > li:nth-child(n+5) { animation-delay: 280ms; }
-.pearl-bubble:active .pearl-bubble-svg { transition-duration: 90ms; }
-@media (prefers-reduced-motion: reduce) { .pearl-bubbles > li { animation: pearl-fade 200ms linear both; animation-delay: 0ms !important; } }
 
 /* Reading polish: balanced headings, no lonely last words, figures that line up, and a skip link for keyboard users */
 h1, h2, h3 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
-.pearl-bubble-value, [class*="font-display"] { font-variant-numeric: lining-nums tabular-nums; }
 .pearl-skip { position: absolute; left: 12px; top: -64px; z-index: 90; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: var(--paper); font-weight: 600; transition: top 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 .pearl-skip:focus { top: 12px; }
 

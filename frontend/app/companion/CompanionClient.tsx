@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Header, MenuButton, MobileNav, ApiAlert } from "../../components/Navigation";
+import { Header, MobileNav, ApiAlert } from "../../components/Navigation";
 import { useAuth, useApi } from "../../components/Providers";
 import { BubblesMascot } from "../../components/BubblesMascot";
 import { LoadingBubbles } from "../../components/hub/HubKit";
@@ -34,7 +34,7 @@ import {
   settleFromRead,
   settleFromServer,
   statusesFromRows,
-  submitDecisions,
+  markRemoved, submitDecisions, undoSaved,
   type Decisions,
 } from "./event-decisions";
 import { parseRatings, ratingsPath, type Feedback, type FeedbackReason, type Rating } from "./feedback";
@@ -54,6 +54,7 @@ import {
   type ConversationSummary,
   type PromptCard,
 } from "./ChatBits";
+import { Tray } from "./Tray";
 
 const MAX_MESSAGE = 8000; // ChatRequest.message max_length in backend/main.py
 const PROMPT_CARDS: PromptCard[] = [
@@ -627,6 +628,15 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
     [fetchBubbles, refreshToken, readSettled]
   );
 
+  const undoEvent = useCallback(
+    async (messageId: string, id: string) => {
+      const problem = await undoSaved(fetchBubbles, id);
+      setEventErrors((prev) => ({ ...prev, [messageId]: problem ?? "" }));
+      if (!problem) setDecisions((prev) => markRemoved(prev, id));
+    },
+    [fetchBubbles]
+  );
+
   // Auto-grow the composer up to ~8 lines.
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -743,7 +753,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
       <Suspense fallback={null}>
         <SearchWatcher onChange={setUrlSearch} />
       </Suspense>
-      {/* A phone gives the chat the whole height: its own header row carries the menu there. */}
+      {/* A phone gives the chat the whole height: it has its own header row there. */}
       <div className="hidden lg:block"><Header apiStatus={apiStatus} /></div>
       <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
 
@@ -780,7 +790,6 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                 <Icon d={ICONS.plus} size={18} strokeWidth={2.6} />
                 <span className="sr-only sm:not-sr-only">New chat</span>
               </button>
-              <MenuButton className="lg:hidden" />
             </div>
             <p className="m-0 w-full text-[0.75rem] font-semibold text-ink-soft sm:w-auto sm:text-[0.8125rem]">
               Not a diagnosis · for emergencies call your local number
@@ -886,6 +895,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                       decisions={decisions}
                       eventError={eventErrors[m.id]}
                       onDecide={(ids, confirmed) => void decideEvents(m.id, ids, confirmed)}
+                      onUndo={(id) => undoEvent(m.id, id)}
                       showAvatar={!isReplyInRun(messages[i - 1])}
                       chips={m.id === chipsFor ? chips : undefined}
                       onChip={(text) => (text === OPEN_ORBIT ? router.push("/orbit/talk") : void sendMessage(text))}
@@ -934,6 +944,8 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                   <NeedChips value={needChip} onChange={setNeedChip} onSay={() => setSayOpen(true)} disabled={composerDisabled} />
                 </>
               )}
+
+              {!orbitTalk && !urgent && !caution && !harborVoice && <Tray />}
 
               <form
                 onSubmit={(e) => {

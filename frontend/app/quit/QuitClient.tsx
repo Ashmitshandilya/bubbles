@@ -173,13 +173,13 @@ function Settings({ state, call, onState }: { state: QuitState; call: ReturnType
         ))}
       </ul>
       <div className="qt-actions">
-        <ScanButton variant="secondary" disabled={busy} onClick={() => void run("/quit/settings", "PUT", { name: other, shown: true })}>Call it {other} in the menu</ScanButton>
+        <ScanButton variant="secondary" disabled={busy} onClick={() => void run("/quit/settings", "PUT", { name: other, shown: true })}>Call it {other} in Spaces</ScanButton>
         {sure ? (
           <ScanButton variant="secondary" disabled={busy} onClick={() => void run("/quit", "DELETE")}>Yes, delete everything here</ScanButton>
         ) : (
           <ScanButton variant="quiet" disabled={busy} onClick={() => setSure(true)}>Delete everything here</ScanButton>
         )}
-        <ScanButton variant="quiet" disabled={busy} onClick={() => void run("/quit/settings", "PUT", { shown: !state.menu.shown })}>{state.menu.shown ? "Hide from the menu" : "Show in the menu"}</ScanButton>
+        <ScanButton variant="quiet" disabled={busy} onClick={() => void run("/quit/settings", "PUT", { shown: !state.menu.shown })}>{state.menu.shown ? "Keep it quiet in Spaces" : "Give it a room in Spaces"}</ScanButton>
       </div>
       {problem && <p role="alert" className="qt-error" style={{ marginTop: 12 }}>{problem}</p>}
     </Panel>
