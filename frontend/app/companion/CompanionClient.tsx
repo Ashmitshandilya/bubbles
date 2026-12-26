@@ -34,7 +34,7 @@ import {
   settleFromRead,
   settleFromServer,
   statusesFromRows,
-  submitDecisions,
+  markRemoved, submitDecisions, undoSaved,
   type Decisions,
 } from "./event-decisions";
 import { parseRatings, ratingsPath, type Feedback, type FeedbackReason, type Rating } from "./feedback";
@@ -54,6 +54,7 @@ import {
   type ConversationSummary,
   type PromptCard,
 } from "./ChatBits";
+import { Tray } from "./Tray";
 
 const MAX_MESSAGE = 8000; // ChatRequest.message max_length in backend/main.py
 const PROMPT_CARDS: PromptCard[] = [
@@ -627,6 +628,15 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
     [fetchBubbles, refreshToken, readSettled]
   );
 
+  const undoEvent = useCallback(
+    async (messageId: string, id: string) => {
+      const problem = await undoSaved(fetchBubbles, id);
+      setEventErrors((prev) => ({ ...prev, [messageId]: problem ?? "" }));
+      if (!problem) setDecisions((prev) => markRemoved(prev, id));
+    },
+    [fetchBubbles]
+  );
+
   // Auto-grow the composer up to ~8 lines.
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -885,6 +895,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                       decisions={decisions}
                       eventError={eventErrors[m.id]}
                       onDecide={(ids, confirmed) => void decideEvents(m.id, ids, confirmed)}
+                      onUndo={(id) => undoEvent(m.id, id)}
                       showAvatar={!isReplyInRun(messages[i - 1])}
                       chips={m.id === chipsFor ? chips : undefined}
                       onChip={(text) => (text === OPEN_ORBIT ? router.push("/orbit/talk") : void sendMessage(text))}
@@ -933,6 +944,8 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                   <NeedChips value={needChip} onChange={setNeedChip} onSay={() => setSayOpen(true)} disabled={composerDisabled} />
                 </>
               )}
+
+              {!orbitTalk && !urgent && !caution && !harborVoice && <Tray />}
 
               <form
                 onSubmit={(e) => {

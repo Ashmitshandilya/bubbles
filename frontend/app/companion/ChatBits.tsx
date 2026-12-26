@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { chartSummary, sparkSegments, type ReplyBlock } from "./blocks";
 import { groupByMode } from "./history";
-import { Fragment, useEffect, useId, useRef } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { BubblesMascot } from "../../components/BubblesMascot";
 import { TONE, type Tone } from "../../components/hub/HubKit";
 import {
@@ -21,7 +21,7 @@ import {
   type SafetyLevel,
   type SafetyState,
 } from "../lib/bubbles-events";
-import { cardView, eventState, type Decisions } from "./event-decisions";
+import { canUndo, cardView, eventState, type Decisions } from "./event-decisions";
 import { pickSources } from "./evidence";
 import { HarborChips, HarborHelp } from "./HarborReply";
 import type { Harbor } from "../lib/safe-harbor";
@@ -275,38 +275,60 @@ function EventCard({
   decisions,
   error,
   onDecide,
+  onUndo,
 }: {
   events: ExtractedHealthEvent[];
   decisions: Decisions;
   error?: string;
   onDecide: (ids: string[], confirmed: boolean) => void;
+  onUndo: (id: string) => Promise<void>;
 }) {
   const resultRef = useRef<HTMLDivElement>(null);
+  const [undoing, setUndoing] = useState<string | null>(null);
   const view = cardView(events, decisions);
-  const { pendingIds, saved, skipped, withdrawn, checking, resolved, recordSaved, decidable } = view;
+  const { pendingIds, saved, skipped, withdrawn, removed, checking, resolved, recordSaved, decidable } = view;
 
   // The buttons that had focus disappear on resolve; hand focus to the result so keyboard users aren't dropped.
+  // A card that arrives already saved had no buttons, so it takes no focus.
+  const wasResolved = useRef(resolved);
   useEffect(() => {
-    if (resolved && document.activeElement === document.body) resultRef.current?.focus();
+    if (resolved && !wasResolved.current && document.activeElement === document.body) resultRef.current?.focus();
+    wasResolved.current = resolved;
   }, [resolved]);
 
   if (resolved) {
     if (saved.length) {
       return (
-        <div ref={resultRef} tabIndex={-1} role="status" className="bubbles-pop-in pearl-note outline-offset-4" style={{ margin: 0 }}>
-          <span aria-hidden="true" className="mr-1 inline-block align-[-3px]"><Icon d={ICONS.check} size={16} strokeWidth={3} /></span>
-          <strong className="font-semibold text-ink">{recordSaved ? "Saved to your health record" : "Saved"}</strong>
-          {" · "}
-          {saved.map(eventLabel).join(", ")}
-          {skipped.length ? ` · skipped ${skipped.length}` : ""}
+        <div ref={resultRef} tabIndex={-1} role="status" className="saved-chips bubbles-pop-in outline-offset-4">
+          <p className="saved-head">
+            <span aria-hidden="true" className="mr-1 inline-block align-[-3px]"><Icon d={ICONS.check} size={16} strokeWidth={3} /></span>
+            {recordSaved ? "Saved to your health record" : "Saved"}
+          </p>
+          <ul>
+            {saved.map((event) => (
+              <li key={event.id} className="saved-chip">
+                <span data-private>{event.description}</span>
+                {canUndo(event) && (
+                  <button type="button" disabled={undoing === event.id} aria-label={`Undo ${eventLabel(event)}`}
+                    onClick={async () => { setUndoing(event.id); await onUndo(event.id!); setUndoing(null); }}>Undo</button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {(skipped.length > 0 || removed.length > 0) && (
+            <p className="pearl-note">{[skipped.length ? `Skipped ${skipped.length}` : "", removed.length ? `Removed ${removed.length}` : ""].filter(Boolean).join(" · ")}</p>
+          )}
+          {error && <p role="alert" className="m-0 text-body-sm font-bold text-bubbles-urgent">{error}</p>}
         </div>
       );
     }
     return (
       <div ref={resultRef} tabIndex={-1} role="status" className="pearl-note outline-offset-4" style={{ margin: 0 }}>
-        {withdrawn.length === decidable.length
-          ? "Bubbles withdrew this after your correction. Nothing was saved."
-          : "Okay, nothing from this message was saved."}
+        {removed.length
+          ? "Removed. Nothing from this message is saved."
+          : withdrawn.length === decidable.length
+            ? "This was taken back. Nothing from this message is saved."
+            : "Okay, nothing from this message was saved."}
       </div>
     );
   }
@@ -354,6 +376,7 @@ function EventCard({
               )}
               {state === "dismissed" && <span className="text-body-sm font-extrabold text-ink-soft">Skipped</span>}
               {state === "retracted" && <span className="text-body-sm font-extrabold text-ink-soft">Withdrawn</span>}
+              {state === "removed" && <span className="text-body-sm font-extrabold text-ink-soft">Removed</span>}
               {state === "checking" && <span className="text-body-sm font-extrabold text-ink-soft">Checking…</span>}
               {many && event.isConfirmable && event.id && !state && (
                 <div className="flex gap-2">
@@ -552,6 +575,7 @@ export function BubblesReply({
   decisions,
   eventError,
   onDecide,
+  onUndo,
   showAvatar = false,
   chips = [],
   onChip,
@@ -570,6 +594,7 @@ export function BubblesReply({
   decisions: Decisions;
   eventError?: string;
   onDecide: (ids: string[], confirmed: boolean) => void;
+  onUndo: (id: string) => Promise<void>;
   /** First reply of a run: show the small Bubbles avatar. Urgent and withdrawn replies never show it. */
   showAvatar?: boolean;
   /** Follow-up chips for the newest reply only. Never passed for urgent replies. */
@@ -680,7 +705,7 @@ export function BubblesReply({
       </div>
       {message.blocks && message.blocks.length > 0 && <ReplyBlocks blocks={message.blocks} onSave={(id) => onDecide([id], true)} />}
       {message.healthEvents && message.healthEvents.length > 0 && (
-        <EventCard events={message.healthEvents} decisions={decisions} error={eventError} onDecide={onDecide} />
+        <EventCard events={message.healthEvents} decisions={decisions} error={eventError} onDecide={onDecide} onUndo={onUndo} />
       )}
       {message.consentRequired && onConsent && onDeclineConsent && onReconsider && (
         <ConsentCard busy={consentBusy} declined={consentDeclined} onAllow={onConsent} onDecline={onDeclineConsent} onReconsider={onReconsider} />

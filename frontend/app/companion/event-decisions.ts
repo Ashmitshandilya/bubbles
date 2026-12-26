@@ -7,7 +7,8 @@
  */
 import { settledState, type ExtractedHealthEvent } from "../lib/bubbles-events";
 
-type DecisionStatus = "saved" | "dismissed" | "retracted";
+/** removed: the person pressed Undo on something chat saved. */
+type DecisionStatus = "saved" | "dismissed" | "retracted" | "removed";
 /** optimistic: sent, no answer yet. settled: the server answered. checking: the answer was lost, re-reading the real status. */
 type DecisionPhase = "optimistic" | "settled" | "checking";
 type Projection = "done" | "queued" | "compat";
@@ -51,6 +52,26 @@ export function markChecking(state: Decisions, ids: string[]): Decisions {
   const next = { ...state };
   for (const id of ids) if (next[id] && next[id].phase === "optimistic") next[id] = { ...next[id], phase: "checking" };
   return next;
+}
+
+/** The kinds chat saves by itself (backend event_policy.AUTO_TYPES). Only these offer Undo. */
+const UNDOABLE = new Set(["sleep", "hydration", "activity", "exercise", "weight", "mood", "stress", "food", "lifestyle", "wellness_checkin", "vital_sign"]);
+export const canUndo = (event: ExtractedHealthEvent): boolean => event.id !== null && UNDOABLE.has(event.eventType);
+
+export function markRemoved(state: Decisions, id: string): Decisions {
+  return { ...state, [id]: { status: "removed", phase: "settled" } };
+}
+
+/** Take back a saved detail. Null when it worked, else one plain line saying why it didn't. */
+export async function undoSaved(fetcher: (path: string, init?: RequestInit) => Promise<Response>, id: string): Promise<string | null> {
+  try {
+    const response = await fetcher(`/health-events/${encodeURIComponent(id)}/undo`, { method: "POST" });
+    if (response.ok) return null;
+    const detail = response.status === 409 ? ((await response.json().catch(() => null)) as { detail?: unknown } | null)?.detail : null;
+    return typeof detail === "string" ? detail : "Couldn't undo that just now. Try again.";
+  } catch {
+    return "Couldn't undo that just now. Try again.";
+  }
 }
 
 /** A correction withdrew these events: settled, not retryable. */
@@ -242,6 +263,7 @@ export interface CardView {
   saved: ExtractedHealthEvent[];
   skipped: ExtractedHealthEvent[];
   withdrawn: ExtractedHealthEvent[];
+  removed: ExtractedHealthEvent[];
   /** Some choice is on screen but not confirmed yet ("Saving, checking..."). */
   checking: boolean;
   /** Every decidable event has a state. */
@@ -265,6 +287,7 @@ export function cardView(events: ExtractedHealthEvent[], decisions: Decisions): 
     saved,
     skipped: pick("dismissed"),
     withdrawn: pick("retracted"),
+    removed: pick("removed"),
     checking,
     resolved: decidable.length > 0 && pendingIds.length === 0 && !checking,
     recordSaved: saved.length > 0 && saved.every((e) => decisions[e.id]?.projection === "done"),

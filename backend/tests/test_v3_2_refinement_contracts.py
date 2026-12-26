@@ -12,6 +12,6 @@ def test_frontend_consumes_adaptive_action_endpoint():
     page = (ROOT.parent / "frontend/app/dashboard/dashboard/DashboardClient.tsx").read_text(encoding="utf-8")
     assert "TODAY_PATH" in page and "briefData?.actions" in page
     assert '"/today' in (ROOT.parent / "frontend/app/dashboard/dashboard/bundle.ts").read_text(encoding="utf-8")
-    assert "WorthALook" in (ROOT.parent / "frontend/app/dashboard/dashboard/TodaySections.tsx").read_text(encoding="utf-8")
+    assert "nextRows(" in page and "<NextThing" in page   # and the brief's next steps reach the screen
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     assert 'intelligence_brief(InteractionRequest(days=days), authorization)' in main   # the bundle's brief IS the brief route's answer

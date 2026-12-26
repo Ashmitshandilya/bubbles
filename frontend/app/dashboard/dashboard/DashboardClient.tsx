@@ -15,8 +15,6 @@ import { comingUpRows, nextRows } from "./next";
 import { Ribbon } from "./Ribbon";
 import { RIBBON_KINDS, ribbonDays } from "./ribbon";
 import { withoutLede, type Inbox } from "./inbox";
-import { Shortcuts } from "./Shortcuts";
-import type { Shortcut } from "./shortcuts";
 import { LastUpdatedCard } from "./LastUpdatedCard";
 import { WhyToday } from "./WhyToday";
 import { CheckIn, type LinkLane } from "./CheckIn";
@@ -68,7 +66,6 @@ export function DashboardClient() {
   const [checked, setChecked] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [inbox, setInbox] = useState<Inbox | null>(null);
-  const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [orbitQuestion, setOrbitQuestion] = useState<{ text?: string; answered?: boolean } | null>(null);
   const [windDown, setWindDown] = useState<Bundle["calm"] | null>(null);
   const [serverLastUpdate, setServerLastUpdate] = useState<string | null>(null);
@@ -98,7 +95,7 @@ export function DashboardClient() {
       setTrackers((current) => Object.fromEntries(TILE_ORDER.map((slug) => [slug, earlier.trackers[slug] ? { status: "ready", data: earlier.trackers[slug] } : current[slug]])) as typeof current);
       if (earlier.visits) setVisits({ status: "ready", data: earlier.visits });
       if (earlier.brief) setBrief({ status: "ready", data: earlier.brief });
-      setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setNotice(earlier.notice ?? null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null); setShortcuts(earlier.shortcuts); setWindDown(earlier.calm ?? null);
+      setProfile(earlier.profile ?? null); setLede(earlier.lede?.text ?? null); setChecked(earlier.checked || null); setNotice(earlier.notice ?? null); setOrbitQuestion(earlier.orbit?.question ?? null); setInbox(earlier.inbox ?? null); setWindDown(earlier.calm ?? null);
     }
     const get = async <T,>(path: string, init?: RequestInit): Promise<T> => {
       const response = await fetchRef.current(path, init, TODAY_LIMITS);
@@ -123,7 +120,7 @@ export function DashboardClient() {
     settle(part((b) => b.visits), setVisits);
     settle(part((b) => b.brief), setBrief);
     bundle.then(
-      (b) => { if (alive) { setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setNotice(b.notice ?? null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); setShortcuts(b.shortcuts); setWindDown(b.calm ?? null); } },
+      (b) => { if (alive) { setProfile(b.profile ?? null); setLede(b.lede?.text ?? null); setChecked(b.checked || null); setNotice(b.notice ?? null); setOrbitQuestion(b.orbit?.question ?? null); setInbox(b.inbox ?? null); setWindDown(b.calm ?? null); } },
       () => { /* every part above shows its own error; the greeting and lede fall back to neutral */ },
     );
     get<{ last_update?: string | null; summary?: { last_update?: string } }>("/health/summary?last_only=true").then(
@@ -236,7 +233,6 @@ export function DashboardClient() {
                 <Link href="/symptoms?log=1" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Log a symptom</Link>
                 <Link href="/companion" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Tell Bubbles anything else</Link>
               </p>
-              {shortcuts.length > 0 && <div className="app-card"><Shortcuts items={shortcuts} /></div>}
               <Ribbon days={days} loading={ribbonState.some((t) => t.status === "loading")} partial={ribbonState.some((t) => t.status === "error")} />
             </div>
           </div>

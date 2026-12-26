@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { adaptHealthEvents } from "../lib/bubbles-events";
 import {
   applyOptimistic,
+  canUndo,
+  markRemoved,
+  undoSaved,
   cardView,
   decisionError,
   isAmbiguous,
@@ -232,5 +235,27 @@ describe("decisionError", () => {
     expect(decisionError(true, 1, 3, null)).toBe("Bubbles couldn't save 1 of these just now. Try again.");
     expect(decisionError(false, 1, 1, null)).toBe("Bubbles couldn't skip this just now. Try again.");
     expect(decisionError(true, 2, 2, 401)).toMatch(/session has expired/);
+  });
+});
+
+describe("Undo on what chat saved", () => {
+  const saved = adaptHealthEvents([{ id: "s1", event_type: "sleep", status: "confirmed", summary: "Slept 6h" }], undefined);
+
+  it("is offered only for the kinds chat saves by itself", () => {
+    expect(canUndo(saved[0])).toBe(true);
+    expect(canUndo({ ...saved[0], eventType: "symptom" })).toBe(false);
+    expect(canUndo({ ...saved[0], id: null })).toBe(false);
+  });
+
+  it("moves an undone detail from saved to removed", () => {
+    const view = cardView(saved, markRemoved({}, "s1"));
+    expect(view.saved).toEqual([]);
+    expect(view.removed).toHaveLength(1);
+  });
+
+  it("says why when the server refuses, and nothing when it worked", async () => {
+    expect(await undoSaved(async () => new Response("{}", { status: 200 }), "s1")).toBeNull();
+    expect(await undoSaved(async () => new Response(JSON.stringify({ detail: "Still saving. Try Undo again in a few seconds." }), { status: 409 }), "s1")).toBe("Still saving. Try Undo again in a few seconds.");
+    expect(await undoSaved(async () => { throw new Error("offline"); }, "s1")).toMatch(/Couldn't undo/);
   });
 });
