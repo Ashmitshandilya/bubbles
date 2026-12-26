@@ -478,7 +478,7 @@ export function BubblesHost() {
       }
 
       const now2 = performance.now();
-      if (show === "1" && speed > story.vh * 0.45 && now2 - glitterAt > 55 && !story.paused && trail.current) {
+      if (show === "1" && speed > story.vh * 0.45 && now2 - glitterAt > 85 && !story.paused && trail.current) {
         glitterAt = now2;
         const dot = trail.current.children[glitterNext++ % GLITTER] as HTMLElement;
         const at = `${(sim.x - face * 34 * scale + (Math.random() - 0.5) * 70 * scale).toFixed(0)}px, ${(sim.y - (90 + Math.random() * 190) * scale).toFixed(0)}px, 0`;
