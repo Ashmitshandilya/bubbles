@@ -71,7 +71,7 @@ export class LandingScene {
     this.W = window.innerWidth;
     this.H = window.innerHeight;
     // A full-screen canvas at a phone's or a Windows laptop's own pixel ratio is what made the old page stutter.
-    const dpr = Math.min(window.devicePixelRatio || 1, this.narrow ? 1.5 : Math.min(1.5, worldDprCap(this.tier)));
+    const dpr = Math.min(window.devicePixelRatio || 1, worldDprCap(this.tier, this.narrow));
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(this.W, this.H, false);
     this.camera.aspect = this.W / this.H;
@@ -110,7 +110,7 @@ export class LandingScene {
     const now = [c.bx, c.cy, c.z, c.alpha, c.ry, c.lens, stage.scan, c.lens > 0.5 ? stage.lens.x : 0, c.lens > 0.5 ? stage.lens.y : 0];
     const moved = now.some((value, i) => Math.abs(value - this.last[i]) > SETTLED) || glow > 0.01;
     if (!visible || (!moved && !this.dirty)) return;
-    if (!this.dirty && idleMs > IDLE_MS && this.frames % 2) return;
+    if (!this.dirty && (idleMs > IDLE_MS || this.tier === "low") && this.frames % 2) return;
     this.last.set(now);
     this.dirty = false;
 

@@ -76,7 +76,7 @@ html[data-ld-ready] .ld-poster { opacity: 0; }
 .ld-h1 { font-size: clamp(48px, 6.9vw, 128px); max-width: 9.2em; margin-bottom: 26px; }
 .ld-w { display: inline-block; margin-right: 0.27em; white-space: nowrap; clip-path: inset(-60% -30% 0 -30%); padding-bottom: 0.16em; margin-bottom: -0.16em; }
 .ld-w > span { display: inline-block; }
-.ld-l { display: inline-block; will-change: transform; }
+.ld-l { display: inline-block; }
 .ld-lead { max-width: 40ch; margin-bottom: 30px; font-size: clamp(17px, 1.35vw, 20px); color: var(--scan-muted); }
 .ld-hud { display: none; position: absolute; right: max(8vw, 60px); top: 96px; font-size: 12px; line-height: 1.7; text-align: right; color: var(--scan-muted); pointer-events: none; }
 .ld-hud b { color: var(--scan-accent); font-weight: 500; }

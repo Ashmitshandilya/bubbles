@@ -31,7 +31,10 @@ const canvas = document.getElementById("c");
 // A phone draws ~400k triangles: no antialiasing and a capped pixel ratio keep it smooth. (Unmeasured on a real mid-range phone: the app lets the person hide 3D.)
 const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse, alpha: true, powerPreference: "default" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+// Sharp when still, lighter while a finger turns it: the drag draws at 1 pixel per point and sharpens a moment after it stops.
+const STILL_DPR = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
+const MOVING_DPR = Math.min(STILL_DPR, 1);
+renderer.setPixelRatio(STILL_DPR);
 renderer.toneMapping = THREE.NeutralToneMapping;
 const scene = new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xffffff, 0xf3e6ff, 1.25));
@@ -49,6 +52,15 @@ controls.maxDistance = 4;
 let dirty = true;
 const request = () => { dirty = true; };
 controls.addEventListener("change", request);
+let sharpen = 0;
+controls.addEventListener("start", () => {
+  clearTimeout(sharpen);
+  if (renderer.getPixelRatio() !== MOVING_DPR) { renderer.setPixelRatio(MOVING_DPR); dirty = true; }
+});
+controls.addEventListener("end", () => {
+  clearTimeout(sharpen);
+  sharpen = setTimeout(() => { renderer.setPixelRatio(STILL_DPR); dirty = true; }, 250);
+});
 
 const homeDistance = (aspect) => 2.3 * Math.max(1, 0.95 / aspect);
 function setView(name) {

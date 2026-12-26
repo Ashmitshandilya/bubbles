@@ -3,11 +3,15 @@
  * in node.
  *
  *   static  the calm document: poster, same copy (reduced motion, no WebGL2, Save-Data, a lost context)
- *   lite    the 3D body at a lower pixel ratio (phones, and any computer that turns out to be slow)
+ *   low     the 3D body at 0.75 pixels per point (1 on a phone), its slow turn drawn at half rate (a computer still slow in lite)
+ *   lite    the 3D body at 1 pixel per point (1.25 on a phone): phones, and any computer that turns out to be slow in full
  *   full    the 3D body at up to 1.5 pixels per point (a desktop-class computer)
+ *
+ * The body is see-through and drawn from both sides, so its cost is the pixels it fills: each step down fills about half as many.
+ * A slow visit steps down, never to static, so the effect stays and only gets lighter.
  */
 
-export type Tier = "static" | "lite" | "full";
+export type Tier = "static" | "low" | "lite" | "full";
 
 export type TierEnv = {
   reducedMotion: boolean;
@@ -24,7 +28,7 @@ export type TierEnv = {
 
 export const TIER_STORAGE_KEY = "bubbles-tier";
 
-const isTier = (v: unknown): v is Tier => v === "static" || v === "lite" || v === "full";
+const isTier = (v: unknown): v is Tier => v === "static" || v === "low" || v === "lite" || v === "full";
 
 /** Desktop-class hardware may start in full. Phones never do; few cores or little memory stay lite. */
 export function canPromote(env: Pick<TierEnv, "mobile" | "deviceMemory" | "hardwareConcurrency">) {
@@ -57,8 +61,21 @@ export function writeStoredTier(storage: Pick<Storage, "setItem"> | null | undef
   }
 }
 
-/** Pixel-ratio ceiling for the 3D body. */
-export const worldDprCap = (tier: Tier) => (tier === "full" ? 1.5 : 1.25);
+/** Pixel-ratio ceiling for the 3D body. A phone's small canvas keeps a little more, so the glow stays crisp on a dense screen. */
+export function worldDprCap(tier: Tier, narrow = false): number {
+  if (tier === "full") return 1.5;
+  if (tier === "low") return narrow ? 1 : 0.75;
+  return narrow ? 1.25 : 1;
+}
+
+/** One step lighter after a run of slow frames. Low is the floor: the body keeps moving, more lightly. */
+export const nextTier = (tier: Exclude<Tier, "static">): Exclude<Tier, "static"> => (tier === "full" ? "lite" : "low");
+
+/** Where a visit starts: a demotion remembered from earlier in this visit, else full on desktop-class hardware, else lite. */
+export function startTier(env: Pick<TierEnv, "mobile" | "deviceMemory" | "hardwareConcurrency" | "storedTier">): Exclude<Tier, "static"> {
+  if (env.storedTier === "low" || env.storedTier === "lite") return env.storedTier;
+  return !env.mobile && canPromote(env) ? "full" : "lite";
+}
 
 const DEMOTE_FRAMES = 90;
 const DEMOTE_P95_MS = 24;
