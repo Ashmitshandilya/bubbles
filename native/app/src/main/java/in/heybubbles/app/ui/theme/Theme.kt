@@ -47,11 +47,8 @@ private val LocalLook = staticCompositionLocalOf { DayLook }
 val look: Look @Composable get() = LocalLook.current
 
 @Composable
-fun BubblesTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) = LookTheme(if (dark) NightLook else DayLook, content)
-
-/** Everything inside is drawn in [current]: the whole app, or one part that keeps a look of its own. */
-@Composable
-fun LookTheme(current: Look, content: @Composable () -> Unit) {
+fun BubblesTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val current = if (dark) NightLook else DayLook
     CompositionLocalProvider(LocalLook provides current) {
         MaterialTheme(colorScheme = scheme(current), typography = BubblesTypography, shapes = BubblesShapes) {
             // Text outside a Material surface would default to black, which vanishes at night: every screen starts from the theme's ink.
