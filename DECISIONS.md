@@ -7,6 +7,12 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · Pending updates brought in after the redesign
+- What:  the two grouped minor and patch dependency updates (backend and web), newer versions of three build actions, and the Android fix that draws headings and bold in chat replies instead of showing the marks (entry below, 2026-12-25).
+- Why:   the owner asked for every useful unmerged change to reach main before the load test.
+- Where: `backend/requirements*.txt`, `frontend/package.json`, `.github/workflows/*`, `native/.../data/ReplyText.kt`, `ui/screens/TalkScreen.kt`.
+- Notes: left out on purpose: major library upgrades (vitest 5, websockets 17, multidict 7), `gradle/actions` 6 (its caching has new terms of use, the owner's call), and the unmerged feature branches. Two pins from the grouped update stay where they were, `tenacity` 9.1.4 and `httpx` 0.28.1: google-genai and postgrest refuse the newer ones, so a plain `pip install -r` on the server would fail. CI installs with `--no-deps` and does not see this.
+
 ### 2026-12-26 · One day or night choice everywhere, and a soft, glowy day look
 - What:  (1) The choice made on the landing page or in Settings now holds on every screen: the browser's own bar is coloured by the choice (not the phone's setting) and the printable doctor summary follows it on screen (it still prints black on white). (2) Day keeps the current pink colours and design, with the softer glow and layout of the first pink: washes, two still soap bubbles at the edges, pink-tinted shadows. Night is unchanged. (3) Android: no screen keeps a look of its own (Orbit's dusk is removed), day has the same glow and bubbles, and Android 12 and later is told the choice so the opening screen matches.
 - Why:   the owner saw a dark landing page, a light app and a dark Quit page on the live site, and asked for one look at a time, a cuter day and smooth use on an iPhone.
@@ -481,6 +487,12 @@ Entry template:
 ---
 
 ## 3. Decision log
+
+### 2026-12-25 · Android: no Markdown marks in chat replies
+- What: `ReplyText` removes heading and bold marks from Bubbles' replies and the words are drawn bold, in the normal and Safe Harbor layouts; screen readers get the plain words.
+- Why: the fixed crisis and urgent replies showed `###` and `**` in the app.
+- Where: `native/app/src/main/java/in/heybubbles/app/data/ReplyText.kt`, `ui/screens/TalkScreen.kt`, `ReplyTextTest.kt`.
+- Notes: reaches phones only with a new signed release.
 
 ### 2026-12-25 · Security: patched Next.js and three server packages
 - What: `next` and `eslint-config-next` 15.5.27 to 15.5.31, `cross-spawn` and `semver` in the lockfile, `certifi` 2026.10.18, `opentelemetry-api` 1.45.2, `pyasn1` 0.6.5.
