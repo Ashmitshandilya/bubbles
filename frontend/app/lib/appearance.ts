@@ -2,6 +2,8 @@
 // never sent to the server), and resolved onto <html data-appearance="dark|light"> by a tiny script in <head> before the first
 // paint, so no screen ever flashes the other look. One choice covers every page.
 
+import { sweepSky } from "./sky-sweep";
+
 export const APPEARANCE_KEY = "bubbles.appearance";
 
 export type Appearance = "dark" | "light" | "auto";
@@ -61,7 +63,9 @@ export const APPEARANCE_EVENT = "bubbles:appearance";
 export function pickAppearance(choice: Appearance, deviceIsLight: boolean, store: Write | null): void {
   writeAppearance(store, choice);
   const look = resolveAppearance(choice, deviceIsLight);
-  document.documentElement.setAttribute("data-appearance", look);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[look]);
-  window.dispatchEvent(new Event(APPEARANCE_EVENT));
+  sweepSky(look, () => {
+    document.documentElement.setAttribute("data-appearance", look);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[look]);
+    window.dispatchEvent(new Event(APPEARANCE_EVENT));
+  });
 }
