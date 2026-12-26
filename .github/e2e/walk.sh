@@ -21,12 +21,14 @@ one() {
   timeout 60 adb pull /data/local/tmp/shots/. /tmp/shots/ > /dev/null 2>&1
   if ! timeout 20 adb shell true; then echo "EMULATOR LOST after $1" >> /tmp/results.txt; tail -5 /tmp/results.txt; return 1; fi
 }
-if [ "$PART" = new ]; then
-  # The two breathing screens go last: their endless animation is what takes a software-drawn emulator down.
-  tests="LabReaderDeviceTest LoginScreenTest WalkTest#t01_today WalkTest#t05_family WalkTest#t06_wrapped WalkTest#t04_quit WalkTest#t02_mind WalkTest#t03_calm"
-else
-  tests="WalkTest#t07_talk WalkTest#t08_today_why WalkTest#t14_lanes WalkTest#t15_tray_and_chips WalkTest#t09_days WalkTest#t10_me_pages WalkTest#t11_people_and_cycle WalkTest#t12_care_and_lab_reader WalkTest#t16_widgets WalkTest#t13_body"
-fi
+# Each part gets its own emulator, so a lost one costs little. The moving screens have their own: their endless animation is what
+# takes a software-drawn emulator down.
+case "$PART" in
+  new) tests="LabReaderDeviceTest LoginScreenTest WalkTest#t01_today WalkTest#t05_family WalkTest#t06_wrapped" ;;
+  moving) tests="WalkTest#t04_quit WalkTest#t02_mind WalkTest#t03_calm" ;;
+  lanes) tests="WalkTest#t14_lanes WalkTest#t15_tray_and_chips WalkTest#t16_widgets" ;;
+  *) tests="WalkTest#t07_talk WalkTest#t08_today_why WalkTest#t09_days WalkTest#t10_me_pages WalkTest#t11_people_and_cycle WalkTest#t12_care_and_lab_reader WalkTest#t13_body" ;;
+esac
 for t in $tests; do
   one "$t" || break
 done

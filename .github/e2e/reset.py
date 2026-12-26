@@ -17,13 +17,16 @@ def call(method, path, body=None):
 call("PUT", "/onboarding/answers", {"answers": {"preferred_name": "Riya", "birth_date": "1999-03-14", "body": "female", "language": "english", "main_goal": "sleep",
                                                "conditions_any": "no", "sleep_pattern": "seven_eight", "stress_level": "sometimes", "periods": "regular"}})
 call("POST", "/onboarding/complete", {})
-# Only the first half turns Quit and Family on by hand; the second half keeps what the demo person already has.
-if os.environ.get("PART") == "rest":
+hashes = {p["id"]: p["text_hash"] for p in call("GET", "/consents")["purposes"]}
+# The tray test types a day into chat and takes a chip back, so that person has saving from chat on.
+if os.environ.get("PART") == "lanes":
+    call("PUT", "/consents/health_memory_from_chat", {"granted": True, "source": "settings", "text_hash": hashes["health_memory_from_chat"]})
+# Only the parts that turn Quit and Family on by hand start with them off; the others keep what the demo person already has.
+if os.environ.get("PART") in ("rest", "lanes"):
     raise SystemExit(0)
 for p in call("GET", "/family").get("people", []):
     call("DELETE", f"/family/people/{p['id']}")
 call("DELETE", "/quit")
-hashes = {p["id"]: p["text_hash"] for p in call("GET", "/consents")["purposes"]}
 for purpose in ("family_care", "quit_support"):
     call("PUT", f"/consents/{purpose}", {"granted": False, "source": "settings", "text_hash": hashes[purpose]})
 print("onboarding:", call("GET", "/onboarding/state").get("complete"))

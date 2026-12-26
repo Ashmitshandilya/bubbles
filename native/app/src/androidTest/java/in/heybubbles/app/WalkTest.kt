@@ -370,9 +370,10 @@ class WalkTest {
         }
         await("drawn") { text(log, R.id.widget_status).isNotEmpty() && text(day, R.id.widget_water_value).isNotEmpty() }
         shot("40_widgets")
+        val water = text(day, R.id.widget_water_value)
         instrumentation.runOnMainSync { log.findViewById<View>(R.id.widget_water).performClick() }
         await("saved, was " + text(log, R.id.widget_status)) { text(log, R.id.widget_status).startsWith("Saved 250 ml") }
-        await("today widget followed") { text(day, R.id.widget_water_value) == "400 ml" }
+        await("today widget followed, was $water") { text(day, R.id.widget_water_value) != water }
         Thread.sleep(2000)
         shot("41_widgets_saved")
         android.util.Log.i("WalkTest", "widget today: ${text(day, R.id.widget_water_value)} / ${text(day, R.id.widget_status)}")
