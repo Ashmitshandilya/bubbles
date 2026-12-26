@@ -401,7 +401,7 @@ def _ev_symptom(r: dict) -> dict:
 
 def _ev_activity(r: dict) -> dict:
     return _clean({"name": r["activity_type"], "activity": r["activity_type"], "duration_minutes": r["duration_minutes"],
-                   "minutes": r["duration_minutes"], "unit": "min", "intensity_label": r.get("intensity"),  # text, not the numeric `intensity` readers expect
+                   "minutes": r["duration_minutes"], "steps": r.get("steps"), "unit": "min", "intensity_label": r.get("intensity"),  # text, not the numeric `intensity` readers expect
                    "date": _day(r["activity_date"]), "notes": r.get("notes")})
 
 
@@ -708,19 +708,26 @@ def _select_one(db: Any, table: str, uid: str, entry_id: str, filters: dict[str,
 def _unlink_analytics(db: Any, uid: str, slug: str, entry_id: str, old_row: dict | None) -> None:
     """Take an entry's copies out of what Insights, Companion and the doctor timeline read.
 
-    Two kinds of copy exist: the mirror a tracker save wrote (tagged with the entry id), and, for weight, the confirmed event a chat
-    statement staged before it was projected into the tracker (same day, same value). Mirrors are removed; the chat event is marked
-    retracted, the status every reader already ignores. Best effort: the tracker change itself has already happened."""
+    Two kinds of copy exist: the mirror a tracker save wrote (tagged with the entry id), and the confirmed event a chat statement
+    staged before it was projected into the tracker (chat_copy.py; weight by same day and value, meals by their link). Mirrors are
+    removed; the chat event is marked retracted, the status every reader already ignores, and memory stops using it. Best effort: the
+    tracker change itself has already happened."""
+    from chat_copy import forget_memory, retract_behind   # imported here: it rebuilds rows with health_event_projection, which listing does not need
+
+    retracted: list[str] = []
     try:
         event_type = COMPAT_EVENTS[slug][0]
         rows = (db.table(COMPAT_TABLE).select("id,extracted_data,extraction_status,created_at").eq("user_id", uid).eq("event_type", event_type)
                 .order("created_at", desc=True).limit(500).execute().data or [])
         mirrors = [str(r["id"]) for r in rows
                    if provenance(r).get("store") == "mirror" and str(provenance(r).get("entry_id")) == str(entry_id)]
+        corrected = {str(provenance(r).get("entry_id")) for r in rows if provenance(r).get("store") == "mirror"}
+        retracted += retract_behind(db, uid, DOMAINS[slug]["table"], entry_id, old_row, corrected)   # read before the mirrors go
         if mirrors:
             db.table(COMPAT_TABLE).delete().eq("user_id", uid).in_("id", mirrors).execute()
         if old_row and old_row.get("source_extracted_event_id"):   # a meal that came from chat: retract the chat event behind it
             db.table(COMPAT_TABLE).update({"extraction_status": "retracted", "user_confirmed": False}).eq("user_id", uid).eq("id", old_row["source_extracted_event_id"]).execute()
+            retracted.append(str(old_row["source_extracted_event_id"]))
         if slug == "weight" and old_row and old_row.get("weight_kg") is not None:
             day = str(old_row.get("logged_at") or "")[:10]
             twins = []
@@ -734,12 +741,14 @@ def _unlink_analytics(db: Any, uid: str, slug: str, entry_id: str, old_row: dict
                     twins.append(str(r["id"]))
             if twins:
                 db.table(COMPAT_TABLE).update({"extraction_status": "retracted", "user_confirmed": False}).eq("user_id", uid).in_("id", twins).execute()
+                retracted += twins
     except Exception as exc:  # noqa: BLE001
         try:
             from logging_util import logger
             logger.warning(component="HEALTH_LOGS", operation="unlink_analytics", error=exc, fallback_action="tracker_changed_analytics_copy_kept")
         except Exception:  # noqa: BLE001
             pass
+    forget_memory(db, uid, retracted)
 
 
 def _compat_domain_ok(row: dict, slug: str) -> bool:
@@ -774,7 +783,7 @@ def update_entry(db: Any, slug: str, domain: dict, uid: str, entry_id: str, body
         if not saved:
             return None
         _unlink_analytics(db, uid, slug, entry_id, old)
-        _mirror_to_analytics(db, uid, slug, row, saved[0])
+        _mirror_to_analytics(db, uid, slug, saved[0], saved[0])   # the whole corrected row, not only the fields this edit sent
         _logged(uid)
         return _to_entry(domain, saved[0])
     event = _select_one(db, COMPAT_TABLE, uid, entry_id, {})
