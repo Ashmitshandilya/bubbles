@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · Review pass after the 4.0 release
+- What:  on a phone, Today's log tiles now stand above the answer, three across, so both are on the first screen; the privacy notice is about half as tall and no longer covers the sign-in button or the landing page's first buttons; the loading screen is per place, so the landing page is whole without scripts; the lab report reader works on older browsers; "urge to smoke" is recognised as an urge; small contrast, heading and tour fixes.
+- Why:   found by walking the released app on an iPhone-size screen in day and night, plus two faults reported by the Android work.
+- Use:   everyone; first-time visitors most.
+- Where: `frontend/app/dashboard/dashboard/{CheckIn,DashboardClient}.tsx`, `app/looks.css`, `components/{PrivacyNotice,RouteLoading}.tsx`, `app/*/loading.tsx`, `app/labs/{pdfText.ts,pdfFill.js}`, `scripts/copy-reader-assets.mjs`, `native/scripts/reader-assets.mjs`, `backend/quit_talk.py`.
+- Notes: never add `app/loading.tsx` back: it wraps the landing page too. No safety wording changed. The privacy notice's words are unchanged.
+
 ### 2026-12-26 · Real app screens at the end of both landing stories
 - **What:** each story now ends, before its finale, with four screens of the app itself (Today, Days, Tell, Spaces): pink in day, dark in night, swiped on a phone and fanned on a wide screen. They rise into place where the browser supports scroll-driven animation; elsewhere, with motion paused or reduced, they are simply there. No script.
 - **Why:** they were part of the 4.0 landing plan and both stories only drew the app, never showed it.

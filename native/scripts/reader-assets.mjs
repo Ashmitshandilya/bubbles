@@ -29,8 +29,8 @@ for (const [from, to] of [
   [join(nm, "@tesseract.js-data", "eng", "4.0.0_best_int", "eng.traineddata.gz"), "lang/eng.bin"],
 ]) copyFileSync(from, join(out, to));
 
-// pdf.js's "legacy" build, here and below: the usual one needs a WebView newer than many phones have.
-const worker = [join(native, "reader", "polyfills.js"), join(nm, "pdfjs-dist", "legacy", "build", "pdf.worker.min.mjs")];
+// pdf.js's "legacy" build plus the website's one fill, as on the web: the usual one needs a WebView newer than many phones have.
+const worker = [join(frontend, "app", "labs", "pdfFill.js"), join(nm, "pdfjs-dist", "legacy", "build", "pdf.worker.min.mjs")];
 writeFileSync(join(out, "pdf.worker.min.mjs"), worker.map((file) => readFileSync(file, "utf8")).join("\n"));
 
 await require("esbuild").build({
@@ -42,7 +42,6 @@ await require("esbuild").build({
   target: "es2022",
   minify: true,
   nodePaths: [nm],
-  alias: { "pdfjs-dist": "pdfjs-dist/legacy/build/pdf.mjs" },
   logLevel: "warning",
 });
 console.log("report reader built in", out);

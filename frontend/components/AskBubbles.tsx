@@ -290,7 +290,7 @@ export function AskBubbles() {
                   onMouseMove={() => i !== activeIndex && setActive(i)}
                   onClick={() => activate(row)}
                   className={`flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 text-body-sm font-extrabold ${
-                    i === activeIndex ? "bg-tint-pink text-bubbles-pink-ink outline outline-2 -outline-offset-2 outline-bubbles-grape" : "text-ink"
+                    i === activeIndex ? "bg-tint-pink text-bubbles-pink-deep outline outline-2 -outline-offset-2 outline-bubbles-grape" : "text-ink"
                   }`}
                 >
                   <span className="min-w-0 truncate">{row.label}</span>

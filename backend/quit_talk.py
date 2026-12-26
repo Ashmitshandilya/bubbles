@@ -27,6 +27,10 @@ _RX_SMOKE = re.compile(rf"\b{_WANT}\b.{{0,40}}\b{_SMOKE}\b|\b{_SMOKE}\b.{{0,40}}
 _RX_DRINK_STRONG = re.compile(rf"\b{_WANT}\b.{{0,40}}\b{_DRINK_STRONG}\b|\b{_DRINK_STRONG}\b.{{0,40}}\b{_WANT}\b", re.I)
 _RX_DRINK_WEAK = re.compile(rf"\b(?:crav(?:e|ing|ed)|dying for|urge for)\b.{{0,20}}\b{_DRINK_WEAK}\b|\b{_WANT}\b.{{0,20}}\b{_DRINK_WEAK}\b.{{0,30}}\b{_INTENSE}\b|"
                             rf"\b{_DRINK_WEAK}\b.{{0,30}}\b{_WANT}\b.{{0,20}}\b{_INTENSE}\b", re.I)
+# "I have a strong urge to smoke". Only verbs that can mean one thing here: "an urge to drink water" is not about alcohol.
+_RX_URGE_SMOKE = re.compile(r"\burges? to (?:smoke|vape)\b|\burges? to (?:chew|take|have) (?:a |some )?" + _SMOKE + r"\b", re.I)
+_RX_URGE_DRINK = re.compile(r"\burges? to (?:drink|have) (?:a |some )?" + _DRINK_STRONG + r"\b", re.I)
+_RX_NO_URGE = re.compile(rf"\b(?:{_NEG}|no|zero|without|haven'?t|hasn'?t)\b(?: \w+){{0,3}} urges?\b|\burges?\b.{{0,30}}\b(?:is|has|have) (?:gone|passed|stopped)\b", re.I)
 _RX_NEG = re.compile(rf"\b{_NEG}\b(?: \w+){{0,3}} {_WANT}\b|\b{_WANT}\b.{{0,25}}\b(?:nahi|nahin|no more|anymore|any more)\b", re.I)
 _RX_SLIP = re.compile(r"\b(?:slipped(?: up)?|slip(?:ped)? up|slip-up|relapsed?|fell off the wagon|fell off|broke my (?:streak|quit|promise|resolution|run|fast)|"
                       r"ruined (?:my|the) (?:streak|progress|quit|run|days)|messed up (?:my )?(?:quit|streak)|gave in)\b", re.I)
@@ -53,11 +57,11 @@ def detect(text: str) -> dict[str, Any] | None:
     if _RX_SLIP.search(t) or _RX_SLIP_USE.search(t):
         habit = "alcohol" if re.search(rf"\b{_DRINK_STRONG}\b|\bdrank|a drink|drinking\b", t, re.I) and not re.search(_SMOKE, t, re.I) else "tobacco" if re.search(_SMOKE, t, re.I) else None
         return {"intent": "slip", "habit": habit}
-    if negated:
+    if negated or _RX_NO_URGE.search(t):
         return None
-    if _RX_SMOKE.search(t):
+    if _RX_SMOKE.search(t) or _RX_URGE_SMOKE.search(t):
         return {"intent": "urge", "habit": "tobacco"}
-    if _RX_DRINK_STRONG.search(t) or _RX_DRINK_WEAK.search(t):
+    if _RX_DRINK_STRONG.search(t) or _RX_DRINK_WEAK.search(t) or _RX_URGE_DRINK.search(t):
         return {"intent": "urge", "habit": "alcohol"}
     return None
 

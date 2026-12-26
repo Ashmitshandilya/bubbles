@@ -23,6 +23,16 @@
 .lane-action { font-size: 0.8125rem; font-weight: 700; color: var(--bubbles-pink-ink); white-space: nowrap; }
 .lane-quick { flex: none; min-width: 84px; padding: 0 10px; border: 1px solid var(--bubbles-line); border-radius: 18px; background: var(--bubbles-white); color: var(--bubbles-pink-ink); font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
 .lane-quick:disabled { opacity: 0.55; cursor: wait; }
+/* Today's lanes, three across: name over value, the tap target the whole tile. */
+.checkin[data-compact] .lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.checkin[data-compact] li { display: flex; min-width: 0; }
+.checkin[data-compact] .lane-line { position: relative; flex: 1; min-width: 0; }
+.checkin[data-compact] .checkin-tile { display: flex; min-height: 68px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 8px 10px; }
+.checkin[data-compact] .checkin-icon { width: 28px; height: 28px; margin-bottom: 2px; }
+.checkin[data-compact] .checkin-name { font-size: 0.8125rem; }
+.checkin[data-compact] .checkin-value { justify-self: start; font-size: 0.75rem; text-align: left; }
+.checkin[data-compact] .lane-action { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.checkin[data-compact] .lane-quick { position: absolute; top: 0; right: 0; min-width: 48px; min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 0.75rem; }
 .checkin-choices { padding: 10px 2px 4px; }
 .checkin-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .checkin-option { min-width: 56px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--bubbles-line); border-radius: 999px; background: var(--bubbles-white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
@@ -99,7 +109,8 @@
 :root[data-appearance="dark"] .checkin-option { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
 :root[data-appearance="dark"] .checkin-icon { border-radius: 0; background: none; color: var(--brand); }
 :root[data-appearance="dark"] .checkin-name { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.75rem; }
-:root[data-appearance="dark"] .checkin-value { font-size: 0.6875rem; }
+:root[data-appearance="dark"] .checkin-value { font-size: 0.75rem; }
+:root[data-appearance="dark"] .checkin[data-compact] .checkin-name { letter-spacing: 0.06em; font-size: 0.6875rem; }
 :root[data-appearance="dark"] .checkin-option { font-family: var(--font-mono); }
 /* Today's signals read as scan rings, not soap bubbles. */
 /* Talk: square readouts, your own words outlined. */
