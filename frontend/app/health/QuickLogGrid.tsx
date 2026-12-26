@@ -154,7 +154,7 @@ function Tile({ item, pulses }: { item: QuickItem; pulses: PulseMap | null | und
   else hint = lastLoggedText(pulse);
 
   return (
-    <div className={`${CARD} bubbles-lift flex h-full flex-col gap-3 p-4`}>
+    <div className={`${CARD} cv-auto bubbles-lift flex h-full flex-col gap-3 p-4`}>
       <span aria-hidden="true" className={`flex h-10 w-10 items-center justify-center rounded-full ${TONE[item.tone].bubble}`}>
         <Icon id={item.id} />
       </span>

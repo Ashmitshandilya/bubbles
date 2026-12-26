@@ -376,7 +376,8 @@ export function Header({
       <header data-app-bar className="sticky top-0 z-sticky w-full border-b border-soft bg-blush">
         <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-8 sm:py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/dashboard" className="-ml-1 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 text-default no-underline" aria-label="Bubbles home">
+            {/* A phone has no room for both the mascot and a long page name; the Today tab below goes home. */}
+            <Link href="/dashboard" className={`-ml-1 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 text-default no-underline ${currentPage ? "hidden sm:flex" : "flex"}`} aria-label="Bubbles home">
               <BubblesMascot size={36} animated={false} />
               <span className="hidden font-display text-h3 lg:inline" aria-hidden="true">bubbles</span>
             </Link>
