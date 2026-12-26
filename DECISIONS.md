@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · Change password on the website
+- What:  `/password` (Settings > Account > Change password) asks for the current password, has a way to get a link by email for someone who forgot it or never set one, and a way back to Settings. Arriving from such a link, only the new password is asked. Fixed: a password link landed on Today, because the callback page dropped `?next=password` from the address; with two-step sign-in on, the code step now goes on to the password page too.
+- Why:   the owner asked that anyone can change their password on the site itself.
+- Use:   everyone with an account.
+- Where: `frontend/app/password/page.tsx`, `lib/password.ts` (rules and tests), `app/callback`, `app/login`.
+- Notes: the current password is checked on a second client that keeps no session, so the signed-in session (and its two-step level) is untouched. This stops someone at an unlocked screen; it is not enforced by the auth service. Optional: Supabase has a "require current password" setting that would enforce it, and the page already sends what it needs. Tested against a stand-in auth server, not the real project.
+
 ### 2026-12-26 · Android 4.0: five places, today's lanes, Days and two widgets (PR #170)
 - What:  the app has the website's five places (Today, Days, Tell, Spaces, Me) with Tell raised in the middle. Today leads with the answer, one next thing, lanes that log in a tap and the last 7 days. Tell has the logging tray, and what chat saved shows as chips with Undo. Days draws the last 30 days as a wheel or rows. Two home-screen widgets: log in a tap, and today. Version 4.0.0 (versionCode 14).
 - Why:   the owner's Bubbles 4.0 brief (`docs/bubbles-4/` on branch claude/project-thread-455bmb).

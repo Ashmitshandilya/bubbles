@@ -127,7 +127,8 @@ function LoginForm() {
     try {
       const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: secondStep.factorId, code: cleanCode(code) });
       if (error) setMessage({ kind: "error", text: friendlyMfaError(error.message) });
-      else router.replace("/dashboard");
+      // Someone on their way to change a password goes on there after the code.
+      else router.replace(searchParams?.get("next") === "password" ? "/password" : "/dashboard");
     } catch {
       setMessage({ kind: "error", text: friendlyMfaError("Failed to fetch") });
     } finally {

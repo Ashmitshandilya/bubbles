@@ -11,7 +11,8 @@ import { linkErrorText } from "../../lib/auth-errors";
 async function nextPath(after: string): Promise<string> {
   try {
     const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    return needsSecondStep(data) ? "/login?mfa=1" : after;
+    if (!needsSecondStep(data)) return after;
+    return after === "/password" ? "/login?mfa=1&next=password" : "/login?mfa=1";
   } catch {
     return after;
   }
@@ -71,8 +72,8 @@ function CallbackContent() {
             } else {
               setStatus("success");
               setMessage("Signed in! Redirecting...");
-              // Clean up URL and redirect
-              window.history.replaceState({}, document.title, window.location.pathname);
+              // Take the tokens out of the address. The query stays: `next=password` is read again when the address changes.
+              window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
               router.replace(await nextPath(destination));
               router.refresh();
             }
