@@ -1,0 +1,3 @@
+/* Before the page is running both stories are in the document; only the one for the look on screen is shown. */
+:root:not([data-appearance="light"]) .lk-day { display: none; }
+:root[data-appearance="light"] .lk-night { display: none; }

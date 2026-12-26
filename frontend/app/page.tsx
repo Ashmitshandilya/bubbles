@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { DESCRIPTION, SITE, TAGLINE, homeJsonLd, jsonLd, publicRobots } from "../lib/seo";
 // Written by native/publish.mjs next to the signed APK; the structured data only names a download that exists.
 import release from "../public/android/latest.json";
-import { Landing } from "./landing/Landing";
+import { DayStory } from "./landing/day/DayStory";
+import { LookSwitch } from "./landing/LookSwitch";
+import { NightStory } from "./landing/night/NightStory";
 
 export const metadata: Metadata = {
   title: `Bubbles | ${TAGLINE}`,
@@ -16,7 +18,7 @@ export default function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(homeJsonLd(android)) }} />
-      <Landing />
+      <LookSwitch day={<DayStory />} night={<NightStory />} />
     </>
   );
 }

@@ -19,6 +19,21 @@ export const WHY_EXAMPLES = [
     before: "Short nights with little water came before a headache on 6 of your last 8 such days.",
     gap: "Meals are not logged today.",
     step: "Have two glasses of water before 6 pm, then say how your head feels.",
+    receipt: {
+      what: "8 sample days with a short night and little water",
+      yes: "a headache followed",
+      days: [
+        { when: "2 Nov", log: "Slept 5 h 20 m, 1 glass by 4 pm. Headache.", yes: true },
+        { when: "6 Nov", log: "Slept 4 h 50 m, 2 glasses by 4 pm. Headache.", yes: true },
+        { when: "11 Nov", log: "Slept 5 h 40 m, 1 glass by 4 pm. No headache.", yes: false },
+        { when: "15 Nov", log: "Slept 5 h, 1 glass by 4 pm. Headache.", yes: true },
+        { when: "23 Nov", log: "Slept 5 h 30 m, 2 glasses by 4 pm. Headache.", yes: true },
+        { when: "29 Nov", log: "Slept 5 h 50 m, 1 glass by 4 pm. No headache.", yes: false },
+        { when: "8 Dec", log: "Slept 4 h 40 m, 0 glasses by 4 pm. Headache.", yes: true },
+        { when: "19 Dec", log: "Slept 5 h 10 m, 1 glass by 4 pm. Headache.", yes: true },
+      ],
+      step: "From today: 1 glass of water by 4 pm, against your usual 4.",
+    },
   },
   {
     key: "sleep",
@@ -32,6 +47,20 @@ export const WHY_EXAMPLES = [
     before: "Afternoon coffee was followed by a later sleep time on 5 of 7 days.",
     gap: "No wind down time logged this week.",
     step: "Try no coffee after 2 pm for a week. Bubbles will tell you if it made a difference.",
+    receipt: {
+      what: "7 sample days with coffee after 2 pm",
+      yes: "sleep came later",
+      days: [
+        { when: "3 Nov", log: "Coffee at 3 pm. Asleep 40 minutes later than usual.", yes: true },
+        { when: "7 Nov", log: "Coffee at 4 pm. Asleep 55 minutes later than usual.", yes: true },
+        { when: "12 Nov", log: "Coffee at 2.30 pm. Asleep at the usual time.", yes: false },
+        { when: "18 Nov", log: "Coffee at 5 pm. Asleep 1 hour later than usual.", yes: true },
+        { when: "27 Nov", log: "Coffee at 3 pm. Asleep at the usual time.", yes: false },
+        { when: "4 Dec", log: "Coffee at 4 pm. Asleep 35 minutes later than usual.", yes: true },
+        { when: "16 Dec", log: "Coffee at 3.30 pm. Asleep 45 minutes later than usual.", yes: true },
+      ],
+      step: "From today: 2 cups of coffee after 2 pm, against your usual none.",
+    },
   },
   {
     key: "low",
@@ -45,27 +74,21 @@ export const WHY_EXAMPLES = [
     before: "The days just before your period were lower days in 3 of your last 4 cycles.",
     gap: "Water is not logged today.",
     step: "A ten minute walk if it feels possible. If low days stay for two weeks, talk to a doctor.",
+    receipt: {
+      what: "Your last 4 sample cycles, the days before each period",
+      yes: "lower days",
+      days: [
+        { when: "Sep", log: "Mood 5 of 10 in the days before, against 7 usually.", yes: true },
+        { when: "Oct", log: "Mood 7 of 10 in the days before, against 7 usually.", yes: false },
+        { when: "Nov", log: "Mood 4 of 10 in the days before, against 7 usually.", yes: true },
+        { when: "Dec", log: "Mood 5 of 10 in the days before, against 7 usually.", yes: true },
+      ],
+      step: "From today: no time outside yet, against your usual 30 minutes.",
+    },
   },
 ] as const;
 
 export const WHY_SAFETY = "Sudden or severe? Do not wait for an app. In India, call 112.";
-
-export const SAY_IT = "slept 5 hours, two coffees, headache since lunch";
-export const SAID_TAGS = [
-  { text: "Sleep 5 h", tone: "grape", note: "saved" },
-  { text: "Coffee 2 cups", tone: "peach", note: "saved" },
-  { text: "Headache since lunch", tone: "pink", note: "asks you first" },
-] as const;
-
-export const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-/** A missing day is null: the chart leaves a gap and says so. */
-export const WEEK_SLEEP: readonly (number | null)[] = [7.2, 5.9, 6.6, null, 5.2, 7.6, 7.3];
-export const WEEK_MOOD: readonly (number | null)[] = [7, 5, 6, null, 4, 8, 7];
-export const WEEK_WATER: readonly (number | null)[] = [6, 3, 4, null, 2, 7, 6];
-export const WEEK_LINK = "On days after you slept longer, your mood tended to be higher. From your own logs, and never called a cause.";
-
-/** One guess per dot: 1 held, 0 did not. */
-export const GUESSES = [1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1] as const;
 
 export const FEATURES = [
   { key: "talk", name: "Talk", title: "Talk like you'd text a friend.", body: "Bubbles answers from your own logs, sentence by sentence. Each sentence is checked before you see it, and anything urgent comes first." },
@@ -75,8 +98,6 @@ export const FEATURES = [
   { key: "fitness", name: "Fitness", title: "Readiness in words, never a score.", body: "How ready you look today and why, from sleep, soreness and yesterday." },
   { key: "care", name: "Care", title: "Walk into the doctor's ready.", body: "Bubbles drafts the questions from your own weeks, so nothing gets forgotten in a seven minute visit." },
 ] as const;
-
-export const ALSO_INSIDE = ["Lab report reader", "Caring for a parent", "Quit support", "Calm and sleep sounds", "Body clock", "Orbit for couples", "Android app"] as const;
 
 export const TRUST = [
   { title: "Not a diagnosis.", body: "Bubbles notices and asks. It never names what you have, and it always tells you when to see a doctor." },

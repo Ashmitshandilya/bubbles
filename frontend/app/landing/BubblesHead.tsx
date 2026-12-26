@@ -2,7 +2,7 @@
  * FINAL, APPROVED BUBBLES DESIGN (approved 2026-10-07).
  * Reference sheet: docs/brand/bubbles-identity-final.png. Do not change the drawing
  * (shapes, proportions, colours) without design sign-off; poses and animation live
- * in landing.css and story/BubblesHost.tsx.
+ * in day/day.css and day/story/BubblesHost.tsx.
  */
 /**
  * Bubbles' head, shared by the logo and the character so both always match: a
@@ -126,7 +126,7 @@ export function BubblesDefs({ u }: { u: string }) {
 }
 
 /** The neck, drawn separately so the character can tuck it into the coat collar. */
-function BubblesNeck({ u, still = false }: { u: string; still?: boolean }) {
+export function BubblesNeck({ u, still = false }: { u: string; still?: boolean }) {
   return (
     <g className={still ? undefined : "cf-neck"}>
       <path d={NECK_PATH} fill={`url(#${u}-furSide)`} />
@@ -144,6 +144,7 @@ export function BubblesHead({
   detail = true,
   still = false,
   neck = true,
+  lids = false,
 }: {
   u: string;
   /** small nurse cap pinned between the ears */
@@ -154,6 +155,8 @@ export function BubblesHead({
   still?: boolean;
   /** include the neck (the character draws it separately, under the coat) */
   neck?: boolean;
+  /** heavy lids over the eye, for the half-lidded look she wears at night */
+  lids?: boolean;
 }) {
   const url = (name: string) => `url(#${u}-${name})`;
   const cls = (name: string) => (still ? undefined : name);
@@ -233,6 +236,12 @@ export function BubblesHead({
           <path d="M35-21C40-38 60-44 73-29" fill="none" stroke="#2A1430" strokeWidth="4.4" strokeLinecap="round" />
           {detail && <path d="M37-25l-10-6M37-18l-11-1" stroke="#2A1430" strokeWidth="3" strokeLinecap="round" />}
           {detail && <path d="M44 6c8 4 18 2 24-4" fill="none" stroke="#CDB3D2" strokeWidth="2" strokeLinecap="round" />}
+          {lids && (
+            <>
+              <path className="cf-lid" d="M33-21C38-40 60-46 74-28L73-14C60-19 45-19 36-13Z" />
+              <path className="cf-lid-line" d="M36-13C45-19 60-19 73-14" />
+            </>
+          )}
         </g>
         {!still && <path className="cf-eye-happy" d="M38-14c8-14 26-14 34 0" fill="none" stroke="#2A1430" strokeWidth="4.6" strokeLinecap="round" />}
       </g>
