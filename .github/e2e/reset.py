@@ -1,5 +1,6 @@
 """TEMPORARY, removed before the pull request. Puts the preview person back to 'not yet asked' for Quit and Family, so the walk turns them on."""
 import json
+import os
 import urllib.request
 
 BASE = "http://127.0.0.1:8001"
@@ -16,6 +17,9 @@ def call(method, path, body=None):
 call("PUT", "/onboarding/answers", {"answers": {"preferred_name": "Riya", "birth_date": "1999-03-14", "body": "female", "language": "english", "main_goal": "sleep",
                                                "conditions_any": "no", "sleep_pattern": "seven_eight", "stress_level": "sometimes", "periods": "regular"}})
 call("POST", "/onboarding/complete", {})
+# Only the first half turns Quit and Family on by hand; the second half keeps what the demo person already has.
+if os.environ.get("PART") == "rest":
+    raise SystemExit(0)
 for p in call("GET", "/family").get("people", []):
     call("DELETE", f"/family/people/{p['id']}")
 call("DELETE", "/quit")
