@@ -7,7 +7,7 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
-### 2026-12-26 · The Android app gets the website's newer sections
+### 2026-12-26 · The Android app gets the website's newer sections (PR #167)
 - What:  "Why do I feel like this today?", Mind, Calm, Quit, Family, the lab report reader and Wrapped are in the Kotlin app. The lab reader runs the website's own reading code in an offline page inside the app.
 - Why:   the owner asked for the Android app to be rebuilt with the new features and tested.
 - Use:   the same things on the phone as on the website; a lab report is still read on the device and never uploaded.
