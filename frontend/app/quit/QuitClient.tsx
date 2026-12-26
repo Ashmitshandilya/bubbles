@@ -163,7 +163,7 @@ function Settings({ state, call, onState }: { state: QuitState; call: ReturnType
   return (
     <Panel label="Help and privacy">
       <h2 className="qt-h">Help and privacy</h2>
-      <p className="qt-sub">This stays private to you. It is never shown to a partner and never appears in a notification. Turn it off or delete everything in <Link href="/privacy-choices" style={{ color: "var(--scan-accent)" }}>Privacy choices</Link>.</p>
+      <p className="qt-sub">This stays private to you. It is never shown to a partner and never appears in a notification. Turn it off or delete everything in <Link href="/privacy-choices" style={{ color: "var(--scan-accent)", textDecoration: "underline" }}>Privacy choices</Link>.</p>
       <ul className="qt-list" aria-label="Who can help">
         {state.helplines.map((h) => (
           <li key={h.name} className="qt-row">

@@ -1,5 +1,7 @@
 package `in`.heybubbles.app
 
+import `in`.heybubbles.app.data.friendly
+import `in`.heybubbles.app.data.ApiError
 import `in`.heybubbles.app.data.AssociationsResponse
 import `in`.heybubbles.app.data.ChatReply
 import `in`.heybubbles.app.data.LatestChat
@@ -48,5 +50,12 @@ class ModelsTest {
     @Test fun consentsReadTextHashForGrants() {
         val c = json.decodeFromString<ConsentsResponse>("""{"purposes":[{"id":"ai_chat_processing","title":"t","description":"d","text_hash":"abc","available":true,"granted":false}]}""")
         assertEquals("abc", c.purposes.single().textHash)
+    }
+
+    @Test
+    fun aSlowDownReplyKeepsTheServersWords() {
+        val words = "You're sending messages very quickly. If this is an emergency, call your local emergency number now."
+        assertEquals(words, ApiError(429, words).friendly())
+        assertEquals("Too many requests right now. Give it a minute.", ApiError(429, "That didn't work.").friendly())
     }
 }

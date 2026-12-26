@@ -81,7 +81,8 @@ export function FirstRunTour() {
       // Parts of Today arrive late and push the target down, so it is scrolled to again whenever the page changes height.
       if (document.documentElement.scrollHeight !== height) {
         height = document.documentElement.scrollHeight;
-        el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+        const seen = el.getBoundingClientRect();
+        if (seen.top < 0 || seen.bottom > window.innerHeight) el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
       }
       const r = el.getBoundingClientRect();
       const next = { top: Math.round(r.top) - 6, left: Math.round(r.left) - 6, width: Math.round(r.width) + 12, height: Math.round(r.height) + 12 };

@@ -138,3 +138,6 @@ class ReminderSettings(
     val winddown: Boolean,
     val quiet: String?,
 )
+
+/** The parts of the menu the server decides. [sections] is null until it knows. */
+data class Menu(val sections: Set<String>? = null, val quitShown: Boolean = false, val quitName: String = "Quit")

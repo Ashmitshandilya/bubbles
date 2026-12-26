@@ -120,7 +120,7 @@ export function TwoStepCard() {
     <div className={`${CARD} space-y-3 p-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-[30rem]">
-          <h3 className="m-0 font-bold text-ink">Two-step sign-in</h3>
+          <h2 className="m-0 text-body font-bold text-ink">Two-step sign-in</h2>
           <p className="m-0 mt-1 text-body-sm text-muted">
             After your password, Bubbles asks for a 6 digit code from an authenticator app on your phone. It protects your health notes if someone learns your password.
           </p>

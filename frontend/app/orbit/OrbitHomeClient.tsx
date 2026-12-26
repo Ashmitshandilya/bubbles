@@ -50,7 +50,7 @@ function Home() {
     <div className="pearl-page pearl-rise">
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <p className="pearl-eyebrow">{ORBIT_LABEL}</p>
+          <h1 className="pearl-eyebrow m-0">{ORBIT_LABEL}</h1>
           <button type="button" className="pearl-link" onClick={() => router.replace("/dashboard")}>Hide</button>
         </div>
         <TwoBubbles other={home.partnerName} paired={home.paired} />

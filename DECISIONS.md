@@ -12,6 +12,13 @@ Entry template:
 - **Why:** they were part of the 4.0 landing plan and both stories only drew the app, never showed it.
 - **Notes:** the screens are captures with sample data and say so. Each look only loads its own four images, lazily. They do not update themselves: retake them when those screens change. Also fixed here: the unicorn's hello now leaves when you scroll, so it no longer sits on the "Why today?" heading on a phone, and the last promise in the day story's sideways track rests at the page margin instead of the screen edge.
 
+### 2026-12-26 · The Android app gets the website's newer sections (PR #167)
+- What:  "Why do I feel like this today?", Mind, Calm, Quit, Family, the lab report reader and Wrapped are in the Kotlin app. The lab reader runs the website's own reading code in an offline page inside the app.
+- Why:   the owner asked for the Android app to be rebuilt with the new features and tested.
+- Use:   the same things on the phone as on the website; a lab report is still read on the device and never uploaded.
+- Where: `native/`, `frontend/app/labs/labWords.ts` (wording shared with the web reader), `.github/workflows/native.yml`.
+- Notes: the app calls the same routes and shows the server's words; no safety wording changed. Building it now needs Node and `npm ci` in `frontend/`, and the reader adds about 6 MB to the APK. Left for later: the Android app has no pop-up when a Wrapped or a Quit milestone arrives, and the version number is raised by whoever publishes. Every screen was walked on an Android 14 emulator in day and night against the preview server; a real phone, a real account, sleep sounds by ear, and the camera, file, print and share sheets are still unchecked.
+
 ### 2026-12-26 · Bubbles 4.0 landing: the answer you can open, and a night with attitude (PR #163)
 - What:  both stories: the sample "Why today?" answer is put together as it is reached (logs, then the gap, then what was seen before and one step) and each sentence opens to the sample logs behind it. Day: chapters take turns at a hand-over instead of lying over each other, and on phones the safety promises are dealt one card at a time. Night: italic condensed capitals, a cyan slash, cut corners, two crossed tapes, the headline "Your body keeps receipts.", and Bubbles after dark (the approved drawing in night colours, half-lidded).
 - Why:   the owner asked for a landing page that impresses designers and developers, and for a night that is "kind of a bad boy type" in attitude, not darker in colour.

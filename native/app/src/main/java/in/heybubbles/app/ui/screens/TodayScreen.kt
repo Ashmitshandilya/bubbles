@@ -1,5 +1,6 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.screens.wrapped.unseenWrapped
 import `in`.heybubbles.app.ui.components.Heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -151,7 +153,7 @@ fun TodayScreen(api: Api, repo: Repo, onTalk: () -> Unit, onOpenTracker: (String
     val vm = viewModel<TodayViewModel>(key = "today${`in`.heybubbles.app.ui.LocalEpoch.current}") { TodayViewModel(api, repo) }
     val s by vm.state.collectAsState()
     val entries by repo.entries.collectAsState()
-    val sections by repo.sections.collectAsState()
+    val menu by repo.menu.collectAsState()
     val communityOpen by repo.communityOpen.collectAsState()
     val bodyMapOpen by repo.bodyMapOpen.collectAsState()
 
@@ -159,6 +161,17 @@ fun TodayScreen(api: Api, repo: Repo, onTalk: () -> Unit, onOpenTracker: (String
     PullToRefreshBox(isRefreshing = refreshing && entries.isNotEmpty(), onRefresh = { vm.refresh() }) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         ScreenTitle("Today", greeting())
+
+        unseenWrapped(LocalContext.current)?.let { year ->
+            Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+                ListRow("Your Bubbles Wrapped $year is open", subtitle = "Take a look", dot = look.accent) { onOpenSection("wrapped") }
+            }
+        }
+
+        // What Today leads with, as on the website. It is read again when the logs behind it change.
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            WhyCard(api, stamp = entries.values.sumOf { it.size }, onOpenTracker)
+        }
 
         Section(Modifier.padding(horizontal = 24.dp)) {
             Heading("Your check-in")
@@ -207,11 +220,15 @@ fun TodayScreen(api: Api, repo: Repo, onTalk: () -> Unit, onOpenTracker: (String
 
         // Explore: the server decides which sections this person sees (Cycle is hidden for some profiles). Until it answers, Cycle stays hidden.
         val explore = buildList {
+            s.today?.windDown?.let { add(Explore("winddown", "Wind down", it, Hue.Sky)) }
             add(Explore("orbit", "Orbit", if (s.today?.orbitQuestionWaiting == true) "Today's question is waiting" else "Your closest people", Hue.Violet))
-            if (sections?.contains("cycle") == true) add(Explore("cycle", "Cycle", "Where you are in it", Hue.Pink))
+            add(Explore("mind", "Mind", "Check in, breathe, journal", Hue.Peach))
+            add(Explore("calm", "Calm", "Breathe, wind down, sleep sounds", Hue.Sky))
+            if (menu.quitShown) add(Explore("quit", menu.quitName, "Cut down or stop, privately", Hue.Mint))
+            if (menu.sections?.contains("cycle") == true) add(Explore("cycle", "Cycle", "Where you are in it", Hue.Pink))
             add(Explore("patterns", "Patterns", "What your logs say", Hue.Violet))
-            if (sections?.contains("care") == true) add(Explore("care", "Care", "Get ready for a visit", Hue.Mint))
-            if (sections?.contains("fitness") == true) add(Explore("fitness", "Fitness", "Food, meals, workouts", Hue.Sky))
+            if (menu.sections?.contains("care") == true) add(Explore("care", "Care", "Get ready for a visit", Hue.Mint))
+            if (menu.sections?.contains("fitness") == true) add(Explore("fitness", "Fitness", "Food, meals, workouts", Hue.Sky))
             if (bodyMapOpen) add(Explore("body", "Body map", "See it in 3D", Hue.Violet))
             if (communityOpen) add(Explore("community", "Community", "Ask or share, kindly", Hue.Amber))
         }

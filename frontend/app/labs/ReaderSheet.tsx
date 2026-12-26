@@ -11,21 +11,12 @@ import { ScanButton } from "../../components/scan/Controls";
 import { ScanRoot } from "../../components/scan/Root";
 import { ScanSheet } from "../../components/scan/Surfaces";
 import { responseFailure } from "../../lib/api";
-import { checkRow, indexCatalog, isBlocked, isReady, parseReport, readNumber, type Catalog, type Index, type ParsedRow, type RowReason } from "./labParse";
+import { checkRow, indexCatalog, isBlocked, isReady, parseReport, readNumber, type Catalog, type Index, type ParsedRow } from "./labParse";
 import { alreadySaved, rowBody, type SavedLab } from "./labSave";
+import { NOTHING_FOUND, REASON_TEXT, UNREADABLE } from "./labWords";
 import "./reader.css";
 
 type Stage = { kind: "idle" } | { kind: "reading"; text: string; progress: number } | { kind: "confirm" } | { kind: "saving"; done: number; total: number } | { kind: "done"; saved: number } | { kind: "problem"; message: string };
-
-const REASON_TEXT: Record<RowReason, (row: ParsedRow, usual: string) => string> = {
-  unknown_test: () => "Bubbles does not have this test on its list yet. Check the name against your report, then tick it to save.",
-  unit_missing: (_r, usual) => `No unit was found on this line.${usual ? ` Most labs print ${usual}.` : ""}`,
-  unit_unknown: () => "I could not match this unit. Check it against your report.",
-  unit_mismatch: (row) => `This unit does not usually go with ${row.name}. Check it against your report.`,
-  out_of_bounds: () => "This number does not look like a real result in this unit, so it may have been misread. Check your report and fix the number to save it.",
-  qualifier: () => "Your report prints this with a sign. It is saved as printed, as text.",
-  repeated: () => "This test appears twice with different numbers. Tick the one that is right.",
-};
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -93,7 +84,7 @@ export default function ReaderSheet({ open, onClose }: { open: boolean; onClose:
       const report = parseReport(lines, idx);
       lines = []; // the words of the report are not kept: from here only the rows below exist
       if (report.rows.length === 0) {
-        setStage({ kind: "problem", message: "I could not find any results in that file. Try a clearer photo, with the whole page in view and good light, or pick the PDF your lab sent." });
+        setStage({ kind: "problem", message: NOTHING_FOUND });
         return;
       }
       const day = report.date ?? todayIso();
@@ -115,7 +106,7 @@ export default function ReaderSheet({ open, onClose }: { open: boolean; onClose:
       setFailed("");
       setStage({ kind: "confirm" });
     } catch {
-      if (live()) setStage({ kind: "problem", message: "I could not read that file on this phone. Try the PDF your lab sent, or a clearer photo." });
+      if (live()) setStage({ kind: "problem", message: UNREADABLE });
     }
   }
 

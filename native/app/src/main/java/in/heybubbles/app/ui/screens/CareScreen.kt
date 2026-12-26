@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,8 @@ import `in`.heybubbles.app.data.VisitPrep
 import `in`.heybubbles.app.data.dayLabel
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.components.BackLink
+import `in`.heybubbles.app.ui.components.ButtonKind
+import `in`.heybubbles.app.ui.screens.labs.ReaderScreen
 import `in`.heybubbles.app.ui.components.Dot
 import `in`.heybubbles.app.ui.components.ScreenTitle
 import java.time.LocalDate
@@ -94,8 +97,11 @@ fun CareScreen(api: Api, repo: Repo, onBack: () -> Unit) {
     val ts by tvm.state.collectAsState()
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var concern by rememberSaveable { mutableStateOf("") }
+    var reader by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val context = LocalContext.current
     BackHandler { if (open != null) open = null else onBack() }
+    if (reader) { ReaderScreen(api, onBack = { reader = false; scope.launch { repo.reload("labs") } }); return }
 
     val spec = open?.let { slug -> Trackers.records.firstOrNull { it.slug == slug } }
     if (spec != null) { Detail(spec, ts, tvm, onBack = { open = null }, eyebrow = "Care"); return }
@@ -122,6 +128,7 @@ fun CareScreen(api: Api, repo: Repo, onBack: () -> Unit) {
 
             Section(Modifier.padding(top = 8.dp)) {
                 Heading("Your records")
+                PillButton("Read a report", Modifier.fillMaxWidth(), kind = ButtonKind.Secondary) { reader = true }
                 Column {
                     Trackers.records.forEach { r ->
                         val rows = ts.entries[r.slug].orEmpty()
