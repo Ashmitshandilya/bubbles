@@ -438,7 +438,7 @@ html[data-ld-motion] .ld-ptop { flex-direction: column; align-items: flex-start;
 /* ── Attitude: tall condensed capitals, hard corners, a colour split at the edges. Night only; nothing here moves. ── */
 .ld :is(h1, h2, h3).ld-disp { text-transform: uppercase; font-variation-settings: "wdth" 66, "wght" 900; font-weight: 900; letter-spacing: -0.005em; line-height: 0.9; }
 .ld h1.ld-h1 { font-size: clamp(72px, min(12.6vw, 22svh), 230px); line-height: 0.84; max-width: 6.4em; text-shadow: -0.022em 0 0 color-mix(in srgb, var(--scan-pink-hot) 75%, transparent), 0.022em 0 0 color-mix(in srgb, var(--scan-accent) 70%, transparent); }
-.ld h2.ld-disp { font-size: clamp(52px, 7.6vw, 132px); }
+.ld h2.ld-disp { font-size: clamp(52px, 7.6vw, 132px); max-width: min(11em, 100vw - 2 * max(5vw, 16px)); }
 .ld .ld-ptext h3 { font-size: clamp(36px, 3.8vw, 62px); }
 .ld .ld-kick::before { content: "//"; width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font-weight: 700; color: var(--scan-pink-hot); }
 .ld .ld-btn { border-radius: 0; font: 700 13px/1.2 var(--font-jetbrains), monospace; letter-spacing: 0.08em; text-transform: uppercase; clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
