@@ -123,7 +123,7 @@ def detect(text: str) -> str | None:
 
 # ---- usual and today ---------------------------------------------------------------------------------------------------------
 
-def _usual(series: Series, before: date, floor: float, days: int = USUAL_DAYS) -> tuple[float, float] | None:
+def usual_of(series: Series, before: date, floor: float, days: int = USUAL_DAYS) -> tuple[float, float] | None:
     """(usual, the difference that counts) from the logged days before ``before``; None when there are too few."""
     values = [series[d] for d in sorted(series) if 0 < (before - d).days <= days]
     if len(values) < MIN_USUAL:
@@ -132,7 +132,7 @@ def _usual(series: Series, before: date, floor: float, days: int = USUAL_DAYS) -
     return mid, max(floor, spread)
 
 
-def _level(value: float, usual: tuple[float, float]) -> str:
+def level_of(value: float, usual: tuple[float, float]) -> str:
     mid, threshold = usual
     return "low" if value <= mid - threshold else "high" if value >= mid + threshold else "usual"
 
@@ -153,7 +153,7 @@ def _show(key: str, value: float) -> str:
 def _row(key: str, name: str, value: float, usual: tuple[float, float]) -> dict[str, Any]:
     mid = usual[0]
     at = round(min(0.96, max(0.04, value / (2 * mid))), 2) if mid > 0 else None   # the usual sits in the middle of the bar
-    return {"key": key, "name": name, "today": _show(key, value), "usual": _show(key, mid), "level": _level(value, usual), "at": at}
+    return {"key": key, "name": name, "today": _show(key, value), "usual": _show(key, mid), "level": level_of(value, usual), "at": at}
 
 
 def _water_is_yesterday(logs: Logs, feeling: str | None) -> bool:
@@ -178,7 +178,7 @@ def _today_rows(logs: Logs, feeling: str | None) -> tuple[list[dict], list[dict]
             if s.key in ("sleep", "water") or series:
                 gaps.append({"key": s.key, "text": gap, "log": s.log})
             continue
-        usual = _usual(series, day, floor)
+        usual = usual_of(series, day, floor)
         if usual is None:
             gaps.append({"key": s.key, "text": f"Not enough {s.usual_word} logged yet to know your usual.", "log": s.log})
             continue
@@ -186,7 +186,7 @@ def _today_rows(logs: Logs, feeling: str | None) -> tuple[list[dict], list[dict]
             rows.append(_row(s.key, name, value, usual))
     mood = logs.series.get("mood", {})
     if logs.today in mood:
-        usual = _usual(mood, logs.today, 0.75)
+        usual = usual_of(mood, logs.today, 0.75)
         if usual:
             rows.append(_row("mood", "Mood today", mood[logs.today], usual))
     elif mood:
@@ -226,10 +226,10 @@ def _outcome_days(logs: Logs, feeling: str) -> tuple[set[date], set[date]]:
         return hit, logged - hit
     series = logs.series.get("mood" if feeling == "low" else "sleep_hours", {})
     past = {d: v for d, v in series.items() if d < today}
-    usual = _usual(past, today, 1.0 if feeling == "low" else 0.75, days=10_000)
+    usual = usual_of(past, today, 1.0 if feeling == "low" else 0.75, days=10_000)
     if usual is None:
         return set(), set()
-    hit = {d for d, v in past.items() if _level(v, usual) == "low"}
+    hit = {d for d, v in past.items() if level_of(v, usual) == "low"}
     return hit, set(past) - hit
 
 
@@ -244,10 +244,10 @@ def _flags(logs: Logs, s: Signal, feeling: str) -> dict[date, bool]:
     offset = -1 if s.key == "water" and feeling == "sleep" else s.offset
     series = logs.series.get("hydration_ml" if s.key == "water" else s.series, {})
     past = {d: v for d, v in series.items() if d < logs.today}
-    usual = _usual(past, logs.today, s.floor, days=10_000)
+    usual = usual_of(past, logs.today, s.floor, days=10_000)
     if usual is None:
         return {}
-    return {d - timedelta(days=offset): _level(v, usual) == s.side for d, v in past.items()}
+    return {d - timedelta(days=offset): level_of(v, usual) == s.side for d, v in past.items()}
 
 
 def _cycle_flags(logs: Logs, key: str, days: set[date]) -> dict[date, bool]:
@@ -298,8 +298,8 @@ def _auto_feeling(logs: Logs) -> str | None:
         return "tired"
     for feeling, name, floor in (("low", "mood", 1.0), ("sleep", "sleep_hours", 0.75)):
         series = logs.series.get(name, {})
-        usual = _usual(series, logs.today, floor)
-        if usual and logs.today in series and _level(series[logs.today], usual) == "low":
+        usual = usual_of(series, logs.today, floor)
+        if usual and logs.today in series and level_of(series[logs.today], usual) == "low":
             return feeling
     return None
 

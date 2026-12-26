@@ -56,6 +56,7 @@ GLASS_ML = 250
 SLEEP_NEED = (7.0, 9.0)       # the usual adult range; individual needs differ
 ACTIVITY_WEEK_MINUTES = 150   # the usual adult guide for a week of moderate movement
 MIN_DAYS_FOR_TREND = 3
+USUAL_FLOOR = {"sleep": 0.5, "mood": 0.75, "water": 250.0, "activity": 10.0}   # the smallest difference from your usual worth naming
 
 
 def _norm(text: str) -> str:
@@ -282,9 +283,7 @@ def _gap(topic: str, label: str, days: int, hinglish: bool, hi: str, offset: int
 
 
 def _last(topic: str, data: Series, today: date, label: str, hinglish: bool, hi: str, seed: str) -> str:
-    recent = [(d, v) for d, v in data.items() if v is not None and today - timedelta(days=1 if topic == "sleep" else 0) <= d <= today]
-    if topic == "sleep":
-        recent = [(d, v) for d, v in data.items() if v is not None and d >= today - timedelta(days=1)]
+    recent = [(d, v) for d, v in data.items() if v is not None and d == today]   # a night is logged on the morning it ends
     if not recent:
         if hinglish:
             return f"Abhi tak {label} ka log nahi dikh raha. Batao kaisa raha, main likh leta hoon?"
@@ -292,16 +291,17 @@ def _last(topic: str, data: Series, today: date, label: str, hinglish: bool, hi:
         return _pick(seed, (f"I don't see {what} logged yet. Tell me how it went and I'll note it?",
                             f"Nothing logged for {what.replace('any ', '').replace('a ', '')} yet. Want to tell me now?"))
     d, v = max(recent)
-    usual = [x for dd, x in data.items() if x is not None and dd != d and today - timedelta(days=14) <= dd <= today]
+    import why_today   # here, not at the top: why_today words its numbers with this module
+    # "Usual" is the same as in "Why do I feel like this today?", so two answers in one talk never give two usuals.
+    usual = why_today.usual_of({dd: x for dd, x in data.items() if x is not None}, d, USUAL_FLOOR[topic])
     context = ""
-    if len(usual) >= 3:
-        diff = v - mean(usual)
-        close = 0.5 if topic == "mood" else 0.1 * mean(usual)
-        if abs(diff) >= close:
-            context = (" That is a bit " + ("above" if diff > 0 else "below") + f" your usual {fmt(topic, mean(usual))}.") if not hinglish else (
-                " Tumhare usual " + fmt(topic, mean(usual)) + " se " + ("zyada" if diff > 0 else "kam") + " hai.")
+    if usual:
+        mid, level = usual[0], why_today.level_of(v, usual)
+        if level == "usual":
+            context = f" About your usual {fmt(topic, mid)}." if not hinglish else f" Tumhare usual {fmt(topic, mid)} jaisa hi."
         else:
-            context = f" About your usual {fmt(topic, mean(usual))}." if not hinglish else f" Tumhare usual {fmt(topic, mean(usual))} jaisa hi."
+            context = (" That is " + ("above" if level == "high" else "below") + f" your usual {fmt(topic, mid)}.") if not hinglish else (
+                " Tumhare usual " + fmt(topic, mid) + " se " + ("zyada" if level == "high" else "kam") + " hai.")
     when = _day(d, today)
     if hinglish:
         return f"{'Kal raat' if topic == 'sleep' and when != 'today' else 'Aaj'} ka {label}: {fmt(topic, v)}.{context}"
