@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { DAYS_TRACKERS } from "../lib/places";
+import { useWrappedOpen } from "../wrapped/useWrappedOpen";
+import { startTransition, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BubblesMascot } from "../../components/BubblesMascot";
 import { Thread } from "../../components/pearl";
@@ -18,6 +20,9 @@ import {
 } from "../../components/hub/HubKit";
 import { formatWhen } from "../lib/dates";
 import { ConnectionsMap, ReviewsSection, TestsSection } from "./Loop";
+import { ThisWeek } from "./ThisWeek";
+import { MonthView } from "./MonthView";
+import { Questions } from "./Questions";
 import { DetailsButton, InsightSheetProvider, useOpenItemFromUrl } from "./InsightDetailSheet";
 import { toDetail } from "./detail";
 import {
@@ -72,7 +77,7 @@ const LOG_LINKS = [
 
 export function InsightsClient() {
   return (
-    <HubPage title="Patterns">
+    <HubPage title="Days">
       <InsightSheetProvider>
         <Patterns />
       </InsightSheetProvider>
@@ -80,7 +85,18 @@ export function InsightsClient() {
   );
 }
 
+/** What starts below the screen is built once the month is up, in slices, so opening Days does not stall a phone. */
+function Later({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => startTransition(() => setReady(true)), 250);
+    return () => clearTimeout(t);
+  }, []);
+  return ready ? children : null;
+}
+
 function Patterns() {
+  const wrapped = useWrappedOpen();
   const [days, setDays] = useState(30);
   useOpenItemFromUrl(days);
   const [patterns, reloadPatterns] = useBubblesQuery<PatternsResponse>("/patterns/analyze", { days });
@@ -96,84 +112,95 @@ function Patterns() {
       <header className="bubbles-rise flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="pearl-eyebrow">From your own logs</p>
-          <h1 className="pearl-title">Patterns</h1>
-          <p className="mt-2 text-body font-semibold text-muted">
-            What keeps showing up in your logs, in plain words, with how sure Bubbles is.
-          </p>
+          <h1 className="pearl-title">Your days</h1>
+          <p className="mt-2 text-body font-semibold text-muted">What you logged, what moves together, and what changed.</p>
         </div>
       </header>
 
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1" role="group" aria-label="Time window">
-        {[30, 90].map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={days === value}
-            onClick={() => setDays(value)}
-            className={`bubbles-press min-h-[44px] rounded-full px-5 text-body-sm font-extrabold ${
-              days === value ? "bg-bubbles-pink-ink text-on-brand" : "text-ink-soft hover:bg-tint-pink"
-            }`}
-          >
-            Last {value} days
-          </button>
-        ))}
-      </div>
+      <MonthView />
 
-      <div className="app-card"><ReviewsSection /></div>
+      <nav aria-label="Look at or log one thing">
+        <ul className="chips">
+          {DAYS_TRACKERS.map((link) => (
+            <li key={link.href}><Link href={link.href} className="chip-link">{link.label}</Link></li>
+          ))}
+          {wrapped && <li><Link href="/wrapped" className="chip-link">Your Wrapped {wrapped.year}</Link></li>}
+        </ul>
+      </nav>
 
-      <div className="app-card"><LinksSection /></div>
+      <Questions together={<><LinksSection /><ConnectionsMap /></>} />
 
-      <div className="app-card"><ConnectionsMap /></div>
+      <Later>
+        <ThisWeek />
 
-      <div className="app-card"><TestsSection /></div>
+        <div className="app-card"><ReviewsSection /></div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section aria-labelledby="pattern-list-title" aria-busy={patterns.status === "loading"}>
-          <h2 id="pattern-list-title" className="sr-only">
-            Patterns Bubbles noticed
-          </h2>
-          {patterns.status === "loading" && (
-            <div className="space-y-3" role="status" aria-label="Looking for patterns">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-24 rounded-2xl" />
-              ))}
-            </div>
-          )}
-          {patterns.status === "error" && (
-            <ErrorCard title="Patterns didn't load" message={patterns.message} onRetry={reloadPatterns} />
-          )}
-          {analysis && cards.length === 0 && <EmptyPatterns logs={analysis.event_count ?? 0} days={days} />}
-          {cards.length > 0 && (
-            <ul className="bubbles-stagger m-0 flex list-none flex-col gap-4 p-0">
-              {visible.map((card) => (
-                <li key={card.key}>
-                  <PatternCardView card={card} days={days} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {cards.length > CARD_LIMIT && (
-            <button type="button" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className={`${BTN_SECONDARY} mt-4`}>
-              {showAll ? "Show fewer patterns" : `Show all ${cards.length} patterns`}
+        <div className="app-card"><TestsSection /></div>
+
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1" role="group" aria-label="Time window for patterns">
+          {[30, 90].map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={days === value}
+              onClick={() => setDays(value)}
+              className={`bubbles-press min-h-[44px] rounded-full px-5 text-body-sm font-extrabold ${
+                days === value ? "bg-bubbles-pink-ink text-on-brand" : "text-ink-soft hover:bg-tint-pink"
+              }`}
+            >
+              Last {value} days
             </button>
-          )}
-        </section>
+          ))}
+        </div>
 
-        <aside className="space-y-4" aria-label="Your logging over time">
-          {trend.status === "loading" && <Skeleton className="h-64 rounded-3xl" />}
-          {trend.status === "error" && (
-            <ErrorCard title="Your trend didn't load" message={trend.message} onRetry={reloadTrend} />
-          )}
-          {trend.status === "ready" && <TrendView analysis={trend.data.analysis ?? {}} days={days} />}
-          <div className="app-card">
-            <h2 className="m-0 font-display text-h4 text-ink">Curious about a pattern?</h2>
-            <p className="mt-1 text-body-sm text-muted">Bubbles can talk it through with you and help you decide what to track next.</p>
-            <Link href="/companion" className={`${BTN_SECONDARY} mt-3 no-underline`}>
-              Talk to Bubbles
-            </Link>
-          </div>
-        </aside>
-      </div>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <section aria-labelledby="pattern-list-title" aria-busy={patterns.status === "loading"}>
+            <h2 id="pattern-list-title" className="sr-only">
+              Patterns Bubbles noticed
+            </h2>
+            {patterns.status === "loading" && (
+              <div className="space-y-3" role="status" aria-label="Looking for patterns">
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-24 rounded-2xl" />
+                ))}
+              </div>
+            )}
+            {patterns.status === "error" && (
+              <ErrorCard title="Patterns didn't load" message={patterns.message} onRetry={reloadPatterns} />
+            )}
+            {analysis && cards.length === 0 && <EmptyPatterns logs={analysis.event_count ?? 0} days={days} />}
+            {cards.length > 0 && (
+              <ul className="bubbles-stagger m-0 flex list-none flex-col gap-4 p-0">
+                {visible.map((card) => (
+                  <li key={card.key}>
+                    <PatternCardView card={card} days={days} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {cards.length > CARD_LIMIT && (
+              <button type="button" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className={`${BTN_SECONDARY} mt-4`}>
+                {showAll ? "Show fewer patterns" : `Show all ${cards.length} patterns`}
+              </button>
+            )}
+          </section>
+
+          <aside className="space-y-4" aria-label="Your logging over time">
+            {trend.status === "loading" && <Skeleton className="h-64 rounded-3xl" />}
+            {trend.status === "error" && (
+              <ErrorCard title="Your trend didn't load" message={trend.message} onRetry={reloadTrend} />
+            )}
+            {trend.status === "ready" && <TrendView analysis={trend.data.analysis ?? {}} days={days} />}
+            <div className="app-card">
+              <h2 className="m-0 font-display text-h4 text-ink">Curious about a pattern?</h2>
+              <p className="mt-1 text-body-sm text-muted">Bubbles can talk it through with you and help you decide what to track next.</p>
+              <Link href="/companion" className={`${BTN_SECONDARY} mt-3 no-underline`}>
+                Talk to Bubbles
+              </Link>
+            </div>
+          </aside>
+        </div>
+      </Later>
 
       <p className="text-body-sm text-muted">
         Patterns are observations from your own logs, not diagnoses, and not proof that one thing causes another.

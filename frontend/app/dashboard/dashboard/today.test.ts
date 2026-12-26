@@ -37,7 +37,6 @@ describe("today derivations", () => {
     const empty = summarizeSignal("hydration", [], now);
     expect(empty.value).toBeUndefined();
     expect(empty.logged).toBe(false);
-    expect(empty.bars).toEqual([0, 0, 0, 0, 0, 0, 0]);
 
     const items = buildTodayItems([empty, summarizeSignal("sleep", [], now)], null, []);
     expect(items.map((i) => i.id)).toEqual(["gap-hydration", "gap-sleep"]);

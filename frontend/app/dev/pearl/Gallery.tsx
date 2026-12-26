@@ -1,21 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Gap, InlineNote, Lede, LivingBubbles, Page, Quote, Row, Rows, Section, Sheet, Thread } from "../../../components/pearl";
-import type { BubbleSignal } from "../../lib/bubbles-layout";
-
-const SIGNALS: BubbleSignal[] = [
-  { id: "sleep", label: "Sleep", domain: "sleep", amount: 0.4, trend: -0.7 },
-  { id: "mood", label: "Mood", domain: "mood", amount: 0.7, trend: 0.5 },
-  { id: "water", label: "Water", domain: "food", amount: null, trend: null },
-  { id: "move", label: "Move", domain: "move", amount: 0.9, trend: 0 },
-];
+import { Gap, InlineNote, Lede, Page, Quote, Row, Rows, Section, Sheet, Thread } from "../../../components/pearl";
 
 export default function PearlGallery() {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ padding: "0 16px" }}><Page eyebrow="Thursday, 23 October" title="Good evening." lede="Your sleep has been shorter three nights running, and your mood logs dipped with it.">
-      <Section label="Living bubbles"><LivingBubbles signals={SIGNALS} onOpen={() => setOpen(true)} /></Section>
       <Section label="Rows">
         <Rows><Row label="Coming up" value="Period may start in 3 to 6 days" href="#" /><Row label="Orbit" value="Today's question is waiting" href="#" /></Rows>
       </Section>

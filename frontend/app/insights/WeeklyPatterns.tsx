@@ -1,12 +1,12 @@
 "use client";
 
-// The Patterns fold on Today. Loaded on demand (only when the fold is opened), so its code stays out of the first load.
+// The weekly patterns on Days (GET /insights/weekly and the brief, both read from the Today bundle).
 
-import { Gap, Thread } from "../../../components/pearl";
-import { DetailsButton } from "../../insights/InsightDetailSheet";
-import { toDetail } from "../../insights/detail";
-import { Icon } from "./TodaySections";
-import { PATTERN_DAYS, type PatternItem } from "./today";
+import { Gap, Thread } from "../../components/pearl";
+import { DetailsButton } from "./InsightDetailSheet";
+import { toDetail } from "./detail";
+import { Icon } from "../dashboard/dashboard/Icon";
+import { PATTERN_DAYS, type PatternItem } from "../dashboard/dashboard/today";
 
 export function Patterns({ state, items, note, onRetry }: { state: "loading" | "error" | "ready"; items: PatternItem[]; note?: string; onRetry: () => void }) {
   return (

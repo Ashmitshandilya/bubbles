@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useApi } from "../../components/Providers";
 import { BTN_SECONDARY, CARD, Icon, Skeleton, TONE, type Tone } from "../../components/hub/HubKit";
 import { readEntries } from "../lib/api-adapters";
+import { CHECKS } from "../lib/check-in";
 import { PULSE_WINDOW_DAYS, buildPulse, lastLoggedText, rollupToday, type Pulse } from "../lib/track-pulse";
 
 export interface QuickItem {
@@ -106,16 +107,18 @@ function TodayStrip({ items, pulses, onRetry }: { items: QuickItem[]; pulses: Pu
   }
 
   const openItems = items.filter((i) => roll.open.includes(i.title));
+  // The four you can log with one tap are just above, so only the rest are offered here.
+  const elsewhere = openItems.filter((i) => !(i.id in CHECKS));
   return (
     <section aria-labelledby="today-title" className={`${CARD} min-h-[126px] p-5`}>
       <h2 id="today-title" className="m-0 font-display text-h4 text-ink">
         Today: {roll.done.length} of {roll.checked} logged
       </h2>
-      {openItems.length > 0 ? (
+      {elsewhere.length > 0 ? (
         <div className="mt-3">
           {/* One row that scrolls sideways: the card keeps its height however many are left, so the grid below never moves. */}
           <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {openItems.map((i) => (
+            {elsewhere.map((i) => (
               <li key={i.id} className="shrink-0">
                 <Link
                   href={`/${i.id}?log=1`}
@@ -128,7 +131,7 @@ function TodayStrip({ items, pulses, onRetry }: { items: QuickItem[]; pulses: Pu
           </ul>
         </div>
       ) : (
-        <p className="m-0 mt-1 text-body-sm text-muted">All done for today.</p>
+        openItems.length === 0 && <p className="m-0 mt-1 text-body-sm text-muted">All done for today.</p>
       )}
       {roll.unknown.length > 0 && (
         <p className="m-0 mt-3 text-body-sm text-muted">

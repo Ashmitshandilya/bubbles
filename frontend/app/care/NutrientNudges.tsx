@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { LEVEL_TEXT, type Nudge } from "../../lib/nutrients";
+import { LEVEL_TEXT, type Nudge } from "../lib/nutrients";
 
-/** The inside of the closed "Blood test ideas" row on Today. Every sentence is the server's; gaps are listed as gaps. */
+/** The inside of the closed "Blood test ideas" row on Care. Every sentence is the server's; gaps are listed as gaps. */
 export function NutrientNudges({ items }: { items: Nudge[] }) {
   return (
     <>

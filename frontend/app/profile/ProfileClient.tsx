@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useApi, useAuth, useExperience } from "../../components/Providers";
+import { useApi, useAuth } from "../../components/Providers";
 import {
   BTN_PRIMARY,
   BTN_SECONDARY,
@@ -20,7 +20,7 @@ import {
 } from "../../components/hub/HubKit";
 import { formatWhen, parseWhen } from "../lib/dates";
 import { countLabel, memoryItems, type MemoryItem, type MemoryRow } from "./memory";
-import { useWrappedOpen } from "../wrapped/useWrappedOpen";
+import { ME_GROUPS } from "../lib/places";
 import { InviteSection } from "../../components/invite/InviteSection";
 
 interface Profile {
@@ -62,8 +62,6 @@ export function ProfileClient() {
 function Me() {
   const { user } = useAuth();
   const { fetchBubbles } = useApi();
-  const { experience } = useExperience();
-  const wrappedOpen = useWrappedOpen();
   const [profileQuery, reloadProfile] = useBubblesQuery<{ profile?: Profile }>("/profile");
   const [memoryQuery, reloadMemory] = useBubblesQuery<MemoryResponse>("/memory/diagnostics");
   const [busy, setBusy] = useState<string | null>(null);
@@ -161,40 +159,30 @@ function Me() {
           {user?.email}
           {user?.created_at ? ` · since ${formatWhen(user.created_at, true)}` : ""}
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Link href="/onboarding?edit=1" className={`${BTN_SECONDARY} no-underline`}>
-            Your setup
-          </Link>
-          {experience?.cycleVisible !== false && (
-            <Link href="/partner" className={`${BTN_SECONDARY} no-underline`}>
-              Partner sharing
-            </Link>
-          )}
-          <Link href="/profile/understanding" className={`${BTN_SECONDARY} no-underline`}>
-            How Bubbles understands you
-          </Link>
-          {wrappedOpen && (
-            <Link href="/wrapped" className={`${BTN_SECONDARY} no-underline`}>
-              Your Wrapped {wrappedOpen.year}
-            </Link>
-          )}
-          <Link href="/profile/stars" className={`${BTN_SECONDARY} no-underline`}>
-            Stars lens
-          </Link>
-          <Link href="/quit" className={`${BTN_SECONDARY} no-underline`}>
-            {experience?.quit.name ?? "Quit"} support
-          </Link>
-          <Link href="/family" className={`${BTN_SECONDARY} no-underline`}>
-            Caring for a parent
-          </Link>
-          <Link href="/settings" className={`${BTN_SECONDARY} no-underline`}>
-            Settings
-          </Link>
-          <SignOutButton />
-        </div>
       </PageHead>
 
+      {ME_GROUPS.map((group) => (
+        <section key={group.title} aria-label={group.title}>
+          <h2 className="pearl-eyebrow">{group.title}</h2>
+          <ul className="rows">
+            {group.rows.map((row) => (
+              <li key={row.href}>
+                <Link href={row.href} className="row">
+                  <span className="min-w-0 flex-1">
+                    <span className="row-name">{row.label}</span>
+                    <span className="row-hint">{row.hint}</span>
+                  </span>
+                  <Icon id="arrow" size={16} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
       <InviteSection />
+
+      <div><SignOutButton /></div>
 
       <section aria-labelledby="details-title" className={`${SECTION}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">

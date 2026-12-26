@@ -1,13 +1,13 @@
 "use client";
 
-// "For you": one to three explained cards the daily look found (backend inspector.py). Each says one thing, shows where it comes from on request, and
+// One explained card the daily look found (backend inspector.py), shown by NextThing. Each says one thing, shows where it comes from on request, and
 // takes three answers. A question is answered on the card. Pearl, small: no boxes, the page is the surface.
 
 import Link from "next/link";
 import { useState } from "react";
 import { useApi } from "../../../components/Providers";
-import { InlineNote, Section } from "../../../components/pearl";
-import { afterNote, canAct, merged, noteText, readItem, type InboxAction, type InboxItem, type VisitNote } from "./inbox";
+import { InlineNote } from "../../../components/pearl";
+import { afterNote, canAct, noteText, readItem, type InboxAction, type InboxItem, type VisitNote } from "./inbox";
 
 const ACTIONS: ReadonlyArray<{ action: InboxAction; label: string }> = [
   { action: "useful", label: "Useful" },
@@ -63,17 +63,15 @@ function VisitNoteBlock({ note }: { note: VisitNote }) {
   );
 }
 
-export function ForYou({ items }: { items: InboxItem[] }) {
+/** One card the daily look found. Its answer is saved here; the change is handed up so a set-aside card leaves the queue. */
+export function ForYouCard({ item, onChange }: { item: InboxItem; onChange: (next: InboxItem) => void }) {
   const { fetchBubbles } = useApi();
-  const [changes, setChanges] = useState<Record<string, InboxItem>>({});
-  const [busy, setBusy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<Record<string, string>>({});
-  const shown = merged(items, changes);
-  if (shown.length === 0) return null;
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
 
-  async function send(item: InboxItem, body: { action: InboxAction | "answer"; option?: string }, changesData: boolean) {
-    setBusy(item.id);
-    setProblem((p) => ({ ...p, [item.id]: "" }));
+  async function send(body: { action: InboxAction | "answer"; option?: string }, changesData: boolean) {
+    setBusy(true);
+    setProblem("");
     try {
       // Useful, Not now and Fewer like this change nothing the person logged, so they are sent as quiet writes that do not refresh the whole of Today;
       // an answer that logs something (a mood) is a real write and Today refreshes.
@@ -82,45 +80,39 @@ export function ForYou({ items }: { items: InboxItem[] }) {
       if (!response.ok) throw new Error("Couldn't save that. Please try again.");
       const next = readItem(((await response.json()) as { item?: unknown }).item);
       if (!next) throw new Error("Couldn't save that. Please try again.");
-      setChanges((c) => ({ ...c, [item.id]: next }));
+      onChange(next);
     } catch (error) {
-      setProblem((p) => ({ ...p, [item.id]: error instanceof Error ? error.message : "Couldn't save that. Please try again." }));
+      setProblem(error instanceof Error ? error.message : "Couldn't save that. Please try again.");
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
+  const note = afterNote(item);
+  const personal = item.kind !== "care";   // a care card carries an urgent-care line: it is never blurred by the privacy veil
   return (
-    <Section label="For you">
-      {shown.map((item) => {
-        const note = afterNote(item);
-        const personal = item.kind !== "care";   // a care card carries an urgent-care line: it is never blurred by the privacy veil
-        return (
-          <article key={item.id} className="pearl-thread" aria-label={item.kind === "question" ? "A question for you" : "Something for you"}>
-            <p className="pearl-thread-text" {...(personal ? { "data-private": true } : {})}>{item.text}</p>
-            {canAct(item) && item.options.length > 0 && (
-              <div className="pearl-chips">
-                {item.options.map((o) =>
-                  o.href ? (
-                    <Link key={o.id} href={o.href} className="pearl-chip" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>{o.label}</Link>
-                  ) : (
-                    <button key={o.id} type="button" className="pearl-chip" disabled={busy === item.id} onClick={() => void send(item, { action: "answer", option: o.id }, o.id.startsWith("face:"))}>{o.label}</button>
-                  ),
-                )}
-              </div>
-            )}
-            {item.draft && <VisitNoteBlock note={item.draft} />}
-            {note && <InlineNote>{note}</InlineNote>}
-            {problem[item.id] && <p className="pearl-error" role="alert">{problem[item.id]}</p>}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 6 }}>
-              <Why item={item} />
-              {canAct(item) && ACTIONS.map(({ action, label }) => (
-                <button key={action} type="button" className="pearl-link" disabled={busy === item.id} onClick={() => void send(item, { action }, false)}>{label}</button>
-              ))}
-            </div>
-          </article>
-        );
-      })}
-    </Section>
+    <article className="pearl-thread" aria-label={item.kind === "question" ? "A question for you" : "Something for you"}>
+      <p className="pearl-thread-text" {...(personal ? { "data-private": true } : {})}>{item.text}</p>
+      {canAct(item) && item.options.length > 0 && (
+        <div className="pearl-chips">
+          {item.options.map((o) =>
+            o.href ? (
+              <Link key={o.id} href={o.href} className="pearl-chip" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>{o.label}</Link>
+            ) : (
+              <button key={o.id} type="button" className="pearl-chip" disabled={busy} onClick={() => void send({ action: "answer", option: o.id }, o.id.startsWith("face:"))}>{o.label}</button>
+            ),
+          )}
+        </div>
+      )}
+      {item.draft && <VisitNoteBlock note={item.draft} />}
+      {note && <InlineNote>{note}</InlineNote>}
+      {problem && <p className="pearl-error" role="alert">{problem}</p>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 6 }}>
+        <Why item={item} />
+        {canAct(item) && ACTIONS.map(({ action, label }) => (
+          <button key={action} type="button" className="pearl-link" disabled={busy} onClick={() => void send({ action }, false)}>{label}</button>
+        ))}
+      </div>
+    </article>
   );
 }

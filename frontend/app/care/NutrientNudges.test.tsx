@@ -2,7 +2,7 @@ import * as React from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { Nudge } from "../../lib/nutrients";
+import type { Nudge } from "../lib/nutrients";
 
 // vitest compiles JSX with the classic runtime, so components expect `React` in scope.
 (globalThis as { React?: typeof React }).React = React;
