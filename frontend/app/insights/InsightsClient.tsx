@@ -1,5 +1,7 @@
 "use client";
 
+import { DAYS_TRACKERS } from "../lib/places";
+import { useWrappedOpen } from "../wrapped/useWrappedOpen";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BubblesMascot } from "../../components/BubblesMascot";
@@ -72,7 +74,7 @@ const LOG_LINKS = [
 
 export function InsightsClient() {
   return (
-    <HubPage title="Patterns">
+    <HubPage title="Days">
       <InsightSheetProvider>
         <Patterns />
       </InsightSheetProvider>
@@ -81,6 +83,7 @@ export function InsightsClient() {
 }
 
 function Patterns() {
+  const wrapped = useWrappedOpen();
   const [days, setDays] = useState(30);
   useOpenItemFromUrl(days);
   const [patterns, reloadPatterns] = useBubblesQuery<PatternsResponse>("/patterns/analyze", { days });
@@ -96,12 +99,21 @@ function Patterns() {
       <header className="bubbles-rise flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="pearl-eyebrow">From your own logs</p>
-          <h1 className="pearl-title">Patterns</h1>
+          <h1 className="pearl-title">Your days</h1>
           <p className="mt-2 text-body font-semibold text-muted">
             What keeps showing up in your logs, in plain words, with how sure Bubbles is.
           </p>
         </div>
       </header>
+
+      <nav aria-label="Look at or log one thing">
+        <ul className="chips">
+          {DAYS_TRACKERS.map((link) => (
+            <li key={link.href}><Link href={link.href} className="chip-link">{link.label}</Link></li>
+          ))}
+          {wrapped && <li><Link href="/wrapped" className="chip-link">Your Wrapped {wrapped.year}</Link></li>}
+        </ul>
+      </nav>
 
       <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1" role="group" aria-label="Time window">
         {[30, 90].map((value) => (
