@@ -340,7 +340,7 @@ class Turn:
     mode: str = "talk"    # "talk" or "orbit" (Heart-to-heart): set by the client, kept with the conversation
     topics: tuple[str, ...] = ()   # relationship / mind / body / fitness / cycle / care (topic_tags.py): a hint for chips and context, never for safety
     country: Any = None   # from the setup (None = not said = India); picks the emergency wording of the fixed replies
-    brain: dict[str, Any] | None = None   # set with route own_data, knowledge or companion (brain.py): which local answer, so it can be answered, stored and learned from
+    brain: dict[str, Any] | None = None   # set with a brain.ROUTES route (brain.py): which local answer, so it can be answered, stored and learned from
     harbor: Harbor = field(default_factory=Harbor)   # partner or family violence: tier, whether this is a follow-up, what to store (safe_harbor.py)
     follow: follow_up.FollowUp = field(default_factory=follow_up.FollowUp)   # what this message is next to Bubbles' last reply (follow_up.py)
 
@@ -835,7 +835,8 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
                 data["is_start"], data["start_date"] = True, day
             add("menstrual_symptom", data, 0.9, metric="period")
     elif mt.get("period_active") is False and "cycle_day" not in mt:
-        add("menstrual_symptom", {"name": "period end", "symptom": "period ended", "is_start": False, "end_date": day}, 0.8, metric="period_end")
+        ended = {"is_end": True} if mt.get("period_ended") else {}   # a clearly told end, which the Cycle page can use
+        add("menstrual_symptom", {"name": "period end", "symptom": "period ended", "is_start": False, "end_date": day, **ended}, 0.8, metric="period_end")
 
     # ---- sleep
     if "sleep_minutes" in mt:

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useApi } from "../../components/Providers";
-import { CARD, ErrorCard, HubPage, Skeleton } from "../../components/hub/HubKit";
+import { CARD, ErrorCard, HubPage, Skeleton, PageHead } from "../../components/hub/HubKit";
 import {
   changeBody,
   historyLine,
@@ -18,7 +18,7 @@ import {
 
 export function PrivacyChoicesClient() {
   return (
-    <HubPage title="Privacy choices">
+    <HubPage title="Privacy">
       <PrivacyChoices />
     </HubPage>
   );
@@ -87,8 +87,9 @@ function PrivacyChoices() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <h1 className="bubbles-rise text-h1 text-ink">Privacy choices</h1>
-      <p className="m-0 text-body text-ink-soft">Each choice is off until you turn it on. Turn any of them off again at any time.</p>
+      <PageHead eyebrow="Private" title="Privacy choices">
+        <p className="pearl-lede">Each choice is off until you turn it on. Turn any of them off again at any time.</p>
+      </PageHead>
 
       {!overview && !failed && (
         <div className="space-y-3" aria-busy="true">
@@ -182,9 +183,9 @@ function ChoiceRow({ purpose, busy, onChange }: { purpose: ConsentPurpose; busy:
       >
         <span
           aria-hidden="true"
-          className={`relative inline-flex h-8 w-14 items-center rounded-full border transition-colors ${on ? "border-bubbles-grape bg-bubbles-grape" : "border-line-strong bg-surface"}`}
+          className={`relative inline-flex h-8 w-14 items-center rounded-full border transition-colors ${on ? "border-bubbles-pink-ink bg-bubbles-pink-ink" : "border-line-strong bg-surface"}`}
         >
-          <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-7" : "translate-x-1 !bg-line-strong"}`} />
+          <span className={`inline-block h-5 w-5 rounded-full bg-surface shadow transition-transform ${on ? "translate-x-7" : "translate-x-1 !bg-line-strong"}`} />
         </span>
       </button>
     </li>

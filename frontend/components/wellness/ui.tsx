@@ -9,20 +9,23 @@ import type { SafetyResponse } from "../../app/lib/wellness-types";
 
 export type Signal = "pink" | "grape" | "sun" | "mint" | "sky" | "peach";
 
+/** A pressed choice is the accent outline, as on the Quit page. */
+const CHOSEN = "border-bubbles-pink-ink bg-tint-pink text-bubbles-pink-deep";
+
 /** Literal class strings so Tailwind can see them. */
-const SIGNAL: Record<Signal, { tint: string; ink: string; on: string; solid: string; bar: string }> = {
-  pink: { tint: "bg-tint-pink", ink: "text-bubbles-pink-deep", on: "border-bubbles-pink-ink bg-tint-pink text-bubbles-pink-deep", solid: "bg-bubbles-pink-ink text-white", bar: "bg-bubbles-pink" },
-  grape: { tint: "bg-tint-grape", ink: "text-bubbles-grape-deep", on: "border-bubbles-grape bg-tint-grape text-bubbles-grape-deep", solid: "bg-bubbles-grape text-white", bar: "bg-bubbles-grape" },
-  sun: { tint: "bg-tint-sun", ink: "text-bubbles-sun-deep", on: "border-bubbles-sun-deep bg-tint-sun text-bubbles-sun-deep", solid: "bg-bubbles-sun text-ink", bar: "bg-bubbles-sun" },
-  mint: { tint: "bg-tint-mint", ink: "text-bubbles-mint-deep", on: "border-bubbles-mint-deep bg-tint-mint text-bubbles-mint-deep", solid: "bg-bubbles-mint-deep text-white", bar: "bg-bubbles-mint" },
-  sky: { tint: "bg-tint-sky", ink: "text-bubbles-sky-deep", on: "border-bubbles-sky-deep bg-tint-sky text-bubbles-sky-deep", solid: "bg-bubbles-sky-deep text-white", bar: "bg-bubbles-sky" },
-  peach: { tint: "bg-tint-peach", ink: "text-bubbles-peach-deep", on: "border-bubbles-peach-deep bg-tint-peach text-bubbles-peach-deep", solid: "bg-bubbles-peach-deep text-white", bar: "bg-bubbles-peach" },
+const SIGNAL: Record<Signal, { tint: string; ink: string; solid: string; bar: string }> = {
+  pink: { tint: "bg-tint-pink", ink: "text-bubbles-pink-deep", solid: "bg-bubbles-pink-ink text-on-brand", bar: "bg-bubbles-pink" },
+  grape: { tint: "bg-tint-grape", ink: "text-bubbles-grape-deep", solid: "bg-bubbles-grape text-on-brand", bar: "bg-bubbles-grape" },
+  sun: { tint: "bg-tint-sun", ink: "text-bubbles-sun-deep", solid: "bg-bubbles-sun text-ink", bar: "bg-bubbles-sun" },
+  mint: { tint: "bg-tint-mint", ink: "text-bubbles-mint-deep", solid: "bg-bubbles-mint-deep text-on-brand", bar: "bg-bubbles-mint" },
+  sky: { tint: "bg-tint-sky", ink: "text-bubbles-sky-deep", solid: "bg-bubbles-sky-deep text-on-brand", bar: "bg-bubbles-sky" },
+  peach: { tint: "bg-tint-peach", ink: "text-bubbles-peach-deep", solid: "bg-bubbles-peach-deep text-on-brand", bar: "bg-bubbles-peach" },
 };
 
 export const BTN_TEXT =
-  "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 text-body-sm font-extrabold text-bubbles-grape-deep hover:bg-tint-grape disabled:opacity-60";
+  "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 text-body-sm font-extrabold text-bubbles-pink-ink hover:bg-tint-pink disabled:opacity-60";
 export const INPUT =
-  "min-h-[48px] w-full min-w-0 rounded-[20px] border border-line bg-surface px-4 py-2.5 text-body text-default placeholder:text-ink-faint hover:border-line-strong focus:border-bubbles-grape aria-[invalid=true]:border-bubbles-pink-ink";
+  "min-h-[48px] w-full min-w-0 rounded-[20px] border border-line bg-surface px-4 py-2.5 text-body text-default placeholder:text-ink-faint hover:border-line-strong focus:border-bubbles-pink-ink aria-[invalid=true]:border-bubbles-pink-ink";
 
 /* ── Layout ─────────────────────────────────────────────────────────── */
 
@@ -134,8 +137,8 @@ export function Switch({ label, hint, checked, onChange, disabled = false, offWo
         onClick={() => onChange(!checked)}
         className="bubbles-press inline-flex min-h-[44px] items-center gap-2 rounded-full pl-1 pr-3 disabled:opacity-60"
       >
-        <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full border ${checked ? "border-bubbles-grape bg-bubbles-grape" : "border-ink-faint bg-surface"}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full ${checked ? "left-[1.375rem] bg-white" : "left-0.5 bg-ink-faint"}`} />
+        <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full border ${checked ? "border-bubbles-pink-ink bg-bubbles-pink-ink" : "border-ink-faint bg-surface"}`}>
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full ${checked ? "left-[1.375rem] bg-surface" : "left-0.5 bg-ink-faint"}`} />
         </span>
         <span aria-hidden="true" className="w-8 text-body-sm font-extrabold text-ink">
           {checked ? onWord : offWord}
@@ -146,8 +149,8 @@ export function Switch({ label, hint, checked, onChange, disabled = false, offWo
 }
 
 /** Multi-select chips (tags, weekdays, activities). Each is a toggle button with aria-pressed. */
-export function ToggleChips<T extends string | number>({ legend, options, selected, onToggle, signal, hint, error, optional = false }: {
-  legend: string; options: { value: T; label: string }[]; selected: T[]; onToggle: (value: T) => void; signal: Signal;
+export function ToggleChips<T extends string | number>({ legend, options, selected, onToggle, hint, error, optional = false }: {
+  legend: string; options: { value: T; label: string }[]; selected: T[]; onToggle: (value: T) => void;
   hint?: string; error?: string; optional?: boolean;
 }) {
   const id = useId();
@@ -166,7 +169,7 @@ export function ToggleChips<T extends string | number>({ legend, options, select
               type="button"
               aria-pressed={on}
               onClick={() => onToggle(o.value)}
-              className={`bubbles-press min-h-[44px] rounded-full border px-4 text-body-sm font-extrabold ${on ? SIGNAL[signal].on : "border-line bg-surface text-muted hover:border-line-strong hover:text-default"}`}
+              className={`bubbles-press min-h-[44px] rounded-full border px-4 text-body-sm font-extrabold ${on ? CHOSEN : "border-line bg-surface text-muted hover:border-line-strong hover:text-default"}`}
             >
               {on && <span aria-hidden="true">✓ </span>}
               {o.label}

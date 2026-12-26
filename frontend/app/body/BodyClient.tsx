@@ -3,7 +3,7 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { SECTION, ErrorCard, HubPage, Skeleton, useBubblesQuery } from "../../components/hub/HubKit";
+import { SECTION, ErrorCard, HubPage, Skeleton, useBubblesQuery, PageHead } from "../../components/hub/HubKit";
 import { useExperience } from "../../components/Providers";
 import { BodyFallback2D } from "../../components/anatomy/BodyFallback2D";
 import { OrganList } from "../../components/anatomy/OrganList";
@@ -53,7 +53,7 @@ function BodyMapOff() {
       <p className="mt-2 text-body text-muted">
         Your setup says Bubbles should not show a body map for you. Everything else in Bubbles works the same. You can change this any time.
       </p>
-      <Link href="/onboarding?edit=1" className="bubbles-press bubbles-glow mt-5 inline-flex min-h-[52px] items-center rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-white no-underline">
+      <Link href="/onboarding?edit=1" className="bubbles-press bubbles-glow mt-5 inline-flex min-h-[52px] items-center rounded-full bg-bubbles-pink-ink px-6 font-extrabold text-on-brand no-underline">
         Change my setup
       </Link>
     </section>
@@ -98,7 +98,7 @@ function BodyMap() {
 
   return (
     <div className="space-y-8">
-      <h1 className="bubbles-rise text-h1 text-ink">Body map</h1>
+      <PageHead eyebrow="From your logs" title="Body map" />
 
       {query.status === "loading" && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" role="status" aria-label="Loading your body map">
@@ -165,7 +165,7 @@ function BodyMap() {
 
                 {caption && (
                   <p className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center" aria-hidden="true">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-surface/90 px-4 py-2 text-body-sm font-extrabold text-ink shadow-[var(--shadow-sm)] backdrop-blur">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-body-sm font-extrabold text-ink shadow-[var(--shadow-sm)]">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ background: `var(${STATUS_META[caption.status].color})` }} />
                       {caption.name}
                       <span className="font-bold text-muted">{STATUS_META[caption.status].label}</span>
@@ -177,7 +177,7 @@ function BodyMap() {
                   <button
                     type="button"
                     onClick={() => setMode(show3D ? "flat" : "3d")}
-                    className="absolute right-3 top-3 inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface/90 px-4 text-body-sm font-extrabold text-ink-soft shadow-[var(--shadow-xs)] backdrop-blur hover:bg-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bubbles-grape"
+                    className="absolute right-3 top-3 inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface px-4 text-body-sm font-extrabold text-ink-soft shadow-[var(--shadow-xs)] hover:bg-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bubbles-grape"
                   >
                     {show3D ? "Flat view" : "3D view"}
                   </button>

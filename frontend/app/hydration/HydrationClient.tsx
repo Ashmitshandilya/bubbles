@@ -75,12 +75,10 @@ function Hydration() {
   return (
     <>
       <TrackerHero
-        signal="sky"
-        icon="hydration"
         kicker="WATER INTAKE"
         title="Hydration"
         why="Water links to your energy, headaches and workouts. Quick sips help Bubbles spot those patterns."
-        action={<LogButton signal="sky" onClick={() => { setCustomError(""); setOpen(true); }}>Add a drink</LogButton>}
+        action={<LogButton onClick={() => { setCustomError(""); setOpen(true); }}>Add a drink</LogButton>}
       />
 
       <QueryView
@@ -94,7 +92,7 @@ function Hydration() {
             <TodayPanel o={o} />
 
             <Panel title="Add a drink" kicker="One tap">
-              <Choices id="drink-type" legend="What are you drinking?" options={types} value={type} onChange={(v) => v && setType(v)} signal="sky" allowDeselect={false} hint={factorHint} />
+              <Choices id="drink-type" legend="What are you drinking?" options={types} value={type} onChange={(v) => v && setType(v)} allowDeselect={false} hint={factorHint} />
               <div role="group" aria-label="Amount" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {o.presets.map((p) => (
                   <button
@@ -143,7 +141,7 @@ function Hydration() {
             <EntryRow signal="sky" icon="hydration" title={ml === null ? "Drink" : `${formatMl(ml)} of ${beverageLabel(kind).toLowerCase()}`} />
           );
         }}
-        empty={<EmptyState title="No drinks logged yet" text="Tap a glass or bottle above. Every sip adds to your garden." action={<LogButton signal="sky" onClick={() => setOpen(true)} wide>Add a drink</LogButton>} />}
+        empty={<EmptyState title="No drinks logged yet" text="Tap a glass or bottle above. Every sip adds to your garden." action={<LogButton onClick={() => setOpen(true)} wide>Add a drink</LogButton>} />}
       />
       <Disclaimer />
 
@@ -152,7 +150,7 @@ function Hydration() {
           id="drink-ml" label="Amount" value={customMl} onChange={(v) => { setCustomMl(v); setCustomError(""); }} error={customError || undefined}
           min={10} max={2000} step={50} unit="ml" fallback={250} presets={[100, 200, 330, 750]} signal="sky"
         />
-        <Choices id="drink-type-sheet" legend="What are you drinking?" options={types} value={type} onChange={(v) => v && setType(v)} signal="sky" allowDeselect={false} hint={factorHint} />
+        <Choices id="drink-type-sheet" legend="What are you drinking?" options={types} value={type} onChange={(v) => v && setType(v)} allowDeselect={false} hint={factorHint} />
       </LogSheet>
       <SavedToast trigger={savedAt} message="Drink added!" />
     </>

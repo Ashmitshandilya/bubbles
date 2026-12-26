@@ -101,6 +101,22 @@ def test_no_last_night_is_a_gap_not_the_last_known_value():
     assert "don't see" in text.lower() and "7 h" not in text
 
 
+def test_the_night_before_last_is_never_called_last_night():
+    # A night is logged on the morning it ends, so yesterday's entry is not last night: "Why today?" calls that a gap and so must this.
+    s = series(sleep_hours=[7, 7, 7, 7, 7, 4, None])
+    text = da.answer({"topic": "sleep", "kind": "last", "days": 7, "offset": 0}, s, TODAY)
+    assert "don't see" in text.lower() or "nothing logged" in text.lower()
+    assert "4 h" not in text
+
+
+def test_the_usual_is_the_same_one_why_today_names():
+    import why_today
+    s = series(sleep_hours=[6, 6, 6.5, 7, 8, 9, 9, 4])
+    text = da.answer({"topic": "sleep", "kind": "last", "days": 7, "offset": 0}, s, TODAY)
+    mid, _ = why_today.usual_of(s["sleep_hours"], TODAY, da.USUAL_FLOOR["sleep"])
+    assert f"below your usual {da.hours(mid)}" in text
+
+
 def test_compare_needs_enough_days_in_both_weeks():
     thin = series(mood=[6, 7])
     assert "at least 3 days" in da.answer({"topic": "mood", "kind": "compare", "days": 7, "offset": 0}, thin, TODAY)

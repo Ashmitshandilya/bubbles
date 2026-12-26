@@ -297,8 +297,8 @@ function DoctorPrep() {
         <section aria-labelledby="ready-title" className="bubbles-rise border-b border-[color:var(--hairline)] pb-8 pt-2 text-ink">
           <div className="flex flex-wrap items-start gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-label text-bubbles-sky-deep">Doctor prep</p>
-              <h1 id="ready-title" className="mt-1 text-h1 text-ink">
+              <p className="pearl-eyebrow">Doctor prep</p>
+              <h1 id="ready-title" className="pearl-title">
                 Your visit-ready summary
               </h1>
               <p className="mt-1 text-body font-semibold text-bubbles-sky-deep">

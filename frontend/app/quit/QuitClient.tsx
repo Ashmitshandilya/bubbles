@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ScanButton, ScanChip } from "../../components/scan/Controls";
 import { ScanHeader, ScanPage } from "../../components/scan/Layout";
+import { AppShell } from "../../components/hub/HubKit";
 import { ScanRoot } from "../../components/scan/Root";
 import { Panel } from "../../components/scan/Surfaces";
 import { useApi, useAuth } from "../../components/Providers";
@@ -26,14 +27,16 @@ export function QuitClient() {
   }, [loading, session, router]);
 
   return (
-    <ScanRoot>
-      <ScanPage>
-        <Link href="/profile" className="qt-back" style={{ marginTop: "1rem" }}>
-          <span aria-hidden="true">&larr;</span> Me
-        </Link>
-        {loading || !session ? <Waiting label={loading ? "Opening Bubbles" : "Taking you to sign in"} /> : <Quit />}
-      </ScanPage>
-    </ScanRoot>
+    <AppShell title="Quit">
+      <ScanRoot>
+        <ScanPage id="main">
+          <Link href="/profile" className="qt-back" style={{ marginTop: "1rem" }}>
+            <span aria-hidden="true">&larr;</span> Me
+          </Link>
+          {loading || !session ? <Waiting label={loading ? "Opening Bubbles" : "Taking you to sign in"} /> : <Quit />}
+        </ScanPage>
+      </ScanRoot>
+    </AppShell>
   );
 }
 

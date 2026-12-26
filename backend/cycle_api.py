@@ -474,6 +474,13 @@ def mark_period(db: Any, uid: str, day: date, today: date, *, start: bool) -> di
     return save_day(db, uid, day, log, today)
 
 
+def record_period_end(db: Any, uid: str, day: date, today: date) -> None:
+    """A period end told in chat and confirmed. Unlike the page's button it asks for no start first: an end with no start is ignored until one is logged."""
+    ctx = _context(db, uid, today)
+    log = {**normalize_day_log({}), **(ctx["logs"].get(day) or {}), "period_end": True}
+    save_day(db, uid, day, log, today)
+
+
 # --------------------------------------------------------------------------------------------------
 # settings
 # --------------------------------------------------------------------------------------------------

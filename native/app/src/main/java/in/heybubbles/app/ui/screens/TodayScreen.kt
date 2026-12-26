@@ -1,5 +1,6 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.components.Heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,12 +47,18 @@ import `in`.heybubbles.app.data.Trackers
 import `in`.heybubbles.app.data.dayLabel
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.Dot
+import `in`.heybubbles.app.ui.components.ButtonKind
 import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
+import `in`.heybubbles.app.ui.components.GapNote
+import `in`.heybubbles.app.ui.components.GapRing
+import `in`.heybubbles.app.ui.components.ListRow
+import `in`.heybubbles.app.ui.components.PillButton
 import `in`.heybubbles.app.ui.components.ScreenTitle
+import `in`.heybubbles.app.ui.components.Section
 import `in`.heybubbles.app.ui.components.Skeleton
-import `in`.heybubbles.app.ui.theme.Bubbles
+import `in`.heybubbles.app.ui.components.Tag
+import `in`.heybubbles.app.ui.theme.Hue
+import `in`.heybubbles.app.ui.theme.look
 import java.time.LocalDate
 import java.util.Calendar
 
@@ -153,124 +160,98 @@ fun TodayScreen(api: Api, repo: Repo, onTalk: () -> Unit, onOpenTracker: (String
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         ScreenTitle("Today", greeting())
 
-        BubbleCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp), tint = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.extraLarge) {
-            Column(Modifier.padding(22.dp)) {
-                Eyebrow("Your check-in")
-                when {
-                    s.loading -> Text("Getting your day ready…", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    s.error != null -> {
-                        Text(s.error!!, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
-                        Pill("Try again", MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary, Modifier.padding(top = 12.dp)) { vm.load() }
-                    }
-                    else -> {
-                        Text(s.today?.lede ?: "Your Bubbles daily check-in", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Pill("Tell Bubbles how you are", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.padding(top = 16.dp), onClick = onTalk)
-                    }
+        Section(Modifier.padding(horizontal = 24.dp)) {
+            Heading("Your check-in")
+            when {
+                s.loading -> Text("Getting your day ready…", style = MaterialTheme.typography.headlineSmall)
+                s.error != null -> {
+                    Text(s.error!!, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                    PillButton("Try again", kind = ButtonKind.Secondary) { vm.load() }
+                }
+                else -> {
+                    Text(s.today?.lede ?: "Your Bubbles daily check-in", style = MaterialTheme.typography.headlineSmall)
+                    PillButton("Tell Bubbles how you are", onClick = onTalk)
                 }
             }
+            s.today?.checked?.let { line -> Text(line, style = MaterialTheme.typography.bodyMedium, color = look.muted) }
         }
 
-        s.today?.checked?.let { line ->
-            Text(line, Modifier.padding(horizontal = 24.dp).padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
         Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (entries.isEmpty() && refreshing) repeat(3) { Skeleton(Modifier.weight(1f).height(96.dp)) } else tiles(entries).forEach { t ->
                 BubbleCard(
                     Modifier.weight(1f).semantics { contentDescription = "${t.spec.title}: ${t.big?.let { it + " " + t.unit + ", " } ?: ""}${t.caption}. Opens details." },
-                    tint = if (t.big != null) t.spec.tint else MaterialTheme.colorScheme.surface, onClick = { onOpenTracker(t.spec.slug) },
+                    onClick = { onOpenTracker(t.spec.slug) },
                 ) {
                     Column(Modifier.padding(14.dp)) {
-                        Eyebrow(t.spec.title, color = if (t.big != null) t.spec.ink else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Eyebrow(t.spec.title, color = look.of(t.spec.hue))
                         if (t.big != null) {
-                            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
-                                Text(t.big, style = MaterialTheme.typography.headlineSmall, color = t.spec.ink)
-                                Text(t.unit, Modifier.padding(start = 3.dp, bottom = 3.dp), style = MaterialTheme.typography.labelMedium, color = t.spec.ink)
+                            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
+                                Text(t.big, style = MaterialTheme.typography.headlineMedium)
+                                Text(t.unit, Modifier.padding(start = 3.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = look.muted)
                             }
                         } else {
-                            Text("—", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            GapRing(Modifier.padding(vertical = 8.dp), 24.dp)
                         }
-                        Text(t.caption, style = MaterialTheme.typography.labelSmall, color = if (t.big != null) t.spec.ink else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(t.caption, style = MaterialTheme.typography.labelSmall, color = look.muted)
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Eyebrow("Quick log", Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyRow(Modifier.padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(Trackers.all, key = { it.slug }) { spec -> Pill(spec.title, spec.tint, spec.ink) { onOpenTracker(spec.slug) } }
+        Spacer(Modifier.height(24.dp))
+        Heading("Quick log", Modifier.padding(horizontal = 24.dp))
+        LazyRow(Modifier.padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(Trackers.all, key = { it.slug }) { spec -> PillButton(spec.title, kind = ButtonKind.Secondary, dot = look.of(spec.hue)) { onOpenTracker(spec.slug) } }
         }
 
         // Explore: the server decides which sections this person sees (Cycle is hidden for some profiles). Until it answers, Cycle stays hidden.
-        Spacer(Modifier.height(20.dp))
-        Eyebrow("Explore", Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         val explore = buildList {
-            add(Triple("orbit", "Orbit" to (if (s.today?.orbitQuestionWaiting == true) "Today's question is waiting" else "Your closest people"), Bubbles.TintGrape to Bubbles.GrapeDeep))
-            if (sections?.contains("cycle") == true) add(Triple("cycle", "Cycle" to "Where you are in it", Bubbles.TintPink to Bubbles.PinkDeep))
-            add(Triple("patterns", "Patterns" to "What your logs say", Bubbles.TintGrape to Bubbles.GrapeDeep))
-            if (sections?.contains("care") == true) add(Triple("care", "Care" to "Get ready for a visit", Bubbles.TintMint to Bubbles.MintDeep))
-            if (sections?.contains("fitness") == true) add(Triple("fitness", "Fitness" to "Food, meals, workouts", Bubbles.TintSky to Bubbles.SkyDeep))
-            if (bodyMapOpen) add(Triple("body", "Body map" to "See it in 3D", Bubbles.TintGrape to Bubbles.GrapeDeep))
-            if (communityOpen) add(Triple("community", "Community" to "Ask or share, kindly", Bubbles.TintSun to Bubbles.SunDeep))
+            add(Explore("orbit", "Orbit", if (s.today?.orbitQuestionWaiting == true) "Today's question is waiting" else "Your closest people", Hue.Violet))
+            if (sections?.contains("cycle") == true) add(Explore("cycle", "Cycle", "Where you are in it", Hue.Pink))
+            add(Explore("patterns", "Patterns", "What your logs say", Hue.Violet))
+            if (sections?.contains("care") == true) add(Explore("care", "Care", "Get ready for a visit", Hue.Mint))
+            if (sections?.contains("fitness") == true) add(Explore("fitness", "Fitness", "Food, meals, workouts", Hue.Sky))
+            if (bodyMapOpen) add(Explore("body", "Body map", "See it in 3D", Hue.Violet))
+            if (communityOpen) add(Explore("community", "Community", "Ask or share, kindly", Hue.Amber))
         }
-        Column(Modifier.padding(horizontal = 20.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            explore.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { (id, text, colors) -> ExploreCard(text.first, text.second, colors.first, colors.second, Modifier.weight(1f)) { onOpenSection(id) } }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
+        Section(Modifier.padding(horizontal = 24.dp).padding(top = 24.dp)) {
+            Heading("Explore")
+            Column {
+                explore.forEach { e -> ListRow(e.title, subtitle = e.subtitle, dot = look.of(e.hue)) { onOpenSection(e.id) } }
             }
         }
 
         if (s.patterns.isNotEmpty()) {
-            Spacer(Modifier.height(20.dp))
-            Eyebrow("Patterns in your logs", Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.secondary)
-            Column(Modifier.padding(horizontal = 20.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                s.patterns.forEach { p -> PatternCard(p) }
+            Section(Modifier.padding(horizontal = 24.dp).padding(top = 24.dp)) {
+                Heading("Patterns in your logs")
+                s.patterns.forEach { p -> PatternNote(p) }
             }
         }
 
         // Missing data is a gap, never "healthy": say what Bubbles doesn't know yet.
         if (s.gaps.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            BubbleCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp), tint = MaterialTheme.colorScheme.surfaceVariant) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Eyebrow("Not enough yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    s.gaps.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
+            Section(Modifier.padding(horizontal = 24.dp).padding(top = 24.dp)) {
+                Heading("Not enough yet")
+                s.gaps.forEach { GapNote(it) }
             }
         }
 
         s.today?.takeIf { it.safetyNote.isNotBlank() }?.let {
             Text(
                 it.safetyNote,
-                Modifier.padding(horizontal = 24.dp, vertical = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.padding(horizontal = 24.dp, vertical = 16.dp), style = MaterialTheme.typography.bodySmall, color = look.muted,
             )
         }
     }    }
 }
 
-@Composable
-private fun PatternCard(p: Association) {
-    BubbleCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Dot(Bubbles.Grape, 8.dp, Modifier.padding(end = 8.dp))
-                if (p.strength.isNotBlank()) Pill(p.strength.replaceFirstChar { it.uppercase() } + " link", Bubbles.TintGrape, Bubbles.GrapeDeep)
-            }
-            Text(p.text, style = MaterialTheme.typography.bodyLarge)
-        }
-    }
-}
+private class Explore(val id: String, val title: String, val subtitle: String, val hue: Hue)
 
 @Composable
-private fun ExploreCard(title: String, subtitle: String, tint: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
-    BubbleCard(modifier, tint = tint, onClick = onClick) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = ink)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = ink)
-        }
+private fun PatternNote(p: Association) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (p.strength.isNotBlank()) Tag(p.strength.replaceFirstChar { it.uppercase() } + " link", look.of(Hue.Violet))
+        Text(p.text, style = MaterialTheme.typography.bodyLarge)
     }
 }

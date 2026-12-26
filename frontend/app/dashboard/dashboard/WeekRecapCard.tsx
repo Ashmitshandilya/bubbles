@@ -46,7 +46,7 @@ export function WeekRecapCard({ state, recap, onRetry }: { state: "loading" | "e
         )}
 
         <div className={`flex flex-col gap-3 ${recap.highlights.length === 0 ? "md:col-span-2" : ""}`}>
-          <div className="flex flex-col gap-1 rounded-[20px] border border-dashed border-[#CDB9DA] p-4">
+          <div className="flex flex-col gap-1 rounded-[20px] border border-dashed border-line-strong p-4">
             <span className="text-label font-extrabold text-bubbles-sky-deep">A gap</span>
             <p data-private className="m-0 text-[0.9375rem] leading-relaxed text-ink">{recap.gap}</p>
           </div>

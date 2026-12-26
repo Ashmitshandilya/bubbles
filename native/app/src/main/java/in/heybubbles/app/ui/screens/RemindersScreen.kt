@@ -1,23 +1,23 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.components.Heading
+import androidx.compose.material3.HorizontalDivider
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.Section
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.ButtonKind
 import android.Manifest
 import android.content.Context
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -45,9 +44,7 @@ import `in`.heybubbles.app.data.ReminderSettings
 import `in`.heybubbles.app.data.Session
 import `in`.heybubbles.app.data.friendly
 import `in`.heybubbles.app.push.Push
-import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.Eyebrow
-import `in`.heybubbles.app.ui.components.Pill
+import `in`.heybubbles.app.ui.components.BackLink
 import `in`.heybubbles.app.ui.components.ScreenTitle
 
 data class RemindersState(
@@ -144,9 +141,7 @@ fun RemindersScreen(api: Api, session: Session, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
-        Box(Modifier.padding(start = 12.dp, top = 12.dp).size(48.dp).clickable(role = Role.Button, onClickLabel = "Back") { onBack() }, contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-        }
+        BackLink(onBack)
         ScreenTitle("Me", "Reminders")
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -156,14 +151,14 @@ fun RemindersScreen(api: Api, session: Session, onBack: () -> Unit) {
             s.error?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(it, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    if (s.settings == null) Pill("Try again", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, onClick = vm::load)
+                    if (s.settings == null) PillButton("Try again", kind = ButtonKind.Secondary, onClick = vm::load)
                 }
             }
-            s.message?.let { Text(it, Modifier.semantics { contentDescription = it }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+            s.message?.let { Text(it, Modifier.semantics { contentDescription = it }, style = MaterialTheme.typography.bodyMedium, color = look.accent) }
             if (s.loading && s.settings == null) Text("Loading…", style = MaterialTheme.typography.bodyLarge)
             s.settings?.let { st ->
-                BubbleCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Section {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Reminders on this phone", style = MaterialTheme.typography.titleMedium)
                             Text(
@@ -179,12 +174,12 @@ fun RemindersScreen(api: Api, session: Session, onBack: () -> Unit) {
                     }
                 }
                 if (st.push) {
-                    Eyebrow("Which reminders", Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Heading("Which reminders", Modifier.padding(top = 6.dp))
                     TypeRow("Drink some water", st.water) { vm.setType("water", it) }
                     TypeRow("Take your medicines", st.med) { vm.setType("med", it) }
                     TypeRow("Wind down for sleep", st.winddown) { vm.setType("winddown", it) }
                     st.quiet?.let { Text("Quiet hours: $it. Nothing is sent then.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    Pill(if (s.busy) "Sending…" else "Send a test reminder", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.padding(top = 4.dp)) { if (!s.busy) vm.test() }
+                    PillButton(if (s.busy) "Sending…" else "Send a test reminder", Modifier.padding(top = 4.dp), ButtonKind.Secondary, enabled = !s.busy) { vm.test() }
                 }
             }
         }
@@ -193,10 +188,11 @@ fun RemindersScreen(api: Api, session: Session, onBack: () -> Unit) {
 
 @Composable
 private fun TypeRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    BubbleCard(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column {
+        Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Switch(on, onChange, Modifier.semantics { contentDescription = label; stateDescription = if (on) "On" else "Off" })
         }
+        HorizontalDivider(color = look.line)
     }
 }

@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
@@ -41,6 +45,8 @@ import `in`.heybubbles.app.data.Api
 import `in`.heybubbles.app.data.Repo
 import `in`.heybubbles.app.data.Session
 import `in`.heybubbles.app.ui.components.BubblesBackground
+import `in`.heybubbles.app.ui.components.PillButton
+import `in`.heybubbles.app.ui.components.Rule
 import `in`.heybubbles.app.ui.screens.CareScreen
 import `in`.heybubbles.app.ui.screens.CommunityScreen
 import `in`.heybubbles.app.ui.screens.CycleScreen
@@ -51,8 +57,7 @@ import `in`.heybubbles.app.ui.screens.OnboardingScreen
 import `in`.heybubbles.app.ui.screens.TalkScreen
 import `in`.heybubbles.app.ui.screens.TodayScreen
 import `in`.heybubbles.app.ui.screens.TrackScreen
-import `in`.heybubbles.app.ui.theme.Bubbles
-import `in`.heybubbles.app.ui.theme.LocalDark
+import `in`.heybubbles.app.ui.theme.look
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     Today("Today", Icons.Rounded.Home),
@@ -93,7 +98,7 @@ private fun Gate(api: Api, repo: Repo, session: Session) {
         done == false -> OnboardingScreen(api, onFinished = { done = true }, onSignOut = { api.signOut() })
         failed -> Column(Modifier.fillMaxSize().statusBarsPadding().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Can't reach Bubbles. Check your connection.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
-            `in`.heybubbles.app.ui.components.Pill("Try again", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.padding(top = 16.dp)) { attempt++ }
+            PillButton("Try again", Modifier.padding(top = 16.dp)) { attempt++ }
         }
         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Getting your day ready…", style = MaterialTheme.typography.titleLarge) }
     }
@@ -172,30 +177,37 @@ private fun Home(api: Api, repo: Repo, session: Session) {
     }
 }
 
+/** The floating dock: every place is named, the current one is lit, and Talk is the filled one. */
 @Composable
 private fun FloatingBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    val dark = LocalDark.current
-    val shape = RoundedCornerShape(32.dp)
-    Row(
-        modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth()
-            .shadow(if (dark) 0.dp else 12.dp, shape, ambientColor = Bubbles.Pink.copy(alpha = 0.3f), spotColor = Bubbles.Grape.copy(alpha = 0.3f))
-            .background(MaterialTheme.colorScheme.surface, shape)
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+    val look = look
+    val shape = CircleShape
+    Box(
+        modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth()
+            .shadow(if (look.dark) 0.dp else 12.dp, shape, ambientColor = look.accent.copy(alpha = 0.3f), spotColor = look.accent.copy(alpha = 0.3f))
+            .background(look.surface, shape)
+            .border(1.dp, look.lineStrong, shape),
     ) {
-        Tab.entries.forEach { t ->
-            val on = t == selected
-            Row(
-                Modifier.weight(if (on) 1.5f else 1f)
-                    .background(if (on) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(26.dp))
-                    .clickable(role = Role.Tab) { onSelect(t) }
-                    .padding(vertical = 12.dp)
-                    .semantics { role = Role.Tab; this.selected = on; contentDescription = t.label },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(t.icon, contentDescription = null, tint = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
-                if (on) Text(t.label, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Rule(Modifier.padding(horizontal = 40.dp))
+        Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Tab.entries.forEach { t ->
+                val on = t == selected
+                val ink = if (on) look.accent else look.muted
+                Column(
+                    Modifier.weight(1f)
+                        .clip(shape)
+                        .background(if (on) look.wash(look.accent) else Color.Transparent)
+                        .clickable(role = Role.Tab) { onSelect(t) }
+                        .padding(vertical = 6.dp)
+                        .semantics(mergeDescendants = true) { role = Role.Tab; this.selected = on; contentDescription = t.label },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val primary = t == Tab.Talk
+                    Box(Modifier.size(width = 44.dp, height = 28.dp).background(if (primary) look.accent else Color.Transparent, shape), contentAlignment = Alignment.Center) {
+                        Icon(t.icon, contentDescription = null, Modifier.size(22.dp), tint = if (primary) look.onAccent else ink)
+                    }
+                    Text(t.label, style = MaterialTheme.typography.labelSmall, color = ink)
+                }
             }
         }
     }

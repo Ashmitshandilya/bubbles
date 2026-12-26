@@ -10,11 +10,11 @@ export interface TourStep {
 }
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  { id: "ask", selector: "#today-ask", closest: "form", title: "Ask anything", body: "Type a question here, or open Talk to chat. Bubbles keeps it short and kind." },
+  { id: "ask", selector: "#today-log", closest: "form", title: "Say it your way", body: "Type how today went, or a question. It opens Talk, where Bubbles keeps it short and kind." },
   { id: "log", selector: '[aria-labelledby="today-quick-log"]', title: "Log in a tap", body: "Water, mood, sleep and more. One tap each, no typing needed." },
-  { id: "week", selector: '[aria-labelledby="today-signals"]', title: "Your week", body: "These tiles show how the last seven days went. Tap one to see more." },
+  { id: "week", selector: 'section[aria-label="Last 7 days"]', title: "Your last 7 days", body: "These bubbles sum up what you have logged this past week. Tap one to see more." },
   { id: "body", selector: 'main a[href="/body"]', title: "Your body map", body: "Tap a part of the body to see what you have logged about it." },
-  { id: "me", selector: 'header a[href="/profile"]', title: "You, and your settings", body: "Your profile and privacy choices live here. You can replay this tour from Settings." },
+  { id: "me", selector: "header button[data-menu]", title: "You, and everything else", body: "Your profile, privacy choices and every other page live in this menu. You can replay this tour from Settings." },
 ];
 
 /** The stops whose target is on the page right now, in order. */
@@ -66,6 +66,6 @@ export function placeCard(target: Box, viewport: { width: number; height: number
   const below = target.top + target.height + gap;
   if (below + card.height + margin <= viewport.height) return { top: Math.max(margin, below), left };
   const above = target.top - gap - card.height;
-  if (above >= margin) return { top: above, left };
+  if (above >= margin && above + card.height + margin <= viewport.height) return { top: above, left };
   return { top: Math.max(margin, viewport.height - card.height - margin), left };
 }

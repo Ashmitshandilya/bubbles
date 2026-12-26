@@ -8,8 +8,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { LoadingBubbles, type Query } from "../../components/hub/HubKit";
 import { ScanChip } from "../../components/scan/Controls";
-import { DOCK_ICONS, Dock } from "../../components/scan/Dock";
 import { ScanHeader, ScanPage } from "../../components/scan/Layout";
+import { AppShell } from "../../components/hub/HubKit";
 import { ScanRoot } from "../../components/scan/Root";
 import { Panel } from "../../components/scan/Surfaces";
 import { useAuth } from "../../components/Providers";
@@ -23,13 +23,6 @@ import "./calm.css";
 
 const TOOLS = [{ id: "breathe", label: "Breathe" }, { id: "winddown", label: "Wind down" }, { id: "sounds", label: "Sleep sounds" }] as const;
 type Tool = (typeof TOOLS)[number]["id"];
-
-const DOCK = [
-  { id: "home", label: "Today", href: "/dashboard", icon: DOCK_ICONS.home },
-  { id: "talk", label: "Talk", href: "/companion", icon: DOCK_ICONS.talk },
-  { id: "track", label: "Track", href: "/sleep", icon: DOCK_ICONS.log, primary: true },
-  { id: "me", label: "Me", href: "/profile", icon: DOCK_ICONS.me },
-];
 
 export function CalmClient() {
   const router = useRouter();
@@ -60,32 +53,32 @@ export function CalmClient() {
   const read: Query<Overview> = overview.status === "ready" ? { status: "ready", data: readOverview(overview.data) } : overview;
 
   return (
-    <ScanRoot>
-      <a href="#calm-main" className="pearl-skip">Skip to content</a>
-      <ScanPage>
-        <ScanHeader
-          eyebrow="Track"
-          title="Calm"
-          neon
-          lede="A few minutes to slow down. Breathe, wind down for the night, or fall asleep to a soft sound."
-          actions={<Link href="/sleep" className="sc-btn sc-btn--quiet">Back to sleep</Link>}
-        />
-        <main id="calm-main" className="pt-2">
-          <Panel label="Calm tools">
-            <div role="group" aria-label="Choose a tool" className="cm-row">
-              {TOOLS.map((t) => (
-                <ScanChip key={t.id} pressed={tool === t.id} dot onClick={() => choose(t.id)}>{t.label}</ScanChip>
-              ))}
-            </div>
-            {tool === "breathe" && <Breathe key="breathe" onSaved={reload} />}
-            {tool === "winddown" && <WindDown key="winddown" bedtime={read.status === "ready" ? read.data.bedtime : null} onSaved={reload} onDim={setDim} />}
-            {tool === "sounds" && <Sounds key="sounds" onSaved={reload} />}
-          </Panel>
-          <Evidence overview={read} links={links} retry={reload} />
-        </main>
-      </ScanPage>
-      <div className="cm-dim" data-on={dim ? "" : undefined} aria-hidden="true" />
-      <Dock items={DOCK} />
-    </ScanRoot>
+    <AppShell title="Calm">
+      <ScanRoot>
+        <ScanPage id="main">
+          <ScanHeader
+            eyebrow="Track"
+            title="Calm"
+            neon
+            lede="A few minutes to slow down. Breathe, wind down for the night, or fall asleep to a soft sound."
+            actions={<Link href="/sleep" className="sc-btn sc-btn--quiet">Back to sleep</Link>}
+          />
+          <div className="pt-2">
+            <Panel label="Calm tools">
+              <div role="group" aria-label="Choose a tool" className="cm-row">
+                {TOOLS.map((t) => (
+                  <ScanChip key={t.id} pressed={tool === t.id} dot onClick={() => choose(t.id)}>{t.label}</ScanChip>
+                ))}
+              </div>
+              {tool === "breathe" && <Breathe key="breathe" onSaved={reload} />}
+              {tool === "winddown" && <WindDown key="winddown" bedtime={read.status === "ready" ? read.data.bedtime : null} onSaved={reload} onDim={setDim} />}
+              {tool === "sounds" && <Sounds key="sounds" onSaved={reload} />}
+            </Panel>
+            <Evidence overview={read} links={links} retry={reload} />
+          </div>
+        </ScanPage>
+        <div className="cm-dim" data-on={dim ? "" : undefined} aria-hidden="true" />
+      </ScanRoot>
+    </AppShell>
   );
 }

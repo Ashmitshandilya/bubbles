@@ -1,5 +1,9 @@
 package `in`.heybubbles.app.ui.screens
 
+import `in`.heybubbles.app.ui.theme.look
+import `in`.heybubbles.app.ui.components.PillButton
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.HorizontalDivider
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -41,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -62,7 +65,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
@@ -75,12 +77,8 @@ import `in`.heybubbles.app.data.Question
 import `in`.heybubbles.app.data.Screen
 import `in`.heybubbles.app.data.ScreenKind
 import `in`.heybubbles.app.data.friendly
-import `in`.heybubbles.app.ui.components.BubbleCard
-import `in`.heybubbles.app.ui.components.BubbleGradient
 import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.Mascot
-import `in`.heybubbles.app.ui.components.Pill
-import `in`.heybubbles.app.ui.theme.Bubbles
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -264,12 +262,12 @@ fun OnboardingScreen(api: Api, onFinished: () -> Unit, onSignOut: () -> Unit) {
             Phase.Loading -> Centered { Text("Getting things ready…", style = MaterialTheme.typography.titleLarge) }
             Phase.Failed -> Centered {
                 Text(s.error ?: "Something went wrong.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                Pill("Try again", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.padding(top = 16.dp), onClick = vm::load)
+                PillButton("Try again", Modifier.padding(top = 16.dp), onClick = vm::load)
             }
             Phase.Under18 -> Centered {
                 Text("Bubbles is for people 18 and over for now", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 Text("We can't set up an account for you yet. If you're worried about your health, please talk to a trusted adult or a doctor.", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Pill("Sign out", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.padding(top = 20.dp), onClick = onSignOut)
+                PillButton("Sign out", Modifier.padding(top = 20.dp), onClick = onSignOut)
             }
             Phase.Creating -> Centered {
                 Text("Setting things up for you…", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
@@ -291,10 +289,7 @@ private fun Done(lines: List<String>, onFinished: () -> Unit) {
         Mascot(150.dp, title = "Bubbles the unicorn")
         Text("You're all set", Modifier.padding(top = 20.dp), style = MaterialTheme.typography.headlineMedium)
         lines.forEach { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
-        Box(
-            Modifier.padding(top = 28.dp).fillMaxWidth().height(56.dp).background(BubbleGradient, RoundedCornerShape(28.dp)).clickable(role = Role.Button, onClickLabel = "Start", onClick = onFinished),
-            contentAlignment = Alignment.Center,
-        ) { Text("Start with Bubbles", style = MaterialTheme.typography.titleMedium, color = Color.White) }
+        PillButton("Start with Bubbles", Modifier.padding(top = 28.dp).fillMaxWidth(), onClick = onFinished)
     }
 }
 
@@ -315,10 +310,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.Asking(s: OnbState, v
     val haptic = LocalHapticFeedback.current
 
     // Progress: a thin gradient bar, so the length of the setup is always visible.
+    val look = look
     val frac = (s.index + 1).toFloat() / s.screens.size.coerceAtLeast(1)
     Canvas(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).height(6.dp)) {
-        drawRoundRect(Bubbles.Line, size = Size(size.width, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
-        drawRoundRect(BubbleGradient, size = Size(size.width * frac, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+        val corner = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+        drawRoundRect(look.raised, size = Size(size.width, size.height), cornerRadius = corner)
+        drawRoundRect(Brush.horizontalGradient(listOf(look.accent, look.blue)), size = Size(size.width * frac, size.height), cornerRadius = corner)
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Eyebrow(progressLabel(s.screens, s.index, s.answers))
@@ -345,27 +342,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.Asking(s: OnbState, v
         when {
             isChoices -> {
                 TextButton({ vm.finishChoices(allOff = true) }, enabled = !s.busy) { Text("Not now") }
-                Primary(if (s.busy) "Saving…" else "Continue", !s.busy) { vm.finishChoices(allOff = false) }
+                PillButton(if (s.busy) "Saving…" else "Continue", enabled = !s.busy) { vm.finishChoices(allOff = false) }
             }
             isIntro -> {
                 TextButton({ vm.skipExtras() }) { Text("Skip the extras") }
-                Primary("Continue", true) { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); vm.next() }
+                PillButton("Continue") { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); vm.next() }
             }
             else -> {
                 if (optional) TextButton({ vm.skip() }) { Text("Skip") }
-                Primary(if (s.busy) "Saving…" else "Next", !s.busy) { vm.next() }
+                PillButton(if (s.busy) "Saving…" else "Next", enabled = !s.busy) { vm.next() }
             }
         }
     }
-}
-
-@Composable
-private fun Primary(text: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.height(52.dp).background(if (enabled) BubbleGradient else androidx.compose.ui.graphics.SolidColor(Bubbles.LineStrong), RoundedCornerShape(26.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = text, onClick = onClick).padding(horizontal = 28.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.titleMedium, color = Color.White) }
 }
 
 @Composable
@@ -404,10 +392,11 @@ private fun QuestionView(q: Question, s: OnbState, vm: OnboardingViewModel) {
 
 @Composable
 private fun OptionRow(label: String, on: Boolean, multi: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val look = look
+    val shape = MaterialTheme.shapes.large
     Row(
-        Modifier.fillMaxWidth().background(if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface, shape)
-            .border(1.5.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+        Modifier.fillMaxWidth().background(if (on) look.wash(look.accent) else look.surface, shape)
+            .border(1.dp, if (on) look.accent else look.lineStrong, shape)
             .clickable(role = if (multi) Role.Checkbox else Role.RadioButton, onClick = onClick)
             .semantics { selected = on; stateDescription = if (on) "Selected" else "Not selected" }
             .padding(horizontal = 18.dp, vertical = 16.dp),
@@ -464,15 +453,16 @@ private fun ChoicesStep(s: OnbState, vm: OnboardingViewModel) {
     Text("Everything is off until you turn it on. You can change any of it later in Me → Your choices.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     val ps = s.purposes
     if (ps == null) Text("Getting your choices…", style = MaterialTheme.typography.bodyMedium)
-    ps?.forEach { p ->
-        BubbleCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(18.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column {
+        ps?.forEach { p ->
+            Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(p.title, style = MaterialTheme.typography.titleMedium)
                     Text(p.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(p.id in s.on, { vm.toggle(p.id) }, Modifier.semantics { contentDescription = p.title; stateDescription = if (p.id in s.on) "On" else "Off" })
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }

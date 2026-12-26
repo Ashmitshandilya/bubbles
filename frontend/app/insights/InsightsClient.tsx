@@ -6,6 +6,7 @@ import { BubblesMascot } from "../../components/BubblesMascot";
 import { Thread } from "../../components/pearl";
 import {
   BTN_SECONDARY,
+  CARD,
   ErrorCard,
   HubPage,
   PILL,
@@ -94,7 +95,7 @@ function Patterns() {
     <div className="space-y-8">
       <header className="bubbles-rise flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1">
-          <p className="pearl-eyebrow">Threads</p>
+          <p className="pearl-eyebrow">From your own logs</p>
           <h1 className="pearl-title">Patterns</h1>
           <p className="mt-2 text-body font-semibold text-muted">
             What keeps showing up in your logs, in plain words, with how sure Bubbles is.
@@ -102,7 +103,7 @@ function Patterns() {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Time window">
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1" role="group" aria-label="Time window">
         {[30, 90].map((value) => (
           <button
             key={value}
@@ -110,7 +111,7 @@ function Patterns() {
             aria-pressed={days === value}
             onClick={() => setDays(value)}
             className={`bubbles-press min-h-[44px] rounded-full px-5 text-body-sm font-extrabold ${
-              days === value ? "bg-bubbles-grape text-white" : "border border-line bg-surface text-ink-soft hover:border-line-strong"
+              days === value ? "bg-bubbles-pink-ink text-on-brand" : "text-ink-soft hover:bg-tint-pink"
             }`}
           >
             Last {value} days
@@ -118,13 +119,13 @@ function Patterns() {
         ))}
       </div>
 
-      <ReviewsSection />
+      <div className="app-card"><ReviewsSection /></div>
 
-      <LinksSection />
+      <div className="app-card"><LinksSection /></div>
 
-      <ConnectionsMap />
+      <div className="app-card"><ConnectionsMap /></div>
 
-      <TestsSection />
+      <div className="app-card"><TestsSection /></div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-labelledby="pattern-list-title" aria-busy={patterns.status === "loading"}>
@@ -143,7 +144,7 @@ function Patterns() {
           )}
           {analysis && cards.length === 0 && <EmptyPatterns logs={analysis.event_count ?? 0} days={days} />}
           {cards.length > 0 && (
-            <ul className="bubbles-stagger m-0 list-none p-0">
+            <ul className="bubbles-stagger m-0 flex list-none flex-col gap-4 p-0">
               {visible.map((card) => (
                 <li key={card.key}>
                   <PatternCardView card={card} days={days} />
@@ -164,8 +165,8 @@ function Patterns() {
             <ErrorCard title="Your trend didn't load" message={trend.message} onRetry={reloadTrend} />
           )}
           {trend.status === "ready" && <TrendView analysis={trend.data.analysis ?? {}} days={days} />}
-          <div className="border-t border-[color:var(--hairline)] pt-5">
-            <h2 className="font-display text-h4 text-ink">Curious about a pattern?</h2>
+          <div className="app-card">
+            <h2 className="m-0 font-display text-h4 text-ink">Curious about a pattern?</h2>
             <p className="mt-1 text-body-sm text-muted">Bubbles can talk it through with you and help you decide what to track next.</p>
             <Link href="/companion" className={`${BTN_SECONDARY} mt-3 no-underline`}>
               Talk to Bubbles
@@ -362,7 +363,7 @@ function PatternCardView({ card, days }: { card: PatternCard; days: number }) {
       ? { id: card.id, days, fetch: false, base: toDetail({ kind: "pattern", item: card.source.item, days }) }
       : { id: card.id, days, fetch: false, base: toDetail({ kind: "correlation", item: card.source.item, days }) };
   return (
-    <article className="border-b border-[color:var(--hairline)] py-6">
+    <article className={`${CARD} cv-auto p-5`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className={`${PILL} ${CONFIDENCE_PILL[card.confidence]}`}>{card.confidence} confidence</span>
         <span className="text-chip font-bold text-muted">{card.window}</span>
@@ -449,7 +450,7 @@ function TrendView({ analysis, days }: { analysis: NonNullable<LongitudinalRespo
   return (
     <>
       {total > 0 && (
-        <figure className="m-0 border-b border-[color:var(--hairline)] pb-5">
+        <figure className="app-card cv-auto m-0">
           <figcaption>
             <span className="block font-display text-h4 text-ink">Your logging rhythm</span>
             <span className="block text-body-sm text-muted">
@@ -485,8 +486,8 @@ function TrendView({ analysis, days }: { analysis: NonNullable<LongitudinalRespo
       )}
 
       {domains.length > 0 && (
-        <div className="pt-2">
-          <h2 className="font-display text-h4 text-ink">What Bubbles can see</h2>
+        <div className="app-card">
+          <h2 className="m-0 font-display text-h4 text-ink">What Bubbles can see</h2>
           <p className="text-body-sm text-muted">Gaps stay gaps. Bubbles never reads missing logs as &ldquo;fine&rdquo;.</p>
           <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
             {domains.map(([key, domain]) => {

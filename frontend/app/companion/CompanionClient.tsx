@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Sidebar, MobileNav, ApiAlert } from "../../components/Navigation";
+import { Header, MenuButton, MobileNav, ApiAlert } from "../../components/Navigation";
 import { useAuth, useApi } from "../../components/Providers";
 import { BubblesMascot } from "../../components/BubblesMascot";
 import { LoadingBubbles } from "../../components/hub/HubKit";
@@ -92,7 +92,7 @@ function SearchWatcher({ onChange }: { onChange: (search: string) => void }) {
   return null;
 }
 
-/** Heart-to-heart (Orbit) opens as a blank thread of its own, in the dusk theme, and tells the server so with `mode: "orbit"`. */
+/** Heart-to-heart (Orbit) opens as a blank thread of its own and tells the server so with `mode: "orbit"`. */
 /** A chip the server sends under relationship talk in Talk: it opens Heart-to-heart instead of sending a message. */
 const OPEN_ORBIT = "Open in Heart-to-heart";
 const ORBIT_STARTERS = ["We had a fight and I don't know how to start fixing it", "I don't know what to say to them", "I'm feeling distant from someone I love", "Help me understand something they said"];
@@ -739,14 +739,15 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
     "bubbles-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-body-sm font-extrabold text-ink";
 
   return (
-    <main className={`${mode === "orbit" ? "dusk " : ""}flex h-dvh flex-col overflow-hidden bg-blush`}>
+    <main className="flex h-dvh flex-col overflow-hidden bg-blush">
       <Suspense fallback={null}>
         <SearchWatcher onChange={setUrlSearch} />
       </Suspense>
+      {/* A phone gives the chat the whole height: its own header row carries the menu there. */}
+      <div className="hidden lg:block"><Header apiStatus={apiStatus} /></div>
       <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
 
       <div className="flex min-h-0 flex-1">
-        <Sidebar apiStatus={apiStatus} />
 
         <aside aria-label="History" className={`${mode === "orbit" ? "hidden" : "hidden lg:flex"} w-[280px] shrink-0 flex-col overflow-y-auto border-r border-[color:var(--hairline)] bg-surface px-4 py-6`}>
           {conversationList(false)}
@@ -772,13 +773,14 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
               ) : (
                 <button type="button" onClick={openHistory} aria-haspopup="dialog" aria-expanded={drawerOpen} className={headerButton}>
                   <Icon d={ICONS.menu} size={18} />
-                  History
+                  <span className="sr-only sm:not-sr-only">History</span>
                 </button>
               )}
               <button type="button" onClick={startNewChat} className={`${headerButton} border-bubbles-pink-ink text-bubbles-pink-ink`}>
                 <Icon d={ICONS.plus} size={18} strokeWidth={2.6} />
-                New chat
+                <span className="sr-only sm:not-sr-only">New chat</span>
               </button>
+              <MenuButton className="lg:hidden" />
             </div>
             <p className="m-0 w-full text-[0.75rem] font-semibold text-ink-soft sm:w-auto sm:text-[0.8125rem]">
               Not a diagnosis · for emergencies call your local number
@@ -836,7 +838,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                     <button
                       type="button"
                       onClick={retryLoad}
-                      className="bubbles-press min-h-[44px] rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-white bubbles-glow"
+                      className="bubbles-press min-h-[44px] rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-on-brand bubbles-glow"
                     >
                       Try again
                     </button>
@@ -982,7 +984,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                     disabled={composerDisabled || !input.trim()}
                     className={`bubbles-press flex h-12 w-12 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed ${
                       sending || input.trim()
-                        ? "bg-ink text-white"
+                        ? "bg-ink text-on-brand"
                         : "bg-blush text-ink-soft shadow-none"
                     }`}
                   >

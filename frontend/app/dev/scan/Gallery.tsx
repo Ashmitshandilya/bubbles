@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { applyPaused } from "../../landing/pause";
+import { applyPaused } from "../../lib/pause";
 import { ScanCursor } from "../../../components/scan/Cursor";
 import { Constellation, BodyScan, ScanChart } from "../../../components/scan/Data";
 import { ScanButton, ScanChip, ScanLink, SoundToggle } from "../../../components/scan/Controls";
-import { DOCK_ICONS, Dock } from "../../../components/scan/Dock";
 import { ChapterIndex, ScanHeader, ScanPage } from "../../../components/scan/Layout";
 import { Milestone } from "../../../components/scan/Milestone";
 import { ScanRoot, useScan, type ScanTheme } from "../../../components/scan/Root";
@@ -31,13 +30,6 @@ const ORGANS = [
   { id: "heart", label: "Heart", x: 112, y: 96, state: "watch" as const },
   { id: "gut", label: "Gut", x: 100, y: 140, state: "gap" as const },
 ];
-const DOCK = [
-  { id: "home", label: "Home", href: "#", icon: DOCK_ICONS.home, active: true },
-  { id: "talk", label: "Talk", href: "#", icon: DOCK_ICONS.talk },
-  { id: "log", label: "Log", href: "#", icon: DOCK_ICONS.log, primary: true },
-  { id: "me", label: "Me", href: "#", icon: DOCK_ICONS.me },
-];
-
 function Showcase({ theme }: { theme: ScanTheme }) {
   const [sheet, setSheet] = useState(false);
   const [tag, setTag] = useState(true);
@@ -46,10 +38,10 @@ function Showcase({ theme }: { theme: ScanTheme }) {
   const { play } = useScan();
   return (
     <ScanPage>
-      <ScanHeader eyebrow={`${theme === "dark" ? "Dark" : "Light"} · sample data`} title="Night scan" neon dot lede="A calm instrument at night. One bright thing per screen." actions={<SoundToggle />} />
+      <ScanHeader eyebrow={`${theme === "dark" ? "Dark" : "Light"} · sample data`} title="Night scan" neon lede="A calm instrument at night. One bright thing per screen." actions={<SoundToggle />} />
       <div className="pt-4">
         <Panel label="Buttons and chips">
-          <ChapterIndex index={1} total={8} label="Buttons and chips" />
+          <ChapterIndex index={1} total={7} label="Buttons and chips" />
           <div className="flex flex-wrap items-center gap-3 pt-4">
             <ScanButton onClick={() => setSheet(true)}>Open sheet</ScanButton>
             <ScanButton variant="secondary" onClick={() => { play("sweep"); setSweep((n) => n + 1); }}>Replay sweep</ScanButton>
@@ -61,7 +53,7 @@ function Showcase({ theme }: { theme: ScanTheme }) {
         </Panel>
 
         <Panel label="Readouts" sweep={sweep} sweepOnMount>
-          <ChapterIndex index={2} total={8} label="Readouts" />
+          <ChapterIndex index={2} total={7} label="Readouts" />
           <div className="grid gap-6 pt-4 sm:grid-cols-2">
             <Readout label="Sleep, last night" value={6.2} unit="h" digits={1} note="A bit lower than your usual." />
             <Readout label="Water" value={null} />
@@ -69,22 +61,22 @@ function Showcase({ theme }: { theme: ScanTheme }) {
         </Panel>
 
         <Panel label="Chart">
-          <ChapterIndex index={3} total={8} label="Chart" />
+          <ChapterIndex index={3} total={7} label="Chart" />
           <div className="pt-4"><ScanChart title="Did my sleep dip this week?" points={SLEEP} unit="h" usual={{ low: 6.6, high: 7.6 }} signal="sleep" /></div>
         </Panel>
 
         <Panel label="Constellation">
-          <ChapterIndex index={4} total={8} label="Constellation" />
+          <ChapterIndex index={4} total={7} label="Constellation" />
           <div className="pt-2"><Constellation nodes={NODES} links={LINKS} /></div>
         </Panel>
 
         <Panel label="Body scan">
-          <ChapterIndex index={5} total={8} label="Body scan, general model" />
+          <ChapterIndex index={5} total={7} label="Body scan, general model" />
           <div className="pt-2"><BodyScan organs={ORGANS} /></div>
         </Panel>
 
         <Panel label="Milestone">
-          <ChapterIndex index={6} total={8} label="Milestone" />
+          <ChapterIndex index={6} total={7} label="Milestone" />
           <Milestone kind="first-week-logged" celebrate={week}>
             <div className="flex items-center justify-between gap-3 pt-4">
               <p>First week logged. Nicely done.</p>
@@ -94,7 +86,7 @@ function Showcase({ theme }: { theme: ScanTheme }) {
         </Panel>
 
         <Panel label="Empty state">
-          <ChapterIndex index={7} total={8} label="Empty state" />
+          <ChapterIndex index={7} total={7} label="Empty state" />
           <div className="sc-empty">
             <svg width="72" height="40" viewBox="0 0 72 40" fill="none" aria-hidden="true">
               <circle cx="16" cy="24" r="10" stroke="var(--scan-gap)" strokeDasharray="3 3" />
@@ -103,11 +95,6 @@ function Showcase({ theme }: { theme: ScanTheme }) {
             </svg>
             <p>Nothing here yet. Log your first night of sleep.</p>
           </div>
-        </Panel>
-
-        <Panel label="Dock">
-          <ChapterIndex index={8} total={8} label="Dock" />
-          <div className="pt-4"><Dock items={DOCK} floating={false} /></div>
         </Panel>
       </div>
 

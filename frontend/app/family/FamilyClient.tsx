@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ScanButton, ScanChip } from "../../components/scan/Controls";
 import { ScanHeader, ScanPage } from "../../components/scan/Layout";
+import { AppShell } from "../../components/hub/HubKit";
 import { ScanRoot } from "../../components/scan/Root";
 import { Panel } from "../../components/scan/Surfaces";
 import { useApi, useAuth } from "../../components/Providers";
@@ -25,15 +26,17 @@ export function FamilyClient() {
   }, [loading, session, router]);
 
   return (
-    <ScanRoot>
-      <ScanPage>
-        <Link href="/profile" className="fam-back" style={{ marginTop: "1rem" }}>
-          <span aria-hidden="true">&larr;</span> Me
-        </Link>
-        <ScanHeader eyebrow="Me" title="Caring for a parent" neon lede="A small record for someone you look after, kept apart from your own, and a clear summary to bring to their doctor." />
-        {loading || !session ? <Waiting label={loading ? "Opening Bubbles" : "Taking you to sign in"} /> : <Family />}
-      </ScanPage>
-    </ScanRoot>
+    <AppShell title="Family">
+      <ScanRoot>
+        <ScanPage id="main">
+          <Link href="/profile" className="fam-back" style={{ marginTop: "1rem" }}>
+            <span aria-hidden="true">&larr;</span> Me
+          </Link>
+          <ScanHeader eyebrow="Me" title="Caring for a parent" neon lede="A small record for someone you look after, kept apart from your own, and a clear summary to bring to their doctor." />
+          {loading || !session ? <Waiting label={loading ? "Opening Bubbles" : "Taking you to sign in"} /> : <Family />}
+        </ScanPage>
+      </ScanRoot>
+    </AppShell>
   );
 }
 

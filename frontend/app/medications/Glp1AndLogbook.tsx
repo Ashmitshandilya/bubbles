@@ -82,7 +82,7 @@ export function Glp1Panel({ data, onChanged, onAddSchedule }: { data: Glp1Overvi
 
       <div className="flex flex-col gap-4">
         <h3 className="m-0 font-display text-h4 text-default">How are you feeling?</h3>
-        <Choices id="glp1-appetite" legend="Appetite" options={APPETITE} value={appetite} onChange={setAppetite} signal="sky" columns={5} optional />
+        <Choices id="glp1-appetite" legend="Appetite" options={APPETITE} value={appetite} onChange={setAppetite} columns={5} optional />
         <Stepper id="glp1-nausea" label="Nausea (0 is none, 10 is the worst)" value={nausea} onChange={setNausea} min={0} max={10} step={1} fallback={0} signal="sky" optional />
         <TextArea id="glp1-notes" label="Anything else?" value={notes} onChange={setNotes} maxLength={500} placeholder="Optional" optional />
         {error && <ErrorNotice message={error} />}

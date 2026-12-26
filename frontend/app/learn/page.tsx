@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function LearnPage() {
   return (
     <PublicPage>
-      <ScanHeader eyebrow="Learn" title="Plain pages from trusted sources." neon dot lede="Each page is written only from the health sources it lists. None of it is a diagnosis." />
+      <ScanHeader eyebrow="Learn" title="Plain pages from trusted sources." neon lede="Each page is written only from the health sources it lists. None of it is a diagnosis." />
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {TOPICS.map((t) => (
           <li key={t.slug}>

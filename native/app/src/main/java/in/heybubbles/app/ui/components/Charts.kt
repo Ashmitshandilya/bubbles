@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import `in`.heybubbles.app.ui.theme.look
 
 /**
  * A soft line chart with a gradient fill, drawn on Canvas. [values] run oldest to newest; fewer than two points shows just the dot
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun Sparkline(values: List<Double>, color: Color, modifier: Modifier = Modifier, height: Dp = 56.dp, strokeWidth: Dp = 3.dp) {
+    val hole = look.bg
     Canvas(modifier.fillMaxWidth().height(height)) {
         if (values.isEmpty()) return@Canvas
         val pad = strokeWidth.toPx() * 1.5f
@@ -52,6 +54,6 @@ fun Sparkline(values: List<Double>, color: Color, modifier: Modifier = Modifier,
             drawPath(line, color, style = Stroke(strokeWidth.toPx(), cap = StrokeCap.Round))
         }
         drawCircle(color, strokeWidth.toPx() * 1.6f, pts.last())
-        drawCircle(Color.White, strokeWidth.toPx() * 0.7f, pts.last())
+        drawCircle(hole, strokeWidth.toPx() * 0.7f, pts.last())
     }
 }

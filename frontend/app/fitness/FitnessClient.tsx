@@ -116,7 +116,7 @@ function Hub() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-display text-body font-bold">{c.title}</span>
-                    <span className="block truncate text-body-sm text-muted">{c.text}</span>
+                    <span className="block text-body-sm text-muted">{c.text}</span>
                   </span>
                   <Pill tone={st === "Active" ? "mint" : st === "Plan ready" ? "sky" : "plain"}>{st}</Pill>
                 </Link>

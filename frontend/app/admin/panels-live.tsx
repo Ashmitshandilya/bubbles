@@ -114,7 +114,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
   return (
     <label className="flex flex-col gap-1 text-label text-ink-soft">
       {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-body-sm text-ink">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-[44px] rounded-xl border border-line bg-surface px-3 text-ink">
         {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>
     </label>

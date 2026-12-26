@@ -79,7 +79,7 @@ function Row({ s, onChanged, providerNote }: { s: Setting; onChanged: () => void
         ) : (
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); choose(); }}>
             {s.type === "enum" ? (
-              <select value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={s.label} className="min-h-[44px] max-w-[16rem] rounded-2xl border border-line bg-surface px-3 text-body-sm">
+              <select value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={s.label} className="min-h-[44px] max-w-[16rem] rounded-2xl border border-line bg-surface px-3">
                 {Object.entries(s.options ?? {}).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
               </select>
             ) : (

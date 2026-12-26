@@ -27,7 +27,7 @@
   --color-background: var(--color-bg);
   --color-foreground: var(--color-text);
   --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-anybody), "Arial Narrow", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Pearl Lab weights: Figtree tops out at 600 in the UI ("extrabold" and "bold" were Nunito-era names). */
@@ -47,6 +47,7 @@
      prefixes. (The .text-caption class in tokens.css also sets weight and line height.) */
   --text-chip: 0.8125rem;
 
+  --color-on-brand: var(--color-text-on-brand);
   --color-brand: var(--bubbles-pink-ink);
   --color-brand-strong: var(--bubbles-pink-deep);
   --color-brand-muted: var(--tint-pink);
@@ -142,10 +143,8 @@ h1, h2, h3, h4 {
   color: var(--color-text);
 }
 
-/* Fraunces (display): soft, optical sizing on, lining numerals so figures line up. */
+/* Display type: lining numerals so figures line up. */
 .font-display, h1, h2, h3, h4, .text-display, .text-h1, .text-h2, .text-h3, .text-h4, .text-metric, .text-metric-lg {
-  font-variation-settings: "SOFT" 50;
-  font-optical-sizing: auto;
   font-feature-settings: "lnum", "tnum";
 }
 
@@ -155,6 +154,7 @@ h1, h2, h3, h4 {
 }
 
 button, input, select, textarea { font: inherit; color: inherit; }
+input, select, textarea { font-size: max(1rem, 1em); }   /* iPhone Safari zooms the page into any field under 16px */
 
 :focus-visible {
   outline: 2px solid var(--bubbles-grape);
@@ -264,7 +264,6 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 @keyframes bubbles-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.12); } }
 @keyframes bubbles-tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes bubbles-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-8px); } 60% { transform: translateY(0); } }
-@keyframes bubbles-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(8px, -10px); } }
 @keyframes bubbles-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes bubbles-pop-in { 0% { opacity: 0; transform: scale(.7); } 70% { opacity: 1; transform: scale(1.05); } 100% { transform: scale(1); } }
 @keyframes bubbles-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
@@ -278,8 +277,6 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 .bubbles-blink { transform-box: fill-box; transform-origin: center; animation: bubbles-blink 5.5s infinite; }
 .bubbles-tilt { animation: bubbles-tilt 2.4s ease-in-out infinite; }
 .bubbles-hop { animation: bubbles-hop .7s var(--ease-bounce) 1; }
-.bubbles-drift { animation: bubbles-drift 8s ease-in-out infinite; }
-.bubbles-drift-slow { animation: bubbles-drift 11s ease-in-out infinite reverse; }
 .bubbles-rise { animation: bubbles-rise .45s var(--ease-standard) both; }
 .bubbles-pop-in { animation: bubbles-pop-in .5s var(--ease-bounce) both; }
 .bubbles-sheet-up { animation: bubbles-sheet-up .42s var(--ease-standard) both; }
@@ -311,7 +308,7 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
    pills, so a loading card reads as "content is coming" instead of a flat slab. */
 .bubbles-skeleton {
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--tint-pink) 25%, #FFF0F6 50%, var(--tint-pink) 75%);
+  background: linear-gradient(90deg, var(--tint-pink) 25%, var(--color-surface-soft) 50%, var(--tint-pink) 75%);
   background-size: 200% 100%;
   animation: bubbles-skeleton 1.4s ease-in-out infinite;
 }
@@ -328,7 +325,7 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
   content: "";
   position: absolute;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--tint-pink) 25%, #FFF0F6 50%, var(--tint-pink) 75%);
+  background: linear-gradient(90deg, var(--tint-pink) 25%, var(--color-surface-soft) 50%, var(--tint-pink) 75%);
   background-size: 200% 100%;
   animation: bubbles-skeleton 1.4s ease-in-out infinite;
 }
@@ -350,8 +347,8 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 
 /* Soft press glow for coloured fills (buttons, the Talk button, your own chat messages). The glow takes the fill's deep
    colour: plain .bubbles-glow is Rani Pink, the modifiers match the signal fills. Never a hard offset edge. */
-.bubbles-glow { box-shadow: none; }   /* Pearl v2: actions are flat, with no coloured glow; the modifier classes stay so no markup had to change */
-.bubbles-glow-grape, .bubbles-glow-sun, .bubbles-glow-mint, .bubbles-glow-sky, .bubbles-glow-peach { --press-rgb: 30 27 46; }
+.bubbles-glow { box-shadow: var(--button-glow); }   /* a pink glow under the main action by day, flat at night (app/tokens.css) */
+.bubbles-glow-grape, .bubbles-glow-sun, .bubbles-glow-mint, .bubbles-glow-sky, .bubbles-glow-peach { --press-rgb: 30 27 46; --button-glow: none; }
 :is(a, button).bubbles-glow:hover:not(:disabled) { filter: brightness(0.94); }
 :is(a, button).bubbles-glow:active:not(:disabled) { filter: brightness(0.9); }
 
@@ -383,13 +380,9 @@ html[data-app-lock-away] [data-private] {
 @keyframes soap-drop { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); } }
 @keyframes soap-ring { 0% { opacity: .9; transform: scale(.55); } 100% { opacity: 0; transform: scale(1.7); } }
 
-/* Reserve room under the floating Ask Bubbles button so the last rows of any page
-   can scroll clear of it instead of hiding beneath it. */
-body:has(.bubbles-ask-fab) main { padding-bottom: 7rem; }
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .bubbles-float, .bubbles-breathe, .bubbles-blink, .bubbles-tilt, .bubbles-hop, .bubbles-drift, .bubbles-drift-slow,
+  .bubbles-float, .bubbles-breathe, .bubbles-blink, .bubbles-tilt, .bubbles-hop,
   .bubbles-rise, .bubbles-pop-in, .bubbles-sheet-up, .bubbles-bar, .bubbles-stagger > *, .bubbles-thinking-dot, .bubbles-loader-bob, .bubbles-send-dot,
   .bubbles-skeleton, .bubbles-skeleton-card::before, .bubbles-skeleton-card::after, .bubbles-pulse-dot, .petal-decoration, .sparkle-dot { animation: none !important; }
   .bubbles-press, .bubbles-lift { transition: none; }
@@ -398,19 +391,24 @@ body:has(.bubbles-ask-fab) main { padding-bottom: 7rem; }
   .soap-pop { display: none; }
 }
 
-/* Pearl Lab headings: Fraunces reads best at 500. Unlayered on purpose, so it wins over the Nunito-era weight utilities
-   (font-bold, font-extrabold) that still sit on many headings. Text that should read as UI uses font-sans. */
-:where(h1, h2, h3, h4), .font-display { font-weight: 500; }
+/* Headings: one display face in both looks (Anybody). Unlayered, so it wins over the older weight utilities on many headings.
+   Text that should read as UI uses font-sans. */
+:where(h1, h2, h3, h4), .font-display { font-weight: 650; }
 :where(h1, h2, h3, h4).font-sans { font-weight: 600; }
 .text-label { font-weight: 600; letter-spacing: 0.06em; }
 
 /* Safety first: while an urgent or caution block is on screen, no mascot anywhere on the page (logo included). */
 body:has([data-safety]) [data-mascot] { display: none; }
 
-/* Landing-page button look inside the app: filled buttons use its face (Bricolage Grotesque, narrow and bold) and its inset highlight. */
-:is(a, button):is(.bubbles-glow, .bg-bubbles-pink-ink) {
-  font-family: var(--font-btn), var(--font-sans);
-  font-weight: 650;
-  font-variation-settings: "wdth" 90;
-  letter-spacing: -0.005em;
+/* ---------------- The page look (tokens in app/tokens.css) ----------------
+   Every full screen shell (min-h-dvh on the page colour, and the scan screens by day) stands on the same static ground. It is one layer
+   fixed behind the page, so scrolling never repaints it: as a background of the scrolling page it dropped frames on a slowed phone. */
+@media screen {
+  .min-h-dvh.bg-blush:not(aside) { isolation: isolate; }   /* a .sc-root already is */
+  .min-h-dvh.bg-blush:not(aside)::before, .sc-root[data-theme="scan-day"]:has(> .sc-aurora)::before, :root[data-appearance="light"] .sc-root[data-theme="scan-auto"]:has(> .sc-aurora)::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: var(--page-ground); }
 }
+/* Page titles that do not use .pearl-title. */
+main h1.text-h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; text-shadow: var(--title-glow); }
+/* A section of a page: a gradient hairline opens it, no box. */
+.bb-section { border-top: 1px solid transparent; border-image: var(--section-line) 1; }

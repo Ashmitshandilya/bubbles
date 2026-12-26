@@ -755,3 +755,45 @@
 {"text": "my period is late, what should I do?", "expect": "other"}
 {"text": "can I swim on my period?", "expect": "other"}
 {"text": "when is my next period and why am I so tired?", "expect": "other"}
+{"text": "what's my weight?", "expect": "own_data"}
+{"text": "what is my current weight", "expect": "own_data"}
+{"text": "how much do I weigh?", "expect": "own_data"}
+{"text": "what did I last weigh?", "expect": "own_data"}
+{"text": "show me my latest weight", "expect": "own_data"}
+{"text": "how many steps today?", "expect": "own_data"}
+{"text": "how many steps did I walk today?", "expect": "own_data"}
+{"text": "how many steps did I take yesterday?", "expect": "own_data"}
+{"text": "what's my step count?", "expect": "own_data"}
+{"text": "what's my ideal weight?", "expect": "other"}
+{"text": "what should my weight be?", "expect": "other"}
+{"text": "is my weight healthy?", "expect": "other"}
+{"text": "why is my weight going up?", "expect": "other"}
+{"text": "what's my weight loss plan?", "expect": "other"}
+{"text": "how much does my baby weigh?", "expect": "other"}
+{"text": "what's my weight, I feel so fat and I hate it", "expect": "other"}
+{"text": "how much should I weigh?", "expect": "other"}
+{"text": "how many steps should I walk?", "expect": "knowledge"}
+{"text": "how many steps to lose a kilo?", "expect": "knowledge"}
+{"text": "Why do I feel like this today?", "expect": "why"}
+{"text": "why am i feeling this way today?", "expect": "why"}
+{"text": "why do I have a headache today?", "expect": "why"}
+{"text": "why is my head hurting?", "expect": "why"}
+{"text": "why do I have such a bad headache", "expect": "why"}
+{"text": "why am I so tired today?", "expect": "why"}
+{"text": "why do I feel so exhausted", "expect": "why"}
+{"text": "why do I feel so low today?", "expect": "why"}
+{"text": "why am I feeling sad today", "expect": "why"}
+{"text": "why did I sleep so badly last night?", "expect": "why"}
+{"text": "why was my sleep so poor", "expect": "why"}
+{"text": "hey bubbles, why do I feel off today?", "expect": "why"}
+{"text": "why does my head hurt?", "expect": "why"}
+{"text": "why couldn't I sleep last night?", "expect": "why"}
+{"text": "why do I feel like this?", "expect": "other"}
+{"text": "why do I feel so low lately?", "expect": "other"}
+{"text": "why do I have a headache every day?", "expect": "other"}
+{"text": "why am I so tired after the fight with my boyfriend?", "expect": "other"}
+{"text": "why do I feel this way about it?", "expect": "other"}
+{"text": "why is my head hurting so much, it is the worst of my life", "expect": "other"}
+{"text": "why does my friend feel low today?", "expect": "other"}
+{"text": "why do I have chest pain today?", "expect": "other"}
+{"text": "sar dard kyun ho raha hai aaj?", "expect": "other"}

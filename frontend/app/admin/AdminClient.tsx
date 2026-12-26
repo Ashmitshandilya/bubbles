@@ -50,7 +50,7 @@ function Tabs({ tab, onTab }: { tab: TabId; onTab: (t: TabId, push?: boolean) =>
           <button key={t.id} ref={(el) => { refs.current[t.id] = el; }} type="button" role="tab" id={`tab-${t.id}`} aria-selected={active}
             aria-controls="admin-panel" tabIndex={active ? 0 : -1} onClick={() => onTab(t.id)}
             className={`bubbles-press inline-flex min-h-[44px] shrink-0 items-center rounded-full border px-4 text-body-sm font-extrabold transition-colors ${
-              active ? "border-bubbles-pink-ink bg-bubbles-pink-ink text-white" : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"}`}>
+              active ? "border-bubbles-pink-ink bg-tint-pink text-bubbles-pink-deep" : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"}`}>
             {t.label}
           </button>
         );
@@ -66,7 +66,7 @@ function RangePicker({ range, ranges, onRange }: { range: ViewRange; ranges: rea
       {ranges.map((r) => (
         <button key={r.id} type="button" aria-pressed={r.id === range} onClick={() => onRange(r.id)}
           className={`min-h-[44px] shrink-0 rounded-full border px-3 text-body-sm font-extrabold ${
-            r.id === range ? "border-bubbles-grape bg-tint-grape text-bubbles-grape-deep" : "border-line bg-surface text-ink-soft hover:border-line-strong"}`}>
+            r.id === range ? "border-bubbles-pink-ink bg-tint-pink text-bubbles-pink-deep" : "border-line bg-surface text-ink-soft hover:border-line-strong"}`}>
           {r.label}
         </button>
       ))}
@@ -151,7 +151,7 @@ export function AdminClient() {
   return (
     <AdminContext.Provider value={ctx}>
       <div className="min-h-dvh bg-blush text-ink">
-        <header className="sticky top-0 z-20 border-b border-soft bg-blush/90 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-soft bg-blush">
           <div className="mx-auto flex max-w-content items-center gap-3 px-4 py-3 sm:px-8">
             <BubblesMascot size={36} mood="calm" animated={false} />
             <p className="m-0 whitespace-nowrap font-display text-h4 sm:text-h3">Bubbles admin</p>

@@ -1,10 +1,9 @@
 package `in`.heybubbles.app.data
 
-import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
-import `in`.heybubbles.app.ui.theme.Bubbles
+import `in`.heybubbles.app.ui.theme.Hue
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -34,8 +33,7 @@ class TrackerSpec(
     val slug: String,
     val title: String,
     val ask: String,
-    val tint: Color,
-    val ink: Color,
+    val hue: Hue,
     val fields: List<Field>,
     /** One short line for a history row, e.g. "7.5 h · quality 4/10". */
     val line: (Entry) -> String,
@@ -54,7 +52,7 @@ object Trackers {
 
     val all: List<TrackerSpec> = listOf(
         TrackerSpec(
-            "sleep", "Sleep", "How did you sleep?", Bubbles.TintGrape, Bubbles.GrapeDeep,
+            "sleep", "Sleep", "How did you sleep?", Hue.Violet,
             listOf(
                 Field("duration", "Hours slept", Kind.Number(0.0, 24.0, "h"), required = true),
                 Field("quality", "How rested (1–10)", Kind.Number(1.0, 10.0, whole = true)),
@@ -64,7 +62,7 @@ object Trackers {
             value = { it.number("duration") }, valueUnit = "h",
         ),
         TrackerSpec(
-            "mood", "Mood", "How are you feeling?", Bubbles.TintPink, Bubbles.PinkDeep,
+            "mood", "Mood", "How are you feeling?", Hue.Pink,
             listOf(
                 Field("mood", "Mood (1–10)", Kind.Number(1.0, 10.0, whole = true), required = true),
                 Field("stress", "Stress (0–10)", Kind.Number(0.0, 10.0, whole = true)),
@@ -75,7 +73,7 @@ object Trackers {
             value = { it.number("mood") }, valueUnit = "/10",
         ),
         TrackerSpec(
-            "hydration", "Water", "What did you drink?", Bubbles.TintSky, Bubbles.SkyDeep,
+            "hydration", "Water", "What did you drink?", Hue.Sky,
             listOf(
                 Field("volume", "Amount", Kind.Number(1.0, 10000.0, "ml", whole = true), required = true),
                 Field("type", "Drink", Kind.Choice(listOf("water", "tea", "coffee", "juice", "other"))),
@@ -84,7 +82,7 @@ object Trackers {
             value = { it.number("volume") }, valueUnit = "ml",
         ),
         TrackerSpec(
-            "nutrition", "Food", "What did you eat?", Bubbles.TintPeach, Bubbles.PeachDeep,
+            "nutrition", "Food", "What did you eat?", Hue.Peach,
             listOf(
                 Field("description", "What you ate", Kind.Text, required = true, hint = "2 rotis, dal and curd"),
                 Field("meal_type", "Meal", Kind.Choice(listOf("breakfast", "lunch", "dinner", "snack"))),
@@ -94,7 +92,7 @@ object Trackers {
             value = { it.number("calories") }, valueUnit = "kcal",
         ),
         TrackerSpec(
-            "activity", "Activity", "How did you move?", Bubbles.TintSun, Bubbles.SunDeep,
+            "activity", "Activity", "How did you move?", Hue.Amber,
             listOf(
                 Field("type", "What you did", Kind.Text, required = true, hint = "Walk, yoga, run"),
                 Field("duration", "Minutes", Kind.Number(1.0, 1440.0, "min", whole = true), required = true),
@@ -104,7 +102,7 @@ object Trackers {
             value = { it.number("duration") }, valueUnit = "min",
         ),
         TrackerSpec(
-            "weight", "Weight", "What does the scale say?", Bubbles.TintMint, Bubbles.MintDeep,
+            "weight", "Weight", "What does the scale say?", Hue.Mint,
             listOf(Field("weight", "Weight", Kind.Number(22.7, 317.0, "kg"), required = true), Field("notes", "Notes", Kind.Text)),
             line = { e -> join(e.number("weight")?.let { "${fmt((it / LBS_PER_KG * 10).toLong() / 10.0)} kg" }, e.text("notes")) },
             // The server stores pounds; the app shows and asks in kilograms.
@@ -112,7 +110,7 @@ object Trackers {
             toServer = { k, v -> if (k == "weight") v * LBS_PER_KG else v },
         ),
         TrackerSpec(
-            "symptoms", "Symptoms", "Anything bothering you?", Bubbles.TintUrgent, Bubbles.Urgent,
+            "symptoms", "Symptoms", "Anything bothering you?", Hue.Alert,
             listOf(
                 Field("symptom", "What's going on", Kind.Text, required = true, hint = "Headache, cramps, nausea"),
                 Field("severity", "How bad (1–10)", Kind.Number(1.0, 10.0, whole = true)),
@@ -122,7 +120,7 @@ object Trackers {
             value = { it.number("severity") }, valueUnit = "/10",
         ),
         TrackerSpec(
-            "vitals", "Vitals", "Any readings?", Bubbles.TintSky, Bubbles.SkyDeep,
+            "vitals", "Vitals", "Any readings?", Hue.Sky,
             listOf(
                 Field("heart_rate", "Heart rate", Kind.Number(20.0, 300.0, "bpm", whole = true)),
                 Field("blood_pressure", "Blood pressure", Kind.Text, hint = "120/80"),
@@ -136,7 +134,7 @@ object Trackers {
     /** Medical records: the same entries and forms as trackers, but a list rather than a trend (no chart). */
     val records: List<TrackerSpec> = listOf(
         TrackerSpec(
-            "medications", "Medicines", "Add a medicine", Bubbles.TintMint, Bubbles.MintDeep,
+            "medications", "Medicines", "Add a medicine", Hue.Mint,
             listOf(
                 Field("name", "Name", Kind.Text, required = true),
                 Field("dosage", "Dose", Kind.Text, hint = "500 mg, twice a day"),
@@ -146,7 +144,7 @@ object Trackers {
             line = { e -> join(e.text("name"), e.text("dosage"), e.text("reason")) },
         ),
         TrackerSpec(
-            "conditions", "Conditions", "Add a condition", Bubbles.TintSky, Bubbles.SkyDeep,
+            "conditions", "Conditions", "Add a condition", Hue.Sky,
             listOf(
                 Field("condition_name", "Condition", Kind.Text, required = true),
                 Field("status", "Status", Kind.Choice(listOf("active", "managed", "past"))),
@@ -155,7 +153,7 @@ object Trackers {
             line = { e -> join(e.text("condition_name"), e.text("status")) },
         ),
         TrackerSpec(
-            "allergies", "Allergies", "Add an allergy", Bubbles.TintPeach, Bubbles.PeachDeep,
+            "allergies", "Allergies", "Add an allergy", Hue.Peach,
             listOf(
                 Field("allergen", "Allergic to", Kind.Text, required = true),
                 Field("reaction_type", "Reaction", Kind.Text, hint = "Rash, swelling"),
@@ -165,7 +163,7 @@ object Trackers {
             line = { e -> join(e.text("allergen"), e.text("reaction_type"), e.text("severity")) },
         ),
         TrackerSpec(
-            "labs", "Lab results", "Add a lab result", Bubbles.TintGrape, Bubbles.GrapeDeep,
+            "labs", "Lab results", "Add a lab result", Hue.Violet,
             listOf(
                 Field("test_name", "Test", Kind.Text, required = true),
                 Field("value", "Result", Kind.Text),
@@ -176,7 +174,7 @@ object Trackers {
             line = { e -> join(e.text("test_name"), join(e.text("value"), e.text("unit")).ifBlank { null }, e.text("reference_range")?.let { "range $it" }) },
         ),
         TrackerSpec(
-            "reports", "Reports", "Add a report", Bubbles.TintSun, Bubbles.SunDeep,
+            "reports", "Reports", "Add a report", Hue.Amber,
             listOf(
                 Field("title", "Title", Kind.Text, required = true),
                 Field("report_type", "Type", Kind.Text, hint = "Ultrasound, blood test"),
@@ -186,7 +184,7 @@ object Trackers {
             line = { e -> join(e.text("title"), e.text("report_type")) },
         ),
         TrackerSpec(
-            "visits", "Visits", "Log a visit", Bubbles.TintPink, Bubbles.PinkDeep,
+            "visits", "Visits", "Log a visit", Hue.Pink,
             listOf(
                 Field("doctor_name", "Doctor", Kind.Text),
                 Field("specialty", "Speciality", Kind.Text),

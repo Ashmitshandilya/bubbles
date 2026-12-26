@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Header, Sidebar, MobileNav, ApiAlert, SectionTabs } from "../Navigation";
+import { Header, MobileNav, ApiAlert, SectionTabs } from "../Navigation";
 import { useAuth, useApi } from "../Providers";
 import { classifyFailure, failureFromError } from "../../app/lib/connection";
 import { responseFailure } from "../../lib/api";
@@ -17,7 +17,6 @@ import { discardResponse } from "../../app/lib/discard-response";
 export function HubPage({ title, children }: { title: string; children: ReactNode }) {
   const router = useRouter();
   const { loading, session } = useAuth();
-  const { apiStatus, connectionError, checkApiHealth } = useApi();
 
   useEffect(() => {
     if (!loading && !session) router.replace("/login");
@@ -32,20 +31,38 @@ export function HubPage({ title, children }: { title: string; children: ReactNod
   }
 
   return (
-    <div className="flex min-h-dvh bg-blush text-ink">
+    <AppShell title={title}>
+      <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-4 sm:px-8 sm:pt-7">
+        {/* space under the tabs; the wrapper disappears when a section has no tabs */}
+        <div className="mb-5 empty:hidden"><SectionTabs /></div>
+        {children}
+      </main>
+    </AppShell>
+  );
+}
+
+/** The frame every signed-in screen stands in: the top bar, notices, the page and the phone dock. */
+export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+  const { apiStatus, connectionError, checkApiHealth } = useApi();
+  return (
+    <div className="flex min-h-dvh flex-col bg-blush text-ink">
       <a href="#main" className="pearl-skip">Skip to content</a>
-      <Sidebar apiStatus={apiStatus} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header apiStatus={apiStatus} currentPage={title} />
-        <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
-        <main id="main" className="mx-auto w-full max-w-content flex-1 px-4 pb-12 pt-4 sm:px-8 sm:pt-7">
-          {/* space under the tabs; the wrapper disappears when a section has no tabs */}
-          <div className="mb-5 empty:hidden"><SectionTabs /></div>
-          {children}
-        </main>
-        <MobileNav />
-      </div>
+      <Header apiStatus={apiStatus} currentPage={title} />
+      <ApiAlert connectionError={connectionError} onRetry={checkApiHealth} />
+      {children}
+      <MobileNav />
     </div>
+  );
+}
+
+/** The top of a page, as on the Quit page: a small label with the accent dot, the large title, then whatever one line belongs to it. */
+export function PageHead({ eyebrow, title, id, children }: { eyebrow: string; title: string; id?: string; children?: ReactNode }) {
+  return (
+    <header className="bubbles-rise">
+      <p className="pearl-eyebrow">{eyebrow}</p>
+      <h1 id={id} className="pearl-title break-words">{title}</h1>
+      {children}
+    </header>
   );
 }
 
@@ -156,12 +173,13 @@ export function toneFor(signal: string): Tone {
 
 /* ── Small UI ───────────────────────────────────────────── */
 
-// Pearl surface: hairline edge on raised paper, no shadow. A box is for something truly separate; new screens use components/pearl instead.
-export const CARD = "rounded-[20px] border border-[color:var(--hairline)] bg-[color:var(--paper-raised)]";
-// An unboxed group: a hairline above and room around it. Use for sections of a page; keep CARD for forms and truly separate things.
-export const SECTION = "border-t border-[color:var(--hairline)] py-6";
+// The landing page's card (.lp-card): a soft raised surface. For forms and truly separate things.
+export const CARD = "rounded-[26px] border border-line bg-surface shadow-md";
+// An unboxed group: a gradient hairline above and room around it (.bb-section, globals.css). Use for sections of a page; keep CARD for forms
+// and truly separate things.
+export const SECTION = "bb-section py-6";
 export const BTN_PRIMARY =
-  "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-6 text-[0.9375rem] font-semibold text-white bubbles-glow disabled:opacity-40";
+  "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-bubbles-pink-ink px-6 text-[0.9375rem] font-semibold text-on-brand bubbles-glow disabled:opacity-40";
 export const BTN_SECONDARY =
   "bubbles-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-6 text-[0.9375rem] font-semibold text-ink hover:border-bubbles-grape disabled:opacity-40";
 export const PILL = "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.8125rem] font-extrabold";

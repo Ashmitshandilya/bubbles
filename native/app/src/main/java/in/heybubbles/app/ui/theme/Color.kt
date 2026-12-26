@@ -1,27 +1,62 @@
 package `in`.heybubbles.app.ui.theme
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-/** Brand tokens, copied from DESIGN.md so the app and the website stay one brand. */
-object Bubbles {
-    val Pink = Color(0xFFFF5FA2); val PinkInk = Color(0xFFD6246F); val PinkDeep = Color(0xFFA8155A)
-    val Grape = Color(0xFF6A45F5); val GrapeDeep = Color(0xFF4A2BC7)
-    val Sun = Color(0xFFFFC83D); val SunDeep = Color(0xFF7A5300)
-    val Mint = Color(0xFF22C39A); val MintDeep = Color(0xFF0D6B52)
-    val Sky = Color(0xFF1F7FD6); val SkyDeep = Color(0xFF11589A)
-    val Peach = Color(0xFFFF9F6B); val PeachDeep = Color(0xFF9A3A12)
-    val Urgent = Color(0xFFC42B3B)
+/**
+ * One look, two times of day, taken from the website's Quit page (frontend/app/tokens.css): a dark teal night with a cyan accent,
+ * and the same layout in soft, glowy pink for day. Every screen follows the one choice.
+ */
+@Immutable
+data class Look(
+    val dark: Boolean,
+    val bg: Color, val surface: Color, val raised: Color, val line: Color, val lineStrong: Color,
+    val ink: Color, val muted: Color,
+    val accent: Color, val onAccent: Color,
+    /** The colour of a page title, and of its glow at night. */
+    val title: Color,
+    val blue: Color, val pinkGlow: Color,
+    /** Amber for "take care", red for urgent words. [urgentFill] is the red that white text sits on. */
+    val watch: Color, val urgent: Color, val urgentFill: Color,
+    val gap: Color,
+    private val violet: Color, private val pink: Color, private val sky: Color,
+    private val peach: Color, private val mint: Color,
+) {
+    fun of(hue: Hue): Color = when (hue) {
+        Hue.Violet -> violet
+        Hue.Pink -> pink
+        Hue.Sky -> sky
+        Hue.Peach -> peach
+        Hue.Amber -> watch
+        Hue.Mint -> mint
+        Hue.Alert -> urgent
+    }
 
-    val TintPink = Color(0xFFFFE3EF); val TintGrape = Color(0xFFEEE8FF); val TintSun = Color(0xFFFFF1C2)
-    val TintMint = Color(0xFFDDF7EE); val TintSky = Color(0xFFE0F1FF); val TintPeach = Color(0xFFFFE9DF)
-    val TintUrgent = Color(0xFFFDE2E4)
-
-    val Ink = Color(0xFF2B1A3F); val InkSoft = Color(0xFF5E4E73); val InkFaint = Color(0xFF7A6B8C)
-    val Blush = Color(0xFFFFF6FA); val White = Color(0xFFFFFFFF); val SurfaceSoft = Color(0xFFFFFBFD)
-    val Line = Color(0xFFF6DCE9); val LineStrong = Color(0xFFEBC3D7)
-
-    // Dark: a deep plum ground so pink and grape still glow, never pure black.
-    val NightGround = Color(0xFF1B1226); val NightSurface = Color(0xFF261A34); val NightRaised = Color(0xFF30223F)
-    val NightLine = Color(0xFF3F2F52); val NightInk = Color(0xFFF7ECF6); val NightInkSoft = Color(0xFFC9B8D6)
-    val NightPink = Color(0xFFFF8CC2)
+    /** A colour as a faint wash, for selected chips, icon grounds and urgent boxes. */
+    fun wash(color: Color): Color = color.copy(alpha = if (dark) 0.16f else 0.11f)
 }
+
+/** The colour families that tell trackers and areas apart, named so data does not depend on the time of day. */
+enum class Hue { Violet, Pink, Sky, Peach, Amber, Mint, Alert }
+
+val NightLook = Look(
+    dark = true,
+    bg = Color(0xFF050A12), surface = Color(0xFF0A1422), raised = Color(0xFF101D30), line = Color(0x248CDCFF), lineStrong = Color(0x528CDCFF),
+    ink = Color(0xFFE6F3FF), muted = Color(0xFFA5B8CC),
+    accent = Color(0xFF5CF3FF), onAccent = Color(0xFF021219), title = Color(0xFFE4FDFF),
+    blue = Color(0xFF3D8BFF), pinkGlow = Color(0xFFFF8AD0),
+    watch = Color(0xFFFFC24B), urgent = Color(0xFFFF8A95), urgentFill = Color(0xFFB4202F),
+    gap = Color(0xFF6B7C90),
+    violet = Color(0xFFA39AFF), pink = Color(0xFFFF8AD0), sky = Color(0xFF6EC1FF), peach = Color(0xFFFFB48F), mint = Color(0xFF86F0BE),
+)
+
+val DayLook = Look(
+    dark = false,
+    bg = Color(0xFFFFF5F9), surface = Color(0xFFFFFFFF), raised = Color(0xFFFFF0F6), line = Color(0x24D6246F), lineStrong = Color(0x52D6246F),
+    ink = Color(0xFF2B1A3F), muted = Color(0xFF5E4E73),
+    accent = Color(0xFFBE1D62), onAccent = Color(0xFFFFFFFF), title = Color(0xFFA8155A),
+    blue = Color(0xFF6A45F5), pinkGlow = Color(0xFFD6418A),
+    watch = Color(0xFF7A5300), urgent = Color(0xFFB81F30), urgentFill = Color(0xFFB81F30),
+    gap = Color(0xFF7A6B8C),
+    violet = Color(0xFF5B3FD0), pink = Color(0xFFA8155A), sky = Color(0xFF11589A), peach = Color(0xFFA8481A), mint = Color(0xFF0D6B52),
+)

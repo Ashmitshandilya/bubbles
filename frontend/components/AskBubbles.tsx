@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuth, useApi, useExperience } from "./Providers";
 import { BubblesMascot } from "./BubblesMascot";
 import { askHref } from "../app/lib/ask-handoff";
@@ -30,7 +30,6 @@ const chip =
  */
 export function AskBubbles() {
   const router = useRouter();
-  const pathname = usePathname();
   const { session } = useAuth();
   const { fetchBubbles } = useApi();
   const [isOpen, setIsOpen] = useState(false);
@@ -41,7 +40,6 @@ export function AskBubbles() {
   const [active, setActive] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const listId = useId();
 
@@ -123,7 +121,7 @@ export function AskBubbles() {
       else openPalette();
     }
     document.addEventListener("keydown", onKeyDown);
-    // On phones the trigger is the header's search button (Navigation.tsx), which sends this event.
+    // The button is the header's search button (Navigation.tsx), which sends this event.
     window.addEventListener("bubbles:ask", openPalette);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
@@ -200,32 +198,12 @@ export function AskBubbles() {
 
   return (
     <>
-      {/* Large screens only: on phones a floating button sat over content and next to the tab bar's Talk button, so the
-          header's search button opens the palette there instead. Today and the body map have their own Ask Bubbles buttons. */}
-      {pathname !== "/dashboard" && pathname !== "/body" && (
-        <button
-          ref={triggerRef}
-          type="button"
-          onClick={openPalette}
-          aria-label="Ask Bubbles"
-          aria-haspopup="dialog"
-          aria-keyshortcuts="Control+K Meta+K"
-          aria-expanded={isOpen}
-          className="bubbles-ask-fab bubbles-press fixed bottom-6 right-6 z-sticky hidden h-16 items-center gap-2 rounded-full bg-ink p-2 pr-5 text-white shadow-[0_10px_30px_rgba(30,27,46,0.22)] lg:flex"
-        >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 15a3 3 0 0 1-3 3H8l-4 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z" /></svg>
-          </span>
-          <span className="hidden text-[0.9375rem] font-semibold lg:inline">Ask Bubbles</span>
-        </button>
-      )}
-
       <dialog
         ref={dialogRef}
         aria-labelledby="ask-bubbles-title"
         onClose={() => {
           setIsOpen(false);
-          (openerRef.current?.isConnected ? openerRef.current : triggerRef.current)?.focus();
+          if (openerRef.current?.isConnected) openerRef.current.focus();
         }}
         onClick={(e) => {
           if (e.target === e.currentTarget) setIsOpen(false);
@@ -287,7 +265,7 @@ export function AskBubbles() {
                   type="button"
                   onClick={() => ask(query)}
                   disabled={!query.trim()}
-                  className="bubbles-press min-h-[44px] shrink-0 rounded-full bg-bubbles-grape px-5 text-body-sm font-extrabold text-white bubbles-glow bubbles-glow-grape disabled:cursor-not-allowed disabled:opacity-50"
+                  className="bubbles-press min-h-[44px] shrink-0 rounded-full bg-bubbles-grape px-5 text-body-sm font-extrabold text-on-brand bubbles-glow bubbles-glow-grape disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Ask
                 </button>

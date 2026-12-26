@@ -6,7 +6,7 @@ enough validated information for a matching domain table.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from event_filters import clean_data, provenance
@@ -45,14 +45,21 @@ def _date(data: dict[str, Any]) -> str | None:
 def _occurred_at(data: dict[str, Any]) -> str:
     date = _text(data, "date")
     time = _text(data, "time")
-    if date and not time:
-        # A bare "today" has no time of day. Stamping it at midnight would sort it below an entry logged earlier the same day, so the
-        # older figure would stay "latest"; today (or later, for a person ahead of UTC) means now.
+    if date and not time and len(date) <= 10:
+        # A day with no time of day. Today means now: stamped at midnight it would sort below an entry logged earlier the same day, and the
+        # older figure would stay "latest". A past day is midnight UTC, except west of UTC, where that is still the evening before: noon there.
+        from calc_core import local_today   # imported here: calc_core reads the trackers, which import this module
+        from wellness_common import request_tz
         try:
-            if datetime.fromisoformat(date.replace("Z", "+00:00")).date() >= datetime.now(timezone.utc).date() and len(date) <= 10:
-                return datetime.now(timezone.utc).isoformat()
+            day = datetime.fromisoformat(date).date()
         except ValueError:
-            pass
+            day = None
+        if day:
+            if day >= local_today():
+                return datetime.now(timezone.utc).isoformat()
+            offset = request_tz() or 0
+            if offset < 0:
+                return (datetime(day.year, day.month, day.day, 12, tzinfo=timezone.utc) - timedelta(minutes=offset)).isoformat()
     if date:
         candidate = f"{date}T{time}" if time else f"{date}T00:00:00+00:00"
         try:
@@ -174,6 +181,8 @@ def _plan(*, user_id: str, event_id: str, event_type: str, extracted_data: dict[
         pass  # a denial / hedge / other-person statement is a ledger entry only, never a domain row
     elif event_type == "menstrual_symptom" and data.get("is_start") is True and _text(data, "start_date"):   # a period start belongs to the Cycle page, not the symptom log
         table = "menstrual_cycles"; row = {"user_id": user_id, "start_date": _text(data, "start_date")[:10], "symptoms": {"phase": "period"}, "flow_notes": _text(data, "flow"), "source": "bubbles_confirmed_extraction", "user_confirmed": True}
+    elif event_type == "menstrual_symptom" and data.get("is_end") is True:
+        pass   # a period end is written on the Cycle page's own record (health_event_confirm), never as a symptom
     elif event_type in {"symptom", "menstrual_symptom"}:
         name = _text(data, "symptom", "name", "category")
         if name:

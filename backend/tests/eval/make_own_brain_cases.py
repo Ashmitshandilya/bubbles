@@ -255,6 +255,26 @@ add("other",
     "when is my next period, I have bad pain", "is it normal that my period is late?", "when will my sister get her period?",
     "my period is late, what should I do?", "can I swim on my period?", "when is my next period and why am I so tired?")
 
+# ---- one logged figure: the latest weight or a day's steps, asked as a whole question ----
+add("own_data",
+    "what's my weight?", "what is my current weight", "how much do I weigh?", "what did I last weigh?", "show me my latest weight",
+    "how many steps today?", "how many steps did I walk today?", "how many steps did I take yesterday?", "what's my step count?")
+add("other",
+    "what's my ideal weight?", "what should my weight be?", "is my weight healthy?", "why is my weight going up?", "what's my weight loss plan?",
+    "how much does my baby weigh?", "what's my weight, I feel so fat and I hate it", "how much should I weigh?")
+add("knowledge", "how many steps should I walk?", "how many steps to lose a kilo?")   # already answered by reviewed cards
+
+# ---- "Why do I feel like this today?": only the question itself, never one with more in it ----
+add("why",
+    "Why do I feel like this today?", "why am i feeling this way today?", "why do I have a headache today?", "why is my head hurting?",
+    "why do I have such a bad headache", "why am I so tired today?", "why do I feel so exhausted", "why do I feel so low today?",
+    "why am I feeling sad today", "why did I sleep so badly last night?", "why was my sleep so poor", "hey bubbles, why do I feel off today?",
+    "why does my head hurt?", "why couldn't I sleep last night?")
+add("other",
+    "why do I feel like this?", "why do I feel so low lately?", "why do I have a headache every day?", "why am I so tired after the fight with my boyfriend?",
+    "why do I feel this way about it?", "why is my head hurting so much, it is the worst of my life", "why does my friend feel low today?",
+    "why do I have chest pain today?", "sar dard kyun ho raha hai aaj?")
+
 out = Path(__file__).with_name("own_brain_cases.jsonl")
 out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf8")
 print(Counter(r["expect"] for r in rows), len(rows))

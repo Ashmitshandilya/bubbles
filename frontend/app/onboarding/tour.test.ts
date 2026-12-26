@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { TOUR_STEPS, outcomeBody, placeCard, reduceTour, shouldStart, tourView, usableSteps } from "./tour";
 
 describe("the tour stops", () => {
@@ -10,6 +12,11 @@ describe("the tour stops", () => {
       expect(step.body.length).toBeLessThan(110);
     }
     expect(TOUR_STEPS.map((s) => s.id)).toEqual(["ask", "log", "week", "body", "me"]);
+  });
+
+  it("points at things Today still has (a missing first target holds the tour back for seconds, then it opens mid-scroll)", () => {
+    const today = ["DashboardClient.tsx", "TodaySections.tsx"].map((f) => readFileSync(join(__dirname, "../dashboard/dashboard", f), "utf8")).join("\n");
+    for (const mark of ['id="today-log"', 'label="Last 7 days"', 'id="today-quick-log"', 'href="/body"']) expect(today).toContain(mark);
   });
 
   it("drops a stop whose target is not on the page (no body map card for a profile without one)", () => {
@@ -68,6 +75,10 @@ describe("placing the card", () => {
   it("goes above a target near the bottom, and pins to the bottom when neither fits", () => {
     expect(placeCard({ top: 800, left: 20, width: 100, height: 60 }, phone, card).top).toBe(800 - 14 - 190);
     expect(placeCard({ top: 60, left: 20, width: 100, height: 760 }, phone, card)).toEqual({ top: 900 - 190 - 16, left: 16 });
+  });
+
+  it("stays on screen while the page is still scrolling to a target below it", () => {
+    expect(placeCard({ top: 2000, left: 20, width: 100, height: 60 }, phone, card).top).toBe(900 - 190 - 16);
   });
 
   it("shrinks to a narrow screen", () => {

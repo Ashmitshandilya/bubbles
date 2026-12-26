@@ -85,7 +85,6 @@ function Content({ initial }: { initial: BodyClock }) {
         options={WEEKDAY_OPTIONS.map((d) => ({ value: d.value, label: d.label }))}
         selected={clock.off_weekdays}
         onToggle={(d) => void toggle(d)}
-        signal="grape"
         hint="Days you wake without an alarm or work. Your body clock is read from sleep on these days."
       />
       <LiveRegion message={said} />

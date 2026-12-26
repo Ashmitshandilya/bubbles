@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, HubPage, PILL, Skeleton } from "../../components/hub/HubKit";
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, HubPage, PILL, Skeleton, PageHead } from "../../components/hub/HubKit";
 import { KIND_LABEL } from "../../components/wellness/NotificationBell";
 import { BTN_TEXT, EmptyNote, ErrorNotice, LiveRegion, QueryView } from "../../components/wellness/ui";
 import { useWellnessQuery, useWellnessSend } from "../../components/wellness/useWellness";
@@ -45,10 +45,9 @@ function Notifications() {
   return (
     <div className="space-y-6">
       <header className="bubbles-rise flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-h1 text-ink">Notifications</h1>
-          <p className="mt-1 text-body font-semibold text-muted">Gentle reminders you&apos;ve turned on. They never include health details.</p>
-        </div>
+        <PageHead eyebrow="Reminders" title="Notifications">
+          <p className="pearl-lede">Gentle reminders you&apos;ve turned on. They never include health details.</p>
+        </PageHead>
         <Link href="/settings#notifications" className={`${BTN_SECONDARY} no-underline`}>
           Reminder settings
         </Link>

@@ -2,7 +2,8 @@
 
 Pure: ``detect`` reads a message, ``answer`` turns the person's daily series into a friendly, honest reply. "How did I sleep this week?", "am I
 drinking enough water?", "what was my best mood day?" never need a model: the numbers are in the person's own logs. A missing log is said out loud, never
-guessed and never read as fine. Only sleep, mood, water, movement and the cycle are answered here; weight and food have their own safeguards in Fitness, and "why"
+guessed and never read as fine. Sleep, mood, water, movement and the cycle are answered here, and a plain "what's my weight" or "how many steps today" with the
+logged figure only (no trend or judgement; no weight number at all where eating is a worry, see fitness_api.eating_concern). Food stays in Fitness, and "why"
 or "how can I" questions are for the model (which is then handed a sheet of these same numbers, see brain_facts.py).
 """
 from __future__ import annotations
@@ -55,6 +56,7 @@ GLASS_ML = 250
 SLEEP_NEED = (7.0, 9.0)       # the usual adult range; individual needs differ
 ACTIVITY_WEEK_MINUTES = 150   # the usual adult guide for a week of moderate movement
 MIN_DAYS_FOR_TREND = 3
+USUAL_FLOOR = {"sleep": 0.5, "mood": 0.75, "water": 250.0, "activity": 10.0}   # the smallest difference from your usual worth naming
 
 
 def _norm(text: str) -> str:
@@ -152,6 +154,49 @@ def answer_cycle(kind: str, overview: dict[str, Any]) -> str:
     return text
 
 
+# ---- one logged figure: the latest weight, or a day's steps; whole-message questions only ------------------------------------
+_LOG_ASKS: tuple[tuple[str, str], ...] = (
+    ("weight", r"what(?:'s|’s| is| was) my (?:(?:current|latest|last|last logged) )?weight(?: (?:now|right now|today|again))?|"
+               r"how much (?:do|did) i weigh(?: (?:now|right now|today|last time))?|what did i (?:last )?weigh(?: last time)?|"
+               r"(?:show|tell) me my (?:(?:current|latest|last) )?weight"),
+    ("steps", r"how many steps(?: (?:did i (?:walk|take|do|get)|have i (?:walked|taken|done|got)|do i have|have i had))?(?: (?:today|yesterday))?(?: so far)?|"
+              r"(?:what(?:'s|’s| is)|show me|tell me) my step ?count(?: (?:today|yesterday|so far))?"),
+)
+
+
+def detect_log(text: str) -> dict[str, Any] | None:
+    """A plain question for one logged figure, and nothing else in the message."""
+    t = re.sub(r"^(?:(?:hey|hi|hello|ok|okay|so|and|bubbles|please)\b[ ,]*)+", "", _norm(text)).strip(" ?.!")
+    for topic, pattern in _LOG_ASKS:
+        if re.fullmatch(pattern, t):
+            return {"topic": topic, "kind": "yesterday" if topic == "steps" and "yesterday" in t else "latest"}
+    return None
+
+
+def _figure(value: float) -> str:
+    return f"{value:,.1f}".removesuffix(".0")
+
+
+def answer_weight(latest: tuple[date, float] | None, today: date) -> str:
+    """``latest`` is (day, pounds) of the newest weight log. The number as logged, in both units, and the day: nothing about it."""
+    if not latest:
+        return "I don't have a weight logged in the last year, so I can't tell you. You can add one on the Weight page."
+    day, pounds = latest
+    when = "today" if day == today else "yesterday" if day == today - timedelta(days=1) else _date_words(day.isoformat()) + ("" if day.year == today.year else f" {day.year}")
+    return f"Your latest logged weight is {_figure(pounds / 2.2046226218)} kg ({_figure(pounds)} lb), from {when}."
+
+
+def answer_weight_without_numbers() -> str:
+    return "Your weight entries are on the Weight page whenever you want them. If weight or food has been feeling heavy lately, I'm happy to talk about that."
+
+
+def answer_steps(kind: str, steps_by_day: dict[date, float], today: date) -> str:
+    day, word = (today - timedelta(days=1), "yesterday") if kind == "yesterday" else (today, "today")
+    if day not in steps_by_day:
+        return f"I don't have any steps logged for {word}, so I can't say how many. You can add them on the Activity page."
+    return f"You've logged {steps_by_day[day]:,.0f} steps {word}." if word == "today" else f"You logged {steps_by_day[day]:,.0f} steps yesterday."
+
+
 # ---- numbers -----------------------------------------------------------------------------------------------------------------
 
 Series = dict[date, float | None]
@@ -238,9 +283,7 @@ def _gap(topic: str, label: str, days: int, hinglish: bool, hi: str, offset: int
 
 
 def _last(topic: str, data: Series, today: date, label: str, hinglish: bool, hi: str, seed: str) -> str:
-    recent = [(d, v) for d, v in data.items() if v is not None and today - timedelta(days=1 if topic == "sleep" else 0) <= d <= today]
-    if topic == "sleep":
-        recent = [(d, v) for d, v in data.items() if v is not None and d >= today - timedelta(days=1)]
+    recent = [(d, v) for d, v in data.items() if v is not None and d == today]   # a night is logged on the morning it ends
     if not recent:
         if hinglish:
             return f"Abhi tak {label} ka log nahi dikh raha. Batao kaisa raha, main likh leta hoon?"
@@ -248,16 +291,17 @@ def _last(topic: str, data: Series, today: date, label: str, hinglish: bool, hi:
         return _pick(seed, (f"I don't see {what} logged yet. Tell me how it went and I'll note it?",
                             f"Nothing logged for {what.replace('any ', '').replace('a ', '')} yet. Want to tell me now?"))
     d, v = max(recent)
-    usual = [x for dd, x in data.items() if x is not None and dd != d and today - timedelta(days=14) <= dd <= today]
+    import why_today   # here, not at the top: why_today words its numbers with this module
+    # "Usual" is the same as in "Why do I feel like this today?", so two answers in one talk never give two usuals.
+    usual = why_today.usual_of({dd: x for dd, x in data.items() if x is not None}, d, USUAL_FLOOR[topic])
     context = ""
-    if len(usual) >= 3:
-        diff = v - mean(usual)
-        close = 0.5 if topic == "mood" else 0.1 * mean(usual)
-        if abs(diff) >= close:
-            context = (" That is a bit " + ("above" if diff > 0 else "below") + f" your usual {fmt(topic, mean(usual))}.") if not hinglish else (
-                " Tumhare usual " + fmt(topic, mean(usual)) + " se " + ("zyada" if diff > 0 else "kam") + " hai.")
+    if usual:
+        mid, level = usual[0], why_today.level_of(v, usual)
+        if level == "usual":
+            context = f" About your usual {fmt(topic, mid)}." if not hinglish else f" Tumhare usual {fmt(topic, mid)} jaisa hi."
         else:
-            context = f" About your usual {fmt(topic, mean(usual))}." if not hinglish else f" Tumhare usual {fmt(topic, mean(usual))} jaisa hi."
+            context = (" That is " + ("above" if level == "high" else "below") + f" your usual {fmt(topic, mid)}.") if not hinglish else (
+                " Tumhare usual " + fmt(topic, mid) + " se " + ("zyada" if level == "high" else "kam") + " hai.")
     when = _day(d, today)
     if hinglish:
         return f"{'Kal raat' if topic == 'sleep' and when != 'today' else 'Aaj'} ka {label}: {fmt(topic, v)}.{context}"
