@@ -91,7 +91,8 @@ with sync_playwright() as pw:
                 page.wait_for_timeout(1500)
                 box = card.bounding_box()
                 seen = box["y"] >= 0 and box["y"] + box["height"] <= page.viewport_size["height"]
-                print(f"PROBE {look} tour step {step}: card {'on' if seen else 'OFF'} screen at {round(box['y'])}", flush=True)
+                lit = card.evaluate("(d) => { const r = d.previousElementSibling.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }")
+                print(f"PROBE {look} tour step {step}: card {'on' if seen else 'OFF'} screen at {round(box['y'])}, what it points at {'on' if lit else 'OFF'} screen", flush=True)
                 send(f"{look}-tour-{step}", page.screenshot(type="jpeg", quality=75, scale="css"))
                 page.locator("[aria-labelledby=tour-title] button").last.click()
                 if not card.count():
