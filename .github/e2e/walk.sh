@@ -21,7 +21,8 @@ one() {
   if ! timeout 20 adb shell true; then echo "EMULATOR LOST after $1" >> /tmp/results.txt; tail -5 /tmp/results.txt; return 1; fi
 }
 if [ "$PART" = new ]; then
-  tests="LabReaderDeviceTest LoginScreenTest WalkTest#t01_today WalkTest#t02_mind WalkTest#t03_calm WalkTest#t04_quit WalkTest#t05_family WalkTest#t06_wrapped"
+  # The two breathing screens go last: their endless animation is what takes a software-drawn emulator down.
+  tests="LabReaderDeviceTest LoginScreenTest WalkTest#t01_today WalkTest#t04_quit WalkTest#t05_family WalkTest#t06_wrapped WalkTest#t02_mind WalkTest#t03_calm"
 else
   tests="WalkTest#t07_talk WalkTest#t08_today_why WalkTest#t09_track WalkTest#t10_me_pages WalkTest#t11_people_and_cycle WalkTest#t12_care_and_lab_reader WalkTest#t13_body"
 fi
