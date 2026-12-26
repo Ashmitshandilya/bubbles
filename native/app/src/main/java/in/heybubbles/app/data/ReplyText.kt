@@ -15,6 +15,10 @@ object ReplyText {
     /** The pages a reply links to, as (label, path), so the app can offer them as buttons. */
     fun links(reply: String): List<Pair<String, String>> = LINK.findAll(reply).map { it.groupValues[1] to it.groupValues[2] }.toList()
 
+    /** A reply without the lines that are only a link the app offers as a button right under it, so the words aren't there twice. */
+    fun withoutButtonLines(reply: String, isButton: (String) -> Boolean): String =
+        reply.split("\n").filterNot { line -> LINK.matchEntire(line.trim())?.let { isButton(it.groupValues[2]) } == true }.joinToString("\n").trimEnd()
+
     fun spans(reply: String): List<Span> {
         val out = mutableListOf<Span>()
         reply.replace(LINK) { it.groupValues[1] }.split("\n").forEachIndexed { index, line ->

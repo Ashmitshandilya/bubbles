@@ -227,7 +227,7 @@ fun TalkScreen(
                         if (harbor != null && !m.urgent) {
                             HarborReply(m, harbor, showChoices = !s.sending && m.id == s.msgs.last().id, onHelp = { helpFor = harbor }, onPick = { vm.send(it) })
                         } else {
-                            Bubble(m)
+                            Bubble(if (m.fromUser || onOpenQuit == null) m else m.copy(text = ReplyText.withoutButtonLines(m.text) { quitLink(it) != null }))
                             if (harbor != null) HelpPill { helpFor = harbor }
                             // A reply that points at the Quit page gets it as a button.
                             if (!m.fromUser && onOpenQuit != null) ReplyText.links(m.text).filter { quitLink(it.second) != null }.forEach { (label, path) ->
