@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-26 · Bubbles 4.0 landing: the answer you can open, and a night with attitude (PR #163)
+- What:  both stories: the sample "Why today?" answer is put together as it is reached (logs, then the gap, then what was seen before and one step) and each sentence opens to the sample logs behind it. Day: chapters take turns at a hand-over instead of lying over each other, and on phones the safety promises are dealt one card at a time. Night: italic condensed capitals, a cyan slash, cut corners, two crossed tapes, the headline "Your body keeps receipts.", and Bubbles after dark (the approved drawing in night colours, half-lidded).
+- Why:   the owner asked for a landing page that impresses designers and developers, and for a night that is "kind of a bad boy type" in attitude, not darker in colour.
+- Use:   visitors.
+- Where: `frontend/app/landing/{WhyCard.tsx,why.css,dusk.css,night/,day/}`.
+- Notes: the receipts are sample data that add up to the sentence they open (tested in `why.test.ts`); no safety wording or health fact changed. The drawing's shapes are unchanged: after dark is colour, plus lids drawn only there. The italic display face is downloaded by the landing page only. Layout shift on an emulated phone is about 0.15 (was about 0.25), still above the 0.02 aimed for: what is left is chat messages arriving and the last buttons making room for the footer.
+
 ### 2026-12-26 · Two landing stories, one for day and one for night (PR #163)
 - What:  `/` shows one of two different scroll stories, picked by the one day and night switch. Night is the Night Scan story (body scan, chapters, playground); day is the pink story with the Bubbles unicorn, painted skies and the cycle of pearls. Both gained the "Why do I feel like this today?" card. Switching halfway down lands on the same beat of the other story. PR #158's still page is deleted.
 - Why:   the owner's request: the still page had no scroll effects or motion, and day and night are meant to feel like two different worlds.

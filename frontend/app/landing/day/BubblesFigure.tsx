@@ -28,6 +28,7 @@ export function BubblesFigure({
   className,
   style,
   title,
+  dusk = false,
 }: {
   uid: string;
   pose?: string;
@@ -35,12 +36,14 @@ export function BubblesFigure({
   className?: string;
   style?: CSSProperties;
   title?: string;
+  /** the same drawing after dark, for the night look (colours in dusk.css): black coat, electric mane, half-lidded */
+  dusk?: boolean;
 }) {
   const url = (name: string) => `url(#${uid}-${name})`;
   return (
     <svg
       viewBox="0 0 360 520"
-      className={`cf ${className ?? ""}`}
+      className={`cf ${dusk ? "cf-dusk" : ""} ${className ?? ""}`}
       style={style}
       data-pose={pose}
       data-mood={mood}
@@ -152,7 +155,7 @@ export function BubblesFigure({
         {/* head */}
         <g className="cf-head">
           <g transform={HEAD_TRANSFORM}>
-            <BubblesHead u={uid} cap neck={false} />
+            <BubblesHead u={uid} cap neck={false} lids={dusk} />
           </g>
         </g>
       </g>

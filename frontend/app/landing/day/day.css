@@ -714,12 +714,14 @@
     position: fixed;
     inset: 0;
     visibility: hidden;
-    opacity: calc(var(--in) * (1 - var(--out)));
+    /* The hand-over is taken in turns: this chapter is gone before the next one shows, so two headings never lie over each
+       other. The front layer also lifts away and the next one rises into its place. */
+    opacity: calc(clamp(0, (var(--in) - 0.45) * 2, 1) * clamp(0, 1 - var(--out) * 2, 1));
     pointer-events: none;
   }
   .cw:not([data-story="static"]) .cw-ch[data-on] .cw-layer { visibility: visible; }
   .cw:not([data-story="static"]) .cw-back { z-index: 2; overflow: hidden; }
-  .cw:not([data-story="static"]) .cw-front { z-index: 4; }
+  .cw:not([data-story="static"]) .cw-front { z-index: 4; translate: 0 calc((1 - var(--in)) * 9vh - var(--out) * 9vh); }
   .cw:not([data-story="static"]) .cw-front :is(a, button) { pointer-events: auto; }
   .cw:not([data-story="static"]) .cw-stage {
     position: absolute;
@@ -1086,8 +1088,8 @@
   }
   .cw:not([data-story="static"]) .cw-history-ring { opacity: clamp(0, var(--hin) * 7 - var(--k), 1); }
   .cw:not([data-story="static"]) .cw-ring-dot { transform: rotate(calc(var(--from) + (var(--to) - var(--from)) * var(--h))); }
-  .cw:not([data-story="static"]) .cw-history-wedge { opacity: clamp(0, (var(--p) - 0.86) / 0.05, 1); }
-  .cw:not([data-story="static"]) .cw-history figcaption { opacity: clamp(0, (var(--p) - 0.84) / 0.05, 1); }
+  .cw:not([data-story="static"]) .cw-history-wedge { opacity: clamp(0, (var(--p) - 0.82) / 0.05, 1); }
+  .cw:not([data-story="static"]) .cw-history figcaption { opacity: clamp(0, (var(--p) - 0.71) / 0.05, 1); }
 
   .cw:not([data-story="static"]) .cw-orbit { display: block; position: absolute; right: calc(var(--pad) + 60px); top: 33vh; width: min(54vh, 38vw); aspect-ratio: 1; opacity: calc(1 - var(--hin)); }
   .cw-orbit-ring { position: absolute; inset: 0; }
@@ -1349,7 +1351,10 @@
 
     .cw:not([data-story="static"]) .cw-track-title { width: auto; right: var(--pad); top: calc(var(--nav-h) + 2vh); }
     .cw:not([data-story="static"]) .cw-intake { left: var(--pad); right: var(--pad); width: auto; top: 25vh; }
-    .cw:not([data-story="static"]) .cw-field { font-size: 0.98rem; min-height: 56px; }
+    /* room for the whole sentence and the longest day number from the start, so nothing below jumps as they grow */
+    .cw:not([data-story="static"]) .cw-field { font-size: 0.98rem; min-height: 100px; }
+    .cw:not([data-story="static"]) .cw-day-num { min-width: 2ch; }
+    .cw:not([data-story="static"]) .cw-hub-line { min-height: 4.2em; align-content: center; }
     .cw:not([data-story="static"]) .cw-records li { grid-template-columns: 70px 1fr auto; padding: 10px 12px; }
 
     /* the copy sits low on the phone, where the phase-tinted horizon is brightest: give it a panel of its own */
@@ -1390,8 +1395,25 @@
     .cw:not([data-story="static"]) .cw-answer { font-size: 0.92rem; min-height: 0; padding: 14px 16px; }
     .cw:not([data-story="static"]) .cw-streams { display: none; }
 
-    .cw:not([data-story="static"]) .cw-care-track { padding-left: 70vw; gap: 14vw; transform: translate3d(calc(var(--p) * -1 * (var(--n) * 96vw - 20vw)), -50%, 0); }
-    .cw:not([data-story="static"]) .cw-statement { width: 82vw; }
+    /* On a phone a sideways track cuts two promises in half, so they are dealt one at a time: each rises into the same place
+       as the one before lifts away. --d is how far this card is from its turn. */
+    .cw:not([data-story="static"]) .cw-care-track { display: grid; left: var(--pad); right: var(--pad); top: 27vh; gap: 0; padding: 0; transform: none; }
+    .cw:not([data-story="static"]) .cw-statement {
+      --d: calc(clamp(0.5, var(--p) * var(--n) * 1.06, var(--n) - 0.5) - var(--k) - 0.5);
+      grid-area: 1 / 1;
+      width: auto;
+      padding: 22px 20px;
+      border-radius: var(--r-3);
+      background: rgb(255 255 255 / 0.86);
+      box-shadow: 0 18px 44px rgb(120 30 80 / 0.14);
+      opacity: clamp(0, (0.5 - max(var(--d), var(--d) * -1)) * 7, 1);
+      transform: translateY(calc(var(--d) * -90px)) rotate(calc(var(--d) * -5deg));
+    }
+    /* beside a narrow chart the unicorn sits top right, so the axis note and the second finding stay inside the screen */
+    .cw:not([data-story="static"]) .cw-zl-note { right: auto; left: 0; }
+    .cw:not([data-story="static"]) .cw-callout { left: 0; }
+    .cw:not([data-story="static"]) .cw-callout--b { left: auto; right: 0; }
+    .cw:not([data-story="static"]) .cw-statement h3 { font-size: clamp(2.4rem, 12vw, 3.4rem); }
     .cw:not([data-story="static"]) .cw-statement p { font-size: 1rem; }
 
     .cw:not([data-story="static"]) .cw-final .cw-display { font-size: clamp(2rem, 9vw, 2.8rem); }

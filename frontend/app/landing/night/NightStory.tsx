@@ -1,3 +1,4 @@
+import { Anybody } from "next/font/google";
 import Link from "next/link";
 import { ScanRoot } from "../../../components/scan/Root";
 import { ScanCursor } from "../../../components/scan/Cursor";
@@ -18,6 +19,9 @@ import { Trust } from "./chapters/Trust";
 import { Why } from "./chapters/Why";
 import "./night.css";
 
+// Night's headlines are the italic cut of the display face. It is asked for here, so no other page downloads it.
+const slant = Anybody({ subsets: ["latin"], style: "italic", axes: ["wdth"], variable: "--font-anybody-slant", display: "swap", preload: false });
+
 /**
  * Switches the page from the still layout to the pinned, scroll-driven one before the first paint, so nothing jumps. Reduced motion and
  * Save-Data never get it, and a browser without script keeps the still page, which has every word on it.
@@ -37,7 +41,7 @@ export function NightStory() {
   return (
     <ScanRoot theme="dark" className="ld-root">
       <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
-      <div className="ld">
+      <div className={`ld ${slant.variable}`}>
         <a href="#main" className="ld-skip">Skip to content</a>
         <LandingRuntime />
         <ScanReveals />

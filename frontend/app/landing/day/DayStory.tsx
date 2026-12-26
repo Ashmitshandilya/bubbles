@@ -209,7 +209,7 @@ export function DayStory() {
         </section>
 
         {/* ── Why today ─────────────────────────────────────── */}
-        <section {...chapter("why")}>
+        <section {...chapter("why")} data-why-trigger>
           <div className="cw-layer cw-back" aria-hidden="true">
             <SoapCss variant="why" />
           </div>

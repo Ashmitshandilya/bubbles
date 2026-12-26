@@ -11,7 +11,7 @@ import { LEDE } from "../data";
 import { clamp } from "../scroll";
 import { useFrame, useMotionMode } from "./hooks";
 
-const WORDS = ["Your", "body", "keeps", "a", "story"];
+const WORDS = ["Your", "body", "keeps", "receipts"];
 const POSTER_ORGANS = [
   { id: "brain", label: "Brain", x: 100, y: 30, state: "data" as const },
   { id: "heart", label: "Heart", x: 112, y: 96, state: "data" as const },
@@ -31,7 +31,7 @@ export function Hero() {
     if (!root) return;
     letters.current = Array.from(root.querySelectorAll<HTMLElement>("[data-l]")).map((el) => {
       const r = el.getBoundingClientRect();
-      return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2 + window.scrollY, w: 100, g: 700 };
+      return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2 + window.scrollY, w: 62, g: 900 };
     });
   };
   useEffect(() => {
@@ -52,8 +52,8 @@ export function Hero() {
       for (const l of window.scrollY < window.innerHeight ? letters.current : []) {
         const d = Math.hypot(p.x - l.cx, p.y + window.scrollY - l.cy);
         const f = clamp(1 - d / 260);
-        l.w += (100 + f * 35 - l.w) * 0.15;
-        l.g += (700 + f * 200 - l.g) * 0.15;
+        l.w += (62 + f * 48 - l.w) * 0.15;
+        l.g += (900 - f * 200 - l.g) * 0.15;
         l.el.style.fontVariationSettings = `'wdth' ${l.w.toFixed(1)}, 'wght' ${l.g.toFixed(0)}`;
       }
     }
@@ -81,7 +81,7 @@ export function Hero() {
   }, motion);
 
   return (
-    <section ref={section} id="hero" data-ch="hero" data-beat="hero" data-pose="1.55,0,6.4,1,1" data-pose-m="0,3.25,12,.7,1" className="ld-ch ld-hero" aria-labelledby="ld-h-hero">
+    <section ref={section} id="hero" data-ch="hero" data-beat="hero" data-pose="1.55,0,6.4,1,1" data-pose-m="0,3.7,12,.7,1" className="ld-ch ld-hero" aria-labelledby="ld-h-hero">
       <div className="ld-poster" aria-hidden="true">
         <BodyScan organs={POSTER_ORGANS} />
       </div>
@@ -93,17 +93,17 @@ export function Hero() {
         Mode <b>listening</b>
       </div>
       <h1 id="ld-h-hero" ref={h1} className="ld-disp ld-neon ld-h1">
-        <span className="ld-sr">Your body keeps a story.</span>
+        <span className="ld-sr">Your body keeps receipts.</span>
         <span aria-hidden="true">
           {WORDS.map((w, wi) => (
             <span key={w + wi} className="ld-w" style={{ ["--wi" as string]: wi }}>
-              <span className={wi === 4 ? "ld-flick" : undefined}>
+              <span className={wi === WORDS.length - 1 ? "ld-flick" : undefined}>
                 {[...w].map((ch, i) => (
                   <span key={i} className="ld-l" data-l style={{ ["--i" as string]: WORDS.slice(0, wi).join("").length + i }}>
                     {ch}
                   </span>
                 ))}
-                {wi === 4 && <i className="ld-bdot" />}
+                {wi === WORDS.length - 1 && <i className="ld-bdot" />}
               </span>
             </span>
           ))}

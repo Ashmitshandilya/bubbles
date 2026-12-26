@@ -17,7 +17,7 @@ export const CHAPTERS = [
 ] as const;
 export type ChapterId = (typeof CHAPTERS)[number]["id"];
 
-export const MARQUEE_TOP = ["listens", "remembers", "connects the dots", "never diagnoses"];
+export const MARQUEE_TOP = ["no streaks", "no guilt trips", "no ads", "never diagnoses"];
 export const MARQUEE_BOTTOM = ["sleep", "mood", "water", "cycle", "heart", "meals", "movement", "stress"];
 
 export const WEEK_DAYS = ["Mon 1", "Tue 2", "Wed 3", "Thu 4", "Fri 5", "Sat 6", "Sun 7"];

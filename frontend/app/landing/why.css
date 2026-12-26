@@ -38,3 +38,32 @@
 .lp-card .lp-gapline { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.875rem; }
 .lp-gapline::before { content: ""; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px dashed var(--bubbles-ink-faint); }
 .lp-card .lp-safety { margin: 0; padding: 10px 14px; border: 1px solid var(--bubbles-line-strong); border-left: 6px solid var(--bubbles-sun-deep); border-radius: 14px; font-size: 0.8125rem; }
+
+/* ── The landing's demo only: sentences with receipts, and the answer put together as you reach it ── */
+.lp-why .lp-proof { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.lp-why .lp-proof:hover { text-decoration-color: var(--bubbles-pink-ink); }
+.lp-why .lp-hint { margin: -6px 0 0; font-size: 0.75rem; text-align: center; }
+.lp-why-stack[data-asked] .lp-why-answer { visibility: hidden; transition: none; }
+.lp-receipt { grid-area: 1 / 1; z-index: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; animation: lp-rise 260ms var(--ease-standard) both; }
+.lp-receipt .lp-receipt-what { font-weight: 700; color: var(--bubbles-ink); line-height: 1.35; }
+.lp-receipt-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.lp-receipt-days button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 52px; padding: 7px 2px; border: 1px solid var(--bubbles-line-strong); border-radius: 12px; background: transparent; color: var(--bubbles-ink-soft); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.lp-receipt-days button[aria-pressed="true"] { border-color: var(--bubbles-pink-ink); background: color-mix(in srgb, var(--bubbles-pink-ink) 12%, transparent); color: var(--bubbles-ink); }
+.lp-receipt-days i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--bubbles-pink-ink); }
+.lp-receipt-days button[data-yes] i { background: var(--bubbles-pink-ink); }
+.lp-receipt .lp-receipt-log { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--tint-grape); color: var(--bubbles-ink); min-height: 4.4rem; }
+.lp-receipt .lp-receipt-key { margin: 0; font-size: 0.8125rem; }
+.lp-receipt-close { align-self: flex-start; min-height: 44px; padding: 0 16px; border: 1px solid var(--bubbles-line-strong); border-radius: 999px; background: transparent; color: var(--bubbles-ink); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+
+/* The order it is made in: what you logged, what is missing, what was seen before, one step. The safety line never waits. */
+.lp-why[data-make="wait"] .lp-why-answer :is(.lp-row, .lp-gapline, .lp-before, .lp-step) { opacity: 0; }
+.lp-why[data-make="go"] .lp-why-answer[data-on] :is(.lp-row, .lp-gapline, .lp-before, .lp-step) { animation: lp-drop 420ms cubic-bezier(0.3, 1.25, 0.5, 1) both; }
+.lp-why[data-make="go"] .lp-why-answer[data-on] .lp-row:nth-child(2) { animation-delay: 180ms; }
+.lp-why[data-make="go"] .lp-why-answer[data-on] .lp-row:nth-child(3) { animation-delay: 360ms; }
+.lp-why[data-make="go"] .lp-why-answer[data-on] .lp-gapline { animation-delay: 620ms; }
+.lp-why[data-make="go"] .lp-why-answer[data-on] .lp-before { animation-name: lp-rise; animation-delay: 900ms; }
+.lp-why[data-make="go"] .lp-why-answer[data-on] .lp-step { animation-name: lp-rise; animation-delay: 1150ms; }
+@keyframes lp-drop { from { opacity: 0; transform: translateY(-22px) scale(0.96); } }
+@keyframes lp-rise { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .lp-receipt, .lp-why .lp-why-answer :is(.lp-row, .lp-gapline, .lp-before, .lp-step) { animation: none !important; opacity: 1; } }
+[data-paused] .lp-why .lp-why-answer :is(.lp-row, .lp-gapline, .lp-before, .lp-step) { animation: none !important; opacity: 1; }

@@ -1,0 +1,107 @@
+/* Bubbles after dark: the approved drawing, unchanged in shape, worn in the night's colours. Black coat, electric mane, lit eyes,
+   half-lidded. Art colours, not interface tokens: they belong to the drawing, as the day ones do in BubblesHead. */
+.cf-dusk { filter: drop-shadow(0 0 14px rgb(92 243 255 / 0.4)); }
+.cf-dusk [id$="-fur"] stop:nth-child(1) { stop-color: #323e55; }
+.cf-dusk [id$="-fur"] stop:nth-child(2) { stop-color: #222b3d; }
+.cf-dusk [id$="-fur"] stop:nth-child(3) { stop-color: #161d2b; }
+.cf-dusk [id$="-fur"] stop:nth-child(4) { stop-color: #0d121d; }
+.cf-dusk [id$="-furSide"] stop:nth-child(1) { stop-color: #111826; }
+.cf-dusk [id$="-furSide"] stop:nth-child(2) { stop-color: #1c2536; }
+.cf-dusk [id$="-furSide"] stop:nth-child(3) { stop-color: #2a3448; }
+.cf-dusk [id$="-limb"] stop:nth-child(1) { stop-color: #2a3448; }
+.cf-dusk [id$="-limb"] stop:nth-child(2) { stop-color: #1c2536; }
+.cf-dusk [id$="-limb"] stop:nth-child(3) { stop-color: #111826; }
+.cf-dusk [id$="-muzzle"] stop:nth-child(1) { stop-color: #34415a; }
+.cf-dusk [id$="-muzzle"] stop:nth-child(2) { stop-color: #283349; }
+.cf-dusk [id$="-muzzle"] stop:nth-child(3) { stop-color: #283349; }
+.cf-dusk [id$="-mane"] stop:nth-child(1) { stop-color: #b9fbff; }
+.cf-dusk [id$="-mane"] stop:nth-child(2) { stop-color: #5cf3ff; }
+.cf-dusk [id$="-mane"] stop:nth-child(3) { stop-color: #3d8bff; }
+.cf-dusk [id$="-maneLight"] stop:nth-child(1) { stop-color: #e4fdff; }
+.cf-dusk [id$="-maneLight"] stop:nth-child(2) { stop-color: #5cf3ff; }
+.cf-dusk [id$="-maneDeep"] stop:nth-child(1) { stop-color: #3d8bff; }
+.cf-dusk [id$="-maneDeep"] stop:nth-child(2) { stop-color: #2456b8; }
+.cf-dusk [id$="-horn"] stop:nth-child(1) { stop-color: #3d8bff; }
+.cf-dusk [id$="-horn"] stop:nth-child(2) { stop-color: #9cf9ff; }
+.cf-dusk [id$="-horn"] stop:nth-child(3) { stop-color: #ffffff; }
+.cf-dusk [id$="-hoof"] stop:nth-child(1) { stop-color: #5cf3ff; }
+.cf-dusk [id$="-hoof"] stop:nth-child(2) { stop-color: #2b7fb0; }
+.cf-dusk [id$="-iris"] stop:nth-child(1) { stop-color: #021219; }
+.cf-dusk [id$="-iris"] stop:nth-child(2) { stop-color: #0e4d63; }
+.cf-dusk [id$="-iris"] stop:nth-child(3) { stop-color: #5cf3ff; }
+.cf-dusk [id$="-blush"] stop:nth-child(1) { stop-color: #1c2536; }
+.cf-dusk [id$="-blush"] stop:nth-child(2) { stop-color: #1c2536; }
+.cf-dusk [id$="-earInner"] stop:nth-child(1) { stop-color: #2b7fb0; }
+.cf-dusk [id$="-earInner"] stop:nth-child(2) { stop-color: #9cf9ff; }
+.cf-dusk [id$="-coat"] stop:nth-child(1) { stop-color: #2b3449; }
+.cf-dusk [id$="-coat"] stop:nth-child(2) { stop-color: #1b2233; }
+.cf-dusk [id$="-coat"] stop:nth-child(3) { stop-color: #0d121d; }
+.cf-dusk [id$="-coatBack"] stop:nth-child(1) { stop-color: #171e2d; }
+.cf-dusk [id$="-coatBack"] stop:nth-child(2) { stop-color: #0f1521; }
+.cf-dusk [id$="-cap"] stop:nth-child(1) { stop-color: #2b3449; }
+.cf-dusk [id$="-cap"] stop:nth-child(2) { stop-color: #141b29; }
+.cf-dusk [id$="-scrub"] stop:nth-child(1) { stop-color: #5cf3ff; }
+.cf-dusk [id$="-scrub"] stop:nth-child(2) { stop-color: #2b8fd0; }
+.cf-dusk [id$="-metal"] stop:nth-child(1) { stop-color: #e4fdff; }
+.cf-dusk [id$="-metal"] stop:nth-child(2) { stop-color: #9cc9e8; }
+.cf-dusk [id$="-metal"] stop:nth-child(3) { stop-color: #46688a; }
+.cf-dusk [id$="-badge"] stop:nth-child(1) { stop-color: #1f2a3f; }
+.cf-dusk [id$="-badge"] stop:nth-child(2) { stop-color: #121928; }
+.cf-dusk [id$="-ground"] stop:nth-child(1) { stop-color: #000000; }
+.cf-dusk [id$="-ground"] stop:nth-child(2) { stop-color: #000000; }
+.cf-dusk [fill="#FF5FA8"],
+.cf-dusk [fill="#FF6FB2"],
+.cf-dusk [fill="#FF8DC0"],
+.cf-dusk [fill="#FF9CC8"],
+.cf-dusk [fill="#E2559A"] { fill: #5cf3ff; }
+.cf-dusk [stroke="#FF5FA8"],
+.cf-dusk [stroke="#FF6FB2"],
+.cf-dusk [stroke="#FF8DC0"],
+.cf-dusk [stroke="#FF9CC8"],
+.cf-dusk [stroke="#E2559A"] { stroke: #5cf3ff; }
+.cf-dusk [fill="#FFA8D0"],
+.cf-dusk [fill="#FFC9E2"],
+.cf-dusk [fill="#FFE1EF"],
+.cf-dusk [fill="#FFD6EA"],
+.cf-dusk [fill="#FFD8EB"],
+.cf-dusk [fill="#FFEAF4"],
+.cf-dusk [fill="#FFE8F3"],
+.cf-dusk [fill="#FFD3E8"] { fill: #b9fbff; }
+.cf-dusk [stroke="#FFA8D0"],
+.cf-dusk [stroke="#FFC9E2"],
+.cf-dusk [stroke="#FFE1EF"],
+.cf-dusk [stroke="#FFD6EA"],
+.cf-dusk [stroke="#FFD8EB"],
+.cf-dusk [stroke="#FFEAF4"],
+.cf-dusk [stroke="#FFE8F3"],
+.cf-dusk [stroke="#FFD3E8"] { stroke: #b9fbff; }
+.cf-dusk [fill="#C88AAB"],
+.cf-dusk [fill="#B44579"] { fill: #46688a; }
+.cf-dusk [stroke="#C88AAB"],
+.cf-dusk [stroke="#8A3E68"],
+.cf-dusk [stroke="#F4AFCB"] { stroke: #6fb8d6; }
+.cf-dusk [fill="#CDB8D8"],
+.cf-dusk [fill="#DACAE3"] { fill: #05080f; }
+.cf-dusk [fill="#EEE3F2"] { fill: #0b101b; }
+.cf-dusk [stroke="#E8DBEF"] { stroke: #2c3852; }
+.cf-dusk [clip-path*="headClip"] [stroke="#FFFFFF"] { stroke: #3b4c6b; }
+.cf-dusk [clip-path*="headClip"] [fill="#FFFFFF"] { fill: #2f3d58; }
+.cf-dusk [fill="#F4F0FA"],
+.cf-dusk [fill="#ECE5F5"] { fill: #222b3e; }
+.cf-dusk [fill="#CFC2E2"],
+.cf-dusk [fill="#CDBFE0"] { fill: #05080f; }
+.cf-dusk [stroke="#E2D9EE"],
+.cf-dusk [stroke="#E6DDF1"],
+.cf-dusk [stroke="#EADFF3"] { stroke: #33405a; }
+.cf-dusk .cf-body [fill="#FFFFFF"],
+.cf-dusk .cf-body [fill="#F3EEF9"] { fill: #2a3348; }
+.cf-dusk .cf-arm [fill="#FFFFFF"] { fill: #2a3348; }
+.cf-dusk .cf-cap [fill="#FFFFFF"] { fill: #232c40; }
+.cf-dusk [fill="#D9CDE8"],
+.cf-dusk [fill="#D7AFC4"] { fill: #46688a; }
+.cf-dusk [stroke="#2A1430"] { stroke: #8ef6ff; }
+.cf-dusk [stroke="#E2D2E9"], .cf-dusk [stroke="#CDB3D2"] { stroke: #33405a; }
+.cf-dusk .cf-lid { fill: #1f2838; }
+.cf-dusk .cf-lid-line { fill: none; stroke: #5cf3ff; stroke-width: 3.6; stroke-linecap: round; }
+/* she keeps still and says little */
+.cf-dusk .cf-mouth, .cf-dusk .cf-eye-happy { display: none; }

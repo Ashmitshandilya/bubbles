@@ -118,7 +118,9 @@ export function ScrollDirector() {
         const top = tops[i];
         const h = heights[i];
         const state = story.chapters[i];
-        state.p = clamp01((y - top) / Math.max(1, h - x));
+        // A chapter's own story starts half-way through its hand-over, as it appears, so it never arrives as an empty screen.
+        const lead = i === 0 ? 0 : x / 2;
+        state.p = clamp01((y - top + lead) / Math.max(1, h - x + lead));
         state.enter = i === 0 ? 1 : clamp01((y - (top - x)) / x);
         state.exit = i === n - 1 ? 0 : clamp01((y - (top + h - x)) / x);
         if (y >= top - 0.5) current = i;

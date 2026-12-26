@@ -2,11 +2,14 @@ import * as React from "react";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CHAPTERS } from "./data";
 
 // vitest compiles JSX with the classic runtime (tsconfig has jsx: "preserve"), so components expect `React` in scope.
 (globalThis as { React?: typeof React }).React = React;
+
+// next/font only exists inside a Next build; the class name it hands back does not change the markup under test.
+vi.mock("next/font/google", () => ({ Anybody: () => ({ variable: "font-slant" }) }));
 
 const css = readFileSync(new URL("./night.css", import.meta.url), "utf8");
 
@@ -19,7 +22,7 @@ describe("the night story as the server sends it (what a crawler, a reader and a
   it("has the headline as real text, one h1, and every chapter in order", async () => {
     const page = await html();
     expect(page.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(page).toContain("Your body keeps a story.");
+    expect(page).toContain("Your body keeps receipts.");
     let at = -1;
     for (const c of CHAPTERS) {
       const found = page.indexOf(`id="${c.id}"`);
