@@ -24,12 +24,15 @@ import java.util.concurrent.TimeUnit
 
 class ApiError(val code: Int, message: String) : IOException(message)
 
+private const val NO_DETAIL = "That didn't work."
+
 /** Plain-language reasons the UI can show; never raw server text or stack traces. */
 fun Throwable.friendly(): String = when {
     this is ApiError && code == 401 -> message ?: "Please sign in again."
-    this is ApiError && code == 429 -> "Too many requests right now. Give it a minute."
+    // The server's own sentence: the chat's one also says what to do in an emergency.
+    this is ApiError && code == 429 -> message?.takeIf { it != NO_DETAIL } ?: "Too many requests right now. Give it a minute."
     this is ApiError && code >= 500 -> "Bubbles is waking up. Try again in a moment."
-    this is ApiError -> message ?: "That didn't work."
+    this is ApiError -> message ?: NO_DETAIL
     else -> "Can't reach Bubbles. Check your connection."
 }
 
@@ -172,7 +175,7 @@ class Api(private val session: Session) {
     private fun detail(raw: String): String = runCatching {
         val d = json.parseToJsonElement(raw).jsonObject["detail"]
         if (d is JsonPrimitive) d.content else d?.jsonObject?.get("message")?.jsonPrimitive?.content
-    }.getOrNull() ?: "That didn't work."
+    }.getOrNull() ?: NO_DETAIL
 
     private suspend fun get(path: String): String = withContext(Dispatchers.IO) { call("GET", path, null) }
     private suspend fun send(method: String, path: String, body: String): String = withContext(Dispatchers.IO) { call(method, path, body) }
