@@ -95,11 +95,11 @@ def _vital_row(user_id: str, data: dict[str, Any], occurred: str) -> dict[str, A
 # or future fields must be added deliberately rather than leaking arbitrary AI
 # keys into SQL inserts.
 PROJECTION_CONTRACTS: dict[str, dict[str, set[str]]] = {
+    "menstrual_cycles": {"allowed": {"user_id", "start_date", "symptoms", "flow_notes", "source", "user_confirmed"}, "required": {"user_id", "start_date"}},
     "symptoms": {"allowed": {"user_id", "symptom_name", "severity", "started_at", "ended_at", "notes", "body_location", "source", "user_confirmed"}, "required": {"user_id", "symptom_name"}},
     "hydration_logs": {"allowed": {"user_id", "logged_at", "amount_ml", "drink_type", "notes", "source", "user_confirmed"}, "required": {"user_id", "logged_at", "amount_ml"}},
     "sleep_logs": {"allowed": {"user_id", "sleep_date", "bedtime", "wake_time", "duration_minutes", "sleep_quality", "notes", "source", "user_confirmed"}, "required": {"user_id", "sleep_date"}},
     "activity_logs": {"allowed": {"user_id", "activity_date", "activity_type", "duration_minutes", "distance_km", "calories_burned", "steps", "intensity", "notes", "source", "user_confirmed"}, "required": {"user_id", "activity_date", "activity_type"}},
-    "exercise_logs": {"allowed": {"user_id", "performed_at", "exercise_name", "duration_minutes", "sets", "reps", "weight_kg", "calories_burned", "intensity", "notes", "source", "user_confirmed"}, "required": {"user_id", "performed_at", "exercise_name"}},
     "weight_logs": {"allowed": {"user_id", "logged_at", "weight_kg", "body_fat_percent", "notes", "source", "user_confirmed"}, "required": {"user_id", "logged_at", "weight_kg"}},
     "vital_signs": {"allowed": {"user_id", "measured_at", "heart_rate_bpm", "systolic_bp", "diastolic_bp", "temperature_c", "spo2_percent", "respiratory_rate", "notes", "source", "user_confirmed"}, "required": {"user_id", "measured_at"}},
     "medications": {"allowed": {"user_id", "medication_name", "dosage", "frequency", "start_date", "end_date", "reason", "notes", "source", "user_confirmed"}, "required": {"user_id", "medication_name"}},
@@ -119,7 +119,6 @@ _INTEGER_COLUMNS = {
 # columns in _INTEGER_COLUMNS that are TEXT in these tables (activity/exercise intensity, allergy severity)
 _TEXT_COLUMNS = {
     "activity_logs": {"intensity"},
-    "exercise_logs": {"intensity"},
     "allergies": {"severity"},
 }
 
@@ -173,6 +172,8 @@ def _plan(*, user_id: str, event_id: str, event_type: str, extracted_data: dict[
     table: str | None = None
     if not positive:
         pass  # a denial / hedge / other-person statement is a ledger entry only, never a domain row
+    elif event_type == "menstrual_symptom" and data.get("is_start") is True and _text(data, "start_date"):   # a period start belongs to the Cycle page, not the symptom log
+        table = "menstrual_cycles"; row = {"user_id": user_id, "start_date": _text(data, "start_date")[:10], "symptoms": {"phase": "period"}, "flow_notes": _text(data, "flow"), "source": "bubbles_confirmed_extraction", "user_confirmed": True}
     elif event_type in {"symptom", "menstrual_symptom"}:
         name = _text(data, "symptom", "name", "category")
         if name:
@@ -189,14 +190,10 @@ def _plan(*, user_id: str, event_id: str, event_type: str, extracted_data: dict[
             duration = (_number(data, "amount", "quantity") or 0) * 60
         if duration is not None:
             table = "sleep_logs"; row = {"user_id": user_id, "sleep_date": _date(data) or occurred[:10], "duration_minutes": duration, "sleep_quality": _number(data, "severity"), "notes": _text(data, "details", "notes"), "source": "bubbles_confirmed_extraction", "user_confirmed": True}
-    elif event_type == "activity":
-        duration = _number(data, "duration_minutes", "duration")
-        if duration is not None:
-            table = "activity_logs"; row = {"user_id": user_id, "activity_date": occurred, "activity_type": _text(data, "name", "category") or "activity", "duration_minutes": duration, "intensity": _text(data, "severity", "intensity"), "notes": _text(data, "details", "notes"), "source": "bubbles_confirmed_extraction", "user_confirmed": True}
-    elif event_type == "exercise":
-        duration = _number(data, "duration_minutes", "duration")
-        if duration is not None:
-            table = "exercise_logs"; row = {"user_id": user_id, "performed_at": occurred, "exercise_name": _text(data, "name", "category") or "exercise", "duration_minutes": duration, "intensity": _text(data, "severity", "intensity"), "notes": _text(data, "details", "notes"), "source": "bubbles_confirmed_extraction", "user_confirmed": True}
+    elif event_type in {"activity", "exercise"}:   # one table: the Activity tracker, Today and Patterns all read activity_logs
+        duration, steps = _number(data, "duration_minutes", "duration"), _number(data, "steps")
+        if duration is not None or steps is not None:
+            table = "activity_logs"; row = {"user_id": user_id, "activity_date": occurred, "activity_type": _text(data, "name", "category") or event_type, "duration_minutes": duration, "steps": None if steps is None else round(steps), "intensity": _text(data, "severity", "intensity"), "notes": _text(data, "details", "notes"), "source": "bubbles_confirmed_extraction", "user_confirmed": True}
     elif event_type == "weight":
         value = _number(data, "amount", "value", "quantity")
         if value is not None:
@@ -230,13 +227,16 @@ def _plan(*, user_id: str, event_id: str, event_type: str, extracted_data: dict[
         row = validate_projection_row(table, row)
 
     title = _text(data, "name", "symptom", "category") or event_type.replace("_", " ").title()
+    ledger_type, ledger_data = event_type, raw
+    if event_type == "food" and positive and not raw.get("skipped"):   # a meal told in chat is a meal in the Food tracker, which reads "nutrition" rows
+        ledger_type, ledger_data = "nutrition", {**raw, "description": title, "meal_type": raw.get("meal")}
     ledger_payload = {
         "user_id": user_id,
-        "event_type": event_type,
+        "event_type": ledger_type,
         "event_date": occurred,
         "title": title if positive or raw.get("present") is not False else f"No {title}",
         "description": _text(data, "details", "notes", "symptom"),
-        "data": raw,
+        "data": ledger_data,
         "source": "bubbles_confirmed_extraction",
         "confidence": confidence,
         "user_confirmed": True,

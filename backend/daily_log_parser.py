@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
 
 from event_dates import day_phrase, stated_date, user_today
-from health_semantics import MEDICATION_NAME_PATTERN, Fact, display_name, normalize, split_sentences
+from health_semantics import MEDICATION_NAME_PATTERN, Fact, analyze, display_name, normalize, split_sentences
 
 _NUM = r"(\d+(?:[.,]\d+)?)"
 _I = re.I
@@ -65,6 +65,9 @@ _SLEEP_Q_MAP = {"great": 9, "deeply": 9, "well": 8, "fine": 6, "okay": 6, "ok": 
 _CYCLE_DAY = re.compile(r"(?:cycle day|period day|\bcd)\s*(\d{1,2})\b|day\s+(\d{1,2})\s+of\s+(?:my\s+)?(?:cycle|period)", _I)
 _FLOW = re.compile(r"\b(very heavy|heavy|moderate|medium|light|spotting)\s+(?:flow|bleeding|period)\b|\bflow\W{0,4}(?:is |was |:)?\s*(very heavy|heavy|moderate|medium|light|spotting)\b", _I)
 _PERIOD_START = re.compile(r"\b(?:period (?:started|began|came|is here|is on|has started)|started (?:my )?period|on my period|having my period|menstruating)\b", _I)
+# The day bleeding began (not just "on my period"): only this is a period start the Cycle page can use.
+_PERIOD_BEGAN = re.compile(r"\b(?:periods? (?:has )?(?:started|began|came)|started (?:my )?period|got my period)\b", _I)
+_NO_CLEAR_DAY = re.compile(r"\blast (?:week|month)\b|\b(?:a few|some|couple of) (?:days|weeks)\b|\brecently\b", _I)
 _PERIOD_END = re.compile(r"\b(?:period (?:ended|stopped|finished|is over|has ended)|(?:ended|finished) (?:my )?period)\b", _I)
 # an explicit "not active" beats anything inferred from a cycle day ("Cycle day 14, period not active")
 _PERIOD_INACTIVE = re.compile(
@@ -107,13 +110,13 @@ _SPO2 = re.compile(r"(?:spo2|oxygen(?: saturation)?)\D{0,8}?(\d{2,3})\s*%?", _I)
 _MOOD_WORD = r"(stable|calm|happy|good|great|low|sad|irritable|anxious|moody|okay|ok|fine|neutral|flat|content|positive|stressed|up and down|tearful)"
 _MOOD_A = re.compile(r"\bmood\s*(?:was|is|:|felt|seems?)?\s*(?:a bit |a little |fairly |pretty |quite |very |mostly |generally |relatively )?" + _MOOD_WORD + r"\b", _I)
 _MOOD_B = re.compile(r"\b(?:feeling|felt|feel)\s+(?:a bit |a little |fairly |quite |very |mostly |relatively )?(calm|happy|good|great|sad|irritable|anxious|stable|content|low|moody|stressed|okay|fine)\b", _I)
-_MOOD_NUM = re.compile(r"\bmood\W{0,6}(\d{1,2})\s*/\s*10", _I)
+_MOOD_NUM = re.compile(r"\bmood(?:\s+(?:is|was))?\W{0,6}(\d{1,2})\s*/\s*10", _I)
 _ENERGY_A = re.compile(r"\benergy\s*(?:level)?\s*(?:was|is|:|felt)?\s*(?:a bit |a little |somewhat |quite |very |slightly )?(low|lower|high|higher|moderate|good|ok|okay|fine|normal|drained|great)\b", _I)
 _ENERGY_B = re.compile(r"\b(low|lower|high|good|reduced)\s+energy\b", _I)
 _ENERGY_NUM = re.compile(r"\benergy\W{0,6}(\d{1,2})\s*/\s*10", _I)
-_STRESS_NUM = re.compile(r"\bstress(?:ed)?(?:\s*level)?\W{0,10}(\d{1,2})\s*/\s*10", _I)
+_STRESS_NUM = re.compile(r"\bstress(?:ed)?(?:\s*level)?(?:\s+(?:is|was))?\W{0,10}(\d{1,2})\s*/\s*10", _I)
 _STRESS_WORD = re.compile(r"\bstress(?:\s*level)?\s*(?:was|is|:)?\s*(low|moderate|medium|high|mild)\b", _I)
-_ANXIETY_NUM = re.compile(r"\banxiety\W{0,6}(\d{1,2})\s*/\s*10", _I)
+_ANXIETY_NUM = re.compile(r"\banxiety(?:\s+(?:is|was))?\W{0,6}(\d{1,2})\s*/\s*10", _I)
 _FOCUS = re.compile(r"\bfocus\s*(?:was|is|:)?\s*(good|poor|low|fine|sharp|scattered)\b", _I)
 _CALORIES = re.compile(r"\b(\d{3,4})\s*(?:kcal|cal|calories)\b", _I)
 _PROTEIN = re.compile(r"\b(\d{1,3})\s*g\s*(?:of\s+)?protein\b|\bprotein\W{0,6}(\d{1,3})\s*g\b", _I)
@@ -272,6 +275,45 @@ def _file_med(name: str, meds: list[str], supps: list[str]) -> None:
         meds.append(clean)
 
 
+# A question tells us nothing: "should I walk 10000 steps?" or "is 2 litres of water enough?" must never be saved as a log.
+# The opening of a question, with or without its "?": a question word with its helper, or a helper put before its subject.
+_ASKS = re.compile(
+    r"^(?:(?:hey|hi|hello|ok|okay|so|and|but|also|um|bubbles|please|pls)\b[\s,]*)*"
+    r"(?:(?:how (?:much|many|long|often|far|do|does|can|could|should|is|are|was|were|about)|(?:what|when|why|which|where|who) (?:is|are|am|was|were|do|does|did|can|could|should|would|will|have|has))\b"
+    r"|(?:am|is|are|was|were|do|does|did|can|could|should|shall|would|will|have|has|may|must) (?:i|we|you|it|my|this|that|there|the|a|an|\d)(?<!\bdid \d)(?<!\bdo \d)\b)", _I)
+_ASKS_WITH_MARK = re.compile(r"^(?:(?:hey|hi|ok|okay|so|and|but|also|bubbles)\b[\s,]*)*(?:kya|kitna|kitni|kab|kyun|kyu|any|how|what|when|why|which|where|who|am|is|are|do|does|can|could|should|would|will)\b", _I)
+# "can you log 2 glasses of water?" asks Bubbles to save, so it is kept.
+_ASKS_TO_SAVE = re.compile(r"\b(?:can|could|will|would) (?:you|u|i) (?:please |pls )?(?:log|add|record|note|save|track|mark)\b|\bplease (?:log|add|record|note|save|track|mark)\b", _I)
+# A past fact inside a question is still a fact: "is it ok that I slept only 4 hours?" ("did I ...", "if I ..." and "have I ..." are not).
+_TOLD_INSIDE = re.compile(r"(?<!\bif )(?<!\bhave )(?<!\bhad )\b(?:i|i have|i've) (?:(?:only|just|also|already) )?(?:slept|drank|drunk|walked|ran|weighed|did|had|took)\b.*", _I | re.S)
+_SENTENCE = re.compile(r"(?:[^.?!\n]|\.(?=\d))+[.?!]*")
+_PART = re.compile(r"(?:[^,;]|(?<=\d),(?=\d))+")
+
+
+def _told(text: str) -> str:
+    """The message without the parts that only ask: what is left is what the person told Bubbles. Unchanged when nothing is asked."""
+    out: list[str] = []
+    done = 0
+    for sentence in _SENTENCE.finditer(text):
+        words = sentence.group()
+        if _ASKS_TO_SAVE.search(words):
+            continue
+        marked = words.rstrip().endswith("?")
+        for part in _PART.finditer(words):
+            opening = part.group().strip()
+            if _ASKS.match(opening) or (marked and _ASKS_WITH_MARK.match(opening)):   # everything from here on belongs to the question
+                inside = _TOLD_INSIDE.search(words[part.start():])
+                out += [text[done:sentence.start() + part.start()], inside.group(0).rstrip("?") if inside else ""]
+                done = sentence.end()
+                break
+    return "".join(out) + text[done:]
+
+
+def only_asks(text: str) -> bool:
+    """True when the message is nothing but questions."""
+    return not _told(normalize(text)).strip(" \n,;.?!")
+
+
 def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | None = None) -> DailyLog:
     """Extract the explicitly stated metrics. `facts` supplies symptom/denial/period context."""
     t = normalize(text)
@@ -284,6 +326,8 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
     day = stated_date(text, today) or day
     log = DailyLog(log_date=day.isoformat())
     mt, d = log.metrics, log.domains
+    facts = list(facts)
+    whole, t = t, _told(t)
 
     # ---- sleep
     minutes = None
@@ -364,7 +408,7 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
         flow = (fm.group(1) or fm.group(2)).lower()
         mt["flow"] = {"medium": "moderate", "very heavy": "heavy"}.get(flow, flow)
         d.add("cycle")
-    period = [f for f in facts if f.concept == "period" and f.experiencer == "self"]
+    period = [f for f in (facts if t == whole else analyze(t)) if f.concept == "period" and f.experiencer == "self"]
     if _PERIOD_END.search(t) or _PERIOD_INACTIVE.search(t):
         mt["period_active"] = False
         d.add("cycle")
@@ -372,6 +416,8 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
         if not any(f.assertion == "negated" for f in period):
             mt["period_active"] = True
             d.add("cycle")
+            if _PERIOD_BEGAN.search(t) and not _NO_CLEAR_DAY.search(t):
+                mt["period_began"] = True
     elif any(f.assertion == "negated" for f in period):
         mt["period_active"] = False
         d.add("cycle")
@@ -542,7 +588,6 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
     meds: list[str] = []
     supps: list[str] = []
     denied_meds = False
-    facts = list(facts)
     taken_sentences: set[int] = set()
     for f in facts:
         if f.concept != "medication_use" or f.experiencer != "self":
