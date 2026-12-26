@@ -492,6 +492,7 @@
 .pearl-row:focus-visible, .pearl-btn:focus-visible, .pearl-link:focus-visible { outline: 3px solid var(--mind); outline-offset: 2px; border-radius: 6px; }
 .pearl-row-label { flex: 1 1 auto; font-weight: 600; font-size: 1.0625rem; }
 .pearl-row-value { flex: 0 1 auto; color: var(--ink-soft); font-size: 0.9375rem; text-align: right; }
+@media (max-width: 480px) { .pearl-row-value { min-width: 38%; } }   /* or a short action wraps a word a line beside a long label */
 .pearl-chevron { flex: 0 0 auto; color: var(--ink-soft); }
 .pearl-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--paper-raised);
   color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }

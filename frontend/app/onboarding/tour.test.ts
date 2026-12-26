@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { TOUR_STEPS, outcomeBody, placeCard, reduceTour, shouldStart, tourView, usableSteps } from "./tour";
 
 describe("the tour stops", () => {
@@ -10,6 +12,11 @@ describe("the tour stops", () => {
       expect(step.body.length).toBeLessThan(110);
     }
     expect(TOUR_STEPS.map((s) => s.id)).toEqual(["ask", "log", "week", "body", "me"]);
+  });
+
+  it("points at things Today still has (a missing first target holds the tour back for seconds, then it opens mid-scroll)", () => {
+    const today = ["DashboardClient.tsx", "TodaySections.tsx"].map((f) => readFileSync(join(__dirname, "../dashboard/dashboard", f), "utf8")).join("\n");
+    for (const mark of ['id="today-log"', 'label="Today\'s signals"', 'id="today-quick-log"', 'href="/body"']) expect(today).toContain(mark);
   });
 
   it("drops a stop whose target is not on the page (no body map card for a profile without one)", () => {

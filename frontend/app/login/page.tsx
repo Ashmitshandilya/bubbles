@@ -372,7 +372,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="group bubbles-press mt-2 inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full bg-ink py-2 pl-7 pr-2 text-[1.0625rem] font-semibold text-on-brand transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-bubbles-pink-ink disabled:cursor-wait disabled:opacity-70"
+            className="group bubbles-press mt-2 inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full bg-bubbles-pink-ink py-2 pl-7 pr-2 text-[1.0625rem] font-semibold text-on-brand bubbles-glow disabled:cursor-wait disabled:opacity-70"
           >
             {loading ? (
               <>
