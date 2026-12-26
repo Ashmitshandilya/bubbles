@@ -41,8 +41,8 @@ export function AppLockRow({ rowClass }: { rowClass: string }) {
               className="bubbles-press inline-flex min-h-[44px] items-center gap-3 rounded-full px-1 disabled:opacity-60"
             >
               <span className="text-body-sm font-bold text-muted">{busy ? "Checking…" : on ? "On" : "Off"}</span>
-              <span aria-hidden="true" className={`relative block h-7 w-12 rounded-full border transition-colors ${on ? "border-bubbles-grape bg-bubbles-grape" : "border-ink-faint bg-surface"}`}>
-                <span className={`absolute left-0 top-1 block h-4 w-4 rounded-full transition-transform motion-reduce:transition-none ${on ? "translate-x-6 bg-white" : "translate-x-1 bg-ink-faint"}`} />
+              <span aria-hidden="true" className={`relative block h-7 w-12 rounded-full border transition-colors ${on ? "border-bubbles-pink-ink bg-bubbles-pink-ink" : "border-ink-faint bg-surface"}`}>
+                <span className={`absolute left-0 top-1 block h-4 w-4 rounded-full transition-transform motion-reduce:transition-none ${on ? "translate-x-6 bg-surface" : "translate-x-1 bg-ink-faint"}`} />
               </span>
             </button>
           )}

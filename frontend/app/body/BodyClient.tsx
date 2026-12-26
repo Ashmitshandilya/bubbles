@@ -3,7 +3,7 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { SECTION, ErrorCard, HubPage, Skeleton, useBubblesQuery } from "../../components/hub/HubKit";
+import { SECTION, ErrorCard, HubPage, Skeleton, useBubblesQuery, PageHead } from "../../components/hub/HubKit";
 import { useExperience } from "../../components/Providers";
 import { BodyFallback2D } from "../../components/anatomy/BodyFallback2D";
 import { OrganList } from "../../components/anatomy/OrganList";
@@ -98,7 +98,7 @@ function BodyMap() {
 
   return (
     <div className="space-y-8">
-      <h1 className="bubbles-rise text-h1 text-ink">Body map</h1>
+      <PageHead eyebrow="From your logs" title="Body map" />
 
       {query.status === "loading" && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" role="status" aria-label="Loading your body map">

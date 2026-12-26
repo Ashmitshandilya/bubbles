@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BTN_SECONDARY, PILL, Skeleton, useBubblesQuery } from "../../components/hub/HubKit";
+import { BTN_SECONDARY, PILL, Skeleton, useBubblesQuery, PageHead } from "../../components/hub/HubKit";
 import { Disclaimer, Fold, TrackerShell } from "../../components/tracking/kit";
 import { PixelGrid } from "../../components/wellness/charts";
 import { BTN_TEXT, EmptyNote, QueryView } from "../../components/wellness/ui";
@@ -24,7 +24,7 @@ import { Screens } from "./Screens";
 export function MindClient() {
   return (
     <TrackerShell title="Mind">
-      <h1 className="sr-only">Mind</h1>
+      <PageHead eyebrow="Check in" title="Mind" />
       <Mind />
     </TrackerShell>
   );

@@ -42,12 +42,10 @@ function Medications() {
   return (
     <>
       <TrackerHero
-        signal="sky"
-        icon="medications"
         kicker="MEDICINES & SUPPLEMENTS"
         title="Medications"
         why="Your medicine list helps Bubbles read symptom changes in context and gets you ready for doctor visits. Bubbles only records what you tell it; it never changes a dose."
-        action={<LogButton signal="sky" onClick={() => add()}>Add a schedule</LogButton>}
+        action={<LogButton onClick={() => add()}>Add a schedule</LogButton>}
       />
       <SavedLine message={message} />
 
@@ -139,7 +137,7 @@ function MedicineList({ list }: { list: ReturnType<typeof useTracker> }) {
           </h2>
           <p className="m-0 text-body-sm text-muted">A simple list of what you take, for your own notes and doctor visits. Schedules above add times and reminders.</p>
         </div>
-        <LogButton signal="sky" onClick={openSheet}>Add medication</LogButton>
+        <LogButton onClick={openSheet}>Add medication</LogButton>
       </div>
       <History
         onDelete={remove}
@@ -158,7 +156,7 @@ function MedicineList({ list }: { list: ReturnType<typeof useTracker> }) {
             <EntryNote text={entry.notes} />
           </EntryRow>
         )}
-        empty={<EmptyState title="No medications added yet" text="Your medicine list helps Bubbles read symptom changes in context and gets you ready for doctor visits." action={<LogButton signal="sky" onClick={openSheet} wide>Add medication</LogButton>} />}
+        empty={<EmptyState title="No medications added yet" text="Your medicine list helps Bubbles read symptom changes in context and gets you ready for doctor visits." action={<LogButton onClick={openSheet} wide>Add medication</LogButton>} />}
       />
       <LogSheet open={open} onClose={() => setOpen(false)} signal="sky" icon="medications" title="Add a medication" subtitle="For your list" submitLabel="Save medication" onSubmit={submit}>
         <TextField id="list-name" label="Name" value={name} onChange={(v) => { setName(v); setNameError(""); }} error={nameError || undefined} placeholder="Ibuprofen, iron, the pill…" maxLength={200} />

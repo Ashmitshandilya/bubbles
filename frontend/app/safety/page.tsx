@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function SafetyPage() {
   return (
     <PublicPage>
-      <ScanHeader eyebrow="Promises" title="Calm, careful and yours." neon dot lede="Four things Bubbles holds to, in plain words. The full detail is in the privacy notice." />
+      <ScanHeader eyebrow="Promises" title="Calm, careful and yours." neon lede="Four things Bubbles holds to, in plain words. The full detail is in the privacy notice." />
       <div className="flex flex-col gap-4">
         {TRUST.map((t) => (
           <Panel key={t.title} label={t.title}>

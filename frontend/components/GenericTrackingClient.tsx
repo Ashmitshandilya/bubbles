@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useApi } from "./Providers";
 import {
-  Choices, DateField, DetailChips, Disclaimer, EmptyState, EntryNote, EntryRow, History, LastLogged, LogButton, LogSheet, SavedToast, SIGNALS,
+  Choices, DateField, DetailChips, Disclaimer, EmptyState, EntryNote, EntryRow, History, LastLogged, LogButton, LogSheet, SavedToast, CHOSEN,
   StatGrid, StatSkeleton, Stepper, TextArea, TextField, TrackerHero, TrackerShell, type IconName, type Signal,
 } from "./tracking/kit";
 import { choiceLabels } from "./tracking/choices";
@@ -259,7 +259,6 @@ function GenericTracker({
             options={f.options ?? []}
             columns={f.scale ? f.options?.length : undefined}
             multi={f.multi}
-            signal={signal}
           />
         );
       case "textarea":
@@ -297,12 +296,12 @@ function GenericTracker({
     );
   }
 
-  const log = <LogButton signal={signal} onClick={openSheet}>{logLabel}</LogButton>;
+  const log = <LogButton onClick={openSheet}>{logLabel}</LogButton>;
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
 
   return (
     <>
-      <TrackerHero signal={signal} icon={icon} kicker={kicker} title={title} why={description} action={heroExtra ? <div className="flex flex-col gap-2 sm:flex-row">{log}{heroExtra}</div> : log} />
+      <TrackerHero kicker={kicker} title={title} why={description} action={heroExtra ? <div className="flex flex-col gap-2 sm:flex-row">{log}{heroExtra}</div> : log} />
       {callout && (
         <aside role="note" className="rounded-3xl border-2 border-bubbles-urgent/40 bg-tint-urgent p-4 sm:p-5">
           <h2 className="m-0 text-body font-extrabold text-bubbles-urgent">{callout.title}</h2>
@@ -321,7 +320,7 @@ function GenericTracker({
                 aria-pressed={unit === u}
                 onClick={() => chooseUnit(u)}
                 className={`min-h-[40px] rounded-full px-4 text-body-sm font-extrabold ${
-                  unit === u ? SIGNALS[signal].chipOn : "text-muted hover:text-default"
+                  unit === u ? CHOSEN : "text-muted hover:text-default"
                 }`}
               >
                 {u}
@@ -343,7 +342,7 @@ function GenericTracker({
         freshId={freshId}
         signal={signal}
         renderEntry={renderEntry}
-        empty={<EmptyState title={emptyTitle} text={description} action={<LogButton signal={signal} onClick={openSheet} wide>{logLabel}</LogButton>} />}
+        empty={<EmptyState title={emptyTitle} text={description} action={<LogButton onClick={openSheet} wide>{logLabel}</LogButton>} />}
       />
       <Disclaimer />
       <LogSheet open={open} onClose={() => setOpen(false)} signal={signal} icon={icon} title={sheetTitle} subtitle={today} submitLabel={submitLabel} onSubmit={submit}>

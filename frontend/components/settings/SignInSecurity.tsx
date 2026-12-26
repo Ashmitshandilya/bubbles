@@ -204,10 +204,10 @@ export function KeepSignedInRow({ labelledBy, describedBy }: { labelledBy: strin
         setOn(!on);
       }}
       className={`bubbles-press relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors ${
-        on ? "border-bubbles-grape bg-bubbles-grape" : "border-line-strong bg-surface"
+        on ? "border-bubbles-pink-ink bg-bubbles-pink-ink" : "border-line-strong bg-surface"
       }`}
     >
-      <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-7" : "translate-x-1 !bg-line-strong"}`} />
+      <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-surface shadow transition-transform ${on ? "translate-x-7" : "translate-x-1 !bg-line-strong"}`} />
     </button>
   );
 }

@@ -92,7 +92,7 @@ function SearchWatcher({ onChange }: { onChange: (search: string) => void }) {
   return null;
 }
 
-/** Heart-to-heart (Orbit) opens as a blank thread of its own, in the dusk theme, and tells the server so with `mode: "orbit"`. */
+/** Heart-to-heart (Orbit) opens as a blank thread of its own and tells the server so with `mode: "orbit"`. */
 /** A chip the server sends under relationship talk in Talk: it opens Heart-to-heart instead of sending a message. */
 const OPEN_ORBIT = "Open in Heart-to-heart";
 const ORBIT_STARTERS = ["We had a fight and I don't know how to start fixing it", "I don't know what to say to them", "I'm feeling distant from someone I love", "Help me understand something they said"];
@@ -739,7 +739,7 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
     "bubbles-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-body-sm font-extrabold text-ink";
 
   return (
-    <main className={`${mode === "orbit" ? "dusk " : ""}flex h-dvh flex-col overflow-hidden bg-blush`}>
+    <main className="flex h-dvh flex-col overflow-hidden bg-blush">
       <Suspense fallback={null}>
         <SearchWatcher onChange={setUrlSearch} />
       </Suspense>

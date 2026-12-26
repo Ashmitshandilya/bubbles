@@ -50,9 +50,9 @@ export function FitnessPage({ title, children }: { title: string; children: Reac
 export function PageHeading({ kicker, title, text }: { kicker?: string; title: string; text?: string }) {
   return (
     <header className="mb-5">
-      {kicker && <p className="m-0 text-label font-extrabold uppercase tracking-wide text-subtle">{kicker}</p>}
-      <h1 className="m-0 font-display text-h1 text-ink">{title}</h1>
-      {text && <p className="m-0 mt-2 max-w-2xl text-body text-muted">{text}</p>}
+      {kicker && <p className="pearl-eyebrow">{kicker}</p>}
+      <h1 className="pearl-title">{title}</h1>
+      {text && <p className="pearl-lede">{text}</p>}
     </header>
   );
 }

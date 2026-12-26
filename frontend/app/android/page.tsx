@@ -26,17 +26,18 @@ const LINK = "font-extrabold text-bubbles-pink-ink underline underline-offset-2"
 
 export default function AndroidPage() {
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-blush px-5 py-10">
-      <div className="relative z-base mx-auto flex w-full max-w-[640px] flex-col gap-6 bubbles-rise">
+    <main className="min-h-dvh bg-blush px-5 py-10">
+      <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6 bubbles-rise">
         <Link href="/" className="self-start text-body-sm font-extrabold text-bubbles-pink-ink">
           <span aria-hidden="true">← </span>Back to Bubbles
         </Link>
 
-        <header className="flex flex-col items-center gap-3 text-center">
+        <header>
           {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing and needs config in the static export */}
-          <img src="/icon.svg" alt="The Bubbles app icon" width={96} height={96} />
-          <h1 className="m-0 font-display text-h1">Bubbles for Android</h1>
-          <p className="m-0 text-body text-ink-soft">
+          <img src="/icon.svg" alt="The Bubbles app icon" width={64} height={64} className="mb-4" />
+          <p className="pearl-eyebrow">On your phone</p>
+          <h1 className="pearl-title">Bubbles for Android</h1>
+          <p className="pearl-lede">
             Your health companion as an app on your phone. Sign in with the same account you use on the website, and your health story is already there.
           </p>
         </header>
@@ -197,7 +198,7 @@ function Published() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `android-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
   return (
-    <section aria-labelledby={id} className={`${CARD} flex flex-col gap-4 text-body text-ink`}>
+    <section aria-labelledby={id} className="bb-section flex flex-col gap-4 pt-6 text-body text-ink">
       <h2 id={id} className="m-0 text-h3">
         {title}
       </h2>

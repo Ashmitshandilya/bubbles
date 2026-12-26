@@ -48,13 +48,13 @@ function Home() {
   const asked = home.profile.status !== null;
   return (
     <div className="pearl-page pearl-rise">
-      <div className="dusk" style={{ borderRadius: "var(--pearl-radius-l)", padding: "22px 22px 26px" }}>
+      <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <p className="pearl-eyebrow">{ORBIT_LABEL}</p>
           <button type="button" className="pearl-link" onClick={() => router.replace("/dashboard")}>Hide</button>
         </div>
         <TwoBubbles other={home.partnerName} paired={home.paired} />
-        <p className="pearl-lede" style={{ color: "var(--dusk-text)" }}>{ledeFor(home)}</p>
+        <p className="pearl-lede">{ledeFor(home)}</p>
       </div>
 
       {!asked ? (

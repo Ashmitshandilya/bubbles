@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useApi } from "../../../components/Providers";
-import { BTN_SECONDARY, ErrorCard, HubPage, Skeleton } from "../../../components/hub/HubKit";
+import { BTN_SECONDARY, ErrorCard, HubPage, Skeleton, PageHead } from "../../../components/hub/HubKit";
 import { actionBody, joinWords, readUnderstanding, type Understanding } from "./understanding";
 import { readLearned, type LearnedRow } from "./learned";
 
 export function UnderstandingClient() {
   return (
     <HubPage title="How Bubbles understands you">
+      <PageHead eyebrow="Me" title="How Bubbles understands you" />
       <Understood />
       <Learned />
     </HubPage>

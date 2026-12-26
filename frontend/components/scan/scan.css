@@ -92,15 +92,6 @@
 .sc-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; }
 .sc-sheet-body { padding: 0 1.25rem 1.5rem; overflow-y: auto; }
 
-/* ---- dock: a pill; the Log button is the one bright thing ---- */
-.sc-dock { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; padding: 0.4rem; border-radius: var(--scan-r-pill); background: var(--scan-surface); border: 1px solid var(--scan-line-strong); max-width: 26rem; margin: 0 auto; }
-.sc-dock::before { content: ""; position: absolute; left: 14%; right: 14%; top: -1px; height: 1px; background: linear-gradient(90deg, var(--scan-accent), var(--scan-blue) 70%, var(--scan-pink)); }
-.sc-dock { position: relative; }
-.sc-dock--floating { position: fixed; left: 0.75rem; right: 0.75rem; bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 40; }
-.sc-dock a { display: grid; place-items: center; gap: 0.1rem; min-width: 56px; min-height: 48px; padding: 0.25rem 0.75rem; border-radius: var(--scan-r-pill); color: var(--scan-muted); text-decoration: none; font-size: 0.72rem; font-weight: 600; transition: color var(--scan-dur-tap) var(--ease-scan), background-color var(--scan-dur-tap) var(--ease-scan); }
-.sc-dock a:hover { color: var(--scan-ink); }
-.sc-dock a[aria-current="page"] { color: var(--scan-accent); background: color-mix(in srgb, var(--scan-accent) 12%, transparent); }
-.sc-dock a[data-primary] { background: var(--scan-accent); color: var(--scan-on-accent); }
 
 /* ---- chart, constellation, body ---- */
 .sc-chart { display: grid; gap: 0.5rem; }

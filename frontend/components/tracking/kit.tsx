@@ -19,41 +19,40 @@ import { isChosen, toggleChoice } from "./choices";
 
 export type Signal = "pink" | "grape" | "sun" | "mint" | "sky" | "peach";
 
-export const SIGNALS: Record<Signal, { tint: string; ink: string; button: string; solid: string; border: string; dashed: string; chipOn: string; bar: string; barSoft: string }> = {
+/** Every primary action is the brand pill, as on the Quit page; a signal colour only marks data. */
+const PRIMARY = "bg-bubbles-pink-ink text-on-brand";
+/** A pressed choice is the accent outline. */
+export const CHOSEN = "border-bubbles-pink-ink bg-tint-pink text-bubbles-pink-deep";
+
+const SIGNALS: Record<Signal, { tint: string; ink: string; border: string; dashed: string; bar: string; barSoft: string }> = {
   pink: {
     tint: "bg-tint-pink", ink: "text-bubbles-pink-deep",
-    button: "bg-bubbles-grape text-on-brand bubbles-glow", solid: "bg-bubbles-grape text-on-brand",
-    border: "border-line", dashed: "border-bubbles-pink/50", chipOn: "border-bubbles-pink-ink bg-tint-pink text-bubbles-pink-deep",
+    border: "border-line", dashed: "border-bubbles-pink/50",
     bar: "bg-bubbles-pink", barSoft: "bg-bubbles-pink/35",
   },
   grape: {
     tint: "bg-tint-grape", ink: "text-bubbles-grape-deep",
-    button: "bg-bubbles-grape text-on-brand bubbles-glow", solid: "bg-bubbles-grape text-on-brand",
-    border: "border-line", dashed: "border-bubbles-grape/50", chipOn: "border-bubbles-grape bg-tint-grape text-bubbles-grape-deep",
+    border: "border-line", dashed: "border-bubbles-grape/50",
     bar: "bg-bubbles-grape", barSoft: "bg-bubbles-grape/35",
   },
   sun: {
     tint: "bg-tint-sun", ink: "text-bubbles-sun-deep",
-    button: "bg-bubbles-grape text-on-brand bubbles-glow", solid: "bg-bubbles-grape text-on-brand",
-    border: "border-line", dashed: "border-bubbles-sun/50", chipOn: "border-bubbles-sun-deep bg-tint-sun text-bubbles-sun-deep",
+    border: "border-line", dashed: "border-bubbles-sun/50",
     bar: "bg-bubbles-sun", barSoft: "bg-bubbles-sun/35",
   },
   mint: {
     tint: "bg-tint-mint", ink: "text-bubbles-mint-deep",
-    button: "bg-bubbles-grape text-on-brand bubbles-glow", solid: "bg-bubbles-grape text-on-brand",
-    border: "border-line", dashed: "border-bubbles-mint/50", chipOn: "border-bubbles-mint-deep bg-tint-mint text-bubbles-mint-deep",
+    border: "border-line", dashed: "border-bubbles-mint/50",
     bar: "bg-bubbles-mint", barSoft: "bg-bubbles-mint/35",
   },
   sky: {
     tint: "bg-tint-sky", ink: "text-bubbles-sky-deep",
-    button: "bg-bubbles-grape text-on-brand bubbles-glow", solid: "bg-bubbles-grape text-on-brand",
-    border: "border-line", dashed: "border-bubbles-sky/50", chipOn: "border-bubbles-sky-deep bg-tint-sky text-bubbles-sky-deep",
+    border: "border-line", dashed: "border-bubbles-sky/50",
     bar: "bg-bubbles-sky", barSoft: "bg-bubbles-sky/35",
   },
   peach: {
     tint: "bg-tint-peach", ink: "text-bubbles-peach-deep",
-    button: "bg-bubbles-grape text-on-brand bubbles-glow", solid: "bg-bubbles-grape text-on-brand",
-    border: "border-line", dashed: "border-bubbles-peach/50", chipOn: "border-bubbles-peach-deep bg-tint-peach text-bubbles-peach-deep",
+    border: "border-line", dashed: "border-bubbles-peach/50",
     bar: "bg-bubbles-peach", barSoft: "bg-bubbles-peach/35",
   },
 };
@@ -131,21 +130,13 @@ export function TrackerShell({ title, children }: { title: string; children: Rea
   );
 }
 
-export function TrackerHero({ signal, icon, kicker, title, why, action }: {
-  signal: Signal; icon: IconName; kicker: string; title: string; why: string; action: ReactNode;
-}) {
-  const s = SIGNALS[signal];
+export function TrackerHero({ kicker, title, why, action }: { kicker: string; title: string; why: string; action: ReactNode }) {
   return (
-    <section aria-labelledby="tracker-title" className="bubbles-rise flex flex-col gap-4 border-b border-[color:var(--hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
-        <span aria-hidden="true" className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${s.tint} ${s.ink}`}>
-          <Icon name={icon} size={20} />
-        </span>
-        <div className="min-w-0">
-          <p className={`pearl-eyebrow ${s.ink}`}>{kicker}</p>
-          <h1 id="tracker-title" className="pearl-title break-words">{title}</h1>
-          <p className="mt-2 hidden max-w-xl text-body text-muted sm:block">{why}</p>
-        </div>
+    <section aria-labelledby="tracker-title" className="bubbles-rise flex flex-col gap-4 border-b border-transparent pb-6 [border-image:var(--section-line)_1] sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <p className="pearl-eyebrow">{kicker}</p>
+        <h1 id="tracker-title" className="pearl-title break-words">{title}</h1>
+        <p className="mt-2 hidden max-w-xl text-body text-muted sm:block">{why}</p>
       </div>
       <div className="shrink-0">{action}</div>
     </section>
@@ -167,13 +158,13 @@ function useOpenFromHub(open: () => void) {
   }, []);
 }
 
-export function LogButton({ signal, onClick, children, wide = false }: { signal: Signal; onClick: () => void; children: ReactNode; wide?: boolean }) {
+export function LogButton({ onClick, children, wide = false }: { onClick: () => void; children: ReactNode; wide?: boolean }) {
   useOpenFromHub(onClick);
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`bubbles-press inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 text-body font-extrabold ${SIGNALS[signal].button} ${wide ? "w-full" : "w-full sm:w-auto"}`}
+      className={`bubbles-press inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 text-body font-extrabold ${PRIMARY} ${wide ? "w-full" : "w-full sm:w-auto"}`}
     >
       <Icon name="plus" size={20} />
       {children}
@@ -342,7 +333,7 @@ export function LogSheet({ open, onClose, signal, icon, title, subtitle, submitL
             <button
               type="submit"
               aria-disabled={saving || undefined}
-              className={`bubbles-press flex min-h-[56px] items-center justify-center gap-2 rounded-full px-6 text-[1.0625rem] font-extrabold aria-disabled:cursor-wait aria-disabled:opacity-75 ${s.button}`}
+              className={`bubbles-press flex min-h-[56px] items-center justify-center gap-2 rounded-full px-6 text-[1.0625rem] font-extrabold aria-disabled:cursor-wait aria-disabled:opacity-75 ${PRIMARY}`}
             >
               {saving ? (
                 <>
@@ -366,7 +357,7 @@ export function LogSheet({ open, onClose, signal, icon, title, subtitle, submitL
 /* ── Form controls ─────────────────────────────────────────────────── */
 
 const BOX =
-  "w-full min-w-0 rounded-[20px] border border-line bg-surface px-4 py-3 text-body text-default placeholder:text-ink-faint hover:border-line-strong focus:border-bubbles-grape aria-[invalid=true]:border-bubbles-pink-ink";
+  "w-full min-w-0 rounded-[20px] border border-line bg-surface px-4 py-3 text-body text-default placeholder:text-ink-faint hover:border-line-strong focus:border-bubbles-pink-ink aria-[invalid=true]:border-bubbles-pink-ink";
 
 function describedBy(id: string, hint?: string, error?: string) {
   return [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
@@ -430,7 +421,7 @@ export function TextField({ id, label, value, onChange, hint, error, optional, p
       {suggestions && signal && (
         <div role="group" aria-label={`Quick picks for ${label.toLowerCase()}`} className="flex flex-wrap gap-2">
           {suggestions.map((s) => (
-            <Chip key={s} signal={signal} on={value.trim().toLowerCase() === s.toLowerCase()} onClick={() => onChange(s)}>
+            <Chip key={s} on={value.trim().toLowerCase() === s.toLowerCase()} onClick={() => onChange(s)}>
               {s}
             </Chip>
           ))}
@@ -484,7 +475,7 @@ export function DateField({ id, label, value, onChange, hint, error, optional, m
   );
 }
 
-function Chip({ signal, on, onClick, children, tall = false }: { signal: Signal; on: boolean; onClick: () => void; children: ReactNode; tall?: boolean }) {
+function Chip({ on, onClick, children, tall = false }: { on: boolean; onClick: () => void; children: ReactNode; tall?: boolean }) {
   return (
     <button
       type="button"
@@ -492,7 +483,7 @@ function Chip({ signal, on, onClick, children, tall = false }: { signal: Signal;
       onClick={onClick}
       className={`bubbles-press min-h-[48px] border font-extrabold leading-tight ${
         tall ? "min-h-[60px] rounded-[20px] px-1 text-[0.8125rem] break-words sm:text-[0.9375rem]" : "rounded-full px-4 text-body-sm"
-      } ${on ? SIGNALS[signal].chipOn : "border-line bg-surface text-muted hover:border-line-strong hover:text-default"}`}
+      } ${on ? CHOSEN : "border-line bg-surface text-muted hover:border-line-strong hover:text-default"}`}
     >
       {children}
     </button>
@@ -500,9 +491,9 @@ function Chip({ signal, on, onClick, children, tall = false }: { signal: Signal;
 }
 
 /** Single-choice chips in a fieldset/legend. `columns` lays them out as an equal grid (scales). */
-export function Choices({ id, legend, options, value, onChange, signal, columns, hint, error, optional, allowDeselect = true, multi = false }: {
+export function Choices({ id, legend, options, value, onChange, columns, hint, error, optional, allowDeselect = true, multi = false }: {
   id: string; legend: string; options: { value: string; label: string }[]; value: string; onChange: (value: string) => void;
-  signal: Signal; columns?: number; hint?: string; error?: string; optional?: boolean; allowDeselect?: boolean;
+  columns?: number; hint?: string; error?: string; optional?: boolean; allowDeselect?: boolean;
   /** Pick any number of chips; the value is then a comma-separated string. */
   multi?: boolean;
 }) {
@@ -523,7 +514,7 @@ export function Choices({ id, legend, options, value, onChange, signal, columns,
         {options.map((o) => {
           const on = isChosen(value, o.value, multi);
           return (
-            <Chip key={o.value} signal={signal} on={on} tall={Boolean(columns)} onClick={() => onChange(toggleChoice(value, o.value, multi, allowDeselect))}>
+            <Chip key={o.value} on={on} tall={Boolean(columns)} onClick={() => onChange(toggleChoice(value, o.value, multi, allowDeselect))}>
               {o.label}
             </Chip>
           );
@@ -574,14 +565,14 @@ export function Stepper({ id, label, value, onChange, hint, error, optional, min
           />
           {unit && <span className="shrink-0 font-display text-h3 text-muted">{unit}</span>}
         </div>
-        <button type="button" onClick={() => bump(1)} disabled={current !== null && current >= max} aria-label={`More ${label.toLowerCase()}`} className={`bubbles-press ${s.solid} ${round}`}>
+        <button type="button" onClick={() => bump(1)} disabled={current !== null && current >= max} aria-label={`More ${label.toLowerCase()}`} className={`bubbles-press ${PRIMARY} ${round}`}>
           <Icon name="plus" size={22} />
         </button>
       </div>
       {presets && (
         <div role="group" aria-label={`Quick amounts for ${label.toLowerCase()}`} className="flex flex-wrap gap-2">
           {presets.map((p) => (
-            <Chip key={p} signal={signal} on={current === p} onClick={() => onChange(String(p))}>
+            <Chip key={p} on={current === p} onClick={() => onChange(String(p))}>
               {formatNumber(p, unit, decimals)}
             </Chip>
           ))}

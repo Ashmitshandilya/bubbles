@@ -53,14 +53,12 @@ function Activity() {
     return failure;
   }
 
-  const log = <LogButton signal="peach" onClick={openSheet}>Log activity</LogButton>;
+  const log = <LogButton onClick={openSheet}>Log activity</LogButton>;
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
 
   return (
     <>
       <TrackerHero
-        signal="peach"
-        icon="activity"
         kicker="MOVEMENT"
         title="Activity"
         why="Movement affects your sleep, mood and recovery differently through your cycle. Logs help Bubbles learn what works for you."
@@ -111,13 +109,13 @@ function Activity() {
           <EmptyState
             title="No activity logged yet"
             text="A walk counts! Log any movement and Bubbles will start learning your rhythm."
-            action={<LogButton signal="peach" onClick={openSheet} wide>Log your first activity</LogButton>}
+            action={<LogButton onClick={openSheet} wide>Log your first activity</LogButton>}
           />
         }
       />
       <Link
         href="/companion"
-        className="bubbles-press inline-flex min-h-[48px] items-center justify-center self-start rounded-full bg-bubbles-grape px-5 text-body-sm font-extrabold text-on-brand no-underline bubbles-glow bubbles-glow-grape"
+        className="bubbles-press inline-flex min-h-[48px] items-center justify-center self-start rounded-full bg-bubbles-pink-ink px-5 text-body-sm font-extrabold text-on-brand no-underline bubbles-glow bubbles-glow-grape"
       >
         Ask Bubbles what movement suits this week
       </Link>
@@ -154,7 +152,7 @@ function Activity() {
           signal="peach"
           error={errors.minutes}
         />
-        <Choices id="activity-intensity" legend="Intensity" options={INTENSITY} value={intensity} onChange={setIntensity} columns={3} signal="peach" optional />
+        <Choices id="activity-intensity" legend="Intensity" options={INTENSITY} value={intensity} onChange={setIntensity} columns={3} optional />
         <TextArea id="activity-notes" label="Notes" value={notes} onChange={setNotes} placeholder="How you felt, where you went…" maxLength={2000} optional />
       </LogSheet>
       <SavedToast trigger={freshId} message="Nice moving! Activity saved." />

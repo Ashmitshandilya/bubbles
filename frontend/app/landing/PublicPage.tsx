@@ -9,7 +9,7 @@ import { FOOTER_EMERGENCY } from "./data";
 export function PublicPage({ children }: { children: ReactNode }) {
   return (
     <ScanRoot theme="auto">
-      <header className="mx-auto flex w-full max-w-[72rem] items-center justify-between px-4 py-5 sm:px-6">
+      <header className="mx-auto flex w-full max-w-[72rem] flex-wrap items-center justify-between gap-x-4 px-4 py-4 sm:px-6">
         <Link href="/" className="sc-disp inline-flex min-h-[44px] items-center text-lg" aria-label="Bubbles home">
           bubbles
         </Link>

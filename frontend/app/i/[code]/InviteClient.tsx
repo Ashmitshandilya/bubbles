@@ -38,7 +38,7 @@ export function InviteClient({ code }: { code: string }) {
   const words = inviteWords(answer);
   return (
     <PublicPage>
-      <ScanHeader eyebrow="You are invited" title={words.title} neon dot lede={words.lede} />
+      <ScanHeader eyebrow="You are invited" title={words.title} neon lede={words.lede} />
       <Panel label="What to expect">
         <ul className="m-0 flex list-disc flex-col gap-2 pl-5" style={{ color: "var(--scan-muted)" }}>
           <li>Nothing is shared unless you say so. Every choice starts off.</li>
