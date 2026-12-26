@@ -835,7 +835,8 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
                 data["is_start"], data["start_date"] = True, day
             add("menstrual_symptom", data, 0.9, metric="period")
     elif mt.get("period_active") is False and "cycle_day" not in mt:
-        add("menstrual_symptom", {"name": "period end", "symptom": "period ended", "is_start": False, "end_date": day}, 0.8, metric="period_end")
+        ended = {"is_end": True} if mt.get("period_ended") else {}   # a clearly told end, which the Cycle page can use
+        add("menstrual_symptom", {"name": "period end", "symptom": "period ended", "is_start": False, "end_date": day, **ended}, 0.8, metric="period_end")
 
     # ---- sleep
     if "sleep_minutes" in mt:

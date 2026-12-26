@@ -15,6 +15,12 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
+### 2026-12-25 · Period ends, weight and step questions, and past days west of UTC
+- What:  (1) "My period ended today", once confirmed, is a period end on the Cycle page (it was filed as a "period ended" symptom). Only a clear end of the person's own counts: not a wish, a "when it ended", someone else's, or "last week". (2) "What's my weight?" and "how many steps today?" are answered from the person's own logs with no outside model. No weight number is read out where eating is a worry. (3) A past day told in chat stays that day for people west of UTC (it showed a day early), and "yesterday" said just after midnight in India is no longer stamped as now.
+- Why:   the three gaps left open by the reliability pass below.
+- Where: `backend/daily_log_parser.py`, `chat_pipeline.py`, `health_event_projection.py`, `health_event_confirm.py`, `cycle_api.py`, `data_answers.py`, `brain.py`, `fitness_api.py`; `tests/test_chat_saves_only_what_was_said.py`.
+- Notes: nothing saved earlier is changed. The new sentences are in the clinical review packet. Removing a chat-entered log from a tracker page still leaves the copy chat keeps behind it (weight and meals excepted).
+
 ### 2026-12-25 · What chat saves is what was said, and it reaches the page it belongs to
 - What:  (1) Questions save nothing: "should I walk 10000 steps?", "is 2 litres enough?" and "am I on my period?" were saved as walking, water and a period (`daily_log_parser._told` drops the asking part; "I slept 5 hours, is that bad?" still saves the sleep). (2) Meals, step counts and workouts told in chat now show in Food, Activity and Today (they went to the ledger only, or to `exercise_logs`, which no screen reads). (3) "My period started today", once confirmed, is a period start on the Cycle page (it was filed as a "menstrual flow" symptom). (4) Plain cycle questions ("when is my next period?") are answered from the Cycle estimate with no outside model, as the consent note already promised. (5) "I've logged" is no longer said about something still waiting for an OK. (6) A sleep or period log without a date lands on the person's day, not UTC's, and the Android app now sends its time zone. (7) "my mood is 4/10" is read as a mood log.
 - Why:   found by using chat, the trackers and Today as a person would in an end-to-end reliability pass.

@@ -755,3 +755,22 @@
 {"text": "my period is late, what should I do?", "expect": "other"}
 {"text": "can I swim on my period?", "expect": "other"}
 {"text": "when is my next period and why am I so tired?", "expect": "other"}
+{"text": "what's my weight?", "expect": "own_data"}
+{"text": "what is my current weight", "expect": "own_data"}
+{"text": "how much do I weigh?", "expect": "own_data"}
+{"text": "what did I last weigh?", "expect": "own_data"}
+{"text": "show me my latest weight", "expect": "own_data"}
+{"text": "how many steps today?", "expect": "own_data"}
+{"text": "how many steps did I walk today?", "expect": "own_data"}
+{"text": "how many steps did I take yesterday?", "expect": "own_data"}
+{"text": "what's my step count?", "expect": "own_data"}
+{"text": "what's my ideal weight?", "expect": "other"}
+{"text": "what should my weight be?", "expect": "other"}
+{"text": "is my weight healthy?", "expect": "other"}
+{"text": "why is my weight going up?", "expect": "other"}
+{"text": "what's my weight loss plan?", "expect": "other"}
+{"text": "how much does my baby weigh?", "expect": "other"}
+{"text": "what's my weight, I feel so fat and I hate it", "expect": "other"}
+{"text": "how much should I weigh?", "expect": "other"}
+{"text": "how many steps should I walk?", "expect": "knowledge"}
+{"text": "how many steps to lose a kilo?", "expect": "knowledge"}

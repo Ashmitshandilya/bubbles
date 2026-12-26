@@ -29,7 +29,7 @@ import plan_engine
 import transformation as T
 from calc_core import local_today
 from parallel import together as _together
-from wellness_common import request_tz
+from wellness_common import load_condition_flags, request_tz
 from event_filters import is_live_positive
 from exercise_library import LIB
 
@@ -193,6 +193,14 @@ def records(db: Any, uid: str) -> dict[str, Any]:
     periods = sorted({str(e["date"])[:10] for e in cycle_rows if e.get("phase") == "period" and e.get("date")})
     return {"conditions": conds, "medications": meds, "allergies": allergies, "weights": weights,
             "latest_weight_kg": weights[-1][1] if weights else None, "period_starts": periods}
+
+
+def eating_concern(db: Any, uid: str, today: date) -> bool:
+    """True where their profile, a recent eating screen or a recorded condition says a weight number should not be read out."""
+    docs = doc_store.get_pairs(db, uid, [("profile", "me"), ("eating_screen", "current")])
+    until = (docs.get(("eating_screen", "current")) or {}).get("positive_until")
+    return (bool((docs.get(("profile", "me")) or {}).get("eating_disorder_history")) or (bool(until) and str(until) >= today.isoformat())
+            or "eating disorder" in load_condition_flags(db, uid)["blocking"])
 
 
 def engine_profile(profile: dict, rec: dict, eating_positive: bool = False, cycle_mode: str | None = None) -> dict:

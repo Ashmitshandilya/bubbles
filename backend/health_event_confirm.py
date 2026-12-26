@@ -14,13 +14,15 @@ Each answer is ``{id, status: "confirmed"|"rejected", projection: "queued"|"done
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Callable
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from calc_core import local_today
+from cycle_api import record_period_end
 from db_access import is_permission_denied
 from event_filters import DEAD_STATUSES
 from health_event_projection import project_confirmed_events
@@ -147,6 +149,7 @@ def project_and_remember(db: Any, user_id: str, rows: list[dict[str, Any]]) -> N
 
     if not rows:
         return
+    results: dict[str, dict[str, Any]] = {}
     try:
         results = project_confirmed_events(db=db, user_id=user_id, events=rows)
         failed = sum(1 for r in results.values() if r.get("status") == "error")
@@ -158,12 +161,27 @@ def project_and_remember(db: Any, user_id: str, rows: list[dict[str, Any]]) -> N
             _compat_until = time.monotonic() + _COMPAT_FOR_S   # the decision is stored on the event itself and every reader uses it
         logger.error(component="HEALTH_EVENT", operation="project_confirmed_events", error=error, user_id=user_id,
                      context={"total": len(rows)}, fallback_action="decision_kept_projection_retried_on_next_save")
+    _record_period_ends(db, user_id, rows, results)
     for row in rows:
         try:
             promote_health_event(user_id=user_id, event_id=str(row["id"]), event_type=str(row["event_type"]), extracted_data=row.get("extracted_data") or {},
                                  confidence=float(row.get("confidence") or 0), user_confirmed=True, extraction_status="confirmed")
         except Exception as error:  # noqa: BLE001 - memory is a bonus; the saved decision stands
             logger.warning(component="MEMORY", operation="promote_on_confirm", error=error, user_id=user_id, fallback_action="not_remembered")
+
+
+def _record_period_ends(db: Any, user_id: str, rows: list[dict[str, Any]], results: dict[str, dict[str, Any]]) -> None:
+    """The Cycle page keeps period ends in its own record, not in a health table. Only newly copied events: an end taken off that page stays off."""
+    from logging_util import logger
+
+    for row in rows:
+        data = row.get("extracted_data") or {}
+        if data.get("is_end") is not True or results.get(str(row.get("id")), {}).get("status") != "projected":
+            continue
+        try:
+            record_period_end(db, user_id, date.fromisoformat(str(data.get("end_date"))[:10]), local_today())
+        except Exception as error:  # noqa: BLE001 - the saved decision stands
+            logger.warning(component="CYCLE", operation="period_end_from_chat", error=error, user_id=user_id, fallback_action="add_it_on_the_cycle_page")
 
 
 def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
