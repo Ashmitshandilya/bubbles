@@ -7,6 +7,12 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-27 · Lighter 3D: the night landing's body and the body map
+- What:  (1) Night landing: the see-through 3D body costs the pixels it fills, so a slow visit now keeps stepping down: full (1.5 pixels per point) to lite (1, was 1.25) to a new low (0.75, slow turn drawn at half rate). It never drops to the still page, so the effect stays. Phones start at 1.25 (was always 1.5). The hero letters no longer keep a layer each after their one rise. (2) Body map (web): at most 1.5 pixels per point (was 1.75), drawn lighter while it is being turned or zoomed and sharp again when still, 1 pixel per point on a device that cannot keep up, and the slow turn stops while the model is off screen or the tab is hidden. (3) Body map (Android): drawn at 1 pixel per point while a finger turns it, sharp again a quarter second after.
+- Why:   the owner reported lag on the night landing and on the body map, and asked for smooth scrolling everywhere without losing effects.
+- Where: `frontend/app/landing/night/{perf/tier.ts,engine/scene.ts,LandingRuntime.tsx,night.css}`, `frontend/components/anatomy/BodyViewer.tsx`, `native/app/src/main/assets/body/body.js`.
+- Notes: pixels per frame on a 1920x1080 screen once a slow computer steps down: 3.2 million before, 2.1 million (lite) or 1.2 million (low) now; on a phone 0.74 million before, 0.51 million now. Frame times still need a real device: none were measured here. The body map model itself (about 420,000 triangles, 5.9 MB) is unchanged; a lighter copy for phones is the next step if it still lags.
+
 ### 2026-12-27 · Day landing: no dark box behind the cycle copy, and phase cards on the right day
 - What:  (1) with "reduce transparency" on (Windows: Transparency effects off), the day story's cycle chapter drew a solid dark box behind its copy on a wide screen, where the copy normally stands on the sky; that fallback now applies only on a phone, where the copy has a panel. (2) The phase cards changed about a day early (Luteal, "Days 17 to 28", faded in on day 16 while the counter still showed ovulation colours); each card now shows for exactly the days its label names (`cycleDayStart` in `story/feel.ts`, held to the counter by `story/cycle-days.test.ts`).
 - Why:   the owner saw the box and the half-faded Luteal text on the live day landing.
