@@ -434,14 +434,14 @@ export default function BodyViewer(props: BodyViewProps) {
 
       {!ready && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center" role="status">
-          <span className="rounded-full bg-surface/90 px-4 py-2 text-body-sm font-bold text-muted shadow-[var(--shadow-sm)]">
+          <span className="rounded-full bg-surface px-4 py-2 text-body-sm font-bold text-muted shadow-[var(--shadow-sm)]">
             Loading the body model…
           </span>
         </div>
       )}
 
       <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-        <div role="group" aria-label="Camera view" className="inline-flex rounded-full border border-line bg-surface/90 p-1 shadow-[var(--shadow-xs)]">
+        <div role="group" aria-label="Camera view" className="inline-flex rounded-full border border-line bg-surface p-1 shadow-[var(--shadow-xs)]">
           {(Object.keys(VIEWS) as View[]).map((side) => {
             const on = view.side === side;
             return (
@@ -465,7 +465,7 @@ export default function BodyViewer(props: BodyViewProps) {
             aria-pressed={spin}
             disabled={!ready}
             onClick={() => setSpin((s) => !s)}
-            className={`${CONTROL} border border-line bg-surface/90 text-ink-soft shadow-[var(--shadow-xs)] hover:bg-blush aria-pressed:bg-ink aria-pressed:text-on-brand disabled:opacity-50`}
+            className={`${CONTROL} border border-line bg-surface text-ink-soft shadow-[var(--shadow-xs)] hover:bg-blush aria-pressed:bg-ink aria-pressed:text-on-brand disabled:opacity-50`}
           >
             Turn slowly
           </button>

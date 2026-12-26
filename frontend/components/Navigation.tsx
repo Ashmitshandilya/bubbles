@@ -381,7 +381,7 @@ export function Header({
               <span className="hidden font-display text-h3 lg:inline" aria-hidden="true">bubbles</span>
             </Link>
             {currentPage && (
-              <p data-app-title className="m-0 truncate font-display text-h3 text-default lg:hidden">{currentPage}</p>
+              <span data-app-title className="min-w-0 truncate font-display text-body font-semibold text-default sm:text-h3 lg:hidden">{currentPage}</span>
             )}
           </div>
           <nav aria-label="Bubbles" className="hidden min-w-0 flex-1 justify-center lg:flex">
@@ -404,7 +404,7 @@ export function Header({
               })}
             </ul>
           </nav>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <span className="hidden sm:inline-flex lg:hidden"><StatusLine apiStatus={apiStatus} /></span>
             <VeilToggle />
             <ThemeToggle className={ROUND_BUTTON} />

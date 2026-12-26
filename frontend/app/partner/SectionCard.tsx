@@ -13,7 +13,7 @@ export function SectionCard({ section, idPrefix }: { section: PartnerSection; id
       {section.text && <p className="m-0 mt-1 whitespace-pre-line text-body font-bold">{section.text}</p>}
       {section.detail && <p className="m-0 mt-2 text-body-sm font-semibold">{section.detail}</p>}
       {section.tips && section.tips.length > 0 && (
-        <div className="mt-3 rounded-2xl bg-surface/70 p-3 text-ink">
+        <div className="mt-3 rounded-2xl bg-surface p-3 text-ink">
           <p className="m-0 text-body-sm font-extrabold">Ways to help</p>
           <ul className="m-0 mt-1 list-disc space-y-1 pl-5 text-body-sm">
             {section.tips.map((tip) => <li key={tip}>{tip}</li>)}
