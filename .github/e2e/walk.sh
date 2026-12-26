@@ -12,6 +12,7 @@ for i in $(seq 1 120); do curl -sf http://127.0.0.1:8001/health > /dev/null && b
 python "$root/.github/e2e/reset.py"
 (cd "$root/native" && ./gradlew installDebug installDebugAndroidTest --no-daemon -q -PBUBBLES_API_URL=http://10.0.2.2:8001) || echo "WALK install FAILED"
 adb logcat -c
+adb shell settings put global hide_error_dialogs 1
 adb logcat -v time > /tmp/logcat.txt 2>&1 &
 one() {
   timeout 240 adb shell am instrument -w -e theme "$theme" -e class "in.heybubbles.app.$1" $pkg.test/androidx.test.runner.AndroidJUnitRunner > /tmp/one.txt 2>&1
@@ -20,7 +21,7 @@ one() {
   if ! timeout 20 adb shell true; then echo "EMULATOR LOST after $1" >> /tmp/results.txt; tail -5 /tmp/results.txt; return 1; fi
 }
 for t in LabReaderDeviceTest LoginScreenTest WalkTest#t01_today WalkTest#t02_mind WalkTest#t03_calm WalkTest#t04_quit WalkTest#t05_family \
-         WalkTest#t06_wrapped WalkTest#t07_talk WalkTest#t08_today_why WalkTest#t09_track WalkTest#t10_me_pages WalkTest#t11_older_places; do
+         WalkTest#t06_wrapped WalkTest#t07_talk WalkTest#t08_today_why WalkTest#t09_track WalkTest#t10_me_pages WalkTest#t11_people_and_cycle WalkTest#t12_care_and_lab_reader WalkTest#t13_body; do
   one "$t" || break
 done
 grep -E "Traceback|Error|\" 5[0-9][0-9] " /tmp/preview.log | head -30

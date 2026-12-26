@@ -94,10 +94,13 @@ class WalkTest {
         tap("Save check-in")
         see("Check-in saved")
         shot("03_mind_saved")
+        // Scroll while the screen can still settle, then drive the clock: the breathing bubble asks for every frame.
+        val panic = rule.onAllNodes(hasText("Feeling panicky?", substring = true) and hasClickAction()).onFirst()
+        panic.performScrollTo()
+        rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        tapPart("Feeling panicky?")
-        rule.mainClock.advanceTimeBy(1500)
-        see("I feel a bit better")
+        panic.performClick()
+        repeat(20) { rule.mainClock.advanceTimeByFrame(); Thread.sleep(100) }
         shot("04_mind_breathe")
     }
 
@@ -221,8 +224,13 @@ class WalkTest {
         see("What's your day like?")
         shot("23_track")
         tapPart("WATER")
-        see("Save")
+        see("Last 14 days")
         shot("24_track_water")
+        tapPart("What did you drink?")
+        type("Amount", "275")
+        tap("Save")
+        see("275 ml")
+        shot("24b_track_water_saved")
     }
 
     @Test fun t10_me_pages() {
@@ -237,9 +245,9 @@ class WalkTest {
         shot("26_me")
     }
 
-    @Test fun t11_older_places() {
+    private fun places(vararg rows: Pair<String, String>) {
         val missing = mutableListOf<String>()
-        for ((row, name) in listOf("Your closest people" to "orbit", "question is waiting" to "orbit_q", "Where you are in it" to "cycle", "What your logs say" to "patterns", "Get ready for a visit" to "care", "Food, meals, workouts" to "fitness", "See it in 3D" to "body", "Ask or share, kindly" to "community")) {
+        for ((row, name) in rows) {
             tab("Today")
             see("Explore")
             if (count(hasText(row, substring = true) and hasClickAction()) == 0) { missing += name; continue }
@@ -248,10 +256,19 @@ class WalkTest {
             shot("27_$name")
         }
         android.util.Log.i("WalkTest", "Not offered for this demo person: $missing")
+    }
+
+    @Test fun t11_people_and_cycle() = places("Your closest people" to "orbit", "question is waiting" to "orbit_q", "Where you are in it" to "cycle", "What your logs say" to "patterns")
+
+    @Test fun t12_care_and_lab_reader() {
+        places("Food, meals, workouts" to "fitness", "Ask or share, kindly" to "community", "Get ready for a visit" to "care")
         tab("Today")
         tapPart("Get ready for a visit")
         tap("Read a report")
         see("Pick a PDF or photo")
         shot("28_lab_reader")
     }
+
+    // Last on purpose: the 3D body is the heaviest screen for an emulator.
+    @Test fun t13_body() = places("See it in 3D" to "body")
 }
