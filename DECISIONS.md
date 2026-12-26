@@ -15,7 +15,7 @@ Entry template:
 - Notes: trade-offs, rejected options, follow-ups
 ```
 
-### 2026-12-25 · Android app restyled to the Quit page's look, night and day
+### 2026-12-25 · Android app restyled to the Quit page's look, night and day (PR #157)
 - What:  the Kotlin app has one theme (night teal with cyan, the same layout in pink for day, the Orbit dusk kept) and one set of components used by every screen: page title with a lit label and a night glow, sections opened by a gradient line with no box, hairline rows, callouts with a colour bar, pill buttons and outlined chips. Fonts are now Anybody and Figtree, as on the website. Me has an Appearance choice (match my device, light, dark), kept on the phone only.
 - Why:   the owner asked for the whole site and the Android app in the Quit page's design.
 - Use:   one look across web and phone; a new screen uses the components and `look` colours instead of its own.
