@@ -38,8 +38,8 @@ def classify_error(error: BaseException) -> str:
         if "json" in text and ("invalid" in text or "decode" in text):
             return "invalid_json"
         status = _HTTP.search(str(current))
-        if status:
-            code = int(status.group(1))
+        code = int(status.group(1)) if status else getattr(current, "code", None)   # the Gemini SDK carries the status on the error
+        if isinstance(code, int):
             if code == 429:
                 return "rate_limited"
             if code in (401, 403):

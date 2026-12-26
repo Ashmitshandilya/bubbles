@@ -136,16 +136,18 @@ class Query:
         if self.op == "insert":
             items = self.payload if isinstance(self.payload, list) else [self.payload]
             saved = []
+            indexed = self.db.by_user is not None
             for item in items:
                 row = copy.deepcopy(item)
                 row.setdefault("id", str(uuid.uuid4()))
                 row.setdefault("created_at", f"{_TODAY}T10:{next(_clock) // 60 % 60:02d}:{next(_clock) % 60:02d}+00:00")
+                theirs = self.db.by_user.setdefault(self.table, {}).setdefault(str(row.get("user_id")), []) if indexed else rows
                 for unique in self.db.unique.get(self.table, ()):
-                    if any(r.get(unique) is not None and r.get(unique) == row.get(unique) and r.get("user_id") == row.get("user_id") for r in rows):
+                    if any(r.get(unique) is not None and r.get(unique) == row.get(unique) and r.get("user_id") == row.get("user_id") for r in theirs):
                         raise FakeAPIError(f"duplicate key value violates unique constraint ({unique})", "23505")
                 rows.append(row)
-                if self.db.by_user is not None:
-                    self.db.by_user.setdefault(self.table, {}).setdefault(str(row.get("user_id")), []).append(row)
+                if indexed:
+                    theirs.append(row)
                 saved.append(copy.deepcopy(row))
             return Result(saved, len(saved))
         scan = self.db.by_user.setdefault(self.table, {}).get(self._uid, []) if self.db.by_user is not None and self._uid is not None else rows

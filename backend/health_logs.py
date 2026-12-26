@@ -548,8 +548,19 @@ def _mirror_to_analytics(db: Any, uid: str, slug: str, row: dict, saved_row: dic
 def _compat_events(db: Any, uid: str, slug: str | None, *, primary_ok: bool = False) -> list[dict]:
     """Compat-store events for the user (one domain, or all), newest first. Raises on database errors.
     ``primary_ok``: the normal tracker table was readable, so a remembered "this person has no compat entries" can be trusted."""
-    if primary_ok and _has_compat.peek(uid) is False:
-        return []
+    def any_at_all() -> bool:
+        query = db.table(COMPAT_TABLE).select("id").eq("user_id", uid).eq("extracted_data->_prov->>store", "compat")
+        return bool(query.limit(1).execute().data)
+
+    if primary_ok:
+        # Asked once per person, however many trackers want to know at the same moment: nearly everyone has none, and Today reads
+        # every tracker.
+        try:
+            if not _has_compat.get_or_compute(uid, any_at_all):
+                return []
+        except Exception as exc:  # noqa: BLE001
+            if is_permission_denied(exc):
+                raise   # otherwise (a filter this database cannot run) read as before
     def fetch(filters: dict[str, str], limit: int) -> list[dict]:
         query = db.table(COMPAT_TABLE).select("*").eq("user_id", uid)
         for key, value in filters.items():

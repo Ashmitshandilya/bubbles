@@ -10,12 +10,16 @@ Every function takes the Supabase-like ``db`` and the authenticated ``uid`` and 
 """
 from __future__ import annotations
 
+import contextvars
+import copy
 import hashlib
 import hmac
 import json
 import os
+from concurrent.futures import Future
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
 from fastapi import HTTPException
 
@@ -91,20 +95,65 @@ def _unpack(row: dict) -> dict:
             "valid": row_is_valid(row)}
 
 
+# One request can want the same document for several of its parts (Today asked for the profile and the partner link four times each).
+_MEMO: contextvars.ContextVar[dict | None] = contextvars.ContextVar("doc_memo", default=None)
+
+
+@contextmanager
+def remember_reads():
+    """Inside this block a repeated read is answered from the first one. Any save or delete forgets everything read so far."""
+    token = _MEMO.set({})
+    try:
+        yield
+    finally:
+        _MEMO.reset(token)
+
+
+def _read(db: Any, uid: str, what: tuple, query: Callable[[], Any]) -> list[dict]:
+    """The rows of one read, asked once per request however many threads want them at the same moment."""
+    memo = _MEMO.get()
+    if memo is None:
+        return query().execute().data or []
+    fresh: Future = Future()
+    flight = memo.setdefault((id(db), uid, *what), fresh)
+    if flight is fresh:
+        try:
+            fresh.set_result(query().execute().data or [])
+        except BaseException as error:
+            memo.pop((id(db), uid, *what), None)
+            fresh.set_exception(error)
+    return copy.deepcopy(flight.result())
+
+
+def _changed() -> None:
+    memo = _MEMO.get()
+    if memo is not None:
+        memo.clear()
+
+
+def _query(db: Any, uid: str, title: str):
+    return db.table(TABLE).select("*").eq("user_id", uid).eq("event_type", EVENT_TYPE).eq("title", title).order("created_at", desc=True).limit(1)
+
+
 def _find(db: Any, uid: str, title: str) -> dict | None:
-    rows = (db.table(TABLE).select("*").eq("user_id", uid).eq("event_type", EVENT_TYPE).eq("title", title)
-            .order("created_at", desc=True).limit(1).execute().data or [])
+    """The stored row as it is now (saves and deletes use this: they never act on a remembered one)."""
+    rows = _query(db, uid, title).execute().data or []
+    return rows[0] if rows else None
+
+
+def _remembered(db: Any, uid: str, title: str) -> dict | None:
+    rows = _read(db, uid, ("one", title), lambda: _query(db, uid, title))
     return rows[0] if rows else None
 
 
 def get(db: Any, uid: str, kind: str, key: str) -> dict | None:
     """The document's payload (a dict) or None."""
-    found = _find(db, uid, _check(kind, key))
+    found = _remembered(db, uid, _check(kind, key))
     return _unpack(found)["payload"] if found and row_is_valid(found) else None
 
 
 def get_doc(db: Any, uid: str, kind: str, key: str) -> dict | None:
-    found = _find(db, uid, _check(kind, key))
+    found = _remembered(db, uid, _check(kind, key))
     return _unpack(found) if found and row_is_valid(found) else None
 
 
@@ -118,10 +167,12 @@ def put(db: Any, uid: str, kind: str, key: str, payload: dict, *, when: str | No
         version = int((existing.get("data") or {}).get("version", 1)) + 1
         data = {"kind": kind, "key": str(key), "payload": payload, "version": version, "sig": _sig(uid, kind, str(key), version, payload)}
         db.table(TABLE).update({"data": data, "updated_at": now}).eq("id", existing["id"]).eq("user_id", uid).execute()
+        _changed()
         return {**_unpack({**existing, "data": data}), "updated_at": now}
     data = {"kind": kind, "key": str(key), "payload": payload, "version": 1, "sig": _sig(uid, kind, str(key), 1, payload)}
     row = {"user_id": uid, "event_type": EVENT_TYPE, "event_date": when or now, "title": title, "source": SOURCE, "user_confirmed": True, "data": data}
     saved = db.table(TABLE).insert(row).select("*").execute()
+    _changed()
     if not saved.data:
         raise HTTPException(status_code=500, detail="Unable to save")
     return _unpack(saved.data[0])
@@ -129,8 +180,9 @@ def put(db: Any, uid: str, kind: str, key: str, payload: dict, *, when: str | No
 
 def list_docs(db: Any, uid: str, kind: str, limit: int = 200, newest_first: bool = True) -> list[dict]:
     _check(kind, "x")
-    rows = (db.table(TABLE).select("*").eq("user_id", uid).eq("event_type", EVENT_TYPE).eq("data->>kind", kind)
-            .order("event_date", desc=newest_first).limit(max(1, min(limit, LIST_LIMIT))).execute().data or [])
+    most = max(1, min(limit, LIST_LIMIT))
+    rows = _read(db, uid, ("list", kind, most, newest_first), lambda: db.table(TABLE).select("*").eq("user_id", uid)
+                 .eq("event_type", EVENT_TYPE).eq("data->>kind", kind).order("event_date", desc=newest_first).limit(most))
     return [d for d in (_unpack(r) for r in rows if isinstance(r, dict)) if d["valid"]]
 
 
@@ -141,6 +193,7 @@ def delete(db: Any, uid: str, kind: str, key: str) -> bool:
     if not found:
         return False
     db.table(TABLE).delete().eq("user_id", uid).eq("event_type", EVENT_TYPE).eq("title", title).execute()
+    _changed()
     return True
 
 

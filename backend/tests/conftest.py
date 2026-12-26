@@ -23,6 +23,7 @@ import pytest  # noqa: E402
 def _fresh_server_state():
     """Every test starts with empty server caches, telemetry and admin settings, so nothing remembered leaks between tests."""
     import admin_settings
+    import ai_provider
     import ops_telemetry
     import ttl_cache
     ttl_cache.clear_all()
@@ -30,4 +31,5 @@ def _fresh_server_state():
         cache.enabled = True
     ops_telemetry.reset_for_tests()
     admin_settings.reset_for_tests()
+    ai_provider.reset_resting()
     yield

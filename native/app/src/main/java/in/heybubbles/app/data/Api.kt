@@ -27,7 +27,7 @@ class ApiError(val code: Int, message: String) : IOException(message)
 /** Plain-language reasons the UI can show; never raw server text or stack traces. */
 fun Throwable.friendly(): String = when {
     this is ApiError && code == 401 -> message ?: "Please sign in again."
-    this is ApiError && code == 429 -> "Too many tries. Give it a minute."
+    this is ApiError && code == 429 -> "Too many requests right now. Give it a minute."
     this is ApiError && code >= 500 -> "Bubbles is waking up. Try again in a moment."
     this is ApiError -> message ?: "That didn't work."
     else -> "Can't reach Bubbles. Check your connection."
@@ -135,14 +135,19 @@ class Api(private val session: Session) {
         session.save(access, o["refresh_token"]?.jsonPrimitive?.contentOrNull)
     }
 
-    private fun refreshToken(): Boolean {
+    /**
+     * True when there is a newer token to try again with; false only when the person must sign in again. A busy or unreachable sign-in
+     * service throws instead, and they stay signed in. One refresh at a time: a screen asks for many things at once, and each refresh
+     * token works only once.
+     */
+    @Synchronized
+    private fun refreshToken(used: String?): Boolean {
+        if (session.access != used) return session.access != null   // another request refreshed while this one waited
         val rt = session.refresh ?: return false
-        return try {
-            keep(authCall("refresh_token", json.encodeToString(RefreshBody.serializer(), RefreshBody(rt))))
-            true
-        } catch (_: Exception) {
-            false
-        }
+        val res = authCall("refresh_token", json.encodeToString(RefreshBody.serializer(), RefreshBody(rt)))
+        if (AuthRules.sessionRefused(res.code)) return false
+        keep(res)
+        return true
     }
 
     private fun call(method: String, path: String, body: String?): String {
@@ -153,8 +158,9 @@ class Api(private val session: Session) {
             if (method == "GET") b.get() else b.method(method, (body ?: "{}").toRequestBody(jsonType))
             http.newCall(b.build()).execute().use { return Raw(it.code, it.body?.string().orEmpty()) }
         }
+        val used = session.access
         var r = once()
-        if (r.code == 401 && refreshToken()) r = once()
+        if (r.code == 401 && refreshToken(used)) r = once()
         if (r.code == 401) {
             session.clear()
             throw ApiError(401, "Please sign in again.")

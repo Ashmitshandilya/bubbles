@@ -13,6 +13,9 @@ object AuthRules {
 
     private val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
 
+    /** Only a plain "no" from the sign-in service ends a session. Busy or broken (429, 5xx) is never a reason to sign anyone out. */
+    fun sessionRefused(code: Int): Boolean = code in 400..499 && code != 408 && code != 429
+
     fun looksLikeEmail(text: String): Boolean = EMAIL.matches(text.trim())
 
     /** The first thing to fix before an account can be made, in plain words, or null when the form is ready. */

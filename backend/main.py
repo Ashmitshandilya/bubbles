@@ -1,9 +1,9 @@
+import asyncio
 import contextvars
 import copy
 import hashlib
 import json
 import os
-import queue
 import re
 import threading
 import time
@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Header, Query
 from starlette.concurrency import run_in_threadpool
+import anyio.to_thread
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from wellness_common import REQUEST_TZ, parse_tz_header, request_tz
@@ -94,7 +95,7 @@ from deficiency_api import build_router as build_deficiency_router
 from community_api import build_router as build_community_router
 import deficiency_api
 from context_engine import build_user_context, format_user_context
-from safety_engine import safety_instruction, urgent_fallback_response
+from safety_engine import assess_safety, safety_instruction, urgent_fallback_response
 from chat_pipeline import (
     overlay_event_status,
     RateLimiter, ai_failed_reply, analyze_turn, build_rule_events, conversation_block, deterministic_reply,
@@ -165,9 +166,13 @@ async def bubbles_security_headers(request, call_next):
     tz_token = REQUEST_TZ.set(parse_tz_header(request.headers.get("x-tz-offset-minutes")))
     request_id, *ops_tokens = ops_telemetry.begin_request()   # one id per request: ties AI attempts and log lines together
     started = perf_counter()
+    global _in_flight
     blocked = _guard_request(request)
+    if blocked is None and _in_flight >= MAX_IN_FLIGHT and request.method != "OPTIONS" and request.url.path not in _ALWAYS_SERVED:
+        blocked = JSONResponse(status_code=429, content=_BUSY, headers={"Retry-After": "5"})
     if blocked is None and _is_admin_path(request.url.path):
         blocked = await run_in_threadpool(_admin_gate, request)   # before routing, so a non-admin learns nothing (see _admin_gate)
+    _in_flight += 1   # only ever touched on the event loop, so a plain count is enough
     try:
         response = blocked if blocked is not None else await call_next(request)
     except Exception as error:  # noqa: BLE001
@@ -180,6 +185,8 @@ async def bubbles_security_headers(request, call_next):
         else:
             response = JSONResponse(status_code=500, content={"detail": "Something went wrong on Bubbles' side. Please try again.", "code": "server_error", "request_id": request_id},
                                     headers={"X-Request-Id": request_id})
+    finally:
+        _in_flight -= 1
     REQUEST_TZ.reset(tz_token)
     try:
         _record_api_event(request, response, started)
@@ -187,7 +194,7 @@ async def bubbles_security_headers(request, call_next):
         pass
     finally:
         ops_telemetry.end_request(tuple(ops_tokens))
-    if response.status_code == 401 and request.headers.get("authorization") and edge_client_ip(request):
+    if response.status_code == 401 and request.headers.get("authorization") and edge_client_ip(request) and not _has_expired(request):
         _auth_fail_limiter.record("ip:" + edge_client_ip(request))
     for key, value in security_headers().items():
         response.headers[key] = value
@@ -275,6 +282,16 @@ def _emit_api_event(method: str, route: str, status: int, latency: float) -> Non
                                  severity="error" if status >= 500 else "info")
 
 
+# Past this many requests in progress, new ones are told at once to try again in a moment instead of joining a queue nobody will wait
+# out: that queue kept the server busy, and growing in memory, long after the people in it had given up. Chat is never turned away here,
+# so an urgent message is still answered. It is a 429, which the web app and Android already read as "wait and retry": a 503 would make
+# the web app send the same request again on the direct address.
+MAX_IN_FLIGHT = int(os.getenv("BUBBLES_MAX_IN_FLIGHT", "200"))
+_ALWAYS_SERVED = ("/health", "/chat", "/chat/stream")
+_BUSY = {"detail": "Bubbles is very busy right now. Please try again in a moment.", "code": "busy"}
+_in_flight = 0
+
+
 # Coarse protection for the Whole-Health OS routes: a request-size cap and a per-user request budget (the chat has its own limiter).
 _GUARDED_PREFIXES = ("/onboarding", "/experience", "/orbit", "/fitness", "/wellness", "/cycle", "/notifications", "/import", "/me/", "/profile/body", "/partner",
                      "/chat/feedback", "/consents", "/labs", "/invite/", "/waitlist/", "/learn/")
@@ -310,13 +327,28 @@ def edge_client_ip(request) -> str | None:
     return (request.headers.get("cf-connecting-ip") or "").strip() or None
 
 
+def _signed_in_key(authorization: str) -> str | None:
+    """A limit key for a token that has already passed sign-in, else None."""
+    token = authorization.removeprefix("Bearer ").strip()
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    return "u:" + digest if _known_tokens.peek(digest) else None
+
+
+def _has_expired(request) -> bool:
+    exp = token_exp((request.headers.get("authorization") or "").removeprefix("Bearer ").strip())
+    return exp is not None and exp < time.time()
+
+
 def _guard_request(request):
     path = request.url.path
     ip = edge_client_ip(request)
     if ip is not None and path != "/health":  # the host's own health checks must always get through
-        if not _ip_limiter.allow("ip:" + ip):
+        # One address is often many people: a mobile network shares it, and the website forwards everyone's requests through its
+        # host's few addresses. So a sign-in already checked is counted on its own, and another person's bad token cannot stop it.
+        known = _signed_in_key(request.headers.get("authorization") or "")
+        if not _ip_limiter.allow(known or "ip:" + ip):
             return JSONResponse(status_code=429, content=_TOO_FAST, headers={"Retry-After": "30"})
-        if request.headers.get("authorization") and _auth_fail_limiter.over("ip:" + ip):
+        if known is None and request.headers.get("authorization") and _auth_fail_limiter.over("ip:" + ip):
             return JSONResponse(status_code=429, content=_TOO_FAST, headers={"Retry-After": "60"})
     if ip is not None and path == "/partner-sharing/connect" and not _connect_limiter.allow("ip:" + ip):
         return JSONResponse(status_code=429, content=_TOO_FAST, headers={"Retry-After": "600"})
@@ -338,7 +370,7 @@ def _guard_request(request):
 
 # Answers over 1 KB are compressed for clients that accept it (JSON shrinks about 4 to 6 times: a real gain on a phone's mobile data).
 # Starlette leaves text/event-stream alone, so the chat stream still arrives word by word.
-app.add_middleware(GZipMiddleware, minimum_size=1024)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)   # level 9 (the default) costs far more CPU for a few percent
 # Request bodies are capped everywhere, including chunked ones with no Content-Length (the guarded prefixes above keep a lower cap).
 app.add_middleware(BodyLimitMiddleware)
 app.add_middleware(
@@ -361,21 +393,33 @@ _probe_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="db-probe")
 _probe_future = None
 
 
-def _database_report(timeout: float = 2.0) -> dict:
-    """The cached database probe, but never slower than `timeout`: /health must always answer quickly, or a
-    running backend would look dead whenever Supabase is slow."""
+def _probe_now():
     global _probe_future
     if _probe_future is None or _probe_future.done():
         _probe_future = _probe_pool.submit(probe_database, supabase)
+    return _probe_future
+
+
+_UNKNOWN_DATABASE = {"database": "unknown", "denied": [], "accessible": [], "compat_mode": False}
+
+
+def _database_report(timeout: float = 2.0) -> dict:
+    """The cached database probe, but never slower than `timeout`: /health must always answer quickly, or a
+    running backend would look dead whenever Supabase is slow."""
     try:
-        return _probe_future.result(timeout=timeout)
+        return _probe_now().result(timeout=timeout)
     except Exception:  # noqa: BLE001 - still running, or the probe itself failed
-        return {"database": "unknown", "denied": [], "accessible": [], "compat_mode": False}
+        return dict(_UNKNOWN_DATABASE)
+
+
+# Every plain route runs on a shared set of threads (40 by default) and holds one while it waits for the database or a model.
+REQUEST_THREADS = 100
 
 
 @app.on_event("startup")
 def _warm_database_probe() -> None:
     """Start the database probe at launch so the first /health already reports the real state (not 'unknown')."""
+    anyio.to_thread.current_default_thread_limiter().total_tokens = REQUEST_THREADS
     try:
         _database_report(timeout=0.01)
     except Exception:  # noqa: BLE001 - startup must never fail because of a diagnostic
@@ -392,9 +436,12 @@ def _warm_database_probe() -> None:
 
 # HEAD is allowed too: uptime monitors (UptimeRobot, Render, load balancers) often probe with HEAD and would otherwise see 405 and report "down"
 @app.api_route("/health", methods=["GET", "HEAD"], response_model=HealthCheckResponse)
-def health_check():
-    """Unauthenticated liveness plus a row-free database report (cached 30 s): ok | permission_denied | unreachable."""
-    probe = _database_report()
+async def health_check():
+    """Unauthenticated liveness plus a row-free database report (cached 30 s): ok | permission_denied | unreachable.
+    It never waits for a request thread: a busy server must not look dead to the host, which would restart it."""
+    running = asyncio.wrap_future(_probe_now())
+    done, _ = await asyncio.wait([running], timeout=2.0)
+    probe = running.result() if done and running.exception() is None else dict(_UNKNOWN_DATABASE)
     status = "healthy" if probe["database"] in {"ok", "permission_denied", "unknown"} else "degraded"
     return HealthCheckResponse(
         status=status,
@@ -426,7 +473,9 @@ class ChatRequest(BaseModel):
 # Verified sign-ins are remembered for at most 30 s (never past the token's own expiry), so a burst of API calls costs one round trip
 # to the sign-in service instead of one each. Only successes are kept; the key is a hash of the token and is never logged or shown.
 # Trade-off accepted in review (docs/admin/DESIGN.md): a token that was just signed out keeps working for up to 30 s. /admin never uses it.
-_sign_in_cache = TTLCache("sign_in", ttl_s=30, max_entries=2000)
+_sign_in_cache = TTLCache("sign_in", ttl_s=30, max_entries=10000)
+# Tokens that passed sign-in, remembered until they expire: for the request limits only, never to let anyone in (_guard_request).
+_known_tokens = TTLCache("known_tokens", ttl_s=3600, max_entries=50000)
 
 
 def _bearer_token(authorization: str | None) -> str:
@@ -447,10 +496,12 @@ def get_authenticated_user(authorization: str | None, *, fresh: bool = False):
     token = _bearer_token(authorization)
     if fresh:
         return _verify_token(token)
-    user = _sign_in_cache.get_or_compute(
-        hashlib.sha256(token.encode("utf-8")).hexdigest(), lambda: _verify_token(token),
-        ttl_for=lambda _user: (token_exp(token) or 0) - time.time(),
-    )
+    exp = token_exp(token)
+    if exp is not None and exp < time.time() - 60:   # plainly over (a minute allowed for clocks): no need to ask the sign-in service
+        raise invalid_token_response()
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    user = _sign_in_cache.get_or_compute(digest, lambda: _verify_token(token), ttl_for=lambda _user: (token_exp(token) or 0) - time.time())
+    _known_tokens.put(digest, True)
     ops_telemetry.bind_user(str(getattr(user, "id", "")))   # live admin view only: held in the memory ring, never stored or logged
     return user
 
@@ -1251,16 +1302,30 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
     return payload
 
 
+# An urgent message never waits behind other people's replies: the deterministic triage reads it first (no model, no database) and a RED one
+# gets threads of its own. The reply itself is decided exactly as for any other message.
+_urgent_pool = ThreadPoolExecutor(max_workers=20, thread_name_prefix="chat-urgent")
+
+
+async def _on_thread(urgent: bool, fn, *args):
+    if not urgent:
+        return await run_in_threadpool(fn, *args)
+    return await asyncio.get_running_loop().run_in_executor(_urgent_pool, contextvars.copy_context().run, fn, *args)
+
+
 @app.post("/chat")
-def chat(
+async def chat(
     request: ChatRequest,
     background: BackgroundTasks,
     authorization: str | None = Header(default=None)
 ):
-    user = get_authenticated_user(authorization)
-    user_id = _chat_gate(user, request)
-    state = _chat_prepare(user, user_id, request)
-    return _chat_respond(state, background.add_task)
+    def respond():
+        user = get_authenticated_user(authorization)
+        user_id = _chat_gate(user, request)
+        state = _chat_prepare(user, user_id, request)
+        return _chat_respond(state, background.add_task)
+
+    return await _on_thread(assess_safety(request.message).level == "RED", respond)
 
 
 def _sse(event: str, data: Any) -> str:
@@ -1275,22 +1340,38 @@ def _delta_chunks(text: str) -> list[str]:
     return [piece for piece in _SENTENCE_PIECE.findall(text or "") if piece]
 
 
+# The replies being written for open streams. Bounded: a burst waits its turn here (the stream sends pings meanwhile).
+_stream_pool = ThreadPoolExecutor(max_workers=REQUEST_THREADS, thread_name_prefix="chat-stream")
+
+
 @app.post("/chat/stream")
-def chat_stream(request: ChatRequest, authorization: str | None = Header(default=None)):
+async def chat_stream(request: ChatRequest, authorization: str | None = Header(default=None)):
     """POST /chat as server-sent events: ``meta`` the moment the safety gate is known, ``delta`` pieces of the finished reply, ``done`` (the
     same JSON /chat returns) or ``error``. Sign-in, rate limit and the gate run before the stream opens, so their errors are ordinary
     HTTP errors. Text is streamed only after the whole reply passed the dose scrubber and the other output checks: no raw model output
     is ever sent. Deterministic routes (emergency, daily log, consent card...) send ``meta`` and ``done`` only. Its api telemetry event is
-    written when the reply is finished (not when the stream opens), with every stage time and the whole duration, like /chat's."""
+    written when the reply is finished (not when the stream opens), with every stage time and the whole duration, like /chat's.
+    While the model thinks, an open stream holds no request thread: many people waiting does not stop other requests."""
     started = perf_counter()
-    user = get_authenticated_user(authorization)
-    user_id = _chat_gate(user, request)
-    state = _chat_prepare(user, user_id, request)
-    ctx = contextvars.copy_context()
+
+    def prepare():
+        user = get_authenticated_user(authorization)
+        user_id = _chat_gate(user, request)
+        return user_id, _chat_prepare(user, user_id, request), contextvars.copy_context()
+
+    urgent = assess_safety(request.message).level == "RED"
+    user_id, state, ctx = await _on_thread(urgent, prepare)
     result: dict[str, Any] = {}
-    finished = threading.Event()
-    pieces: "queue.Queue[str]" = queue.Queue()
-    live = reply_stream.ReplyStream(pieces.put)
+    loop = asyncio.get_running_loop()
+    pieces: "asyncio.Queue[str | None]" = asyncio.Queue()
+
+    def put(piece: str | None) -> None:
+        try:
+            loop.call_soon_threadsafe(pieces.put_nowait, piece)
+        except RuntimeError:   # the server is shutting down: nobody is reading
+            pass
+
+    live = reply_stream.ReplyStream(put)
 
     def work() -> None:
         try:
@@ -1308,18 +1389,17 @@ def chat_stream(request: ChatRequest, authorization: str | None = Header(default
                 _emit_api_event("POST", "/chat/stream", (result.get("error") or {}).get("status", 200), round((perf_counter() - started) * 1000, 1))
             except Exception:  # noqa: BLE001 - telemetry never holds a reply back
                 pass
-            finished.set()
-            pieces.put(None)   # wakes the reader at once when the reply is finished
+            put(None)   # wakes the reader at once when the reply is finished
 
     # Started before the response exists: a person who closes the tab still gets the reply saved, and the request is always counted.
-    threading.Thread(target=ctx.run, args=(work,), name="chat-stream", daemon=True).start()
+    (_urgent_pool if urgent else _stream_pool).submit(ctx.run, work)
 
-    def events():
+    async def events():
         yield _sse("meta", state.meta())
         while True:
             try:
-                piece = pieces.get(timeout=10)   # a checked sentence, as soon as the model finishes it
-            except queue.Empty:
+                piece = await asyncio.wait_for(pieces.get(), timeout=10)   # a checked sentence, as soon as the model finishes it
+            except TimeoutError:
                 yield ": ping\n\n"   # keeps proxies from closing a quiet connection while the model thinks
                 continue
             if piece is None:
@@ -1694,21 +1774,22 @@ def today_bundle(authorization: str | None = Header(default=None), days: int = Q
 
     token, state_token = _EVENT_MEMO.set({}), _STATE_MEMO.set({})
     try:
-        _get_user_health_events(uid, 30)   # once, before the parts fan out; the parts below take their window from it
-        parts = together(
-            *[tracker(slug) for slug in TODAY_TRACKERS],
-            safe(lambda: list_domain(supabase, "visits", DOMAINS["visits"], uid, 365)),
-            safe(lambda: intelligence_brief(InteractionRequest(days=days), authorization).model_dump()["brief"]),
-            safe(lambda: weekly_insights(authorization).model_dump()["insights"]),
-            safe(lambda: living_signal_map(authorization, 14).model_dump()["map"]),
-            safe(lambda: __import__("deficiency_api").load(supabase, uid)),
-            safe(lambda: profile_api(authorization)),
-            safe(lambda: orbit.home(supabase, uid)),
-            safe(lambda: __import__("prediction_api").run(supabase, uid)),   # the self-checking loop runs by itself each time Today opens
-            safe(lambda: __import__("inspector").today(supabase, uid, request_tz())),   # "For you": the first open of a day runs the cheap steps inline
-            safe(lambda: __import__("loop_api").shortcuts_for_today(supabase, uid, request_tz())),   # one-tap "repeat yesterday" and "your usual"
-            safe(lambda: __import__("calm_api").evening_line(supabase, uid, request_tz())),   # the bedtime Bubbles knows, only in the evening
-        )
+        with doc_store.remember_reads():
+            _get_user_health_events(uid, 30)   # once, before the parts fan out; the parts below take their window from it
+            parts = together(
+                *[tracker(slug) for slug in TODAY_TRACKERS],
+                safe(lambda: list_domain(supabase, "visits", DOMAINS["visits"], uid, 365)),
+                safe(lambda: intelligence_brief(InteractionRequest(days=days), authorization).model_dump()["brief"]),
+                safe(lambda: weekly_insights(authorization).model_dump()["insights"]),
+                safe(lambda: living_signal_map(authorization, 14).model_dump()["map"]),
+                safe(lambda: __import__("deficiency_api").load(supabase, uid)),
+                safe(lambda: profile_api(authorization)),
+                safe(lambda: orbit.home(supabase, uid)),
+                safe(lambda: __import__("prediction_api").run(supabase, uid)),   # the self-checking loop runs by itself each time Today opens
+                safe(lambda: __import__("inspector").today(supabase, uid, request_tz())),   # "For you": the first open of a day runs the cheap steps inline
+                safe(lambda: __import__("loop_api").shortcuts_for_today(supabase, uid, request_tz())),   # one-tap "repeat yesterday" and "your usual"
+                safe(lambda: __import__("calm_api").evening_line(supabase, uid, request_tz())),   # the bedtime Bubbles knows, only in the evening
+            )
     finally:
         _EVENT_MEMO.reset(token)
         _STATE_MEMO.reset(state_token)
