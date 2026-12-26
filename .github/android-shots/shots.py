@@ -92,10 +92,19 @@ def shot(name):
     time.sleep(3)
     print("frames drawn while idle for 3 s on", name, ":", frames() - a, flush=True)
     path = f"{OUT}/{name}.png"
-    with open(path, "wb") as f:
-        f.write(adb("exec-out", "screencap", "-p", binary=True))
+    for _ in range(3):
+        with open(path, "wb") as f:
+            f.write(adb("exec-out", "screencap", "-p", binary=True))
+        try:
+            picture = Image.open(path).convert("RGB")
+            break
+        except OSError:
+            time.sleep(3)
+    else:
+        print("screencap failed:", name, flush=True)
+        return
     buf = io.BytesIO()
-    Image.open(path).convert("RGB").resize((540, 1200)).save(buf, "JPEG", quality=82)
+    picture.resize((540, 1200)).save(buf, "JPEG", quality=82)
     data = base64.b64encode(buf.getvalue()).decode()
     for i in range(0, len(data), 4000):
         print(f"SHOT {name} {data[i:i + 4000]}")
@@ -181,7 +190,9 @@ def run(mode):
         tab("Today")
         top()
         if tap(label):
-            time.sleep(6 if label == "Body map" else 3)
+            time.sleep(25 if label == "Body map" else 3)
+            if label == "Body map":
+                print(adb("logcat", "-d", "-s", "BodyMap", "chromium")[-2000:], flush=True)
             shot(p(name))
             swipe()
             shot(p(name + "-more"))
@@ -216,7 +227,7 @@ def finish_setup():
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     finish_setup()
-    for mode in ("night", "day"):
+    for mode in ("day",):
         run(mode)
     log = adb("logcat", "-d", "-b", "crash")
     with open(f"{OUT}/crash.log", "w") as f:
