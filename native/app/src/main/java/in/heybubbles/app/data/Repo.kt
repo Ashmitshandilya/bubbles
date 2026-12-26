@@ -97,10 +97,10 @@ class Repo(private val api: Api, private val queue: OfflineQueue? = null) {
         runCatching { api.entries(slug, WINDOW_DAYS) }.onSuccess { list -> _entries.update { it + (slug to list) } }
     }
 
-    private val _sections = MutableStateFlow<Set<String>?>(null)
+    private val _menu = MutableStateFlow(Menu())
 
-    /** Which sections this person should see; null until known. */
-    val sections: StateFlow<Set<String>?> = _sections
+    /** What this person's menu holds: which sections to show and how Quit is listed. */
+    val menu: StateFlow<Menu> = _menu
 
     private val _bodyMap = MutableStateFlow(false)
 
@@ -113,12 +113,12 @@ class Repo(private val api: Api, private val queue: OfflineQueue? = null) {
     val communityOpen: StateFlow<Boolean> = _communityOpen
 
     suspend fun loadSections() {
-        runCatching { api.visibleSections() }.onSuccess { _sections.value = it }
+        runCatching { api.menu() }.onSuccess { if (it != null) _menu.value = it }
         runCatching { api.bodyMapInfo() }.onSuccess { _bodyMap.value = it.first }
         runCatching { api.communityStatus() }.onSuccess { _communityOpen.value = it.enabled && it.canRead }
     }
 
-    fun clear() { queue?.clear(); _entries.value = emptyMap(); _loading.value = true; _sections.value = null; _communityOpen.value = false; _bodyMap.value = false }
+    fun clear() { queue?.clear(); _entries.value = emptyMap(); _loading.value = true; _menu.value = Menu(); _communityOpen.value = false; _bodyMap.value = false }
 
     companion object { const val WINDOW_DAYS = 30 }
 }

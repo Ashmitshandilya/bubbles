@@ -19,4 +19,22 @@ class ReplyTextTest {
             assertEquals(it, ReplyText.plain(it))
         }
     }
+
+    @Test
+    fun linksToOwnPagesBecomeTheirWordsAndAreListed() {
+        val reply = "Ride it out.\n\n[Open the urge helper](/quit?urge=tobacco)"
+        assertEquals("Ride it out.\n\nOpen the urge helper", ReplyText.plain(reply))
+        assertEquals(listOf("Open the urge helper" to "/quit?urge=tobacco"), ReplyText.links(reply))
+        // An outside address is left as typed: nothing in a reply may open the web from a button.
+        assertEquals("[x](https://example.com)", ReplyText.plain("[x](https://example.com)"))
+    }
+
+    @Test
+    fun aLineThatIsOnlyAButtonsLinkIsNotRepeatedInTheWords() {
+        val reply = "Ride it out.\n\n[Open the urge helper](/quit?urge=tobacco)"
+        assertEquals("Ride it out.", ReplyText.withoutButtonLines(reply) { it.startsWith("/quit") })
+        // A link inside a sentence, and a link with no button, stay in the words.
+        assertEquals("See [Quit](/quit) today.", ReplyText.withoutButtonLines("See [Quit](/quit) today.") { true })
+        assertEquals(reply, ReplyText.withoutButtonLines(reply) { false })
+    }
 }
