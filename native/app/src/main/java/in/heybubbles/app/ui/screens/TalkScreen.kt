@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -221,6 +223,7 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TalkScreen(
     api: Api, mode: String = "talk", onBack: (() -> Unit)? = null, ask: String? = null, onAsked: () -> Unit = {}, onOpenQuit: ((String) -> Unit)? = null,
@@ -252,7 +255,8 @@ fun TalkScreen(
     }
 
     Column(Modifier.fillMaxWidth().imePadding()) {
-        if (mode == "orbit") ScreenTitle("Orbit", "Heart-to-heart") else ScreenTitle("Tell", "How are you today?")
+        // While typing, the title makes room for the conversation.
+        if (!WindowInsets.isImeVisible) { if (mode == "orbit") ScreenTitle("Orbit", "Heart-to-heart") else ScreenTitle("Tell", "How are you today?") }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 s.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Typing() }
@@ -260,6 +264,8 @@ fun TalkScreen(
                 else -> LazyColumn(state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(s.msgs, key = { it.id }) { m ->
                         val harbor = m.harbor
+                        // What was saved sits right under the person's own words, above the reply, so it is seen with the keyboard open.
+                        if (m.saved.isNotEmpty() || m.removed > 0) SavedChips(m, onUndo = { vm.undo(m.id, it) })
                         if (harbor != null && !m.urgent) {
                             HarborReply(m, harbor, showChoices = !s.sending && m.id == s.msgs.last().id, onHelp = { helpFor = harbor }, onPick = { vm.send(it) })
                         } else {
@@ -270,7 +276,6 @@ fun TalkScreen(
                                 PillButton(label, kind = ButtonKind.Secondary) { onOpenQuit(path) }
                             }
                         }
-                        if (m.saved.isNotEmpty() || m.removed > 0) SavedChips(m, onUndo = { vm.undo(m.id, it) })
                         if (m.asking.isNotEmpty()) EventAsk(m.asking, onSave = { vm.answerEvents(m.id, true) }, onSkip = { vm.answerEvents(m.id, false) })
                         if (m.consentAsk) ConsentRow(onYes = { vm.answerConsent(true) }, onNo = { vm.answerConsent(false) })
                         if (!s.sending && m.id == s.msgs.last().id && !m.fromUser && m.suggestions.isNotEmpty() && !m.consentAsk && !m.urgent) {
@@ -293,7 +298,7 @@ fun TalkScreen(
         val calm = mode == "orbit" || last?.let { it.urgent || it.caution || it.harbor != null } == true
         if (repo != null && !calm) {
             val menu by repo.menu.collectAsState()
-            Tray(api, repo, Voice(look.dark), remember(s.sending) { api.cachedToday()?.shortcuts.orEmpty() },
+            Tray(api, repo, Voice(look.dark), s.msgs.size, remember(s.sending) { api.cachedToday()?.shortcuts.orEmpty() },
                 cycle = menu.cycleVisible && menu.sections?.contains("cycle") == true, onOpenTracker = onOpenTracker, onOpenCycle = onOpenCycle)
         }
         Composer(draft, { draft = it }, Voice(look.dark && !calm).say, enabled = !s.sending) {

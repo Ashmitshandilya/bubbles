@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -190,11 +191,13 @@ fun LanesCard(
 /** Tell's tray: log in a tap without typing. Lanes save here; food, symptoms and the period need a form, so they open it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Tray(api: Api, repo: Repo, voice: Voice, shortcuts: List<Shortcut>, cycle: Boolean, onOpenTracker: (String) -> Unit, onOpenCycle: () -> Unit) {
+fun Tray(api: Api, repo: Repo, voice: Voice, turn: Int, shortcuts: List<Shortcut>, cycle: Boolean, onOpenTracker: (String) -> Unit, onOpenCycle: () -> Unit) {
     val vm = laneLog(api, repo, "tray")
     val s by vm.state.collectAsState()
     val entries by repo.entries.collectAsState()
     var open by rememberSaveable { mutableStateOf<Lane?>(null) }
+    // A new message moves on: the last tap's line goes.
+    LaunchedEffect(turn) { vm.clear() }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         open?.let { lane ->
             LaneChoices(lane, entries[lane.slug]?.let { lane.todayValue(it, LocalDate.now()) } != null, vm, voice, onMore = { onOpenTracker(lane.slug) }) { open = null }

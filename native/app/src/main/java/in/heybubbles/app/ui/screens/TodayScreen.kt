@@ -154,7 +154,7 @@ fun TodayScreen(api: Api, repo: Repo, onOpenTracker: (String) -> Unit, onOpenSec
 
         val food = entries["nutrition"]
         val links = buildList {
-            add(LinkLane("Meals", food?.count { it.day == today }?.takeIf { it > 0 }?.let { "$it logged" } ?: if (food == null) "Not loaded" else null, "Log", Hue.Peach) { onOpenTracker("nutrition") })
+            add(LinkLane("Meals", food?.count { it.day == today }?.takeIf { it > 0 }?.let { if (it == 1) "1 meal" else "$it meals" } ?: if (food == null) "Not loaded" else null, "Log", Hue.Peach) { onOpenTracker("nutrition") })
             if (menu.sections?.contains("cycle") == true && menu.cycleVisible) add(LinkLane("Cycle", s.today?.cycleDay?.let { "Day $it" }, "Open", Hue.Pink) { onOpenSection("cycle") })
         }
         LanesCard(api, repo, voice, links, onMore = { lane: Lane -> onOpenTracker(lane.slug) }, modifier = page)

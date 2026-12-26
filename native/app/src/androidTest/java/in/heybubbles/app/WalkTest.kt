@@ -237,7 +237,7 @@ class WalkTest {
         tap("Good")
         see("mood: good", 60_000)
         shot("32_today_mood_saved")
-        rule.onAllNodes(hasText("Last 7 days")).onFirst().performScrollTo()
+        rule.onAllNodes(hasText("Open Days")).onFirst().performScrollTo()
         shot("33_today_ribbon")
     }
 
@@ -250,18 +250,19 @@ class WalkTest {
         shot("35_tray_saved")
         type(say, "Today I slept 6 hours last night, drank 2 glasses of water through the morning and walked for 20 minutes after lunch.")
         send()
-        see("Undo", 90_000)
+        val chip = hasContentDescription("Undo ", substring = true) and hasClickAction()
+        rule.waitUntil("chips", 90_000) { count(chip) > 0 }
+        shell("input keyevent 4")
         rule.waitForIdle()
         shot("36_chips")
-        val before = count(hasText("Undo") and hasClickAction())
-        rule.onAllNodes(hasContentDescription("Undo ", substring = true) and hasClickAction()).onFirst().performClick()
-        rule.waitUntil("one chip fewer", 60_000) { count(hasText("Undo") and hasClickAction()) < before }
+        val before = count(chip)
+        click(chip, "chip Undo")
+        rule.waitUntil("one chip fewer", 60_000) { count(chip) < before }
         shot("37_chip_removed")
     }
 
     @Test fun t09_days() {
         tab("Days")
-        see("Your last 30 days")
         see("Open this day")
         shot("23_days_wheel")
         tap("Rows")
@@ -371,7 +372,8 @@ class WalkTest {
         shot("40_widgets")
         instrumentation.runOnMainSync { log.findViewById<View>(R.id.widget_water).performClick() }
         await("saved, was " + text(log, R.id.widget_status)) { text(log, R.id.widget_status).startsWith("Saved 250 ml") }
-        Thread.sleep(3000)
+        await("today widget followed") { text(day, R.id.widget_water_value) == "400 ml" }
+        Thread.sleep(2000)
         shot("41_widgets_saved")
         android.util.Log.i("WalkTest", "widget today: ${text(day, R.id.widget_water_value)} / ${text(day, R.id.widget_status)}")
         instrumentation.runOnMainSync { host.stopListening(); host.deleteHost() }

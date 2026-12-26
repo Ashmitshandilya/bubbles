@@ -54,7 +54,12 @@ class LogWidget : AppWidgetProvider() {
         CoroutineScope(Dispatchers.IO).launch {
             val line = try {
                 val water = Lane.Water.choices(LocalDate.now()).first { it.label == "250 ml" }
-                if (app.repo.save(Lane.Water.slug, water.body)) "Saved 250 ml of water at ${now()}." else "Kept on this phone. It sends when you're online."
+                if (app.repo.save(Lane.Water.slug, water.body)) {
+                    // The Today widget shows the new total too: read its three trackers again.
+                    listOf(Lane.Sleep, Lane.Water, Lane.Movement).forEach { app.repo.reload(it.slug) }
+                    TodayWidget.publish(app, app.repo.entries.value)
+                    "Saved 250 ml of water at ${now()}."
+                } else "Kept on this phone. It sends when you're online."
             } catch (_: Exception) {
                 "That didn't save. Open Bubbles to try again."
             }

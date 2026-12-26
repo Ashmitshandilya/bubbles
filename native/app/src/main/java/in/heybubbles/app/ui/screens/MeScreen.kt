@@ -59,7 +59,7 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
             ListRow("Stars lens", subtitle = "A traditional lens, off until you turn it on") { page = "stars" }
             Eyebrow("What Bubbles knows", Modifier.padding(top = 16.dp))
             ListRow("How Bubbles understands you", subtitle = "What it has noticed, and what to correct") { page = "understanding" }
-            Eyebrow("Your choices", Modifier.padding(top = 16.dp))
+            Eyebrow("Settings", Modifier.padding(top = 16.dp))
             ListRow("Reminders", subtitle = "Gentle nudges on this phone") { page = "reminders" }
             ListRow("Your choices", subtitle = "What Bubbles may do with your data, and Delete my data") { page = "choices" }
             ListRow("Replay the tour", subtitle = "A quick look at what is where") { onReplayTour() }
