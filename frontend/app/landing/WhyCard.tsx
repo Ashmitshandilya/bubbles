@@ -3,6 +3,7 @@
 // The hero's working demo: pick how you feel and read the answer the way Bubbles lays it out. All sample data, no network.
 import { useState } from "react";
 import { WHY_EXAMPLES, WHY_SAFETY } from "./data";
+import "./why.css";
 
 const LEVEL_WORD = { low: "lower than usual", usual: "about usual", high: "higher than usual" } as const;
 

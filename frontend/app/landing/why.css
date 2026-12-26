@@ -1,0 +1,40 @@
+/* The "Why do I feel like this today?" card. The landing shows it with sample data and Today shows the real one (WhyToday), so the page
+   that promises it and the app that answers it wear the same card. Colours come from app/tokens.css, for day and night. */
+.lp-why ul { margin: 0; padding: 0; list-style: none; }
+.lp-why p { margin: 0; }
+.lp-eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bubbles-ink-soft); }
+.lp-eyebrow::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 0.6rem; border-radius: 50%; background: var(--bubbles-pink-ink); box-shadow: 0 0 10px var(--bubbles-pink-ink); vertical-align: 1px; }
+.lp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lp-card { border: 1px solid var(--bubbles-line-strong); border-radius: 18px; background: var(--bubbles-white); padding: clamp(18px, 2.4vw, 28px); min-width: 0; }
+.lp-card h3 { margin-bottom: 0.5rem; }
+.lp-card p { color: var(--bubbles-ink-soft); line-height: 1.6; }
+.lp-card p + p { margin-top: 0.75rem; }
+.lp-card .lp-eyebrow { margin-bottom: 0.6rem; }
+.lp-why { display: flex; flex-direction: column; gap: 14px; }
+.lp-why-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.lp-why .lp-eyebrow { margin: 0; }
+.lp-why .lp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-why .lp-chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--bubbles-line-strong); background: transparent; color: var(--bubbles-ink-soft); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.lp-why .lp-chip:hover { border-color: var(--bubbles-pink-ink); }
+.lp-why .lp-chip::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.45rem; border-radius: 50%; background: var(--bubbles-line-strong); }
+.lp-why .lp-chip[aria-pressed="true"] { border-color: var(--bubbles-pink-ink); background: color-mix(in srgb, var(--bubbles-pink-ink) 12%, transparent); color: color-mix(in srgb, var(--bubbles-pink-ink) 82%, var(--bubbles-ink)); box-shadow: 0 6px 14px -8px var(--bubbles-pink-ink); }
+.lp-why .lp-chip[aria-pressed="true"]::before { background: currentColor; }
+.lp-why-stack { display: grid; }
+.lp-why-answer { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity 240ms var(--ease-standard), transform 240ms var(--ease-standard), visibility 0s linear 240ms; }
+.lp-why-answer[data-on] { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.lp-card .lp-why-feeling { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; line-height: 1.25; color: var(--bubbles-ink); }
+.lp-rows { margin-top: 10px !important; }
+.lp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--bubbles-line); }
+.lp-row-name { font-weight: 600; }
+.lp-row-value { text-align: right; color: var(--bubbles-ink-soft); font-size: 0.875rem; }
+.lp-row-value b { color: var(--bubbles-ink); font-size: 1rem; }
+.lp-meter { grid-column: 1 / -1; position: relative; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--bubbles-line) 0 38%, color-mix(in srgb, var(--bubbles-grape) 34%, var(--bubbles-line)) 38% 62%, var(--bubbles-line) 62%); }
+.lp-meter i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--bubbles-grape); border: 2px solid var(--bubbles-white); }
+.lp-row[data-level="low"] .lp-meter i, .lp-row[data-level="high"] .lp-meter i { background: var(--bubbles-pink-ink); }
+.lp-card .lp-before, .lp-card .lp-step { margin-top: 12px; padding: 12px 14px; border-radius: 16px; color: var(--bubbles-ink); }
+.lp-before { background: var(--tint-grape); }
+.lp-step { background: var(--tint-mint); }
+.lp-before span, .lp-step span { display: block; margin-bottom: 2px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bubbles-ink-soft); }
+.lp-card .lp-gapline { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.875rem; }
+.lp-gapline::before { content: ""; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px dashed var(--bubbles-ink-faint); }
+.lp-card .lp-safety { margin: 0; padding: 10px 14px; border: 1px solid var(--bubbles-line-strong); border-left: 6px solid var(--bubbles-sun-deep); border-radius: 14px; font-size: 0.8125rem; }
