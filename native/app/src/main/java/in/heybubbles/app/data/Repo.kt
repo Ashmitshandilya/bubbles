@@ -21,9 +21,9 @@ class Repo(private val api: Api, private val queue: OfflineQueue? = null) {
      * Saves one entry. Returns true when the server has it, false when it was kept on this phone because the request never reached the
      * server (it is sent later, in order, with the time it was logged). Any other failure is thrown so the person sees it and can retry.
      */
-    suspend fun save(slug: String, body: JsonObject): Boolean {
+    suspend fun save(slug: String, body: JsonObject, onId: (String) -> Unit = {}): Boolean {
         try {
-            api.saveEntry(slug, body)
+            api.saveEntry(slug, body)?.let(onId)
             return true
         } catch (e: Exception) {
             val q = queue

@@ -196,8 +196,18 @@ class Api(private val session: Session) {
         return parseEntries(json.parseToJsonElement(get("/health/$slug?days=$days")).jsonObject)
     }
 
-    /** POST /health/<slug>. No date is sent, so the server stamps "now". */
-    suspend fun saveEntry(slug: String, body: JsonObject) { send("POST", "/health/$slug", json.encodeToString(JsonObject.serializer(), body)) }
+    /** POST /health/<slug>. Without a date the server stamps "now". Returns the new entry's id, for Undo. */
+    suspend fun saveEntry(slug: String, body: JsonObject): String? {
+        val answer = send("POST", "/health/$slug", json.encodeToString(JsonObject.serializer(), body))
+        val entry = runCatching { json.parseToJsonElement(answer).jsonObject["entry"] as? JsonObject }.getOrNull()
+        return (entry?.get("id") as? JsonPrimitive)?.contentOrNull
+    }
+
+    /** A one-tap shortcut: the server rebuilds the entries from the person's own logs. Returns how many it saved. */
+    suspend fun tapShortcut(id: String): Int = (sendJson("POST", "/me/shortcuts/$id")["logged"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+
+    /** Takes back something chat saved by itself: its tracker row, record row and memory. */
+    suspend fun undoSaved(eventId: String) { send("POST", "/health-events/$eventId/undo", "{}") }
 
     suspend fun deleteEntry(slug: String, id: String) { send("DELETE", "/health/$slug/$id", "{}") }
 
@@ -243,8 +253,9 @@ class Api(private val session: Session) {
     suspend fun menu(): Menu? {
         val exp = json.parseToJsonElement(get("/experience")).jsonObject["experience"] as? JsonObject ?: return null
         val visible = (exp.obj("sections")?.get("visible") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.toSet()
+        val hidden = (exp.obj("sections")?.get("hidden") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.toSet().orEmpty()
         val quit = exp.obj("quit")
-        return Menu(visible, quit?.bool("shown") == true, if (quit?.str("name") == "Habits") "Habits" else "Quit")
+        return Menu(visible, quit?.bool("shown") == true, if (quit?.str("name") == "Habits") "Habits" else "Quit", hidden, exp.obj("cycle")?.bool("visible") != false)
     }
 
     /** Whether the body map is shown for this profile (not for some), and which body model it uses ("female", "male" or a general one). */

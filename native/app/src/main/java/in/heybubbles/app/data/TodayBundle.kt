@@ -6,6 +6,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /**
  * What Today needs from GET /today, in one pass. A part the server could not read is null there and simply absent here: a gap, never a guess.
@@ -20,6 +22,12 @@ data class TodayBundle(
     val displayName: String? = null,
     /** One honest sentence about the newest guess Bubbles has scored against the person's own logs (a miss is said as plainly as a hit); null when none. */
     val checked: String? = null,
+    /** Booked visits, for "coming up". */
+    val visits: List<Entry> = emptyList(),
+    /** One-tap shortcuts ("your usual tea"), offered in Tell. */
+    val shortcuts: List<Shortcut> = emptyList(),
+    /** The day of the current cycle, when a last period is known. */
+    val cycleDay: Int? = null,
     /** "Your usual bedtime is 23:00" in the evening, when the server knows one; null otherwise. */
     val windDown: String? = null,
     /** The tracker entries the server already read for Today, by slug. A tracker it could not read is absent (never an empty list). */
@@ -27,6 +35,16 @@ data class TodayBundle(
 )
 
 private fun JsonElement?.obj(): JsonObject? = this as? JsonObject
+/** A shortcut is a draft: the app never holds its entries, only what it says it will save. */
+data class Shortcut(val id: String, val label: String, val detail: String)
+
+private fun parseShortcuts(raw: JsonArray?): List<Shortcut> = raw.orEmpty().mapNotNull { el ->
+    val o = el.obj() ?: return@mapNotNull null
+    val id = o["id"].text()?.takeIf { Regex("[a-f0-9]{6,40}").matches(it) } ?: return@mapNotNull null
+    if (o["kind"].text() !in setOf("repeat", "routine")) return@mapNotNull null
+    Shortcut(id, o["label"].text() ?: return@mapNotNull null, o["detail"].text().orEmpty())
+}.take(4)
+
 private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 
 private fun JsonElement.readable(): String? = when (this) {
@@ -52,6 +70,11 @@ fun parseToday(root: JsonObject): TodayBundle {
         displayName = name,
         checked = root["learned"].obj()?.get("checked").text(),
         windDown = bedtimeLine(root["calm"].obj()),
+        visits = root["visits"].obj()?.let { parseEntries(it) }.orEmpty(),
+        shortcuts = parseShortcuts(root["shortcuts"] as? JsonArray),
+        cycleDay = root["trackers"].obj()?.get("cycle").obj()?.get("summary").obj()?.get("last_period").text()
+            ?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+            ?.let { (ChronoUnit.DAYS.between(it, LocalDate.now()) + 1).toInt() }?.takeIf { it > 0 },
         trackers = root["trackers"].obj()?.mapNotNull { (slug, v) -> v.obj()?.let { slug to parseEntries(it) } }?.toMap().orEmpty(),
     )
 }

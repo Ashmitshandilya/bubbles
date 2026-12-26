@@ -180,24 +180,28 @@ internal fun daily(spec: TrackerSpec, entries: List<Entry>, days: Int = 14): Lis
 }
 
 @Composable
-fun TrackScreen(api: Api, repo: Repo, startSlug: String?, onStartUsed: () -> Unit) {
+fun TrackScreen(api: Api, repo: Repo, startSlug: String?, onStartUsed: () -> Unit, onBack: () -> Unit) {
     val vm = viewModel<TrackViewModel>(key = "track${`in`.heybubbles.app.ui.LocalEpoch.current}") { TrackViewModel(api, repo) }
     val s by vm.state.collectAsState()
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
-    androidx.compose.runtime.LaunchedEffect(startSlug) { if (startSlug != null) { open = startSlug; onStartUsed() } }
-    BackHandler(enabled = open != null) { open = null }
+    var open by rememberSaveable { mutableStateOf(startSlug) }
+    // Opened straight on one tracker (a lane, a reminder): back returns to where the person came from, not to the list.
+    val direct = rememberSaveable { startSlug != null }
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (startSlug != null) onStartUsed() }
+    fun back() { if (open != null && !direct) open = null else onBack() }
+    BackHandler { back() }
 
     val spec = open?.let { slug -> Trackers.all.firstOrNull { it.slug == slug } }
-    if (spec == null) Overview(s, onOpen = { open = it.slug }, onRetry = vm::loadAll)
-    else Detail(spec, s, vm, onBack = { open = null })
+    if (spec == null) Overview(s, onOpen = { open = it.slug }, onRetry = vm::loadAll, onBack = onBack)
+    else Detail(spec, s, vm, onBack = { back() })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Overview(s: TrackState, onOpen: (TrackerSpec) -> Unit, onRetry: () -> Unit) {
+private fun Overview(s: TrackState, onOpen: (TrackerSpec) -> Unit, onRetry: () -> Unit, onBack: () -> Unit) {
     PullToRefreshBox(isRefreshing = s.loading && s.entries.isNotEmpty(), onRefresh = onRetry) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
-        ScreenTitle("Track", "What's your day like?")
+        BackLink(onBack)
+        ScreenTitle("Days", "All trackers")
         if (s.error != null) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.error, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
@@ -244,7 +248,7 @@ private fun TrackerCard(spec: TrackerSpec, entries: List<Entry>?, loading: Boole
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Detail(spec: TrackerSpec, s: TrackState, vm: TrackViewModel, onBack: () -> Unit, eyebrow: String = "Track") {
+internal fun Detail(spec: TrackerSpec, s: TrackState, vm: TrackViewModel, onBack: () -> Unit, eyebrow: String = "Days") {
     val entries = s.entries[spec.slug].orEmpty()
     val series = daily(spec, entries)
     var sheet by rememberSaveable { mutableStateOf(false) }

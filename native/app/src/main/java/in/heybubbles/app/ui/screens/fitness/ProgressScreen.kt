@@ -47,7 +47,7 @@ fun ProgressScreen(api: Api, onBack: () -> Unit) {
                 Text("Weight trend", style = MaterialTheme.typography.titleSmall)
                 if (trend.size >= 2) Sparkline(trend, look.of(Hue.Violet), height = 72.dp)
                 Text(
-                    weights.lastOrNull()?.let { "Latest ${fmtNum(it.num("weight_kg"))} kg on ${it.str("date").orEmpty()}" } ?: "No weigh-ins yet. Add one in Track, under Weight.",
+                    weights.lastOrNull()?.let { "Latest ${fmtNum(it.num("weight_kg"))} kg on ${it.str("date").orEmpty()}" } ?: "No weigh-ins yet. Add one in Days, under All trackers, Weight.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 p.num("rate_kg_per_week")?.let { Text("Recent change about ${"%.2f".format(it)} kg a week", style = MaterialTheme.typography.bodyMedium) }

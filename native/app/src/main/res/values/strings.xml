@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_log_name">Log in a tap</string>
+    <string name="widget_log_about">Add water, or open sleep or mood.</string>
+    <string name="widget_log_hint">Tap to log.</string>
+    <string name="widget_today_name">Today</string>
+    <string name="widget_today_about">Today\'s sleep, water and movement.</string>
+    <string name="widget_water">+250 ml water</string>
+    <string name="widget_sleep">Sleep</string>
+    <string name="widget_mood">Mood</string>
+    <string name="widget_movement">Movement</string>
+    <string name="widget_water_label">Water</string>
+</resources>

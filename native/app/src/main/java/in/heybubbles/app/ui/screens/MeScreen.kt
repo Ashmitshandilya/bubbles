@@ -28,16 +28,13 @@ import `in`.heybubbles.app.BuildConfig
 import `in`.heybubbles.app.data.Api
 import `in`.heybubbles.app.data.Appearance
 import `in`.heybubbles.app.data.Session
-import `in`.heybubbles.app.data.wrappedWindow
 import `in`.heybubbles.app.push.Push
 import `in`.heybubbles.app.ui.components.ChoiceChips
+import `in`.heybubbles.app.ui.components.Eyebrow
 import `in`.heybubbles.app.ui.components.ListRow
 import `in`.heybubbles.app.ui.components.Rule
 import `in`.heybubbles.app.ui.components.ScreenTitle
 import `in`.heybubbles.app.ui.components.Section
-import `in`.heybubbles.app.ui.screens.family.FamilyScreen
-import `in`.heybubbles.app.ui.screens.quit.QuitScreen
-import `in`.heybubbles.app.ui.screens.wrapped.WrappedScreen
 import `in`.heybubbles.app.ui.theme.look
 
 @Composable
@@ -48,17 +45,9 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
     when (page) {
         "choices" -> { ChoicesScreen(api, onBack = { page = null }, onSignedOut = { api.signOut() }); return }
         "reminders" -> { RemindersScreen(api, session, onBack = { page = null }); return }
-        "partner" -> { PartnerScreen(api, onBack = { page = null }, onOpenChoices = { page = "choices" }); return }
         "understanding" -> { UnderstandingScreen(api, onBack = { page = null }); return }
         "stars" -> { StarsScreen(api, onBack = { page = null }); return }
-        "wrapped" -> { WrappedScreen(api, onBack = { page = null }); return }
-        "family" -> { FamilyScreen(api, onBack = { page = null }, onOpenChoices = { page = "choices" }); return }
-        "quit" -> {
-            QuitScreen(api, onBack = { page = null; scope.launch { repo.loadSections() } }, onOpenChoices = { page = "choices" })
-            return
-        }
     }
-    val menu by repo.menu.collectAsState()
     val context = LocalContext.current
     val appearance = (context.applicationContext as BubblesApp).appearance
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -66,15 +55,12 @@ fun MeScreen(api: Api, session: Session, repo: `in`.heybubbles.app.data.Repo, on
         ScreenTitle("Me", "Your space")
         Column(Modifier.padding(horizontal = 24.dp)) {
             Rule()
-            wrappedWindow(java.time.LocalDate.now()).takeIf { it.open }?.let { w ->
-                ListRow("Your Wrapped ${w.year}", subtitle = "A look back at your days with Bubbles") { page = "wrapped" }
-            }
-            ListRow("Reminders", subtitle = "Gentle nudges on this phone") { page = "reminders" }
-            ListRow("How Bubbles understands you", subtitle = "What it has noticed, and what to correct") { page = "understanding" }
+            Eyebrow("You", Modifier.padding(top = 16.dp))
             ListRow("Stars lens", subtitle = "A traditional lens, off until you turn it on") { page = "stars" }
-            ListRow(menu.quitName, subtitle = "A private plan to cut down or stop") { page = "quit" }
-            ListRow("Caring for a parent", subtitle = "A separate record for someone you look after") { page = "family" }
-            ListRow("Partner sharing", subtitle = "Choose what one trusted person can see") { page = "partner" }
+            Eyebrow("What Bubbles knows", Modifier.padding(top = 16.dp))
+            ListRow("How Bubbles understands you", subtitle = "What it has noticed, and what to correct") { page = "understanding" }
+            Eyebrow("Settings", Modifier.padding(top = 16.dp))
+            ListRow("Reminders", subtitle = "Gentle nudges on this phone") { page = "reminders" }
             ListRow("Your choices", subtitle = "What Bubbles may do with your data, and Delete my data") { page = "choices" }
             ListRow("Replay the tour", subtitle = "A quick look at what is where") { onReplayTour() }
             ListRow("Privacy policy", subtitle = "How your health data is handled") { open("https://heybubbles.in/privacy") }

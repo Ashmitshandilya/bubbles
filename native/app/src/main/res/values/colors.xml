@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><color name="bubbles_ground">#FFF5F9</color></resources>
+<resources>
+    <color name="bubbles_ground">#FFF5F9</color>
+    <!-- Widgets follow the phone's day or night, with the app's own colours. -->
+    <color name="widget_ground">#FFFFFF</color>
+    <color name="widget_raised">#FFF0F6</color>
+    <color name="widget_ink">#2B1A3F</color>
+    <color name="widget_muted">#5E4E73</color>
+    <color name="widget_accent">#BE1D62</color>
+</resources>
