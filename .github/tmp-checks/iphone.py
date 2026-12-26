@@ -74,4 +74,29 @@ with sync_playwright() as pw:
                 page.close()
             ctx.close()
             print("done", device, look, flush=True)
+    # A new person's first visit on an iPhone: the sign-in form is there, and every tour card stays on the screen.
+    for look in ("light", "dark"):
+        ctx = browser.new_context(**pw.devices["iPhone 13"])
+        ctx.add_init_script(f"localStorage.setItem('bubbles.appearance', '{look}')")
+        page = ctx.new_page()
+        page.goto(WEB + "/login", wait_until="networkidle")
+        page.wait_for_timeout(3000)
+        print(f"PROBE {look} login fields on screen: {page.locator('input[type=email]').count()} at {page.url}", flush=True)
+        send(f"{look}-signin", page.screenshot(type="jpeg", quality=75, scale="css"))
+        page.goto(WEB + "/dashboard?tour=1", wait_until="networkidle")
+        card = page.locator("[aria-labelledby=tour-title]")
+        try:
+            card.wait_for(timeout=20000)
+            for step in range(1, 6):
+                page.wait_for_timeout(1500)
+                box = card.bounding_box()
+                seen = box["y"] >= 0 and box["y"] + box["height"] <= page.viewport_size["height"]
+                print(f"PROBE {look} tour step {step}: card {'on' if seen else 'OFF'} screen at {round(box['y'])}", flush=True)
+                send(f"{look}-tour-{step}", page.screenshot(type="jpeg", quality=75, scale="css"))
+                page.locator("[aria-labelledby=tour-title] button").last.click()
+                if not card.count():
+                    break
+        except Exception as e:
+            print(f"PROBE {look} tour: {str(e).splitlines()[0]}", flush=True)
+        ctx.close()
     browser.close()
