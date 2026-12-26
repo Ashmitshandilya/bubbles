@@ -30,6 +30,9 @@ def decide(text: str, concepts: Iterable[str], *, mode: str = "talk", harbor_tie
     q = quit_talk.detect(text)   # an urge, a slip or porn: fixed, kind words and a link, never a model (Phase Q); safety already ran
     if q and not relationship:
         return {"route": "quit", "intent": q["intent"], "key": f"quit:{q['intent']}", "detail": q}
+    c = data_answers.detect_cycle(text)   # "am I on my period?" names a period, so it is read before the concepts check
+    if c:
+        return {"route": "own_data", "intent": f"cycle.{c['kind']}", "key": f"own_data:cycle.{c['kind']}", "detail": c}
     if not concepts:
         d = data_answers.detect(text)
         if d:
@@ -69,6 +72,10 @@ def respond(db: Any, uid: str, brain: dict[str, Any], text: str, *, name: str | 
         if brain["route"] == "quit":
             d = brain["detail"]
             return quit_talk.reply(d["intent"], d.get("habit"), seed=text, language=language)
+        if brain["route"] == "own_data" and brain["detail"]["topic"] == "cycle":
+            from calc_core import local_today
+            from cycle_api import overview_for
+            return data_answers.answer_cycle(brain["detail"]["kind"], overview_for(db, uid, local_today()))
         if brain["route"] == "own_data":
             import association_loader
             topic = brain["detail"]["topic"]

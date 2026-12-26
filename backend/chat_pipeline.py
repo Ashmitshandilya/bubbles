@@ -20,7 +20,7 @@ import hashlib
 import re
 import threading
 import time
-from collections import defaultdict, deque
+from collections import deque
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
@@ -29,7 +29,7 @@ from conversation_correction import (
     Correction, NOT_A_CORRECTION, contradiction_note, correction_response, detect_contradictions, detect_correction,
 )
 from event_dates import find_dates, stated_date, user_today
-from daily_log_parser import DailyLog, _estimate_nutrition, parse_daily_log, summarize_log
+from daily_log_parser import DailyLog, _estimate_nutrition, only_asks, parse_daily_log, summarize_log
 from event_filters import clean_data
 from health_event_pipeline import prepare_db_row
 from memory_manager import extract_explicit_personal_facts
@@ -646,7 +646,7 @@ def reply_kind(route: str) -> str:
             "screen_support": "screen_support"}.get(route, "reply")
 
 
-def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "") -> str:
+def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "", confirmed: int | None = None) -> str:
     route, safety = turn.route, turn.safety
     if route == "emergency":
         text = emergency_response(safety, turn.country)
@@ -680,7 +680,7 @@ def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, stat
             text += "\n\nI've also noted the other things you told me."
         return text
     # daily log
-    parts = [summarize_log(turn.log, turn.facts, name=name, saved=saved_events > 0)]
+    parts = [summarize_log(turn.log, turn.facts, name=name, saved=(saved_events if confirmed is None else confirmed) > 0)]   # "logged" never means "waiting for your OK"
     note = contradiction_note(turn.conflicts)
     if note:
         parts.append(note)
@@ -706,15 +706,15 @@ _SAVED_NOTES = (
 )
 
 
-def ai_failed_reply(turn: Turn, *, name: str | None, saved_events: int) -> str:
-    """When the AI provider is unavailable: still acknowledge what was understood and saved."""
+def ai_failed_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "") -> str:
+    """When the AI provider is unavailable: still acknowledge what was understood, and say truthfully what is saved and what waits for an OK."""
     if turn.safety.state == "URGENT":
         return urgent_fallback_response(turn.safety)
     if turn.log.metrics:
         text = summarize_log(turn.log, turn.facts, name=name, saved=saved_events > 0)
         extra = " I can't reach my AI helper right now, so I'm not adding any interpretation."
-        return text + extra + (" I've saved what you told me." if saved_events else "")
-    return "I couldn't reach my AI helper just now, so I can't answer this properly. Please try again in a moment."
+        return text + extra + (f"\n\n{status_note}" if status_note else "")
+    return "I couldn't reach my AI helper just now, so I can't answer this properly. Please try again in a moment." + (f"\n\n{status_note}" if status_note else "")
 
 
 # --------------------------------------------------------------------------
@@ -831,6 +831,8 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
                 data["cycle_day"] = cd
                 data["is_start"] = True
                 data["start_date"] = (datetime.fromisoformat(day) - timedelta(days=max(cd - 1, 0))).date().isoformat()
+            elif mt.get("period_began"):
+                data["is_start"], data["start_date"] = True, day
             add("menstrual_symptom", data, 0.9, metric="period")
     elif mt.get("period_active") is False and "cycle_day" not in mt:
         add("menstrual_symptom", {"name": "period end", "symptom": "period ended", "is_start": False, "end_date": day}, 0.8, metric="period_end")
@@ -958,7 +960,10 @@ def reconcile_ai_events(ai_events: list[Any], turn: Turn, rule_events: list[dict
     covered = {(e["event_type"], str(e["extracted_data"].get("name") or e["extracted_data"].get("symptom") or "").lower()) for e in rule_events}
     covered_types = {e["event_type"] for e in rule_events}
     kept: list[dict[str, Any]] = []
+    asking = only_asks(turn.text)
     for et, data, conf in proposed:
+        if asking and et not in SYMPTOMISH_TYPES:
+            continue  # a question states no reading, meal or activity
         span = str(data.pop("evidence_span", "") or "").strip()
         data.pop("assertion", None)
         data.pop("subject", None)

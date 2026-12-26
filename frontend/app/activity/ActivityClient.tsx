@@ -92,12 +92,14 @@ function Activity() {
         signal="peach"
         renderEntry={(entry) => {
           const mins = toNumber(entry.duration);
+          const steps = toNumber(entry.steps);
           const level = INTENSITY.find((i) => i.value === entry.intensity)?.label ?? (entry.intensity ? String(entry.intensity) : null);
           return (
             <EntryRow signal="peach" icon="activity" title={String(entry.type ?? "Activity")}>
               <DetailChips
                 items={[
                   ...(mins === null ? [] : [{ label: "Time", value: formatNumber(mins, "min", 0) }]),
+                  ...(steps === null ? [] : [{ label: "Steps", value: formatNumber(steps, undefined, 0) }]),
                   ...(level ? [{ label: "Intensity", value: level }] : []),
                 ]}
               />

@@ -244,6 +244,17 @@ add("other",
     "what should I do with my lab results?", "I have a fever, how do I add a lab result?", "for you says I should see a doctor, what do I do?",
     "app lock is locking me out and I am scared", "mujhe kuch bhi samajh nahi aa raha, weight wala kya hai?")
 
+# ---- the cycle: only a plain, whole question about the person's own dates ----
+add("own_data",
+    "when is my next period?", "when is my period due?", "when will I get my period?", "is my period late?", "what day of my cycle is it?",
+    "what cycle day am I on?", "when did my period start?", "when was my last period?", "am I on my period?", "hey bubbles, when is my next period",
+    "mera period kab aayega?")
+add("knowledge", "why is my period late?")   # already answered by a reviewed card
+add("other",
+    "is my period late because of stress?", "my period is late and I am scared", "am I pregnant, my period is late?",
+    "when is my next period, I have bad pain", "is it normal that my period is late?", "when will my sister get her period?",
+    "my period is late, what should I do?", "can I swim on my period?", "when is my next period and why am I so tired?")
+
 out = Path(__file__).with_name("own_brain_cases.jsonl")
 out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf8")
 print(Counter(r["expect"] for r in rows), len(rows))

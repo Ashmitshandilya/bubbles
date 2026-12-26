@@ -963,13 +963,13 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
             response_text = urgent_fallback_response(safety) if safety.state == "URGENT" else (
                 loneliness_no_consent_reply(turn, name) or (f"{lite}\n\n{consent_ask['reply']}" if lite else consent_ask["reply"]))
         else:
-            note, off = "", ""
+            note, off, confirmed = "", "", None
             if persisted and safety.state == "NO_REDFLAG" and not turn.conflicts and turn.route in ("daily_log",):
                 done = event_autosave.autosave(supabase, user_id, persisted, defer)   # what was stated plainly is saved now; the rest waits for an OK
-                note = event_autosave.status_note(done["saved"], done["ask"])
+                note, confirmed = event_autosave.status_note(done["saved"], done["ask"]), len(done["saved"])
             elif not persisted and state.rule_events and turn.route == "daily_log":
                 off = event_autosave.off_note(supabase, user_id)
-            response_text = deterministic_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]), status_note=note)
+            response_text = deterministic_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]), status_note=note, confirmed=confirmed)
             if off:
                 response_text += "\n\n" + off
         if turn.route in {"fitness_support", "fitness_answer"}:
@@ -1107,7 +1107,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
         pending_events = ai_done["ask"]
         timings["events_ms"] = _ms(t0)
         if is_degraded(ai_result):
-            response_text = ai_failed_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]))
+            response_text = ai_failed_reply(turn, name=name, saved_events=len(ai_done["saved"]), status_note=event_autosave.status_note(ai_done["saved"], ai_done["ask"]))
         else:
             response_text = strip_attribution(normalize_response(ai_result.response))
             # Output guard: a medicine amount or schedule never reaches the user, whatever the model wrote (the no-dosing rule).

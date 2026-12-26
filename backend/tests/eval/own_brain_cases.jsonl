@@ -734,3 +734,24 @@
 {"text": "for you says I should see a doctor, what do I do?", "expect": "other"}
 {"text": "app lock is locking me out and I am scared", "expect": "other"}
 {"text": "mujhe kuch bhi samajh nahi aa raha, weight wala kya hai?", "expect": "other"}
+{"text": "when is my next period?", "expect": "own_data"}
+{"text": "when is my period due?", "expect": "own_data"}
+{"text": "when will I get my period?", "expect": "own_data"}
+{"text": "is my period late?", "expect": "own_data"}
+{"text": "what day of my cycle is it?", "expect": "own_data"}
+{"text": "what cycle day am I on?", "expect": "own_data"}
+{"text": "when did my period start?", "expect": "own_data"}
+{"text": "when was my last period?", "expect": "own_data"}
+{"text": "am I on my period?", "expect": "own_data"}
+{"text": "hey bubbles, when is my next period", "expect": "own_data"}
+{"text": "mera period kab aayega?", "expect": "own_data"}
+{"text": "why is my period late?", "expect": "knowledge"}
+{"text": "is my period late because of stress?", "expect": "other"}
+{"text": "my period is late and I am scared", "expect": "other"}
+{"text": "am I pregnant, my period is late?", "expect": "other"}
+{"text": "when is my next period, I have bad pain", "expect": "other"}
+{"text": "is it normal that my period is late?", "expect": "other"}
+{"text": "when will my sister get her period?", "expect": "other"}
+{"text": "my period is late, what should I do?", "expect": "other"}
+{"text": "can I swim on my period?", "expect": "other"}
+{"text": "when is my next period and why am I so tired?", "expect": "other"}

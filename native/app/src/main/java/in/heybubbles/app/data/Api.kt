@@ -19,6 +19,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 class ApiError(val code: Int, message: String) : IOException(message)
@@ -147,6 +148,8 @@ class Api(private val session: Session) {
     private fun call(method: String, path: String, body: String?): String {
         fun once(): Raw {
             val b = Request.Builder().url(BuildConfig.API_URL + path).header("Authorization", "Bearer ${session.access.orEmpty()}")
+                // The phone's clock, so "today" on the server is the person's day and not UTC's. Minutes east of UTC.
+                .header("X-Tz-Offset-Minutes", (TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000).toString())
             if (method == "GET") b.get() else b.method(method, (body ?: "{}").toRequestBody(jsonType))
             http.newCall(b.build()).execute().use { return Raw(it.code, it.body?.string().orEmpty()) }
         }
