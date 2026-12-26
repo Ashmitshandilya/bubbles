@@ -12,7 +12,14 @@ Entry template:
 - Why:   the owner's research brief (top item: one token system, web and Compose, with a check in CI). The Android colours were copied by hand and could drift without anyone seeing.
 - Use:   change a colour in `design/tokens.json`, run `node scripts/tokens.mjs`, and the check tells you if the website disagrees.
 - Where: `design/tokens.json`, `scripts/tokens.mjs`, `scripts/tokens.test.mjs`, `native/app/src/main/java/in/heybubbles/app/ui/theme/{Color.kt,Looks.kt}`, `.github/workflows/{ci,native}.yml`.
-- Notes: no colour changed: `Looks.kt` has exactly the values `Color.kt` had. 26 of 42 colours match the website; the rest are Android's own and say why. Four day colours differ from the website on purpose and are the owner's call to unify: accent (#BE1D62 vs #D6246F, which reads only 4.39:1 on Android's raised fill), urgent (#B81F30 vs #C42B3B), violet and peach. `tokens.css` stays hand-written; the script only reads it.
+- Notes: no colour changed: `Looks.kt` has exactly the values `Color.kt` had. 26 of 42 colours match the website; the rest are Android's own and say why. Four day colours differ from the website on purpose, and the owner chose to keep them (the Android app should have its own, deeper look, not feel like a website wrapper): accent (#BE1D62 vs #D6246F, which reads only 4.39:1 on Android's raised fill), urgent (#B81F30 vs #C42B3B), violet and peach. `tokens.css` stays hand-written; the script only reads it.
+
+### 2026-12-26 · Change password on the website
+- What:  `/password` (Settings > Account > Change password) asks for the current password, has a way to get a link by email for someone who forgot it or never set one, and a way back to Settings. Arriving from such a link, only the new password is asked. Fixed: a password link landed on Today, because the callback page dropped `?next=password` from the address; with two-step sign-in on, the code step now goes on to the password page too.
+- Why:   the owner asked that anyone can change their password on the site itself.
+- Use:   everyone with an account.
+- Where: `frontend/app/password/page.tsx`, `lib/password.ts` (rules and tests), `app/callback`, `app/login`.
+- Notes: the current password is checked on a second client that keeps no session, so the signed-in session (and its two-step level) is untouched. This stops someone at an unlocked screen; it is not enforced by the auth service. Optional: Supabase has a "require current password" setting that would enforce it, and the page already sends what it needs. Tested against a stand-in auth server, not the real project.
 
 ### 2026-12-26 · Android 4.0: five places, today's lanes, Days and two widgets (PR #170)
 - What:  the app has the website's five places (Today, Days, Tell, Spaces, Me) with Tell raised in the middle. Today leads with the answer, one next thing, lanes that log in a tap and the last 7 days. Tell has the logging tray, and what chat saved shows as chips with Undo. Days draws the last 30 days as a wheel or rows. Two home-screen widgets: log in a tap, and today. Version 4.0.0 (versionCode 14).
