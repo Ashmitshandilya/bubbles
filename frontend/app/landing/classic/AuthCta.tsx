@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { isSupabaseConfigured, supabase } from "../../lib/supabase";
-import { warmApi } from "../../lib/warm-api";
+import { isSupabaseConfigured, supabase } from "../../../lib/supabase";
+import { warmApi } from "../../../lib/warm-api";
 
 /**
  * Auth-aware call to action. Renders the signed-out version on the server and on first paint (no hydration mismatch), then switches to
@@ -27,11 +27,11 @@ export function AuthCta({ variant }: { variant: "nav" | "hero" | "final" }) {
     };
   }, []);
 
-  const size = variant === "nav" ? "lp-btn--sm" : "";
+  const size = variant === "nav" ? "ld-btn--sm" : "";
   if (signedIn) {
     return (
-      <div className={`lp-ctas lp-ctas--${variant}`}>
-        <Link href="/dashboard" className={`lp-btn lp-btn--hot ${size}`}>
+      <div className={`ld-ctas ld-ctas--${variant}`}>
+        <Link href="/dashboard" className={`ld-btn ld-btn--hot ${size}`} data-cursor-label="">
           Open my Bubbles
           <Arrow />
         </Link>
@@ -39,23 +39,23 @@ export function AuthCta({ variant }: { variant: "nav" | "hero" | "final" }) {
     );
   }
   return (
-    <div className={`lp-ctas lp-ctas--${variant}`}>
+    <div className={`ld-ctas ld-ctas--${variant}`}>
       {variant === "nav" && (
-        <Link href="/login" className="lp-btn lp-btn--line lp-btn--sm">
+        <Link href="/login" className="ld-btn ld-btn--line ld-btn--sm">
           Sign in
         </Link>
       )}
-      <Link href="/login?mode=signup" className={`lp-btn lp-btn--hot ${size}`}>
+      <Link href="/login?mode=signup" className={`ld-btn ld-btn--hot ${size}`}>
         {variant === "nav" ? "Start" : "Start with Bubbles"}
         {variant !== "nav" && <Arrow />}
       </Link>
       {variant === "hero" && (
-        <a href="#how" className="lp-btn lp-btn--line">
-          See how it connects
+        <a href="#scan" className="ld-btn ld-btn--line">
+          See how it reads you
         </a>
       )}
       {variant === "final" && (
-        <Link href="/android" className="lp-btn lp-btn--line">
+        <Link href="/android" className="ld-btn ld-btn--line">
           Get the Android app
         </Link>
       )}
