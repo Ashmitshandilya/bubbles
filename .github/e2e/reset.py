@@ -12,6 +12,10 @@ def call(method, path, body=None):
         return json.load(res)
 
 
+# The demo person has a history but has never been through setup, so finish it first.
+call("PUT", "/onboarding/answers", {"answers": {"preferred_name": "Riya", "birth_date": "1999-03-14", "body": "female", "language": "english", "main_goal": "sleep",
+                                               "conditions_any": "no", "sleep_pattern": "seven_eight", "stress_level": "sometimes", "periods": "regular"}})
+call("POST", "/onboarding/complete", {})
 for p in call("GET", "/family").get("people", []):
     call("DELETE", f"/family/people/{p['id']}")
 call("DELETE", "/quit")
