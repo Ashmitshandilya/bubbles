@@ -685,3 +685,13 @@ Rules only (`backend/follow_up.py`); the wording shown is the already listed PHQ
 - **Low mood:** an answer of "more than half the days", "nearly every day" or similar to a question about feeling down, hopeless or little interest (or saying it directly) shows the PHQ-2 positive message. In a list of answers to questions Bubbles asked, the message without its first sentence is added under the reply. This is one item, not a PHQ-2 score.
 - **Self-harm:** any answer other than "no" or "not at all" to a question about hurting yourself or being better off dead gets the same fixed crisis reply as saying it outright.
 - **Questions on request:** when someone asks to be asked questions, the model writes them and is told to say they are not a diagnosis. The questions are not a validated instrument and no score or level is given.
+
+## Why do I feel like this today? (2026-12-25), awaiting clinician sign-off
+
+`backend/why_today.py`, `backend/why_api.py`. An answer built from the person's own logs; no diagnosis, no cause, no model. Please review:
+
+- **Things it may suggest trying** (one at a time): "Give tonight an early start: put the phone away half an hour before you want to sleep." / "Have a glass of water now and another in an hour or two." (never with a fluid plan) / "A ten minute walk today, if it feels possible." / "Keep tea and coffee at or under your usual today." / "Keep the last half hour before bed away from screens." / "Go gently today and plan an early night." / "Tell someone you trust how today feels, or talk it through with me."
+- **When to see a doctor:** headache "If headaches keep coming back or feel different from your usual ones, see a doctor."; tired "If tiredness goes on for two weeks, mention it to a doctor."; low "If low days go on for two weeks, talk to a doctor."; bad nights "If bad nights go on for a few weeks, mention it to a doctor."
+- **Always shown:** "Sudden or severe? Do not wait for an app. Call 112." (outside India: "your local emergency number"). On a low day instead: "If you do not feel safe, reach someone right now." followed by the existing crisis lines.
+- **Safety:** today's and yesterday's logged symptoms (with their notes; severity 8 or more read as "severe") go through the safety engine first. A finding replaces the whole answer with its existing wording, unchanged.
+- **Thresholds:** "lower or higher than your usual" is beyond the person's own spread, and at least 30 minutes of sleep, 250 ml of water, 10 minutes of movement, 1 cup, 1 hour of screen time.
