@@ -217,15 +217,15 @@ def finish_setup():
                                                    "main_goal": "sleep", "conditions_any": "no", "sleep_pattern": "seven_eight",
                                                    "stress_level": "sometimes", "periods": "regular"}})
     api("/onboarding/complete", "POST", {})
+    api("/orbit/profile", "PUT", {"status": "committed", "partner_word": "Sam"})
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     finish_setup()
-    run("day")
-    choice("day", "Dark")
-    run("night")
-    choice("night", "Light")
+    phone = os.environ["PHONE"]
+    run(phone)
+    choice(phone, "Dark" if phone == "day" else "Light")
     log = adb("logcat", "-d", "-b", "crash")
     with open(f"{OUT}/crash.log", "w") as f:
         f.write(log)

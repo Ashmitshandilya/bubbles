@@ -43,7 +43,8 @@ with sync_playwright() as pw:
                 page = ctx.new_page()
                 errors = []
                 page.on("pageerror", lambda e: errors.append(f"page error: {e}"))
-                page.on("console", lambda m: errors.append(f"console: {m.text}") if m.type == "error" else None)
+                # Safari skips the one viewport key meant for Android's keyboard and says so; that is expected.
+                page.on("console", lambda m: errors.append(f"console: {m.text}") if m.type == "error" and "interactive-widget" not in m.text else None)
                 try:
                     page.goto(WEB + route, wait_until="networkidle", timeout=45000)
                     page.wait_for_timeout(700)
