@@ -695,3 +695,13 @@ Rules only (`backend/follow_up.py`); the wording shown is the already listed PHQ
 - **Always shown:** "Sudden or severe? Do not wait for an app. Call 112." (outside India: "your local emergency number"). On a low day instead: "If you do not feel safe, reach someone right now." followed by the existing crisis lines.
 - **Safety:** today's and yesterday's logged symptoms (with their notes; severity 8 or more read as "severe") go through the safety engine first. A finding replaces the whole answer with its existing wording, unchanged.
 - **Thresholds:** "lower or higher than your usual" is beyond the person's own spread, and at least 30 minutes of sleep, 250 ml of water, 10 minutes of movement, 1 cup, 1 hour of screen time.
+
+## Chat limits and off-topic replies (2026-12-26), awaiting review
+
+Neither ever replaces a safety reply: urgent, crisis and Safe Harbor wording is unchanged, and such a message is never limited or turned away.
+These are the only new sentences a person can see.
+
+- Over 15 messages in a minute (an ordinary message only): "You're sending messages very quickly. Please wait a minute and try again. If you are in danger or this is an emergency, call your local emergency number now."
+- Today's AI replies used up: "You've used today's AI replies, so I can't write a full answer to this one. Logging, your own numbers and the trackers still work, and replies open up again tomorrow. If something feels urgent, please call a doctor or your local emergency number."
+- Maths, code, homework or trivia: "That one's outside what I do. I'm here for your health, your habits, how you're feeling and the people in your life, so I don't do maths, code or homework. Anything about how you're doing that you'd like to talk through?" (also in Hinglish)
+- Asked for, or to drop, its instructions: "I can't share or change how I'm set up. I'm here for your health, your habits and how you're feeling. What would you like to talk about?" (also in Hinglish)
