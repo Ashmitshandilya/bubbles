@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMonth, daySentence, symptomDays } from "./month";
+import { buildMonth, daySentence, monthSummary, symptomDays } from "./month";
 
 const now = new Date(2026, 11, 26, 12);
 const at = (day: number) => `2026-12-${String(day).padStart(2, "0")}T08:00:00`;
@@ -41,5 +41,14 @@ describe("symptomDays", () => {
     expect(days).toHaveLength(30);
     expect(days[29]).toMatchObject({ severity: 6, names: ["headache", "nausea"] });
     expect(days.filter((d) => d.names.length)).toHaveLength(2);
+  });
+});
+
+describe("monthSummary", () => {
+  it("says how many days each lane holds, for the wheel's screen-reader text", () => {
+    const month = buildMonth({}, new Date(2026, 11, 28));
+    expect(monthSummary(month)).toBe(
+      "Your last 30 days. Sleep logged on 0 of 30 days, Mood logged on 0 of 30 days, Water logged on 0 of 30 days, Movement logged on 0 of 30 days. Use the day slider below to hear each day.",
+    );
   });
 });

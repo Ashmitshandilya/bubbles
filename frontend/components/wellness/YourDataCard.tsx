@@ -10,10 +10,12 @@ import { ErrorNotice, LiveRegion, Notice } from "./ui";
 import { useWellnessSend } from "./useWellness";
 import { exportFilename, plural } from "../../app/lib/wellness-format";
 import type { DeleteResult, ExportPayload } from "../../app/lib/wellness-types";
+import { checklist, readableExport, readableFilename, type ChecklistItem } from "../../app/lib/export-readable";
 
 export function YourDataCard() {
   const send = useWellnessSend();
-  const [downloading, setDownloading] = useState(false);
+  const [downloading, setDownloading] = useState<"readable" | "json" | null>(null);
+  const [contents, setContents] = useState<ChecklistItem[]>([]);
   const [downloadError, setDownloadError] = useState("");
   const [downloaded, setDownloaded] = useState("");
 
@@ -29,17 +31,17 @@ export function YourDataCard() {
     if (step === 1) typedRef.current?.focus();
   }, [step]);
 
-  async function download() {
-    setDownloading(true);
+  async function download(kind: "readable" | "json") {
+    setDownloading(kind);
     setDownloadError("");
     setDownloaded("");
     const result = await send<ExportPayload>("/me/whole-health/export", "GET", undefined, { tz: false, timeoutMs: 60000 });
-    setDownloading(false);
+    setDownloading(null);
     if (!result.ok) return setDownloadError(result.message);
-    const filename = exportFilename();
-    const json = JSON.stringify(result.data, null, 2);
-    const partial = result.data.truncated ? " Your account holds more than one file can carry, so this copy is partial." : "";
-    const blob = new Blob([json], { type: "application/json" });
+    const now = new Date();
+    const filename = kind === "readable" ? readableFilename(now) : exportFilename(now);
+    const body = kind === "readable" ? readableExport(result.data, now) : JSON.stringify(result.data, null, 2);
+    const blob = new Blob([body], { type: kind === "readable" ? "text/html" : "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -48,7 +50,8 @@ export function YourDataCard() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setDownloaded(`Downloaded ${plural(result.data.count, "item")} as ${filename}.${partial}`);
+    setContents(checklist(result.data));
+    setDownloaded(`Downloaded ${plural(result.data.count, "item")} as ${filename}.`);
   }
 
   async function remove() {
@@ -75,12 +78,33 @@ export function YourDataCard() {
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
           <h3 className="m-0 font-display text-h4 text-default">Download my data</h3>
-          <p className="m-0 text-body-sm text-muted">A JSON file with your profile, plans, food and workout logs, cycle days, medicine schedules and dose records, journal entries, sleep goals and tags, your water garden and reminders. Tracker entries (sleep hours, weight, symptoms and so on) are separate and can be exported from their own pages.</p>
-          <button type="button" disabled={downloading} onClick={() => void download()} className={`${BTN_PRIMARY} self-start`}>
-            {downloading ? "Preparing your file…" : "Download my data"}
-          </button>
+          <p className="m-0 text-body-sm text-muted">
+            Everything Bubbles holds for you: every tracker (mood, sleep, water, meals, symptoms and body map, cycle, labs, medicines and the rest), your
+            plans, journal and Mind check-ins, and your chats. The readable copy opens in any browser; the data file is the same thing for other apps.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={downloading !== null} onClick={() => void download("readable")} className={BTN_PRIMARY}>
+              {downloading === "readable" ? "Preparing your copy…" : "Download a readable copy"}
+            </button>
+            <button type="button" disabled={downloading !== null} onClick={() => void download("json")} className={BTN_SECONDARY}>
+              {downloading === "json" ? "Preparing your file…" : "Download the data file (JSON)"}
+            </button>
+          </div>
           <LiveRegion message={downloaded} />
           {downloaded && <p className="m-0 text-body-sm font-extrabold text-bubbles-mint-deep">{downloaded}</p>}
+          {contents.length > 0 && (
+            <div>
+              <p className="m-0 text-body-sm font-extrabold text-ink">What is in it</p>
+              <ul className="m-0 mt-1 grid list-none gap-1 p-0 text-body-sm text-ink sm:grid-cols-2">
+                {contents.map((item) => (
+                  <li key={item.label}>
+                    <span aria-hidden="true">{item.state === "included" ? "✓ " : "! "}</span>
+                    {item.label}: {item.state === "included" ? plural(item.count, "item") : item.state === "partial" ? `the newest ${plural(item.count, "item")}` : "could not be read this time"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {downloadError && <ErrorNotice message={downloadError} />}
         </div>
 

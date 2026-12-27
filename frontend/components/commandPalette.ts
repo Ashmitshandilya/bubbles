@@ -18,6 +18,8 @@ export type PaletteItem = {
   kind: "tab" | "section" | "action";
   /** Section name, matched together with the label ("Sleep, Track"). */
   section: string;
+  /** Other words people type for this row ("period" for Cycle, "export" for Download my data). Matched like the label. */
+  keywords?: readonly string[];
 };
 
 type AskRow = { id: "ask"; kind: "ask"; label: string; hint: string; question: string };
@@ -66,13 +68,42 @@ export function buildItems(sections: readonly NavSection[]): PaletteItem[] {
   return [...actions, ...pages];
 }
 
-/** Pages search always finds, even when they are not in the menu: Cycle (with the way to turn it on) and Wrapped. */
+/** Opens the Help now sheet instead of a page (AskBubbles sends the HELP_EVENT for it). */
+export const HELP_HREF = "#help-now";
+
+/** Words that put Help now above everything else, Ask Bubbles included: a crisis search never lands in a chat that may be out of replies. */
+const CRISIS_WORDS = [
+  "help", "sos", "emergency", "crisis", "helpline", "suicide", "suicidal", "kill myself", "end my life", "want to die", "self harm", "selfharm",
+  "hurt myself", "harm myself", "cutting", "overdose", "abuse", "unsafe", "danger", "tele manas", "telemanas", "khudkushi", "aatmahatya", "marna",
+];
+
+export function isCrisisQuery(query: string): boolean {
+  const q = ` ${normalize(query).replace(/[^a-z0-9 ]/g, " ").replace(/ +/g, " ")} `;
+  return CRISIS_WORDS.some((word) => q.includes(` ${word}`));
+}
+
+/**
+ * Rows search always finds, even when they are not in the menu: Help now, Cycle (with the way to turn it on), Wrapped, and
+ * the download and delete controls in Settings. Each carries the other words people type for it.
+ */
 export function withAlwaysFindable(items: PaletteItem[], cycleOn: boolean): PaletteItem[] {
   const extra: PaletteItem[] = [
-    { id: "find:cycle", label: "Cycle", hint: cycleOn ? "Section" : "Turn on", href: "/cycle", kind: "section", section: "Cycle" },
-    { id: "find:wrapped", label: "Wrapped", hint: "Your year in Bubbles", href: "/wrapped", kind: "section", section: "Wrapped" },
+    { id: "find:help-now", label: "Help now", hint: "Emergency and support numbers", href: HELP_HREF, kind: "action", section: "",
+      keywords: ["sos", "emergency", "crisis", "helpline", "suicide", "call", "112", "14416", "tele manas"] },
+    { id: "find:cycle", label: "Cycle", hint: cycleOn ? "Section" : "Turn on", href: "/cycle", kind: "section", section: "Cycle",
+      keywords: ["period", "periods", "menstrual", "pms", "ovulation"] },
+    { id: "find:wrapped", label: "Wrapped", hint: "Your year in Bubbles", href: "/wrapped", kind: "section", section: "Wrapped", keywords: ["year", "recap"] },
+    { id: "find:download", label: "Download my data", hint: "Settings", href: "/settings#your-data", kind: "action", section: "Settings",
+      keywords: ["export", "download", "copy", "backup"] },
+    { id: "find:delete", label: "Delete my data or account", hint: "Settings", href: "/settings#delete-account-title", kind: "action", section: "Settings",
+      keywords: ["delete", "erase", "remove", "close account", "forget me"] },
   ];
-  return [...items, ...extra.filter((e) => !items.some((i) => i.href === e.href))];
+  // A page that is already in the menu keeps its own row and gains the extra words.
+  const merged = items.map((i) => {
+    const words = extra.find((e) => e.href === i.href)?.keywords;
+    return words ? { ...i, keywords: [...new Set([...(i.keywords ?? []), ...words])] } : i;
+  });
+  return [...merged, ...extra.filter((e) => !items.some((i) => i.href === e.href))];
 }
 
 function isSubsequence(needle: string, haystack: string): boolean {
@@ -91,6 +122,9 @@ function score(item: PaletteItem, q: string): number | null {
   if (squeezed.length >= 3 && isSubsequence(squeezed, label)) return 3;
   const words = `${label} ${normalize(item.section)}`.split(" ");
   if (q.split(" ").every((token) => words.some((word) => word.startsWith(token)))) return 4;
+  const keywords = (item.keywords ?? []).map(normalize);
+  if (keywords.some((k) => k === q)) return 1;
+  if (keywords.some((k) => k.startsWith(q) || ` ${k}`.includes(` ${q}`))) return 2;
   return null;
 }
 
@@ -128,6 +162,10 @@ export function buildRows(items: readonly PaletteItem[], query: string, recentId
   }
   const ask: AskRow = { id: "ask", kind: "ask", label: `Ask Bubbles: ${text}`, hint: "Ask in chat", question: text };
   const matches = rank(items, text);
+  if (isCrisisQuery(text)) {
+    const help = items.find((i) => i.href === HELP_HREF);
+    if (help) return [help, ask, ...matches.filter((m) => m !== help)];
+  }
   return isQuestionLike(text) || matches.length === 0 ? [ask, ...matches] : matches;
 }
 

@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { AdaptiveDpr, Bvh, Environment, Lightformer, OrbitControls, PerformanceMonitor, useGLTF } from "@react-three/drei";
 import { Box3, Color, FrontSide, Group, MeshPhysicalMaterial, NeutralToneMapping, Vector3, type BufferGeometry, type Mesh, type Object3D } from "three";
-import { ORGAN_TINT, STATUS_META, partOwners, partsOf, type Organ } from "../../app/lib/organ-map";
+import { ORGAN_TINT, STATUS_META, bodyMapSummary, partOwners, partsOf, type Organ } from "../../app/lib/organ-map";
 import type { BodyViewProps } from "./BodyFallback2D";
 import { protrudes } from "./groin";
 import { SELECTED_SCALE, isSettled, pulse, pulseStrength, stepSpring, type SpringState } from "./motion";
@@ -412,7 +412,7 @@ export default function BodyViewer(props: BodyViewProps) {
 
   return (
     <div className="relative h-full w-full">
-      <div ref={stageEl} className="absolute inset-0" role="img" aria-label="3D body model. Use the list of body parts to choose one.">
+      <div ref={stageEl} className="absolute inset-0" role="img" aria-label={`3D ${bodyMapSummary(props.organs, props.selected).replace(/^Body map/, "body model")}`}>
         <Canvas
           frameloop={turning && inView ? "always" : "demand"}
           dpr={[1, maxDpr]}

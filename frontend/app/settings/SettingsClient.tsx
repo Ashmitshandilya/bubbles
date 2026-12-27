@@ -2,7 +2,7 @@
 
 import { CycleMenuRow } from "../../components/cycle/CycleMenuChoice";
 import { MotionRow } from "../../components/settings/MotionRow";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useApi, useAuth } from "../../components/Providers";
 import { BTN_SECONDARY, HubPage, Icon, PILL, SignOutButton, Skeleton, useBubblesQuery, PageHead } from "../../components/hub/HubKit";
@@ -54,6 +54,23 @@ function Group({ id, title, open = false, children }: { id: string; title: strin
   );
 }
 
+/** A link such as /settings#your-data (from search) opens the closed group that holds the target, then scrolls to it. */
+function useOpenHashTarget() {
+  useEffect(() => {
+    function reveal() {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      const group = target.closest("details");
+      if (group) group.open = true;
+      target.scrollIntoView({ block: "start" });
+    }
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, []);
+}
+
 /** A tappable row that opens another page. */
 function LinkRow({ href, label, value }: { href: string; label: string; value?: string | null }) {
   return (
@@ -79,6 +96,7 @@ function Settings() {
   // Offline: the last health answer is stale, so the database is simply not known.
   const database = databaseSummary(apiStatus === "online" ? databaseStatus : "unknown");
   const partnerValue = partner.status === "ready" ? partnerSummary(partner.data) : null;
+  useOpenHashTarget();
 
   return (
     <div className="max-w-3xl space-y-8">

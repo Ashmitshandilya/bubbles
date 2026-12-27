@@ -1,11 +1,11 @@
-// Day and night, side by side: every signed-in screen in both looks on a phone, with a contrast check of what is actually drawn.
+// Day and night, side by side: every signed-in screen in both looks on a phone and on a desktop, with a contrast check of what is drawn.
 // The token tests (app/lib/theme-tokens.test.ts, scan-tokens.test.ts) prove the palette; this proves the screens use it.
 //
 // Against a running preview pair (see the top of renovation-check.mjs):
 //   node scripts/look-shots.mjs [--web=http://localhost:3100] [--out=<dir>] [--route=/quit ...] [--strict]
 //
 // For each route and each look it saves <out>/<look>/<route>.jpg (full page) and <out>/<look>/<route>-loading.jpg (the first
-// paint), and measures every visible text run against the colour actually behind it. A run below 4.5:1 (3:1 for large text) is a
+// paint) on a phone, and <out>/<look>-desktop/<route>.jpg (the landing page too) at 1440 wide, and measures every visible text run against the colour actually behind it. A run below 4.5:1 (3:1 for large text) is a
 // finding; text over a picture or gradient is measured against the darkest and lightest stop it sits on and the worse one counts.
 // Then one flow on Today in the day look (--no-flow skips it): log a mood, Undo it, and check that the tile, the last 7 days and every log
 // button agree at each step, without a reload.
@@ -200,35 +200,45 @@ async function confirmLow(page, low) {
   return kept;
 }
 
+// One screen: the first paint (phone only), then the settled full page, its text measured and each low reading confirmed in pixels.
+async function shoot(context, dir, route, device, look) {
+  const page = await context.newPage();
+  const entry = { route, look, device, finalUrl: "", low: [], error: "" };
+  try {
+    await page.goto(WEB + route, { waitUntil: "commit", timeout: 90000 });
+    await page.waitForTimeout(250);
+    if (device === "phone") await page.screenshot({ path: join(dir, `${slug(route)}-loading.jpg`), quality: 55 }).catch(() => undefined);
+    await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
+    await page.waitForTimeout(800);
+    entry.finalUrl = page.url().replace(WEB, "");
+    await page.screenshot({ path: join(dir, `${slug(route)}.jpg`), fullPage: true, quality: 55 });
+    Object.assign(entry, await page.evaluate(measure));
+    entry.low = await confirmLow(page, entry.low);
+  } catch (error) {
+    entry.error = String(error.message).split("\n")[0];
+  }
+  await page.close();
+  return entry;
+}
+
+// Phones first (with the first-paint shots and the Today flow), then a laptop-sized window: Muse read the day look on a desktop.
+const DEVICES = [
+  { name: "phone", options: devices["Pixel 7"], routes: ROUTES },
+  { name: "desktop", options: { viewport: { width: 1440, height: 900 } }, routes: PICKED.length ? PICKED : ["/", ...ROUTES] },
+];
 const browser = await chromium.launch(process.env.BUBBLES_CHROMIUM ? { executablePath: process.env.BUBBLES_CHROMIUM } : {});
 rmSync(OUT, { recursive: true, force: true });
 const report = [];
-for (const look of LOOKS) {
-  const context = await browser.newContext({ ...devices["Pixel 7"], colorScheme: look === "light" ? "light" : "dark" });
-  await context.addInitScript((value) => { try { localStorage.setItem("bubbles.appearance", value); } catch {} }, look);
-  const dir = join(OUT, look);
-  mkdirSync(dir, { recursive: true });
-  for (const route of ROUTES) {
-    const page = await context.newPage();
-    const entry = { route, look, finalUrl: "", low: [], error: "" };
-    try {
-      await page.goto(WEB + route, { waitUntil: "commit", timeout: 90000 });
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: join(dir, `${slug(route)}-loading.jpg`), quality: 55 }).catch(() => undefined);
-      await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
-      await page.waitForTimeout(800);
-      entry.finalUrl = page.url().replace(WEB, "");
-      await page.screenshot({ path: join(dir, `${slug(route)}.jpg`), fullPage: true, quality: 55 });
-      Object.assign(entry, await page.evaluate(measure));
-      entry.low = await confirmLow(page, entry.low);
-    } catch (error) {
-      entry.error = String(error.message).split("\n")[0];
-    }
-    report.push(entry);
-    await page.close();
+for (const device of DEVICES) {
+  for (const look of LOOKS) {
+    const context = await browser.newContext({ ...device.options, colorScheme: look === "light" ? "light" : "dark" });
+    await context.addInitScript((value) => { try { localStorage.setItem("bubbles.appearance", value); } catch {} }, look);
+    const dir = join(OUT, device.name === "phone" ? look : `${look}-desktop`);
+    mkdirSync(dir, { recursive: true });
+    for (const route of device.routes) report.push(await shoot(context, dir, route, device.name, look));
+    if (FLOW && look === "light" && device.name === "phone") report.push(await moodFlow(context, dir));
+    await context.close();
   }
-  if (FLOW && look === "light") report.push(await moodFlow(context, dir));
-  await context.close();
 }
 await browser.close();
 
@@ -236,7 +246,7 @@ const failing = report.filter((r) => r.error || r.low.length);
 writeFileSync(join(OUT, "report.json"), JSON.stringify(report, null, 2));
 const lines = ["# Look shots", "", `${report.length} screens, ${failing.length} with findings.`, ""];
 for (const r of report) {
-  lines.push(`## ${r.look} ${r.route}${r.finalUrl && r.finalUrl !== r.route ? ` (ended at ${r.finalUrl})` : ""}`);
+  lines.push(`## ${r.look}${r.device === "desktop" ? " desktop" : ""} ${r.route}${r.finalUrl && r.finalUrl !== r.route ? ` (ended at ${r.finalUrl})` : ""}`);
   if (r.heading !== undefined) lines.push(`- "${r.heading}", ${r.texts} text runs measured, look ${r.htmlLook}`);
   if (r.error) lines.push(`- did not load: ${r.error}`);
   for (const s of r.steps ?? []) lines.push(`- ${s.step}: tile "${s.mood}", ${s.disabledButtons} disabled log buttons`);

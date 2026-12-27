@@ -99,6 +99,12 @@ export function daySentence(day: MonthDay): string {
   return parts.map((p) => `${p.charAt(0).toUpperCase()}${p.slice(1)}.`).join(" ");
 }
 
+/** The wheel's and the rows' words for a screen reader: how many days each lane was logged, and how to go day by day. */
+export function monthSummary(month: Month): string {
+  const lanes = LANES.map((lane) => `${lane.label} logged on ${month.logged[lane.id]} of ${MONTH_DAYS} days`).join(", ");
+  return `Your last ${MONTH_DAYS} days. ${lanes}. Use the day slider below to hear each day.`;
+}
+
 export function longDay(date: Date): string {
   return date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 }

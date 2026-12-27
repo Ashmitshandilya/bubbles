@@ -1,6 +1,8 @@
-"""Export and delete the user's Whole-Health OS data (profile, plans, food/workout logs, cycle days, schedules, notifications).
+"""Download and delete what Bubbles holds for a person.
 
-Tracker entries (sleep, weight, ...) keep their own privacy endpoints; this covers the JSON documents stored through doc_store.
+The download carries the JSON documents stored through doc_store (profile, plans, food and workout logs, cycle days, journal,
+Mind check-ins, schedules), every tracker's entries (sleep, mood, symptoms and body map, labs, medicines and the rest) and the
+chats. Each part says whether it is complete, so the page can show a checklist instead of claiming more than it carries.
 """
 from __future__ import annotations
 
@@ -14,6 +16,9 @@ import doc_store
 import person_model
 
 EXPORT_LIMIT = 5000
+TRACKER_LIMIT = 5000        # per tracker
+CHAT_LIMIT = 5000           # messages
+TRACKER_DAYS = 36500        # everything a person ever logged
 
 
 MIRROR_DOMAINS = ("food_log",)       # analytics copies this feature wrote to extracted_health_events
@@ -22,6 +27,37 @@ MIRROR_DOMAINS = ("food_log",)       # analytics copies this feature wrote to ex
 def export_documents(db: Any, uid: str) -> list[dict]:
     rows = (db.table(doc_store.TABLE).select("*").eq("user_id", uid).eq("event_type", doc_store.EVENT_TYPE).order("event_date", desc=True).limit(EXPORT_LIMIT + 1).execute().data or [])
     return [{k: v for k, v in doc_store._unpack(r).items() if k not in ("id", "valid")} for r in rows if doc_store.row_is_valid(r)]
+
+
+def export_trackers(db: Any, uid: str) -> tuple[dict[str, list[dict]], list[str], list[str]]:
+    """Every tracker's entries: (entries by tracker, trackers that hit the limit, trackers that could not be read)."""
+    import health_logs
+
+    out: dict[str, list[dict]] = {}
+    full: list[str] = []
+    failed: list[str] = []
+    for slug, domain in health_logs.DOMAINS.items():
+        try:
+            entries = health_logs.list_domain(db, slug, domain, uid, TRACKER_DAYS, limit=TRACKER_LIMIT + 1).get("entries", [])
+        except Exception:  # noqa: BLE001 - named in the answer, never silently missing
+            failed.append(slug)
+            continue
+        if len(entries) > TRACKER_LIMIT:
+            full.append(slug)
+        out[slug] = entries[:TRACKER_LIMIT]
+    return out, full, failed
+
+
+def export_chats(db: Any, uid: str) -> dict | None:
+    """The person's conversations and messages (their words and Bubbles' replies), oldest first. None when the chats cannot be read."""
+    try:
+        conversations = (db.table("chat_conversations").select("id,title,created_at,updated_at").eq("user_id", uid)
+                         .order("created_at", desc=False).limit(CHAT_LIMIT).execute().data or [])
+        messages = (db.table("chat_messages").select("conversation_id,role,content,created_at").eq("user_id", uid)
+                    .order("created_at", desc=False).limit(CHAT_LIMIT + 1).execute().data or [])
+    except Exception:  # noqa: BLE001
+        return None
+    return {"conversations": conversations, "messages": messages[:CHAT_LIMIT], "truncated": len(messages) > CHAT_LIMIT}
 
 
 def delete_mirrors(db: Any, uid: str) -> int:
@@ -55,9 +91,16 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
             community: dict | None = community_api.export_mine(db, uid)   # your own posts and comments only
         except Exception:  # noqa: BLE001 - said out loud below, never silently left out
             community = None
-        return {"status": "success", "exported_at": datetime.now(timezone.utc).isoformat(), "count": len(docs), "truncated": truncated, "kinds": by_kind, "documents": docs,
-                "community": community, "community_included": community is not None,
-                "note": "Your tracker entries (sleep, weight, symptoms and so on) are separate and can be exported from their own pages."}
+        trackers, trackers_full, trackers_failed = export_trackers(db, uid)
+        chats = export_chats(db, uid)
+        entries = sum(len(v) for v in trackers.values())
+        messages = len(chats["messages"]) if chats else 0
+        return {"status": "success", "exported_at": datetime.now(timezone.utc).isoformat(),
+                "count": len(docs) + entries + messages, "truncated": truncated or bool(trackers_full) or bool(chats and chats["truncated"]),
+                "kinds": by_kind, "documents": docs, "documents_truncated": truncated,
+                "trackers": trackers, "trackers_truncated": trackers_full, "trackers_missing": trackers_failed,
+                "chats": chats, "chats_included": chats is not None,
+                "community": community, "community_included": community is not None}
 
     @router.delete("/me/whole-health/data")
     async def delete_all(confirm: bool = Query(default=False), authorization: str | None = Header(default=None)):

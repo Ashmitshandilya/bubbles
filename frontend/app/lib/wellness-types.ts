@@ -344,11 +344,25 @@ export interface NotificationSettingsResponse {
 export interface ExportPayload {
   exported_at: string;
   count: number;
-  /** True when the account had more documents than one file holds, so the download is partial. */
+  /** True when any part of the download is partial (documents, a tracker or the chats). */
   truncated?: boolean;
   kinds: Record<string, number>;
   documents: unknown[];
-  note: string;
+  documents_truncated?: boolean;
+  /** Every tracker's entries, by tracker (sleep, mood, symptoms, labs...). */
+  trackers?: Record<string, Record<string, unknown>[]>;
+  /** Trackers with more entries than one file carries (the newest are included). */
+  trackers_truncated?: string[];
+  /** Trackers that could not be read this time. */
+  trackers_missing?: string[];
+  chats?: {
+    conversations: { id: string; title?: string | null; created_at?: string }[];
+    messages: { conversation_id: string; role: string; content: string; created_at?: string }[];
+    truncated: boolean;
+  } | null;
+  chats_included?: boolean;
+  community?: { posts: { body: string; created_at?: string }[]; comments: { body: string; created_at?: string }[] } | null;
+  community_included?: boolean;
 }
 
 export interface DeleteResult {

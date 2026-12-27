@@ -644,7 +644,8 @@ def _cycle_summary(entries: list[dict]) -> dict:
     return summary
 
 
-def list_domain(db: Any, slug: str, domain: dict, uid: str, days: int) -> dict:
+def list_domain(db: Any, slug: str, domain: dict, uid: str, days: int, limit: int = ROW_LIMIT) -> dict:
+    """The person's entries for one tracker, newest first. ``limit`` is raised only by the full data download (data_rights)."""
     since = datetime.now(timezone.utc) - timedelta(days=days)
     query = db.table(domain["table"]).select("*").eq("user_id", uid)
     for key, value in domain.get("filters", {}).items():
@@ -654,7 +655,7 @@ def list_domain(db: Any, slug: str, domain: dict, uid: str, days: int) -> dict:
     entries: list[dict] = []
     refused: Exception | None = None
     try:
-        rows = query.order(domain["date"], desc=True).limit(ROW_LIMIT).execute().data or []
+        rows = query.order(domain["date"], desc=True).limit(limit).execute().data or []
         entries = [_to_entry(domain, r) for r in rows]
     except Exception as exc:
         if not is_permission_denied(exc):

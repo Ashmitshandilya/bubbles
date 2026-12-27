@@ -9,7 +9,8 @@ import { askHref } from "../app/lib/ask-handoff";
 import { telHref } from "../app/lib/safe-harbor";
 import { ME, SECTIONS } from "./Navigation";
 import { filterSections } from "../app/lib/experience";
-import { buildItems, buildRows, loadRecents, recordRecent, withAlwaysFindable, type PaletteRow } from "./commandPalette";
+import { HELP_HREF, buildItems, buildRows, loadRecents, recordRecent, withAlwaysFindable, type PaletteRow } from "./commandPalette";
+import { openHelp } from "../app/lib/help-lines";
 
 const FALLBACK_SUGGESTIONS = [
   "How's my sleep this week?",
@@ -147,9 +148,10 @@ export function AskBubbles() {
   function activate(row: PaletteRow | undefined) {
     if (!row) return;
     if (row.kind === "ask") return ask(row.question);
-    setRecentIds(recordRecent(row.id, items));
     setQuery("");
     setIsOpen(false);
+    if (row.href === HELP_HREF) return openHelp();   // a sheet, not a page; and never kept as a recent search
+    setRecentIds(recordRecent(row.id, items));
     router.push(row.href);
   }
 
@@ -278,6 +280,7 @@ export function AskBubbles() {
               <span className="mr-auto">Need help now?</span>
               <a href={telHref("112") ?? "tel:112"} className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-4 text-ink no-underline">Call 112</a>
               <a href={telHref("14416") ?? "tel:14416"} className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-4 text-ink no-underline">Tele-MANAS 14416</a>
+              <button type="button" onClick={() => { setIsOpen(false); openHelp(); }} className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-4 font-bold text-ink">All helplines</button>
             </div>
 
             <div role="status" aria-live="polite" className="sr-only">

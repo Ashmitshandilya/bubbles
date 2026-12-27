@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { ORGAN_TINT, STATUS_META, partOwners, type Organ } from "../../app/lib/organ-map";
+import { ORGAN_TINT, STATUS_META, bodyMapSummary, partOwners, type Organ } from "../../app/lib/organ-map";
 
 /** Shared by the 3D viewer and this flat body, so the page can swap one for the other without changing anything else. */
 export interface BodyViewProps {
@@ -182,7 +182,8 @@ export function BodyFallback2D({ organs, selected, hovered, onSelect, onHover }:
       viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
       className="h-full w-full touch-manipulation select-none"
       preserveAspectRatio="xMidYMid meet"
-      aria-hidden="true"
+      role="img"
+      aria-label={bodyMapSummary(organs, selected)}
       focusable="false"
       data-testid="body-flat"
     >

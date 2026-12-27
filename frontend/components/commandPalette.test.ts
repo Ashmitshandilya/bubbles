@@ -19,6 +19,8 @@ import {
   rank,
   recordRecent,
   withAlwaysFindable,
+  isCrisisQuery,
+  HELP_HREF,
   type PaletteItem,
 } from "./commandPalette";
 
@@ -179,3 +181,31 @@ describe("always findable", () => {
     expect(twice.filter((i) => i.href === "/cycle")).toHaveLength(1);
   });
 });
+
+describe("Round 5 search dead-ends", () => {
+  const all = withAlwaysFindable(buildItems([...SECTIONS, ME]), false);
+
+  it.each(["suicide", "help", "I want to die", "kill myself", "SOS", "khudkushi"])("puts Help now first for %s, above Ask Bubbles", (q) => {
+    const rows = buildRows(all, q);
+    expect(rows[0].kind !== "ask" && rows[0].href).toBe(HELP_HREF);
+    expect(rows.some((r) => r.kind === "ask")).toBe(true);
+  });
+
+  it.each([
+    ["period", "/cycle"],
+    ["cycle", "/cycle"],
+    ["wrapped", "/wrapped"],
+    ["export", "/settings#your-data"],
+    ["delete", "/settings#delete-account-title"],
+  ])("finds a real page for %s", (q, href) => {
+    const first = buildRows(all, q).find((r): r is PaletteItem => r.kind !== "ask");
+    expect(first?.href).toBe(href);
+  });
+
+  it("keeps ordinary searches free of the crisis row", () => {
+    expect(isCrisisQuery("sleep")).toBe(false);
+    expect(isCrisisQuery("log water")).toBe(false);
+    expect(buildRows(all, "sleep")[0]).not.toMatchObject({ href: HELP_HREF });
+  });
+});
+

@@ -112,8 +112,16 @@ function Entry({ entry, onDeleted }: { entry: JournalEntry; onDeleted: () => voi
       </div>
       <p className="m-0 mt-2 whitespace-pre-wrap break-words text-body text-ink">{entry.text}</p>
       {!confirm ? (
-        <button type="button" onClick={() => setConfirm(true)} className={`${BTN_TEXT} mt-1`} aria-label={`Delete the entry from ${shortDay(entry.date)}`}>
-          Delete
+        <button
+          type="button"
+          onClick={() => setConfirm(true)}
+          className={`${BTN_TEXT} mt-2 border border-line-strong`}
+          aria-label={`Delete the entry from ${shortDay(entry.date)}`}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+          </svg>
+          Delete entry
         </button>
       ) : (
         <div role="group" aria-label="Confirm delete" className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-blush px-4 py-3">
