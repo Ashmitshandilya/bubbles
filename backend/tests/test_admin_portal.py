@@ -460,3 +460,41 @@ def test_stage_numbers_are_on_the_api_allow_list_as_numbers_only():
     stages = {f"stage_{name}_ms" for name in ops_telemetry.STAGES}
     assert stages <= ops_telemetry.FIELDS["api"] and stages <= set(ops_telemetry.NOTE_NUMBERS)
     assert not stages & set(ops_telemetry.NOTE_VALUES)   # no value list: a stage field can only ever hold a number
+
+
+
+def _every_route(app):
+    """(path, methods, endpoint) for every route, also those inside included routers (newer FastAPI keeps them as one entry each)."""
+    from fastapi.routing import APIRoute
+
+    for route in app.routes:
+        if isinstance(route, APIRoute):
+            yield route.path, route.methods, route.endpoint
+        for ctx in getattr(route, "effective_route_contexts", lambda: ())():
+            if isinstance(ctx.original_route, APIRoute):
+                yield ctx.path, ctx.original_route.methods, ctx.endpoint
+
+
+def test_every_admin_route_and_method_refuses_a_signed_in_ordinary_person_with_two_step_sign_in(admin_env):
+    """Round 5 asked for proof that /admin is locked on the server, not only hidden in the page: walk every registered route."""
+    import inspect
+    import os
+
+    c, t = admin_env.client, admin_env.tokens
+    unknown = c.get("/no-such-route-anywhere").content
+    routes = list(_every_route(c.app))
+    outside = [path for path, _, endpoint in routes
+               if os.path.basename(inspect.getsourcefile(endpoint)).startswith("admin_") and not path.startswith("/admin")]
+    assert outside == []   # nothing from the admin modules is reachable outside the gate
+    checked = 0
+    for route_path, methods, _ in routes:
+        if not (route_path == "/admin" or route_path.startswith("/admin/")):
+            continue
+        path = route_path
+        while "{" in path:
+            path = path[:path.index("{")] + "1" + path[path.index("}") + 1:]
+        for method in methods - {"HEAD", "OPTIONS"}:
+            res = c.request(method, path, headers=bearer(t.user), json={})
+            assert res.status_code == 404 and res.content == unknown, (method, route_path)
+            checked += 1
+    assert checked >= 10

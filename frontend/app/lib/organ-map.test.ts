@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   ORGAN_PARTS,
   ORGAN_TINT,
+  bodyMapSummary,
+  type Organ,
   STATUS_META,
   countByStatus,
   defaultOrganId,
@@ -267,5 +269,21 @@ describe("body.glb guard", () => {
 
   it("needs no decoder: only KHR_mesh_quantization (meshopt and Draco break under the site's CSP)", () => {
     expect(json.extensionsRequired ?? []).toEqual(["KHR_mesh_quantization"]);
+  });
+});
+
+describe("bodyMapSummary", () => {
+  const organ = (id: string, name: string, status: Organ["status"]): Organ => ({ id, name, status, explanation: null, reasons: [], notes: [] } as unknown as Organ);
+
+  it("names the areas that need a look and the picked one", () => {
+    const organs = [organ("heart", "Heart", "talk_to_doctor"), organ("lungs", "Lungs", "worth_watching"), organ("skin", "Skin", "steady")];
+    expect(bodyMapSummary(organs, "lungs")).toBe(
+      "Body map. Talk to a doctor about: Heart. Worth watching: Lungs. Picked: Lungs, worth watching. Use the list of body parts to choose one.",
+    );
+  });
+
+  it("says so plainly when nothing needs a look or nothing is logged", () => {
+    expect(bodyMapSummary([organ("skin", "Skin", "steady")], null)).toContain("Nothing in your entries needs a look right now");
+    expect(bodyMapSummary([organ("skin", "Skin", "no_data")], null)).toContain("No entries yet");
   });
 });

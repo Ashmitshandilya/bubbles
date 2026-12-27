@@ -92,3 +92,36 @@ def test_account_deletion_never_claims_success_when_the_sign_in_cannot_be_remove
     db.auth.admin.delete_user = boom
     r = c.delete("/me/account?confirm=true", headers=H1)
     assert r.status_code == 503 and "sign-in" in r.json()["detail"]
+
+
+def test_export_carries_every_tracker_and_the_chats_owner_scoped():
+    """Round 5: the download must hold the trackers (sleep, mood, symptoms, labs...) and the chats, not only the documents."""
+    import health_logs
+    c, db = make()
+    db.tables["sleep_logs"] = [
+        {"id": "s1", "user_id": "user-1", "sleep_date": "2026-12-20", "duration_minutes": 420, "sleep_quality": 4},
+        {"id": "s2", "user_id": "user-2", "sleep_date": "2026-12-20", "duration_minutes": 300, "sleep_quality": 2}]
+    db.tables["mood_logs"] = [{"id": "m1", "user_id": "user-1", "logged_at": "2020-01-01T08:00:00+00:00", "intensity": 5}]
+    db.tables["chat_conversations"] = [{"id": "c1", "user_id": "user-1", "title": "Sleep", "created_at": "2026-12-01T00:00:00+00:00"},
+                                       {"id": "c2", "user_id": "user-2", "title": "Theirs", "created_at": "2026-12-01T00:00:00+00:00"}]
+    db.tables["chat_messages"] = [
+        {"id": "x1", "user_id": "user-1", "conversation_id": "c1", "role": "user", "content": "my question", "created_at": "2026-12-01T00:00:01+00:00"},
+        {"id": "x2", "user_id": "user-2", "conversation_id": "c2", "role": "user", "content": "a stranger's words", "created_at": "2026-12-01T00:00:01+00:00"}]
+    out = c.get("/me/whole-health/export", headers=H1).json()
+    assert set(out["trackers"]) == set(health_logs.DOMAINS)
+    assert [e["id"] for e in out["trackers"]["sleep"]] == ["s1"]
+    assert [e["id"] for e in out["trackers"]["mood"]] == ["m1"]          # years old: the download is not a 30-day window
+    assert out["trackers_missing"] == [] and out["trackers_truncated"] == []
+    assert out["chats_included"] is True and [m["content"] for m in out["chats"]["messages"]] == ["my question"]
+    assert [conv["title"] for conv in out["chats"]["conversations"]] == ["Sleep"]
+    assert "stranger" not in str(out) and "user-2" not in str(out) and "Theirs" not in str(out)
+    assert out["count"] == 2 + 1   # two tracker entries and one message
+
+
+def test_export_names_a_tracker_it_could_not_read_instead_of_leaving_it_out_silently():
+    c, db = make()
+    db.failures["sleep_logs"] = RuntimeError("connection reset")
+    db.failures["chat_messages"] = RuntimeError("connection reset")
+    out = c.get("/me/whole-health/export", headers=H1).json()
+    assert out["status"] == "success" and "sleep" in out["trackers_missing"] and "sleep" not in out["trackers"]
+    assert out["chats"] is None and out["chats_included"] is False

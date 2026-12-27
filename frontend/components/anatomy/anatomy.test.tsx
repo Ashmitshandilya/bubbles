@@ -58,8 +58,10 @@ describe("BodyFallback2D", () => {
     expect(out).not.toContain('data-organ="liver'); // drawn for the body's sake, but not interactive
   });
 
-  it("is hidden from assistive tech (the organ list is the accessible control)", () => {
-    expect(html(null)).toMatch(/<svg[^>]*aria-hidden="true"/);
+  it("is one picture described in words; the organ list stays the accessible control", () => {
+    const out = html(null);
+    expect(out).toMatch(/<svg[^>]*role="img"[^>]*aria-label="Body map\. [^"]+"/);
+    expect(out.slice(out.indexOf(">") + 1)).not.toMatch(/tabindex|role="button"/);
   });
 
   it("marks missing data with a dashed outline, never a status colour", () => {

@@ -289,3 +289,21 @@ export function formatEvidenceDate(iso: string | null, now: Date = new Date()): 
   const day = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   return d.getFullYear() !== now.getFullYear() ? `${day} ${d.getFullYear()}` : day;
 }
+
+/**
+ * The body map's words for a screen reader (the 3D model and the flat body alike): which areas need a look, by name, and
+ * which one is picked. The list of body parts beside the picture stays the way to choose one.
+ */
+export function bodyMapSummary(organs: readonly Organ[], selected: string | null): string {
+  const named = (status: OrganStatus) => organs.filter((o) => o.status === status).map((o) => o.name);
+  const parts: string[] = ["Body map"];
+  const doctor = named("talk_to_doctor");
+  const watch = named("worth_watching");
+  if (doctor.length) parts.push(`Talk to a doctor about: ${doctor.join(", ")}`);
+  if (watch.length) parts.push(`Worth watching: ${watch.join(", ")}`);
+  if (!doctor.length && !watch.length) parts.push(organs.some((o) => o.status === "steady") ? "Nothing in your entries needs a look right now" : "No entries yet");
+  const picked = organs.find((o) => o.id === selected);
+  if (picked) parts.push(`Picked: ${picked.name}, ${STATUS_META[picked.status].label.toLowerCase()}`);
+  parts.push("Use the list of body parts to choose one");
+  return `${parts.join(". ")}.`;
+}

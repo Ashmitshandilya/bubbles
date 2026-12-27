@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AskBubbles } from "./AskBubbles";
+import { HelpNowButton, HelpNowSheet } from "./HelpNow";
 import { NotificationBell } from "./wellness/NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { BubblesMascot } from "./BubblesMascot";
@@ -296,6 +297,8 @@ export function Header({
           </nav>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <span className="hidden sm:inline-flex lg:hidden"><StatusLine apiStatus={apiStatus} /></span>
+            {/* Help now: the India helplines, one tap from every app page (HelpNow.tsx). */}
+            <HelpNowButton />
             <VeilToggle />
             <ThemeToggle className={ROUND_BUTTON} />
             {/* Opens the Ask Bubbles palette (AskBubbles.tsx); Ctrl K does the same. */}
@@ -316,6 +319,7 @@ export function Header({
 
       {/* Ask Bubbles: the quick-ask dialog, available on every app page */}
       <AskBubbles />
+      <HelpNowSheet />
     </>
   );
 }

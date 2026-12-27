@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import { ErrorCard, Skeleton, useBubblesQuery } from "../../components/hub/HubKit";
 import { trackerWithLocal, useLocalLogs } from "../lib/local-logs";
 import { TODAY_PATH, readBundle } from "../dashboard/dashboard/bundle";
-import { LANES, MONTH_DAYS, buildMonth, daySentence, laneText, longDay, type Month, type MonthDay } from "./month";
+import { LANES, MONTH_DAYS, buildMonth, daySentence, laneText, longDay, monthSummary, type Month, type MonthDay } from "./month";
 
 const DaySheet = dynamic(() => import("./DaySheet").then((m) => m.DaySheet), { ssr: false });
 
@@ -50,7 +50,7 @@ function Wheel({ month, picked, onPick, onOpen }: ViewProps & { onOpen: () => vo
     });
   }), [month]);
   return (
-    <svg viewBox="0 0 320 320" className="month-wheel" role="img" aria-label="Your last 30 days as a wheel. Use the slider below to hear each day.">
+    <svg viewBox="0 0 320 320" className="month-wheel" role="img" aria-label={monthSummary(month)}>
       {LANES.map((lane, ring) => (
         <text key={lane.id} x="150" y={160 - RINGS[ring] - BAND / 2 + 4} textAnchor="end" className="month-name">{lane.label}</text>
       ))}
@@ -70,7 +70,7 @@ function Wheel({ month, picked, onPick, onOpen }: ViewProps & { onOpen: () => vo
 
 function Rows({ month, picked, onPick }: ViewProps) {
   return (
-    <div className="month-rows">
+    <div className="month-rows" role="group" aria-label={monthSummary(month)}>
       {LANES.map((lane) => (
         <div key={lane.id} className={`lane-${lane.id}`}>
           <p className="month-row-name"><strong>{lane.label}</strong> <span>{month.logged[lane.id]} of {MONTH_DAYS} days</span></p>
