@@ -7,6 +7,11 @@ on:
     paths: ["frontend/app/**", "frontend/components/**", "frontend/scripts/look-shots.mjs", ".github/workflows/look-shots.yml"]
   workflow_dispatch:
 
+# A newer push replaces a run still going for the same branch.
+concurrency:
+  group: look-shots-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write   # the pictures are kept on the look-shots branch (one commit, replaced each run) so they can be linked from the PR
 
