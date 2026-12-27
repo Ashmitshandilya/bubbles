@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # the pictures are kept on the look-shots branch (one commit, replaced each run) so they can be linked from the PR
 
 jobs:
   shots:
@@ -37,7 +37,21 @@ jobs:
       - run: node scripts/look-shots.mjs --strict
         working-directory: frontend
       - if: always()
-        run: tail -n 40 /tmp/api.log /tmp/web.log
+        run: cat frontend/.look-shots/report.md; tail -n 40 /tmp/api.log /tmp/web.log
+      - name: Keep the pictures on the look-shots branch
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          DIR: pr-${{ github.event.pull_request.number }}
+        run: |
+          set -e
+          REMOTE="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          T=/tmp/look-shots && rm -rf "$T" && mkdir "$T" && cd "$T"
+          git init -q -b look-shots && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          if git fetch -q --depth 1 "$REMOTE" look-shots; then git checkout -q FETCH_HEAD -- .; fi
+          rm -rf "$DIR" && mkdir -p "$DIR"
+          (cd "$GITHUB_WORKSPACE/frontend/.look-shots" && find . -maxdepth 2 \( -name '*.jpg' -o -name report.md \) -exec cp --parents {} "$T/$DIR/" \;)
+          git add -A && git commit -qm "Look shots for $DIR at ${{ github.event.pull_request.head.sha }}"
+          git push -q -f "$REMOTE" look-shots
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -4,7 +4,7 @@
 // Against a running preview pair (see the top of renovation-check.mjs):
 //   node scripts/look-shots.mjs [--web=http://localhost:3100] [--out=<dir>] [--route=/quit ...] [--strict]
 //
-// For each route and each look it saves <out>/<look>/<route>.png (full page) and <out>/<look>/<route>-loading.png (the first
+// For each route and each look it saves <out>/<look>/<route>.jpg (full page) and <out>/<look>/<route>-loading.jpg (the first
 // paint), and measures every visible text run against the colour actually behind it. A run below 4.5:1 (3:1 for large text) is a
 // finding; text over a picture or gradient is measured against the darkest and lightest stop it sits on and the worse one counts.
 // Then one flow on Today in the day look (--no-flow skips it): log a mood, Undo it, and check that the tile, the last 7 days and every log
@@ -117,7 +117,7 @@ async function moodFlow(context, dir) {
     await page.locator(".checkin-note").getByText(/mood/i).waitFor({ timeout: 20000 }).catch(() => undefined);
     await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
     await read("logged, settled");
-    await page.screenshot({ path: join(dir, "flow-mood-logged.png"), fullPage: true });
+    await page.screenshot({ path: join(dir, "flow-mood-logged.jpg"), fullPage: true, quality: 55 });
     const undo = page.locator(".checkin-note").getByRole("button", { name: "Undo" });
     if (await undo.count()) {
       await undo.click();
@@ -127,7 +127,7 @@ async function moodFlow(context, dir) {
       await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
       await page.waitForTimeout(500);
       await read("undone, settled");
-      await page.screenshot({ path: join(dir, "flow-mood-undone.png"), fullPage: true });
+      await page.screenshot({ path: join(dir, "flow-mood-undone.jpg"), fullPage: true, quality: 55 });
     } else steps.push({ step: "Undo", mood: "no Undo button was offered", disabledButtons: 0 });
   } catch (error) {
     steps.push({ step: "error", mood: String(error.message).split("\n")[0], disabledButtons: 0 });
@@ -160,11 +160,11 @@ for (const look of LOOKS) {
     try {
       await page.goto(WEB + route, { waitUntil: "commit", timeout: 90000 });
       await page.waitForTimeout(250);
-      await page.screenshot({ path: join(dir, `${slug(route)}-loading.png`) }).catch(() => undefined);
+      await page.screenshot({ path: join(dir, `${slug(route)}-loading.jpg`), quality: 55 }).catch(() => undefined);
       await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
       await page.waitForTimeout(800);
       entry.finalUrl = page.url().replace(WEB, "");
-      await page.screenshot({ path: join(dir, `${slug(route)}.png`), fullPage: true });
+      await page.screenshot({ path: join(dir, `${slug(route)}.jpg`), fullPage: true, quality: 55 });
       Object.assign(entry, await page.evaluate(measure));
     } catch (error) {
       entry.error = String(error.message).split("\n")[0];
