@@ -1,4 +1,4 @@
-// Appearance: Dark / Light / Match my device. Stored like the other display preferences (a flag in localStorage,
+// Appearance: Day / Night / Match my device (the same words as the sun and moon switch; stored as "light" / "dark"). Stored like the other display preferences (a flag in localStorage,
 // never sent to the server), and resolved onto <html data-appearance="dark|light"> by a tiny script in <head> before the first
 // paint, so no screen ever flashes the other look. One choice covers every page.
 
@@ -10,8 +10,8 @@ export type Appearance = "dark" | "light" | "auto";
 export type Resolved = "dark" | "light";
 
 export const APPEARANCES: readonly { value: Appearance; label: string }[] = [
-  { value: "dark", label: "Dark" },
-  { value: "light", label: "Light" },
+  { value: "light", label: "Day" },
+  { value: "dark", label: "Night" },
   { value: "auto", label: "Match my device" },
 ];
 

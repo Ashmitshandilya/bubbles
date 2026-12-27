@@ -130,12 +130,11 @@ function Settings() {
         <div className="divide-y-2 divide-line overflow-hidden">
           <dl className="m-0 divide-y-2 divide-line">
             <div className={ROW}>
-              <dt className="font-bold text-ink">Bubbles server</dt>
+              <dt className="font-bold text-ink">Connection</dt>
               <dd className="m-0">
                 <span role="status" className={`${PILL} ${CONNECTION[apiStatus].style}`}>
                   {CONNECTION[apiStatus].label}
                 </span>
-                {apiStatus === "online" && health?.version && <span className="ml-2 text-body-sm text-muted">version {health.version}</span>}
               </dd>
             </div>
             <div className={ROW}>
