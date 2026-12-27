@@ -14,14 +14,15 @@ import { Spoken } from "../../../components/Spoken";
 import { todayISO } from "../../../components/tracking/data";
 import { Icon } from "./Icon";
 import { readTracker } from "./today";
-import type { Loadable, TrackerResponse } from "./types";
+import type { Loadable, TrackerEntry, TrackerResponse } from "./types";
 import { useBubblesQuery, type Query } from "../../../components/hub/HubKit";
+import { noteRemoved, noteSaved, trackerWithLocal, useLocalLogs } from "../../lib/local-logs";
 
 const ORDER: CheckKind[] = ["sleep", "mood", "hydration", "activity"];
 
 const same = (text: string): Words => ({ day: text, night: text });
 
-const asTracker = (query: Query<unknown>): Loadable<TrackerResponse> => (query.status === "ready" ? { status: "ready", data: readTracker(query.data) } : query);
+const asTracker = (slug: CheckKind, query: Query<unknown>): Loadable<TrackerResponse> => (query.status === "ready" ? { status: "ready", data: trackerWithLocal(slug, readTracker(query.data)) } : query);
 
 /** The same card where today's entries aren't already loaded (Track), so it reads them itself. */
 export function OwnCheckIn() {
@@ -29,7 +30,8 @@ export function OwnCheckIn() {
   const [mood] = useBubblesQuery<unknown>("/health/mood?days=30");
   const [hydration] = useBubblesQuery<unknown>("/health/hydration?days=30");
   const [activity] = useBubblesQuery<unknown>("/health/activity?days=30");
-  return <CheckIn trackers={{ sleep: asTracker(sleep), mood: asTracker(mood), hydration: asTracker(hydration), activity: asTracker(activity) }} />;
+  useLocalLogs();
+  return <CheckIn trackers={{ sleep: asTracker("sleep", sleep), mood: asTracker("mood", mood), hydration: asTracker("hydration", hydration), activity: asTracker("activity", activity) }} />;
 }
 
 type Note =
@@ -51,8 +53,9 @@ export function useCheckSave() {
     try {
       const response = await fetchBubbles(check.path, { method: "POST", body: JSON.stringify(choice.body(todayISO(new Date()))) });
       if (!response.ok) throw new Error(`save failed with ${response.status}`);
-      const payload = (await response.json()) as { status?: string; entry?: { id?: string } };
+      const payload = (await response.json()) as { status?: string; entry?: TrackerEntry };
       const waiting = payload.status === "queued";
+      if (!waiting && payload.entry?.id) noteSaved(check.path, payload.entry);
       setNote({ tone: "ok", kind, words: waiting ? same(`Kept on this phone: ${choice.said}. It sends when you're back online.`) : savedWords(kind, choice.said), undo: payload.entry?.id });
       return true;
     } catch {
@@ -67,7 +70,9 @@ export function useCheckSave() {
     setBusy(true);
     try {
       const response = await fetchBubbles(`${CHECKS[kind].path}/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(`undo failed with ${response.status}`);
+      // 404: it is already gone (removed on another screen), which is what Undo wants.
+      if (!response.ok && response.status !== 404) throw new Error(`undo failed with ${response.status}`);
+      noteRemoved(CHECKS[kind].path, id);
       setNote({ tone: "ok", kind, words: same("Removed.") });
     } catch {
       setNote({ tone: "error", words: same("That couldn't be removed. You can delete it on its page.") });

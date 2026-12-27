@@ -8,16 +8,16 @@ describe("buildMonth", () => {
   it("keeps a day with nothing as a gap and adds up what was logged", () => {
     const month = buildMonth({
       sleep: { entries: [{ id: "a", date: at(26), duration: 6 }, { id: "b", date: at(26), duration: 1 }] },
-      mood: { entries: [{ id: "c", date: at(26), mood: 6 }, { id: "d", date: at(26), mood: 8 }] },
+      mood: { entries: [{ id: "d", date: "2026-12-26T11:00:00", mood: 8 }, { id: "c", date: at(26), mood: 6 }] },
       hydration: { entries: [{ id: "e", date: at(25), volume: 2500 }] },
       activity: { entries: [] },
     }, now);
     expect(month.days).toHaveLength(30);
     const today = month.days[29];
-    expect(today.values).toEqual({ sleep: 7, mood: 7, water: null, movement: null });
+    expect(today.values).toEqual({ sleep: 7, mood: 8, water: null, movement: null });   // mood: the day's latest, as on Today
     expect(month.logged).toEqual({ sleep: 1, mood: 1, water: 1, movement: 0 });
     expect(month.top.water).toBe(2500);
-    expect(daySentence(today)).toBe("Sleep 7 h and mood 7/10. Water and movement not logged.");
+    expect(daySentence(today)).toBe("Sleep 7 h and mood good. Water and movement not logged.");
     expect(daySentence(month.days[0])).toBe("Nothing logged.");
   });
 

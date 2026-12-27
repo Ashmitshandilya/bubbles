@@ -1,6 +1,7 @@
 // One-tap logging on Today: what each tile offers, what it shows for today, and the body each tap sends.
 // A tile with nothing logged says so (a gap); a tracker that could not be read says that instead.
 import { daysAgo } from "../dashboard/dashboard/today";
+import { parseWhen } from "./dates";
 import type { TrackerEntry } from "../dashboard/dashboard/types";
 
 export type CheckKind = "sleep" | "mood" | "hydration" | "activity";
@@ -28,6 +29,11 @@ const walk = (min: number): Choice => ({ label: `${min} min`, said: `a ${min} mi
 /** The same five words and numbers as the Mood page. */
 const MOOD_WORDS: Array<[number, string]> = [[2, "Awful"], [4, "Low"], [6, "Okay"], [8, "Good"], [10, "Great"]];
 
+/** The word for a mood score: the five taps' own words, or "7/10" between them. Today, the last 7 days and Days all say it this way. */
+export function moodWord(score: number): string {
+  return MOOD_WORDS.find(([v]) => v === score)?.[1] ?? `${Math.round(score * 10) / 10}/10`;
+}
+
 export const CHECKS: Record<CheckKind, Check> = {
   sleep: { label: "Sleep", question: "How long did you sleep?", path: "/health/sleep", more: "/sleep?log=1", choices: [5, 6, 7, 8, 9].map(hours) },
   mood: { label: "Mood", question: "How are you feeling?", path: "/health/mood", more: "/mood?log=1", choices: MOOD_WORDS.map(([v, word]) => mood(v, word)) },
@@ -43,9 +49,12 @@ export function todayValue(kind: CheckKind, entries: TrackerEntry[], now: Date):
   const today = entries.filter((e) => daysAgo(e.date, now) === 0);
   const pick = (read: (e: TrackerEntry) => number | undefined) => today.map(read).filter((n): n is number => typeof n === "number" && Number.isFinite(n));
   if (kind === "mood") {
-    const latest = [...today].filter((e) => typeof e.mood === "number").sort((a, b) => b.date.localeCompare(a.date))[0]?.mood;
+    // Newest by the moment it was logged. A calendar day ("2026-12-28", or that day's UTC midnight from chat) counts as the start of
+    // that local day, so a tap later the same day wins; comparing the strings put a chat day ahead of an evening tap in India.
+    const when = (e: TrackerEntry) => parseWhen(e.date).getTime() || 0;
+    const latest = [...today].filter((e) => typeof e.mood === "number").sort((a, b) => when(b) - when(a))[0]?.mood;
     if (latest === undefined) return null;
-    return MOOD_WORDS.find(([v]) => v === latest)?.[1] ?? `${latest} / 10`;
+    return moodWord(latest);
   }
   const values = pick(kind === "hydration" ? (e) => e.volume : (e) => e.duration);
   if (!values.length) return null;
