@@ -1,4 +1,5 @@
-"""First-run setup API: /onboarding/questions, /onboarding/state, PUT /onboarding/answers, POST /onboarding/complete and GET /experience.
+"""First-run setup API: /onboarding/questions, /onboarding/state, PUT /onboarding/answers, POST /onboarding/complete, GET /experience and
+PUT /experience/cycle (Cycle on or off in the menu, the person's own choice).
 
 Storage is signed documents (doc_store), so there is no schema change: kind `onboarding` / key `v1` holds the answers, kind `experience` /
 key `main` holds the personalisation built from them. Completing also fills the stores the rest of the app already reads (profile, body
@@ -31,6 +32,7 @@ from safety_engine import assess_safety, emergency_response, urgent_fallback_res
 KIND, KEY = "onboarding", "v1"
 TOUR_KIND, TOUR_KEY = "tour", "v1"
 EXP_KIND, EXP_KEY = "experience", "main"
+CYCLE_MENU_KIND, CYCLE_MENU_KEY = "cycle_menu", "main"   # {"shown": bool}: the person's own choice, which wins over what setup decided
 
 
 def _log(operation: str, error: Exception) -> None:
@@ -312,13 +314,32 @@ def build_router(get_user: Callable[[str | None], Any], db: Any) -> APIRouter:
         doc_store.put(db, uid, TOUR_KIND, TOUR_KEY, doc)
         return {"status": "success", **doc}
 
+    def with_choices(uid: str, doc: Any) -> dict | None:
+        if not isinstance(doc, dict):
+            return None
+        import quit as quit_support   # whether Quit is in the menu (a male profile by default, anyone else once they turn it on) and what it is called
+        doc = {**doc, "quit": quit_support.menu(db, uid, doc)}
+        # Cycle: setup leaves it out for a male body, but anyone may turn it on (or off) in Spaces or Settings, and that choice wins.
+        choice = doc_store.get(db, uid, CYCLE_MENU_KIND, CYCLE_MENU_KEY) or {}
+        if isinstance(choice.get("shown"), bool):
+            sections = dict(doc.get("sections") or {})
+            hidden = [h for h in (sections.get("hidden") or []) if h != "cycle"] + ([] if choice["shown"] else ["cycle"])
+            doc = {**doc, "sections": {**sections, "hidden": hidden}, "cycle": {**(doc.get("cycle") or {}), "visible": choice["shown"]}}
+        return doc
+
     @router.get("/experience")
     def experience(authorization: str | None = Header(default=None)):
         uid = uid_of(authorization)
-        doc = doc_store.get(db, uid, EXP_KIND, EXP_KEY)
-        if isinstance(doc, dict):
-            import quit as quit_support   # whether Quit is in the menu (a male profile by default, anyone else once they turn it on) and what it is called
-            doc = {**doc, "quit": quit_support.menu(db, uid, doc)}
-        return {"status": "success", "experience": doc if isinstance(doc, dict) else None}
+        return {"status": "success", "experience": with_choices(uid, doc_store.get(db, uid, EXP_KIND, EXP_KEY))}
+
+    @router.put("/experience/cycle")
+    def cycle_choice(payload: dict = Body(...), authorization: str | None = Header(default=None)):
+        """Turn Cycle on or off in this person's menu, whatever body setup recorded. Nothing else changes and no cycle data is touched."""
+        uid = uid_of(authorization)
+        shown = payload.get("shown")
+        if not isinstance(shown, bool):
+            raise HTTPException(status_code=422, detail="shown must be true or false")
+        doc_store.put(db, uid, CYCLE_MENU_KIND, CYCLE_MENU_KEY, {"shown": shown, "at": datetime.now(timezone.utc).isoformat()})
+        return {"status": "success", "experience": with_choices(uid, doc_store.get(db, uid, EXP_KIND, EXP_KEY))}
 
     return router

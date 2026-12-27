@@ -51,6 +51,16 @@ describe("appearance", () => {
       new Function("localStorage", "window", "document", APPEARANCE_SCRIPT)(env.localStorage, env.window, env.document);
       return { look: () => attrs["data-appearance"], metas, device, listeners, save: (v: string) => { saved = v; } };
     }
+    it("puts back Pause motion before the first paint, and only when it was chosen", () => {
+      for (const [kept, paused] of [["1", true], [null, false]] as const) {
+        const attrs: Record<string, string> = {};
+        const store = { getItem: (key: string) => (key === "bubbles-pause-motion" ? kept : "light") };
+        const win = { matchMedia: () => ({ matches: true, addEventListener: () => {} }), addEventListener: () => {} };
+        const doc = { documentElement: { setAttribute: (k: string, v: string) => { attrs[k] = v; } }, querySelector: () => ({ setAttribute: () => {} }) };
+        new Function("localStorage", "window", "document", APPEARANCE_SCRIPT)(store, win, doc);
+        expect("data-paused" in attrs).toBe(paused);
+      }
+    });
     it("uses a saved choice first", () => {
       expect(run("dark", true).look()).toBe("dark");
       expect(run("light", false).look()).toBe("light");

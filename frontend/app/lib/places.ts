@@ -25,7 +25,7 @@ const ROOMS: readonly Room[] = [
 
 /**
  * The person's rooms: `main` as cards with their own first (Cycle if they have it, else Quit, else Mind), `also` as single lines.
- * Nobody is shown a room their setup hides; Quit support is offered, quietly, to anyone who has not turned it on.
+ * Nobody is shown a room their setup hides as a card; Quit support and Cycle are offered, quietly, to anyone who has not turned them on.
  */
 export function roomsFor(experience: Experience | null): { main: Room[]; also: Room[] } {
   const hidden = new Set(experience?.hiddenSections ?? []);
@@ -38,7 +38,10 @@ export function roomsFor(experience: Experience | null): { main: Room[]; also: R
   const own = main.find((r) => r.id === "cycle") ?? main.find((r) => r.id === "quit") ?? main.find((r) => r.id === "mind");
   return {
     main: own ? [own, ...main.filter((r) => r !== own)] : main,
-    also: [...open.filter(quiet), ...(hidden.has("cycle") ? [] : [{ id: "partner", title: "Partner sharing", about: "Off until you choose.", action: { label: "Open", href: "/partner" } }])],
+    // Cycle off (a male body at setup, or turned off): still offered, quietly, to anyone, with the way to turn it on.
+    also: [...open.filter(quiet), ...(hidden.has("cycle")
+      ? [{ id: "cycle", title: "Cycle", about: "Off. Anyone can turn it on.", action: { label: "Turn on", href: "/cycle" } }]
+      : [{ id: "partner", title: "Partner sharing", about: "Off until you choose.", action: { label: "Open", href: "/partner" } }])],
   };
 }
 

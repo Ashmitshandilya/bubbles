@@ -18,6 +18,7 @@ import {
   normalize,
   rank,
   recordRecent,
+  withAlwaysFindable,
   type PaletteItem,
 } from "./commandPalette";
 
@@ -166,5 +167,15 @@ describe("recent items", () => {
     expect(loadRecents(memoryStore({ [RECENTS_KEY]: "{not json" }))).toEqual([]);
     expect(loadRecents(memoryStore({ [RECENTS_KEY]: '[1,"tab:/sleep",null]' }))).toEqual(["tab:/sleep"]);
     expect(loadRecents(null)).toEqual([]);
+  });
+});
+
+describe("always findable", () => {
+  it("finds Cycle with the way to turn it on, and Wrapped, without adding them twice", () => {
+    const items = withAlwaysFindable(buildItems([]), false);
+    expect(items.find((i) => i.href === "/cycle")?.hint).toBe("Turn on");
+    expect(items.some((i) => i.href === "/wrapped")).toBe(true);
+    const twice = withAlwaysFindable(withAlwaysFindable(buildItems([]), true), true);
+    expect(twice.filter((i) => i.href === "/cycle")).toHaveLength(1);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-// Settings > This device > Appearance: Dark / Light / Match my device. Stored like the other display preferences (this browser only),
+// Settings > This device > Appearance: Day / Night / Match my device. Stored like the other display preferences (this browser only),
 // applied at once; the script in <head> (app/layout.tsx) draws the same value before first paint and follows the device.
 // The sun and moon button (components/ThemeToggle.tsx) changes the same choice, and this row re-reads it when it does.
 
@@ -45,7 +45,7 @@ export function AppearanceRow({ rowClass }: { rowClass: string }) {
               role="radio"
               aria-checked={choice === a.value}
               onClick={() => pick(a.value)}
-              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${choice === a.value ? "border-brand bg-brand-muted text-brand" : "border-line-strong text-ink-soft hover:border-bubbles-grape"}`}
+              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${choice === a.value ? "border-brand bg-brand-muted text-bubbles-pink-deep" : "border-line-strong text-ink hover:border-bubbles-grape"}`}
             >
               {a.label}
             </button>

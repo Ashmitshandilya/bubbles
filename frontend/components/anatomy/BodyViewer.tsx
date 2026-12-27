@@ -374,6 +374,8 @@ export default function BodyViewer(props: BodyViewProps) {
   const [ready, setReady] = useState(false);
   const [spin, setSpin] = useState(false);
   const [view, setView] = useState<{ side: View; nonce: number }>({ side: "front", nonce: 0 });
+  // Turned by hand: no side button stays pressed, since the model no longer faces that way.
+  const [free, setFree] = useState(false);
   const [lost, setLost] = useState(false);
   const onReady = useMemo(() => () => setReady(true), []);
   const glCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -452,6 +454,7 @@ export default function BodyViewer(props: BodyViewProps) {
             minPolarAngle={0.3}
             maxPolarAngle={Math.PI - 0.3}
             autoRotate={turning}
+            onStart={() => setFree(true)}
             autoRotateSpeed={0.45}
           />
           <CameraRig selected={props.selected} view={view} ready={ready} reduced={reduced} />
@@ -469,14 +472,14 @@ export default function BodyViewer(props: BodyViewProps) {
       <div className="absolute left-3 top-3 flex flex-wrap gap-2">
         <div role="group" aria-label="Camera view" className="inline-flex rounded-full border border-line bg-surface p-1 shadow-[var(--shadow-xs)]">
           {(Object.keys(VIEWS) as View[]).map((side) => {
-            const on = view.side === side;
+            const on = !free && view.side === side;
             return (
               <button
                 key={side}
                 type="button"
                 aria-pressed={on}
                 disabled={!ready}
-                onClick={() => setView((v) => ({ side, nonce: v.nonce + 1 }))}
+                onClick={() => { setFree(false); setView((v) => ({ side, nonce: v.nonce + 1 })); }}
                 className={`${CONTROL} ${on ? "bg-ink text-on-brand" : "text-ink-soft hover:bg-blush"} disabled:opacity-50`}
               >
                 {VIEW_LABEL[side]}

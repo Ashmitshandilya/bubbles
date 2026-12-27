@@ -14,7 +14,15 @@ import { STATUS_META, countByStatus, defaultOrganId, prefer3D, readDeviceHints, 
 // three.js and the model only download when the device is going to show them.
 const BodyViewer = dynamic(() => import("../../components/anatomy/BodyViewer"), {
   ssr: false,
-  loading: () => <Skeleton className="h-full w-full" />,
+  // The stage's own shape and words while the 3D code arrives (it used to be one blank pink oval).
+  loading: () => (
+    <div role="status" className="relative h-full w-full">
+      <Skeleton className="h-full w-full rounded-3xl" />
+      <span className="absolute inset-0 flex items-center justify-center">
+        <span className="rounded-full bg-surface px-4 py-2 text-body-sm font-bold text-muted shadow-[var(--shadow-sm)]">Loading the body model…</span>
+      </span>
+    </div>
+  ),
 });
 
 class ViewerBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
