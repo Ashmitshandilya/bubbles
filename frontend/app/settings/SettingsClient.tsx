@@ -1,6 +1,7 @@
 "use client";
 
 import { CycleMenuRow } from "../../components/cycle/CycleMenuChoice";
+import { MotionRow } from "../../components/settings/MotionRow";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useApi, useAuth } from "../../components/Providers";
@@ -171,6 +172,7 @@ function Settings() {
             </div>
             <AppLockRow rowClass={ROW} />
             <AppearanceRow rowClass={ROW} />
+            <MotionRow rowClass={ROW} />
           </dl>
 
           {(apiStatus === "offline" || (apiStatus === "online" && (databaseStatus === "permission_denied" || databaseStatus === "unreachable"))) && (

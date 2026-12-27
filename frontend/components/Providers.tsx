@@ -702,9 +702,37 @@ const ExperienceContext = createContext<ExperienceContextType | undefined>(undef
 let experienceCache: { uid: string; setup: SetupState; experience: Experience | null; at: number } | null = null;
 const EXPERIENCE_TTL_MS = 5 * 60_000;
 
+// The last read is also kept in this tab's sessionStorage (gone when the tab closes, and on sign-out), so a reload or a new page passes the
+// setup gate at once instead of showing "Opening Bubbles…" while two reads go to the server. A fresh read always follows behind it.
+const EXPERIENCE_STORE_KEY = "bubbles.experience";
+
+function storedExperience(uid: string): typeof experienceCache {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(EXPERIENCE_STORE_KEY) ?? "null") as { uid?: unknown; setup?: unknown; raw?: unknown } | null;
+    const setup = readSetupState(saved?.setup);
+    if (!saved || saved.uid !== uid || !setup) return null;
+    return { uid, setup, experience: readExperience(saved.raw), at: 0 };   // at 0: shown at once, read again straight away
+  } catch {
+    return null;
+  }
+}
+
+function storeExperience(uid: string, setup: unknown, raw: unknown) {
+  try {
+    window.sessionStorage.setItem(EXPERIENCE_STORE_KEY, JSON.stringify({ uid, setup, raw }));
+  } catch {
+    /* private mode or full: the in-memory copy still works */
+  }
+}
+
 /** Forget what was read: the next read asks the server again (after finishing or changing the setup, and on sign-out). */
 export function resetExperience() {
   experienceCache = null;
+  try {
+    window.sessionStorage.removeItem(EXPERIENCE_STORE_KEY);
+  } catch {
+    /* nothing kept */
+  }
 }
 
 function ExperienceProvider({ children }: { children: ReactNode }) {
@@ -713,23 +741,27 @@ function ExperienceProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const uid = session?.user?.id ?? null;
-  const cached = uid && experienceCache?.uid === uid ? experienceCache : null;
+  const cached = uid ? (experienceCache?.uid === uid ? experienceCache : typeof window !== "undefined" ? storedExperience(uid) : null) : null;
   const [setup, setSetup] = useState<SetupLoad>(cached ? cached.setup : "loading");
   const [experience, setExperience] = useState<Experience | null>(cached?.experience ?? null);
 
   const load = useCallback(async () => {
     if (!uid) return;
     try {
-      const stateResponse = await fetchBubbles("/onboarding/state");
+      // Both reads at once: the profile is only used when setup is complete, but waiting for one before asking for the other doubled the wait.
+      const [stateResponse, experienceResponse] = await Promise.all([fetchBubbles("/onboarding/state"), fetchBubbles("/experience").catch(() => null)]);
       if (!stateResponse.ok) throw new Error("state");
-      const state = readSetupState(await stateResponse.json());
+      const rawState = await stateResponse.json();
+      const state = readSetupState(rawState);
       if (!state) throw new Error("state");
       let profile: Experience | null = null;
-      if (state.complete) {
-        const experienceResponse = await fetchBubbles("/experience");
-        if (experienceResponse.ok) profile = readExperience(((await experienceResponse.json()) as { experience?: unknown })?.experience);
+      let raw: unknown = null;
+      if (state.complete && experienceResponse?.ok) {
+        raw = ((await experienceResponse.json()) as { experience?: unknown })?.experience;
+        profile = readExperience(raw);
       }
       experienceCache = { uid, setup: state, experience: profile, at: Date.now() };
+      storeExperience(uid, rawState, raw);
       setSetup(state);
       setExperience(profile);
     } catch {
@@ -739,6 +771,15 @@ function ExperienceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!uid) return;
+    // Signed in after the first render (the usual case on a reload): show this tab's last read while the fresh one is on its way.
+    if (experienceCache?.uid !== uid) {
+      const stored = storedExperience(uid);
+      if (stored) {
+        experienceCache = stored;
+        setSetup((current) => (current === "loading" ? stored.setup : current));
+        setExperience((current) => current ?? stored.experience);
+      }
+    }
     const fresh = experienceCache && experienceCache.uid === uid && Date.now() - experienceCache.at < EXPERIENCE_TTL_MS;
     if (!fresh) void load();
   }, [uid, load]);
