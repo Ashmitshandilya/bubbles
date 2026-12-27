@@ -306,9 +306,9 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 .bubbles-thinking-dot:nth-child(2) { background: var(--bubbles-pink); animation-delay: .15s; }
 .bubbles-thinking-dot:nth-child(3) { background: var(--bubbles-sun); animation-delay: .3s; }
 
-/* Skeleton loading: soft lilac pills and bubbles with a gentle 1.4s shimmer. A plain .bubbles-skeleton is one soft
-   shape. Add .bubbles-skeleton-card to a card-sized block and it becomes a porcelain card holding a bubble and two
-   pills, so a loading card reads as "content is coming" instead of a flat slab. */
+/* Skeleton loading: soft lilac pills and bubbles with a gentle 1.4s shimmer. In the components layer so a size or corner utility on the
+   element wins: unlayered, its full rounding beat "rounded-3xl" and every card-sized placeholder drew as a giant pink oval. */
+@layer components {
 .bubbles-skeleton {
   border-radius: var(--radius-full);
   background: linear-gradient(90deg, var(--tint-pink) 25%, var(--color-surface-soft) 50%, var(--tint-pink) 75%);
@@ -337,6 +337,13 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 .bubbles-skeleton-card::after {
   top: 28px; left: 76px; width: min(55%, 240px); height: 12px;
   box-shadow: 0 28px 0 0 var(--tint-pink);
+}
+}
+
+/* Pause motion inside the app (Settings > This device): nothing moves on its own clock. Only the signed-in app (it has the app bar):
+   the landing page reads the same switch itself, and its scroll story must still follow the visitor's scroll. */
+html[data-paused] body:has(header[data-app-bar]) *, html[data-paused] body:has(header[data-app-bar]) *::before, html[data-paused] body:has(header[data-app-bar]) *::after {
+  animation: none !important; transition-duration: 0s !important;
 }
 
 /* Springy, tactile buttons: lift on hover, press down on click */

@@ -1,9 +1,10 @@
 "use client";
 
-// Settings: download everything Bubbles holds as JSON, and delete the Fitness / Cycle / plan documents (two-step).
-// Tracker entries (sleep, weight, symptoms and so on) are separate records and are not touched by the delete.
+// Settings: download everything Bubbles holds as JSON, delete the Fitness / Cycle / plan documents (two-step), or delete the whole
+// account (two-step, DELETE /me/account: every document, every tracker entry, chats and the sign-in itself; then this device signs out).
 
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "../Providers";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD } from "../hub/HubKit";
 import { ErrorNotice, LiveRegion, Notice } from "./ui";
 import { useWellnessSend } from "./useWellness";
@@ -69,7 +70,7 @@ export function YourDataCard() {
       <h2 id="your-data-title" className="text-h3 text-ink">
         Your data
       </h2>
-      <p className="mt-1 text-body-sm text-muted">Take a copy, or remove your Fitness, Cycle and plan data.</p>
+      <p className="mt-1 text-body-sm text-muted">Take a copy, remove your Fitness, Cycle and plan data, or delete your whole account.</p>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
@@ -124,6 +125,58 @@ export function YourDataCard() {
           )}
         </div>
       </div>
+      <DeleteAccount />
     </section>
+  );
+}
+
+/** The whole account, in two steps. Nothing is claimed until the server says both the data and the sign-in are gone. */
+function DeleteAccount() {
+  const send = useWellnessSend();
+  const { signOut } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const typedRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) typedRef.current?.focus();
+  }, [open]);
+
+  async function remove() {
+    if (typed !== "DELETE") return;
+    setBusy(true);
+    setError("");
+    const result = await send<{ deleted?: boolean }>("/me/account?confirm=true", "DELETE", undefined, { tz: false, timeoutMs: 60000 });
+    if (!result.ok) {
+      setBusy(false);
+      return setError(result.message);
+    }
+    await signOut();
+  }
+
+  return (
+    <div className="mt-8 flex flex-col gap-3 border-t border-line pt-6">
+      <h3 id="delete-account-title" className="m-0 font-display text-h4 text-default">Delete my account</h3>
+      <p className="m-0 text-body-sm text-muted">This removes everything Bubbles keeps about you: every tracker entry, your chats, plans, notes, family records and settings, and your sign-in. It can&apos;t be undone. Consider downloading a copy first.</p>
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className={`${BTN_SECONDARY} self-start`}>Delete my account…</button>
+      ) : (
+        <div role="group" aria-labelledby="delete-account-title" className="flex flex-col gap-3 rounded-2xl border border-bubbles-pink-ink bg-tint-pink p-4">
+          <p className="m-0 font-extrabold text-ink">Step 2 of 2: type DELETE to delete your account</p>
+          <label htmlFor="delete-account-typed" className="text-body-sm font-extrabold text-ink">Type the word DELETE</label>
+          <input
+            id="delete-account-typed" ref={typedRef} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false}
+            className="min-h-[48px] w-full rounded-[20px] border border-line-strong bg-surface px-4 py-2 text-body text-default focus:border-bubbles-grape"
+          />
+          {error && <ErrorNotice message={error} />}
+          <div className="flex flex-wrap gap-3">
+            <button type="button" disabled={typed !== "DELETE" || busy} onClick={() => void remove()} className={BTN_PRIMARY}>{busy ? "Deleting…" : "Delete my account"}</button>
+            <button type="button" onClick={() => { setOpen(false); setTyped(""); setError(""); }} className={BTN_SECONDARY}>Keep my account</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

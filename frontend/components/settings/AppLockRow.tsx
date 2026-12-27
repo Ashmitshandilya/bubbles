@@ -63,7 +63,7 @@ export function AppLockRow({ rowClass }: { rowClass: string }) {
                   role="radio"
                   aria-checked={setting.minutes === m}
                   onClick={() => setMinutes(m)}
-                  className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${setting.minutes === m ? "border-brand bg-brand-muted text-brand" : "border-line-strong text-ink-soft hover:border-bubbles-grape"}`}
+                  className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${setting.minutes === m ? "border-brand bg-brand-muted text-bubbles-pink-deep" : "border-line-strong text-ink hover:border-bubbles-grape"}`}
                 >
                   {minutesLabel(m)}
                 </button>

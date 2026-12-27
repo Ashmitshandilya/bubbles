@@ -2,6 +2,8 @@
 // A day with nothing is `null` (drawn as "not logged", never zero); a day older than what was loaded is `undefined` (not shown).
 
 import { dayKey } from "../dashboard/dashboard/today";
+import { moodWord } from "../lib/check-in";
+import { parseWhen } from "../lib/dates";
 import type { TrackerEntry, TrackerResponse } from "../dashboard/dashboard/types";
 
 export const LANES = [
@@ -47,11 +49,15 @@ export function buildMonth(trackers: Partial<Record<string, TrackerResponse>>, n
     const tracker = trackers[lane.slug];
     const entries = tracker?.entries ?? [];
     const byDay = new Map<string, number[]>();
+    // Mood is the day's latest, as on Today (a second tap corrects the first); the rest add up.
+    const latestMood = new Map<string, { at: number; value: number }>();
     for (const entry of entries) {
       const value = PICK[lane.id](entry);
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
       const key = dayKey(entry.date);
       byDay.set(key, [...(byDay.get(key) ?? []), value]);
+      const at = parseWhen(entry.date).getTime() || 0;
+      if (lane.id === "mood" && (latestMood.get(key)?.at ?? -Infinity) <= at) latestMood.set(key, { at, value });
     }
     const oldest = entries.length >= ROW_LIMIT ? entries.map((e) => dayKey(e.date)).sort()[0] : "";
     for (const day of days) {
@@ -60,7 +66,7 @@ export function buildMonth(trackers: Partial<Record<string, TrackerResponse>>, n
       const values = byDay.get(day.key);
       if (!values) continue;
       const total = values.reduce((a, b) => a + b, 0);
-      const value = lane.id === "mood" ? total / values.length : total;
+      const value = lane.id === "mood" ? latestMood.get(day.key)!.value : total;
       day.values[lane.id] = value;
       logged[lane.id] += 1;
       top[lane.id] = Math.max(top[lane.id], value);
@@ -73,7 +79,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export function laneText(lane: LaneId, value: number): string {
   if (lane === "sleep") return `${round1(value)} h`;
-  if (lane === "mood") return `${round1(value)}/10`;
+  if (lane === "mood") return moodWord(value);
   if (lane === "water") return value >= 1000 ? `${round1(value / 1000)} L` : `${Math.round(value)} ml`;
   return `${Math.round(value)} min`;
 }
@@ -82,7 +88,7 @@ const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.
 
 /** "Sleep 6 h, mood 7/10. Water and movement not logged." */
 export function daySentence(day: MonthDay): string {
-  const have = LANES.filter((l) => typeof day.values[l.id] === "number").map((l) => `${l.word} ${laneText(l.id, day.values[l.id] as number)}`);
+  const have = LANES.filter((l) => typeof day.values[l.id] === "number").map((l) => `${l.word} ${l.id === "mood" ? laneText(l.id, day.values[l.id] as number).toLowerCase() : laneText(l.id, day.values[l.id] as number)}`);
   const missing = LANES.filter((l) => day.values[l.id] === null).map((l) => l.word);
   const unknown = LANES.filter((l) => day.values[l.id] === undefined).map((l) => l.word);
   const parts = [

@@ -34,10 +34,11 @@ describe("the five places", () => {
     expect(missed).toEqual([]);
   });
 
-  it("puts the person's own room first and never shows one their setup hides", () => {
+  it("puts the person's own room first and offers a hidden Cycle only as a quiet way to turn it on", () => {
     const male = roomsFor(exp({ cycleVisible: false, hiddenSections: ["cycle"], quit: { shown: true, name: "Habits" } }));
     expect(male.main[0]).toMatchObject({ id: "quit", title: "Habits" });
-    expect([...male.main, ...male.also].map((r) => r.id)).not.toContain("cycle");
+    expect(male.main.map((r) => r.id)).not.toContain("cycle");
+    expect(male.also.find((r) => r.id === "cycle")?.action.label).toBe("Turn on");
     expect([...male.main, ...male.also].map((r) => r.id)).not.toContain("partner");
     expect(roomsFor(exp({})).main[0].id).toBe("cycle");
     expect(roomsFor(exp({})).also.map((r) => r.id)).toContain("quit");

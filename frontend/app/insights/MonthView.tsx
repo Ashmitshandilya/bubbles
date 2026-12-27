@@ -6,6 +6,7 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ErrorCard, Skeleton, useBubblesQuery } from "../../components/hub/HubKit";
+import { trackerWithLocal, useLocalLogs } from "../lib/local-logs";
 import { TODAY_PATH, readBundle } from "../dashboard/dashboard/bundle";
 import { LANES, MONTH_DAYS, buildMonth, daySentence, laneText, longDay, type Month, type MonthDay } from "./month";
 
@@ -111,7 +112,9 @@ export function MonthView() {
   const [picked, setPicked] = useState(MONTH_DAYS - 1);
   const [open, setOpen] = useState(false);
 
-  const month = useMemo(() => (query.status === "ready" ? buildMonth(readBundle(query.data).trackers, new Date()) : null), [query]);
+  useLocalLogs();   // what was just logged or undone shows here at once, as on Today (30 days of four lanes: cheap to rebuild)
+  const sent = query.status === "ready" ? readBundle(query.data).trackers : null;
+  const month = sent ? buildMonth(Object.fromEntries(Object.entries(sent).map(([slug, t]) => [slug, t && trackerWithLocal(slug, t)])), new Date()) : null;
 
   if (query.status === "loading") return <Skeleton className="h-[420px] rounded-3xl" />;
   if (query.status === "error" || !month) return <ErrorCard title="Your month didn't load" message={query.status === "error" ? query.message : ""} onRetry={reload} />;

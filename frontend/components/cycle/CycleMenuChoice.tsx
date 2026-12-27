@@ -1,0 +1,68 @@
+"use client";
+
+// Cycle in this person's menu, whatever body setup recorded: on /cycle as a short card when it is off, and in Settings as a row.
+// PUT /experience/cycle saves the choice on the server; no cycle data is touched either way.
+
+import { useState } from "react";
+import { useApi, useExperience } from "../Providers";
+import { BTN_PRIMARY } from "../hub/HubKit";
+
+function useCycleChoice() {
+  const { fetchBubbles } = useApi();
+  const { experience, refresh } = useExperience();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const on = experience?.cycleVisible !== false;
+  async function set(shown: boolean) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetchBubbles("/experience/cycle", { method: "PUT", body: JSON.stringify({ shown }) });
+      if (!response.ok) throw new Error(String(response.status));
+      await refresh();
+    } catch {
+      setError("That didn't save. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { known: experience !== null, on, busy, error, set };
+}
+
+/** On /cycle: says it is off and turns it on in a tap. Nothing when it is already on or not known yet. */
+export function CycleOffCard() {
+  const choice = useCycleChoice();
+  if (!choice.known || choice.on) return null;
+  return (
+    <section aria-labelledby="cycle-off-title" className="app-card mb-5 flex flex-col gap-3">
+      <h2 id="cycle-off-title" className="m-0 font-display text-h3 text-ink">Track my cycle</h2>
+      <p className="m-0 text-body-sm text-ink-soft">Cycle is off in your menu. Turn it on to see it on Today, in Spaces and in Talk. You can turn it off again in Settings.</p>
+      <button type="button" className={`${BTN_PRIMARY} self-start`} disabled={choice.busy} onClick={() => void choice.set(true)}>{choice.busy ? "Turning on…" : "Turn on"}</button>
+      {choice.error && <p role="alert" className="m-0 text-body-sm font-semibold text-bubbles-urgent">{choice.error}</p>}
+    </section>
+  );
+}
+
+/** Settings > Privacy and data: Cycle on or off, as two pills like Appearance. */
+export function CycleMenuRow({ rowClass }: { rowClass: string }) {
+  const choice = useCycleChoice();
+  if (!choice.known) return null;
+  return (
+    <div className={rowClass}>
+      <dt className="min-w-0 max-w-[26rem] font-bold text-ink">
+        <span id="cycle-menu-label">Cycle tracking</span>
+        <span id="cycle-menu-hint" className="block text-body-sm font-normal text-muted">{choice.error || "Shows Cycle on Today, in Spaces and in Talk. Turning it off keeps what you logged."}</span>
+      </dt>
+      <dd className="m-0">
+        <div role="radiogroup" aria-labelledby="cycle-menu-label" aria-describedby="cycle-menu-hint" className="flex flex-wrap gap-2">
+          {[true, false].map((shown) => (
+            <button key={String(shown)} type="button" role="radio" aria-checked={choice.on === shown} disabled={choice.busy} onClick={() => choice.on !== shown && void choice.set(shown)}
+              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${choice.on === shown ? "border-brand bg-brand-muted text-bubbles-pink-deep" : "border-line-strong text-ink hover:border-bubbles-grape"}`}>
+              {shown ? "On" : "Off"}
+            </button>
+          ))}
+        </div>
+      </dd>
+    </div>
+  );
+}

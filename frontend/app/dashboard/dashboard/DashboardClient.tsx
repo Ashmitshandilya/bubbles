@@ -20,6 +20,7 @@ import { WhyToday } from "./WhyToday";
 import { CheckIn, type LinkLane } from "./CheckIn";
 import { useWrappedOpen } from "../../wrapped/useWrappedOpen";
 import { pickLastUpdate } from "../../lib/data-sync";
+import { forgetLocalLogs, trackerWithLocal, useLocalLogs } from "../../lib/local-logs";
 import { TODAY_PATH, readBundle } from "./bundle";
 import { Spoken } from "../../../components/Spoken";
 import { greetingWords } from "../../lib/voice";
@@ -59,7 +60,8 @@ export function DashboardClient() {
   const wrapped = useWrappedOpen();
   const [reloadKey, setReloadKey] = useState(0);
   const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [trackers, setTrackers] = useState(allLoading);
+  const [loaded, setTrackers] = useState(allLoading);
+  useLocalLogs();   // a tap or an Undo here, on Track or in Talk redraws Today at once
   const [visits, setVisits] = useState<Loadable<TrackerEntry[]>>(LOADING);
   const [brief, setBrief] = useState<Loadable<IntelligenceBrief>>(LOADING);
   const [lede, setLede] = useState<string | null>(null);
@@ -131,7 +133,7 @@ export function DashboardClient() {
   }, [token, reloadKey, dataVersion, userId]);
 
   useEffect(() => {
-    if (!userId && !authLoading) snapshot = null;
+    if (!userId && !authLoading) { snapshot = null; forgetLocalLogs(); }
   }, [userId, authLoading]);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
@@ -168,8 +170,12 @@ export function DashboardClient() {
     );
   }
 
-  // ── Derived view state (all from real responses) ──
+  // ── Derived view state (all from real responses, plus what was just logged or undone on this device) ──
   const now = new Date();
+  const trackers = Object.fromEntries(TILE_ORDER.map((slug) => {
+    const t = loaded[slug];
+    return [slug, t.status === "ready" ? { status: "ready", data: trackerWithLocal(slug, t.data, now.getTime()) } : t];
+  })) as typeof loaded;
   const signals = DAILY.flatMap((slug): SignalSummary[] => {
     const t = trackers[slug];
     return t.status === "ready" ? [summarizeSignal(slug, t.data.entries ?? [], now)] : [];
