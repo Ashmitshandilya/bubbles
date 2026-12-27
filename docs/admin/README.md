@@ -98,7 +98,7 @@ The portal's own `/admin/*` requests are not recorded as traffic. Retention: tec
 ## How Bubbles answers
 
 1. **Safety first, no model.** The safety engine reads the message before anything else. Emergencies, corrections, clarifications, daily logs, fitness, small talk and follow-ups to a safety reply are answered with fixed or rule-built text and never call a model.
-2. **Otherwise, with the person's yes to outside AI** (Settings), the reply is written by the first model that answers: **Gemini** (`gemini-3-flash-preview`, minimal thinking, 900 output tokens, 9 s per call), then **Groq** (`openai/gpt-oss-20b`), **NVIDIA** (`nvidia/nemotron-3.5-lightning-30b-a3b`), **Mistral** (`ministral-14b-latest`). One 50 s budget covers the whole chain and one retry on 429, 5xx or timeout. The keyless pool is off and paid AI is off.
+2. **Otherwise, with the person's yes to outside AI** (Settings), the reply is written by the first model that answers: **Gemini** (`gemini-3.8-flash`, minimal thinking, 900 output tokens, 9 s per call), then **Groq** (`openai/gpt-oss-20b`), **NVIDIA** (`nvidia/nemotron-3.5-lightning-30b-a3b`), **Mistral** (`ministral-14b-latest`). One 50 s budget covers the whole chain and one retry on 429, 5xx or timeout. The keyless pool is off and paid AI is off.
 3. **If nobody answers** the person gets the fixed calm fallback and what Bubbles understood is still saved.
 4. **After the model:** the reply is checked (no doses, no source names, no verdicts, urgent replies keep their call to act today) before it is saved and shown.
 5. **Allowlist asymmetry:** Groq, NVIDIA and Mistral models must be on `FREE_MODEL_ALLOWLIST`; the Gemini model is read from `GEMINI_MODEL` and is not checked. Use a free-tier key.

@@ -127,9 +127,10 @@ def snapshot():
     out["DOSE_NOTE"] = h(rq.DOSE_NOTE)
     out["scrub"] = h(repr(rq.scrub_doses("Take paracetamol 500 mg twice a day. Rest well.")))
     import types
-    turn = types.SimpleNamespace(safety=se.assess_safety("I have crushing chest pain"), log=types.SimpleNamespace(metrics={}))
+    # text and facts are empty, so these reach the plain fallback; the fixed fallbacks for a claim, hard news, a feeling or a symptom are newer
+    turn = types.SimpleNamespace(safety=se.assess_safety("I have crushing chest pain"), log=types.SimpleNamespace(metrics={}), text="", facts=[], country=None)
     out["ai_failed_urgent"] = h(cp.ai_failed_reply(turn, name="Riya", saved_events=0))
-    turn2 = types.SimpleNamespace(safety=se.assess_safety("I feel tired"), log=types.SimpleNamespace(metrics={}))
+    turn2 = types.SimpleNamespace(safety=se.assess_safety("I feel tired"), log=types.SimpleNamespace(metrics={}), text="", facts=[], country=None)
     out["ai_failed_plain"] = h(cp.ai_failed_reply(turn2, name=None, saved_events=0))
     for kind in ("misread", "unfounded", "update"):
         for concepts in (("headache",), ("headache", "nausea")):

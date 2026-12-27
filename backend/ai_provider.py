@@ -444,7 +444,7 @@ def _post_openai_compatible(
 # The model each provider uses when its <NAME>_MODEL variable is not set. One list, so a failed attempt is recorded under the real
 # model name (it used to be "unknown") and the admin portal shows the same name the successful calls use.
 DEFAULT_MODELS = {
-    "Gemini": "gemini-3-flash-preview",
+    "Gemini": "gemini-3.8-flash",
     "Groq": "openai/gpt-oss-20b",
     "NVIDIA": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "Mistral": "ministral-14b-latest",

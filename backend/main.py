@@ -70,7 +70,9 @@ import association_loader   # module-level on purpose: _context_stage uses it on
 import brain_facts
 import follow_up
 import brain_stats
+import chat_answers
 import event_autosave
+import query_expand
 import name_privacy
 import open_threads
 import talk_plan
@@ -740,7 +742,7 @@ _chat_limiter = RateLimiter(limit=int(os.getenv("BUBBLES_CHAT_RATE_LIMIT", "15")
 # the person's own context is waited for longer and logged, never dropped quietly.
 RAG_BUDGET_S = max(0.5, float(os.getenv("CHAT_RAG_BUDGET_S", "2.0")))
 CONTEXT_BUDGET_S = max(2.0, float(os.getenv("CHAT_CONTEXT_BUDGET_S", "8.0")))
-_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"} | {"safe_harbor", "orbit_redirect", "own_data", "knowledge", "companion", "quit", "why", "screen_support", "off_topic"}
+_DETERMINISTIC_ROUTES = {"emergency", "correction", "clarification", "daily_log", "fitness_support", "fitness_answer", "small_talk", "safety_followup", "recall", "remembered"} | {"safe_harbor", "orbit_redirect", "own_data", "knowledge", "companion", "quit", "why", "screen_support", "off_topic"} | {"red_flag_other", "dose", "delete_data", "emoji"}
 
 
 def _debug_trace_enabled() -> bool:
@@ -1023,6 +1025,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
     user_message_id, name, timings = state.user_message_id, state.name, state.timings
     ai_events: list = []
     evidence_results: list[dict] = []
+    shown_rows: list[dict] = []
     package_audit_meta: dict | None = None
     sentiment = "neutral"
     persisted: list[dict] = []
@@ -1047,10 +1050,11 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
             response_text = urgent_fallback_response(safety) if safety.state == "URGENT" else (
                 loneliness_no_consent_reply(turn, name) or (f"{lite}\n\n{consent_ask['reply']}" if lite else consent_ask["reply"]))
         else:
-            note, off, confirmed = "", "", None
+            note, off, confirmed, ask_note = "", "", None, ""
             if persisted and safety.state == "NO_REDFLAG" and not turn.conflicts and (turn.route == "daily_log" or state.limited):
                 done = event_autosave.autosave(supabase, user_id, persisted, defer)   # what was stated plainly is saved now; the rest waits for an OK
                 note, confirmed = event_autosave.status_note(done["saved"], done["ask"]), len(done["saved"])
+                ask_note = event_autosave.status_note([], done["ask"])
             elif not persisted and state.rule_events and turn.route == "daily_log":
                 off = event_autosave.off_note(supabase, user_id)
             if state.limited:   # today's model replies are used up: an urgent or worried message still gets its fixed safety text at once
@@ -1058,7 +1062,8 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 if note:
                     response_text += "\n\n" + note
             else:
-                response_text = deterministic_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]), status_note=note, confirmed=confirmed)
+                response_text = deterministic_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]), status_note=note, confirmed=confirmed,
+                                                    ask_note=ask_note)
             if off:
                 response_text += "\n\n" + off
         if turn.route in {"fitness_support", "fitness_answer"}:
@@ -1098,6 +1103,8 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
         timings["rag_ms"] = stage.get("rag", 0.0)
         # The model gets the same three sources the screen shows, each trimmed: more only slows the answer.
         evidence_context = build_evidence_context(shown_evidence(evidence_results), max_chars=1200)
+        # The source chips under the reply are stricter than what the model reads: only pages whose title is about what was asked.
+        shown_rows = shown_evidence(evidence_results, about=query_expand.expand(query) if query else "")
         try:  # audit trail only for now: the model still receives the same context blocks
             package_audit_meta = package_audit(build_package(
                 plan=plan_task(user_message, has_health_topic=bool(query)), safety=safety_payload(safety),
@@ -1162,7 +1169,8 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 mask(user_message),
                 memory_context=sent_memory,
                 evidence_context=evidence_context,
-                safety_context="\n\n".join(filter(None, [kept.get("safety", ""), response_style_instruction(turn.country), kept.get("setup_style", ""), kept.get("mind", ""), kept.get("harbor", ""),
+                safety_context="\n\n".join(filter(None, [kept.get("safety", ""), response_style_instruction(turn.country),
+                                                           chat_answers.model_hint(user_message), kept.get("setup_style", ""), kept.get("mind", ""), kept.get("harbor", ""),
                                                            kept.get("orbit", ""), pattern_cards, kept.get("answers", ""), kept.get("plan", ""), kept.get("thread_instr", ""), kept.get("playbook", "")])),
                 conversation_context=sent_conversation,
             )
@@ -1245,10 +1253,10 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                                evidence_ids=evidence_ids, conflicts=turn.conflicts, trace=semantic_trace(turn), package=package_audit_meta)
     if state.consent_required:
         metadata["consent_required"] = True   # so the card survives a replay and a reload
-    suggestions = suggestions_for(turn, consent_required=state.consent_required)
+    suggestions = suggestions_for(turn, consent_required=state.consent_required, reply=response_text)
     metadata["suggestions"] = suggestions
     blocks = rich_blocks.build(supabase, user_id, route=turn.route, safety_level=safety.level, harbor_tier=turn.harbor.tier, consent_required=state.consent_required,
-                               user_message=user_message, reply=response_text, pending_events=pending_events, evidence_count=len(shown_evidence(evidence_results)),
+                               user_message=user_message, reply=response_text, pending_events=pending_events, evidence_count=len(shown_rows),
                                tz_offset_minutes=request_tz())
     if blocks:
         metadata["blocks"] = blocks   # built from the database, stored with the reply so a reload shows the same
@@ -1329,7 +1337,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 "fused_score": row.get("fused_score"),
                 "source_type": "external_knowledge",
             }
-            for row in shown_evidence(evidence_results)
+            for row in shown_rows
         ],
     }
     if harbor_shown:
