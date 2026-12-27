@@ -167,7 +167,10 @@ async function moodFlow(context, dir) {
 async function confirmLow(page, low) {
   const kept = [];
   for (const [i, finding] of low.entries()) {
-    const shot = await page.locator(`[data-look-low="${i}"]`).first().screenshot({ timeout: 5000 }).catch(() => null);
+    // In the middle of the window, so a bar fixed to the bottom (the privacy notice) is not what gets read as the background.
+    const el = page.locator(`[data-look-low="${i}"]`).first();
+    await el.evaluate((node) => node.scrollIntoView({ block: "center" })).catch(() => undefined);
+    const shot = await el.screenshot({ timeout: 5000 }).catch(() => null);
     const ratio = shot && await page.evaluate(async ({ data, color }) => {
       const img = new Image();
       img.src = `data:image/png;base64,${data}`;
