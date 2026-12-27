@@ -92,7 +92,10 @@ function measure() {
     const bold = Number(s.fontWeight) >= 700;
     const large = size >= 24 || (bold && size >= 18.66);
     const need = large ? 3 : 4.5;
-    if (worst < need) out.push({ text: text.slice(0, 60), ratio: Math.round(worst * 100) / 100, need, color: s.color, tag: el.tagName.toLowerCase(), cls: String(el.className || "").slice(0, 60) });
+    if (worst < need) {
+      el.setAttribute("data-look-low", String(out.length));
+      out.push({ text: text.slice(0, 60), ratio: Math.round(worst * 100) / 100, need, color: s.color, tag: el.tagName.toLowerCase(), cls: String(el.className || "").slice(0, 60) });
+    }
   }
   return { heading: (document.querySelector("h1")?.textContent || "").trim().slice(0, 60), texts: seen.size, bodyBg: getComputedStyle(document.body).backgroundColor, htmlLook: document.documentElement.dataset.appearance, low: out };
 }
@@ -159,6 +162,44 @@ async function moodFlow(context, dir) {
   return { route: "flow: log a mood, then Undo", look: "light", finalUrl: "", steps, low: low.map((text) => ({ text, ratio: 0, need: 0, tag: "flow", cls: "" })), error: "" };
 }
 
+// A finding from the colour layers is checked against the real pixels: the most common colour in a picture of the text's own box is what
+// it stands on. Gradient borders, glows and pictures that the layer walk cannot place stop being findings when the pixels read fine.
+async function confirmLow(page, low) {
+  const kept = [];
+  for (const [i, finding] of low.entries()) {
+    const shot = await page.locator(`[data-look-low="${i}"]`).first().screenshot({ timeout: 5000 }).catch(() => null);
+    const ratio = shot && await page.evaluate(async ({ data, color }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${data}`;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width; canvas.height = img.height;
+      const g = canvas.getContext("2d");
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, canvas.width, canvas.height).data;
+      const count = new Map();
+      for (let k = 0; k < px.length; k += 4) {
+        const key = ((px[k] >> 2) << 12) | ((px[k + 1] >> 2) << 6) | (px[k + 2] >> 2);
+        count.set(key, (count.get(key) || 0) + 1);
+      }
+      const key = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      const bg = { r: ((key >> 12) & 63) * 4 + 2, g: ((key >> 6) & 63) * 4 + 2, b: (key & 63) * 4 + 2 };
+      const p = color.match(/[\d.]+/g).map(Number);
+      const lum = ({ r, g: gg, b }) => {
+        const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+        return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b);
+      };
+      const a = p.length > 3 ? p[3] : 1;
+      const fg = { r: p[0] * a + bg.r * (1 - a), g: p[1] * a + bg.g * (1 - a), b: p[2] * a + bg.b * (1 - a) };
+      const x = lum(fg), y = lum(bg);
+      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }, { data: shot.toString("base64"), color: finding.color }).catch(() => null);
+    if (typeof ratio !== "number") kept.push(finding);
+    else if (ratio < finding.need) kept.push({ ...finding, ratio: Math.round(ratio * 100) / 100 });
+  }
+  return kept;
+}
+
 const browser = await chromium.launch(process.env.BUBBLES_CHROMIUM ? { executablePath: process.env.BUBBLES_CHROMIUM } : {});
 rmSync(OUT, { recursive: true, force: true });
 const report = [];
@@ -179,6 +220,7 @@ for (const look of LOOKS) {
       entry.finalUrl = page.url().replace(WEB, "");
       await page.screenshot({ path: join(dir, `${slug(route)}.jpg`), fullPage: true, quality: 55 });
       Object.assign(entry, await page.evaluate(measure));
+      entry.low = await confirmLow(page, entry.low);
     } catch (error) {
       entry.error = String(error.message).split("\n")[0];
     }
@@ -198,7 +240,7 @@ for (const r of report) {
   if (r.heading !== undefined) lines.push(`- "${r.heading}", ${r.texts} text runs measured, look ${r.htmlLook}`);
   if (r.error) lines.push(`- did not load: ${r.error}`);
   for (const s of r.steps ?? []) lines.push(`- ${s.step}: tile "${s.mood}", ${s.disabledButtons} disabled log buttons`);
-  for (const l of r.low.slice(0, 25)) lines.push(l.tag === "flow" ? `- FINDING: ${l.text}` : `- ${l.ratio}:1 (needs ${l.need}) <${l.tag} class="${l.cls}"> "${l.text}"`);
+  for (const l of r.low.slice(0, 25)) lines.push(l.tag === "flow" ? `- FINDING: ${l.text}` : `- ${l.ratio}:1 (needs ${l.need}) ${l.color} <${l.tag} class="${l.cls}"> "${l.text}"`);
   if (r.low.length > 25) lines.push(`- and ${r.low.length - 25} more`);
   if (!r.error && !r.low.length) lines.push("- ok");
   lines.push("");
