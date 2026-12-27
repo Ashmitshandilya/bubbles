@@ -91,7 +91,7 @@ def test_the_parallel_context_builder_returns_what_the_sequential_reads_would(en
     import memory_retrieval
     from event_filters import counts_as_observation
     db = env.db
-    db.table("profiles").insert({"id": USER, "display_name": "Sushu", "gender": "female", "timezone": "Asia/Kolkata"}).execute()
+    db.table("profiles").insert({"id": USER, "display_name": "Riya", "gender": "female", "timezone": "Asia/Kolkata"}).execute()
     db.table("user_preferences").insert({"user_id": USER, "language": "English"}).execute()
     for i, name in enumerate(["headache", "tiredness", "nausea"]):
         db.table("extracted_health_events").insert({
@@ -105,7 +105,7 @@ def test_the_parallel_context_builder_returns_what_the_sequential_reads_would(en
     rows = memory_retrieval.fetch_event_rows(USER)
     expected_events = [context_engine._compact_event(r) for r in rows[:40] if counts_as_observation(r)][:20]
     assert got["recent_events"] == expected_events and len(expected_events) == 3
-    assert got["profile"]["display_name"] == "Sushu" and got["preferences"]["language"] == "English"
+    assert got["profile"]["display_name"] == "Riya" and got["preferences"]["language"] == "English"
     assert got["pertinent_negatives"] == context_engine._denials(rows[:40])
     expected_memory = memory_retrieval.get_relevant_memories(user_id=USER, query="headache since morning", event_rows=rows,
                                                              memory_rows=memory_retrieval.fetch_memory_rows(USER))

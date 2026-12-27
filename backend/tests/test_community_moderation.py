@@ -205,7 +205,7 @@ def test_the_example_sets_are_big_enough():
 
 
 def test_contact_details_are_stripped_and_the_post_still_passes():
-    d = cm.moderate("Call me on +91 98765 43210 or mail sushu.k@example.com, my insta: riya_k99 or see https://example.com/me, feeling low")
+    d = cm.moderate("Call me on +91 98765 43210 or mail riya.k@example.com, my insta: riya_k99 or see https://example.com/me, feeling low")
     assert d.action == cm.ALLOW
     assert "98765" not in d.text and "example.com" not in d.text and "riya_k99" not in d.text
     assert d.text.count("[removed]") >= 4 and d.notes == ("contact_removed",)

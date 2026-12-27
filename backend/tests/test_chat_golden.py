@@ -43,7 +43,7 @@ def test_route_and_what_is_saved(case):
 def test_fixed_reply_words(case):
     turn = _turn(case["text"])
     saved = len(case["saves"]) > 0
-    reply = cp.deterministic_reply(turn, name="Sushu", saved_events=int(saved), confirmed=int(saved), ask_note="")
+    reply = cp.deterministic_reply(turn, name="Asha", saved_events=int(saved), confirmed=int(saved), ask_note="")
     for words in case.get("reply_has", []):
         assert words in reply, f"{case['id']}: {words!r} not in {reply!r}"
     for words in case.get("reply_lacks", []):
@@ -54,7 +54,7 @@ def test_fixed_reply_words(case):
 def test_a_real_answer_when_the_ai_helper_is_down(case):
     """A claim, hard news, a feeling or a symptom still gets a real reply; only a message with none of these gets the plain "try again" line."""
     turn = _turn(case["text"])
-    reply = cp.ai_failed_reply(turn, name="Sushu", saved_events=0)
+    reply = cp.ai_failed_reply(turn, name="Asha", saved_events=0)
     assert reply and "AI helper" not in reply
     for words in case.get("fallback_has", []):
         assert words in reply, f"{case['id']}: {words!r} not in {reply!r}"

@@ -104,8 +104,8 @@ function AuthProviderOwn({ children }: { children: ReactNode }) {
     async function initializeAuth() {
       if (uiPreview) {   // dev-only: a fixed demo person, no Supabase (see lib/supabase.ts)
         const created_at = "2026-08-01T09:00:00.000Z";
-        setSession({ access_token: "preview", user: { id: "preview-user", email: "sushu@example.test", user_metadata: { display_name: "Sushu" }, created_at } });
-        setUser({ id: "preview-user", email: "sushu@example.test", display_name: "Sushu", created_at });
+        setSession({ access_token: "preview", user: { id: "preview-user", email: "riya@example.test", user_metadata: { display_name: "Riya" }, created_at } });
+        setUser({ id: "preview-user", email: "riya@example.test", display_name: "Riya", created_at });
         if (mounted) setLoading(false);
         return;
       }

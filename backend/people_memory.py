@@ -119,7 +119,7 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("named", re.compile(rf"\bmy\s+(?P<rel>{_REL}){_POSS}\s+name\s+is\s+(?:called\s+|named\s+)?{_NAME}", re.I)),
     # my dog is called Bruno / my dog named Bruno
     ("named", re.compile(rf"\bmy\s+(?P<rel>{_REL})\s+(?:is\s+|was\s+)?(?:called|named)\s+{_NAME}", re.I)),
-    # I have a dog called Bruno / I've got a sister named Sushu
+    # I have a dog called Bruno / I've got a sister named Riya
     ("named", re.compile(rf"\b(?:i\s+have|i've\s+got|i\s+got)\s+an?\s+(?P<rel>{_REL})\s+(?:called|named)\s+{_NAME}", re.I)),
     # my boyfriend is Ashmit (the name must start with a capital: "my boyfriend is tired" is not a name)
     ("capital", re.compile(rf"\bmy\s+(?P<rel>{_REL})\s+(?:is|was)\s+{_NAME}", re.I)),
@@ -210,7 +210,7 @@ def _words(*alternatives: str) -> re.Pattern[str]:
 
 
 # Hinglish and Hindi twins of the English hedges. They run on Hinglish matches only; the English patterns keep the English rules.
-# Said, thought, asked or heard by someone ("usne kaha", "Sushu keh rahi thi", "unka kehna hai", "uske hisaab se", "mujhe lagta hai")...
+# Said, thought, asked or heard by someone ("usne kaha", "Riya keh rahi thi", "unka kehna hai", "uske hisaab se", "mujhe lagta hai")...
 _SAID_DEV = ("कहा", "कहता", "कहती", "कहते", "कहना", "बोला", "बोली", "बोलता", "बोलती", "बताया", "बताता", "बताती", "सुना", "सोचा", "लगता", "लगती",
              "पूछा", "समझता", "समझती", "मानता", "मानती", "अनुसार", "हिसाब")
 _SAID_H = _words("kaha", "kahaa", "kah", "kahte", "kehta", "kehti", "kehte", "keh", "kehna", "kehne", "bola", "boli", "bolta", "bolti", "bolte", "bol",
@@ -246,7 +246,7 @@ def _sentence_before(text: str, start: int, reach: int | None = None) -> str:
 
 def _reported(text: str, m: re.Match, *, hinglish: bool = False) -> bool:
     """True when the same sentence passes the statement on from someone else ("she said my boyfriend is Ashmit"). On a Hinglish match the Hinglish words
-    count too ("usne kaha mera boyfriend Ashmit hai", "Sushu ke hisaab se ...")."""
+    count too ("usne kaha mera boyfriend Ashmit hai", "Riya ke hisaab se ...")."""
     said = _sentence_before(text, m.start(), _LOOK if hinglish else None)
     if _REPORTED.search(said):
         return True

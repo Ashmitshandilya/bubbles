@@ -49,8 +49,8 @@ def test_anything_heavier_or_different_is_left_alone(text, concepts):
 def test_replies_are_warm_short_enough_and_end_with_a_caring_question():
     for concept in cv.FEEL_CONCEPTS:
         for seed in ("a", "b", "c", "d"):
-            text = cv.reply(concept, name="Sushu", seed=seed)
-            assert text.strip() and "Sushu" in text
+            text = cv.reply(concept, name="Riya", seed=seed)
+            assert text.strip() and "Riya" in text
             assert text.rstrip().endswith("?") or concept == "panic_attack"   # one question, always the last thing
             assert text.count("?") <= 1
 
@@ -71,7 +71,7 @@ def test_short_and_calm_preferences_are_respected():
 
 
 def test_hinglish_stays_hinglish():
-    text = cv.reply("loneliness", language="hi-latn", seed="a", name="Sushu")
+    text = cv.reply("loneliness", language="hi-latn", seed="a", name="Riya")
     assert any(w in text for w in ("Ye sunke", "Main yahin", "Kisi", "Koi hai", "Aaj kya"))
     assert "That sounds" not in text
 

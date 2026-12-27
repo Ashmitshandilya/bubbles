@@ -85,7 +85,7 @@ def test_a_summary_uses_only_logged_days_and_never_counts_a_gap_as_zero():
 
 
 def test_nothing_logged_is_said_plainly():
-    text = da.answer({"topic": "sleep", "kind": "summary", "days": 7, "offset": 0}, {}, TODAY, name="Sushu")
+    text = da.answer({"topic": "sleep", "kind": "summary", "days": 7, "offset": 0}, {}, TODAY, name="Riya")
     assert "don't have any sleep logged" in text and "guessing" in text
 
 

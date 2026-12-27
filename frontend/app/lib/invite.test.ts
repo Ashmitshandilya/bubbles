@@ -88,7 +88,7 @@ describe("the invite page words", () => {
   it("say a friend invited you, with a first name only when the server sent one", () => {
     expect(inviteWords(null).title).toBe("A friend invited you.");
     expect(inviteWords({ valid: true, name: null }).title).toBe("A friend invited you.");
-    expect(inviteWords({ valid: true, name: "Sushu" }).title).toBe("Sushu invited you.");
+    expect(inviteWords({ valid: true, name: "Riya" }).title).toBe("Riya invited you.");
   });
   it("say a stopped link is no longer active and still welcome the person, with no em-dash", () => {
     const words = inviteWords({ valid: false, name: null });

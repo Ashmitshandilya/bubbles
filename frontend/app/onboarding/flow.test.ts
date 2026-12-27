@@ -133,7 +133,7 @@ function scriptedRun(body: string, age = 32): { taps: number; visited: string[];
     for (const q of screenQuestions(screen, questions)) {
       if (q.id === "body") answers.body = body;
       else if (q.id === "birth_date") answers.birth_date = `${2026 - age}-01-01`;
-      else if (q.id === "preferred_name") answers.preferred_name = "Sushu";
+      else if (q.id === "preferred_name") answers.preferred_name = "Riya";
       else if (q.type === "single" && isRequired(q, answers, today)) answers[q.id] = visibleOptions(q, answers, today)[0].id;
     }
   }

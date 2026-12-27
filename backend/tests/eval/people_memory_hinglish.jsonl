@@ -1,9 +1,9 @@
 {"text": "mera boyfriend Ashmit hai", "expect": [{"name": "Ashmit", "relation": "boyfriend"}], "note": "statement: the headline Hinglish form"}
 {"text": "Mera boyfriend Ashmit hai.", "expect": [{"name": "Ashmit", "relation": "boyfriend"}], "note": "statement: sentence case and a full stop"}
 {"text": "mera bf Rohan hai", "expect": [{"name": "Rohan", "relation": "boyfriend"}], "note": "statement: bf"}
-{"text": "meri girlfriend Sushu hai", "expect": [{"name": "Sushu", "relation": "girlfriend"}], "note": "statement: girlfriend"}
+{"text": "meri girlfriend Riya hai", "expect": [{"name": "Riya", "relation": "girlfriend"}], "note": "statement: girlfriend"}
 {"text": "meri gf Priya hai", "expect": [{"name": "Priya", "relation": "girlfriend"}], "note": "statement: gf"}
-{"text": "Meri Girlfriend Sushu Hai", "expect": [{"name": "Sushu", "relation": "girlfriend"}], "note": "statement: title case everywhere, Hai is not part of the name"}
+{"text": "Meri Girlfriend Riya Hai", "expect": [{"name": "Riya", "relation": "girlfriend"}], "note": "statement: title case everywhere, Hai is not part of the name"}
 {"text": "mera bf Ashmit h", "expect": [{"name": "Ashmit", "relation": "boyfriend"}], "note": "statement: text-speak h for hai"}
 {"text": "mera pati Rahul hai", "expect": [{"name": "Rahul", "relation": "husband"}], "note": "statement: pati"}
 {"text": "meri patni Sunita hai", "expect": [{"name": "Sunita", "relation": "wife"}], "note": "statement: patni"}
@@ -37,7 +37,7 @@
 {"text": "mera kutta Bruno hai", "expect": [{"name": "Bruno", "relation": "dog"}], "note": "statement: kutta"}
 {"text": "meri billi Mithi hai", "expect": [{"name": "Mithi", "relation": "cat"}], "note": "statement: billi"}
 {"text": "mera boyfriend ka naam Ashmit hai", "expect": [{"name": "Ashmit", "relation": "boyfriend"}], "note": "statement: ka naam"}
-{"text": "meri girlfriend ka naam sushu hai", "expect": [{"name": "Sushu", "relation": "girlfriend"}], "note": "statement: a lower case name is fine when ka naam says it is a name"}
+{"text": "meri girlfriend ka naam riya hai", "expect": [{"name": "Riya", "relation": "girlfriend"}], "note": "statement: a lower case name is fine when ka naam says it is a name"}
 {"text": "meri mummy ka naam sunita hai", "expect": [{"name": "Sunita", "relation": "mother"}], "note": "statement: lower case name"}
 {"text": "mere pati ka naam Rahul Sharma hai", "expect": [{"name": "Rahul Sharma", "relation": "husband"}], "note": "statement: two word name"}
 {"text": "mere papa ka naam Ramesh Kumar hai", "expect": [{"name": "Ramesh Kumar", "relation": "father"}], "note": "statement: two word name"}
@@ -46,7 +46,7 @@
 {"text": "mera dost Sunny hai", "expect": [{"name": "Sunny", "relation": "friend"}], "note": "statement: Sunny is a name, not the weather"}
 {"text": "meri behen Rose hai", "expect": [{"name": "Rose", "relation": "sister"}], "note": "statement: Rose is a name, not a flower"}
 {"text": "Ashmit mera boyfriend hai", "expect": [{"name": "Ashmit", "relation": "boyfriend"}], "note": "statement: name first"}
-{"text": "Sushu meri behen hai", "expect": [{"name": "Sushu", "relation": "sister"}], "note": "statement: name first"}
+{"text": "Riya meri behen hai", "expect": [{"name": "Riya", "relation": "sister"}], "note": "statement: name first"}
 {"text": "Rahul mera dost hai", "expect": [{"name": "Rahul", "relation": "friend"}], "note": "statement: name first"}
 {"text": "Sunita meri mummy hain", "expect": [{"name": "Sunita", "relation": "mother"}], "note": "statement: name first with hain"}
 {"text": "Bruno mera kutta hai", "expect": [{"name": "Bruno", "relation": "dog"}], "note": "statement: name first"}
@@ -96,14 +96,14 @@
 {"text": "mera boyfriend Ashmit nahi hai", "expect": [], "note": "negation: not Ashmit"}
 {"text": "Ashmit mera boyfriend nahi hai", "expect": [], "note": "negation: name first"}
 {"text": "Rahul mera dost nahi hai", "expect": [], "note": "negation: name first"}
-{"text": "meri girlfriend Sushu nahi hai", "expect": [], "note": "negation: not Sushu"}
+{"text": "meri girlfriend Riya nahi hai", "expect": [], "note": "negation: not Riya"}
 {"text": "mera boyfriend ka naam Ashmit nahi hai", "expect": [], "note": "negation: ka naam"}
 {"text": "mujhe nahi lagta mera boyfriend Ashmit hai", "expect": [], "note": "negation: I do not think so"}
 {"text": "मेरा कोई बॉयफ्रेंड नहीं है", "expect": [], "note": "negation: Devanagari"}
 {"text": "राहुल मेरा दोस्त नहीं है", "expect": [], "note": "negation: Devanagari name first"}
 {"text": "मेरे पति का नाम राहुल नहीं है", "expect": [], "note": "negation: Devanagari ka naam"}
 {"text": "usne kaha mera boyfriend Ashmit hai", "expect": [], "note": "report: the Accept case"}
-{"text": "Sushu ne bola Ashmit mera boyfriend hai", "expect": [], "note": "report: name first"}
+{"text": "Riya ne bola Ashmit mera boyfriend hai", "expect": [], "note": "report: name first"}
 {"text": "mummy ne bataya mera boyfriend Ashmit hai", "expect": [], "note": "report: bataya"}
 {"text": "wo kehti hai ki mera dost Rahul hai", "expect": [], "note": "report: kehti hai"}
 {"text": "unhone kaha ki Rahul mera dost hai", "expect": [], "note": "report: unhone kaha"}
@@ -144,7 +144,7 @@
 {"text": "mera ex boyfriend Ashmit hai", "expect": [], "note": "no name: an ex is not the current partner"}
 {"text": "his boyfriend Ashmit hai", "expect": [], "note": "no name: somebody else's boyfriend"}
 {"text": "uska boyfriend Ashmit hai", "expect": [], "note": "no name: somebody else's boyfriend"}
-{"text": "Sushu ka boyfriend Ashmit hai", "expect": [], "note": "no name: Sushu's boyfriend"}
+{"text": "Riya ka boyfriend Ashmit hai", "expect": [], "note": "no name: Riya's boyfriend"}
 {"text": "mera boyfriend ashmit hai", "expect": [], "note": "no name: without ka naam a lower case word is not trusted as a name, same as English"}
 {"text": "meri behen Priya naraz hai", "expect": [{"name": "Priya", "relation": "sister"}], "note": "statement: a mood word and hai after the name is still an introduction"}
 {"text": "mera bhai Karan busy hai", "expect": [{"name": "Karan", "relation": "brother"}], "note": "statement: a mood word and hai after the name"}
@@ -160,14 +160,14 @@
 {"text": "mera boyfriend Ashmit na hai", "expect": [], "note": "negation: text-speak na"}
 {"text": "mera boyfriend ka naam Ashmit ni hai", "expect": [], "note": "negation: ka naam with text-speak ni"}
 {"text": "mera boyfriend ka naam Ashmit na hai", "expect": [], "note": "negation: ka naam with text-speak na"}
-{"text": "Sushu keh rahi thi mera boyfriend Ashmit hai", "expect": [], "note": "report: keh rahi thi"}
+{"text": "Riya keh rahi thi mera boyfriend Ashmit hai", "expect": [], "note": "report: keh rahi thi"}
 {"text": "mummy bol rahi thi mera boyfriend Ashmit hai", "expect": [], "note": "report: bol rahi thi"}
 {"text": "wo samajhta hai mera boyfriend Ashmit hai", "expect": [], "note": "report: samajhta hai"}
-{"text": "Sushu ne puchha mera boyfriend Ashmit hai", "expect": [], "note": "report: puchha"}
-{"text": "Sushu ke hisaab se mera boyfriend Ashmit hai", "expect": [], "note": "report: hisaab se"}
+{"text": "Riya ne puchha mera boyfriend Ashmit hai", "expect": [], "note": "report: puchha"}
+{"text": "Riya ke hisaab se mera boyfriend Ashmit hai", "expect": [], "note": "report: hisaab se"}
 {"text": "unka kehna hai mera boyfriend Ashmit hai", "expect": [], "note": "report: kehna hai"}
 {"text": "uske anusaar mera boyfriend Ashmit hai", "expect": [], "note": "report: anusaar"}
-{"text": "Sushu keh rahi thi Ashmit mera boyfriend hai", "expect": [], "note": "report: keh rahi thi, name first"}
+{"text": "Riya keh rahi thi Ashmit mera boyfriend hai", "expect": [], "note": "report: keh rahi thi, name first"}
 {"text": "उसके अनुसार राहुल मेरा दोस्त है", "expect": [], "note": "report: Devanagari anusaar"}
 {"text": "kaash mera boyfriend Ashmit hota", "expect": [], "note": "hedge: kaash"}
 {"text": "mera boyfriend Ashmit hota toh", "expect": [], "note": "hedge: hota toh"}

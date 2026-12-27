@@ -35,7 +35,7 @@ def _capture(monkeypatch, **kw):
 
 def _prompt(monkeypatch):
     style = response_style_instruction()
-    return _capture(monkeypatch, memory_context="Name: Sushu", evidence_context=rag.build_evidence_context([EVIDENCE_ROW]),
+    return _capture(monkeypatch, memory_context="Name: Riya", evidence_context=rag.build_evidence_context([EVIDENCE_ROW]),
                     safety_context=safety_instruction(assess_safety("I slept badly")) + "\n\n" + style + "\n\n- Length: keep replies short"), style
 
 

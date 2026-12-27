@@ -14,14 +14,14 @@ FACTS = [
     {"key": "person:friend:rahul", "value": "Rahul", "relation": "friend"},
     {"key": "person:friend:neha", "value": "Neha", "relation": "friend"},
     {"key": "pet:dog:bruno", "value": "Bruno", "relation": "dog"},
-    {"key": "name", "value": "Sushu", "relation": None},
+    {"key": "name", "value": "Riya", "relation": None},
 ]
 
 
 def test_roles_and_numbering():
     m = np_.build_map(FACTS)
     assert m == {"Ashmit": "[PARTNER]", "Sunita": "[MOTHER]", "Rahul": "[FRIEND]", "Neha": "[FRIEND_2]", "Bruno": "[PET]"}
-    assert "Sushu" not in m, "the person's own name is not a person in their life"
+    assert "Riya" not in m, "the person's own name is not a person in their life"
 
 
 def test_mask_and_unmask_round_trip_in_english_and_hinglish():

@@ -48,7 +48,7 @@ def env():
 
 
 def settings(client, h=HA, **kw):
-    body = {"categories": ["sleep", "support_note"], "note": NOTE, "owner_name": "Sushu"}
+    body = {"categories": ["sleep", "support_note"], "note": NOTE, "owner_name": "Riya"}
     body.update(kw)
     return client.put("/partner-sharing/settings", json=body, headers=h)
 
@@ -119,11 +119,11 @@ def test_connect_flow_end_to_end(env):
     assert client.get("/partner-sharing", headers=HA).json()["invite"]["active"] is True
     # the partner types it in lower case with a space: still fine
     c = client.post("/partner-sharing/connect", json={"code": code.lower().replace("-", " "), "name": "Arjun"}, headers=HB)
-    assert c.status_code == 200 and c.json() == {"status": "success", "connected": True, "from_name": "Sushu"}
+    assert c.status_code == 200 and c.json() == {"status": "success", "connected": True, "from_name": "Riya"}
     s = client.get("/partner-sharing", headers=HA).json()
     assert s["connection"]["name"] == "Arjun" and s["invite"]["active"] is False and s["sharing"] is True
     mine = client.get("/partner-sharing/shared-with-me", headers=HB).json()["shares"]
-    assert len(mine) == 1 and mine[0]["from_name"] == "Sushu"
+    assert len(mine) == 1 and mine[0]["from_name"] == "Riya"
     assert [x["key"] for x in mine[0]["sections"]] == ["sleep", "support_note"]
     assert mine[0]["sections"][0]["text"] == "About 7.5 hours a night, over 5 nights." and NOTE in str(mine[0]["sections"])
     assert "SECRET-NIGHT-NOTE" not in str(mine) and "duration_minutes" not in str(mine)

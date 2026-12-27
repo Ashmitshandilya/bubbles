@@ -29,7 +29,7 @@ OLD_CRISIS_LINES = (
 
 
 def answers(**more):
-    return {"preferred_name": "Sushu", "birth_date": "1994-01-01", "body": "female", "language": "english", "main_goal": "sleep", "conditions_any": "no",
+    return {"preferred_name": "Riya", "birth_date": "1994-01-01", "body": "female", "language": "english", "main_goal": "sleep", "conditions_any": "no",
             "sleep_pattern": "seven_eight", "stress_level": "sometimes", "periods": "regular", **more}
 
 
@@ -181,7 +181,7 @@ def put(client, patch):
 
 def test_a_self_description_with_crisis_words_is_answered_and_never_stored(api):
     client, _ = api
-    put(client, {"preferred_name": "Sushu", "birth_date": "1994-01-01"})
+    put(client, {"preferred_name": "Riya", "birth_date": "1994-01-01"})
     r = put(client, {"gender": "self_describe", "gender_other": "I want to end my life tonight"}).json()
     assert r["safety"]["field"] == "gender_other" and "findahelpline" in r["safety"]["message"]
     assert "gender_other" not in client.get("/onboarding/state", headers=H).json()["answers"]
@@ -204,7 +204,7 @@ def test_completing_setup_saves_identity_and_orbit_and_get_experience_returns_th
 def test_someone_who_finished_setup_before_these_questions_is_not_sent_back(api):
     client, db = api
     import doc_store
-    old = {"preferred_name": "Sushu", "birth_date": "1994-01-01", "body": "female", "language": "english", "main_goal": "sleep", "conditions_any": "no",
+    old = {"preferred_name": "Riya", "birth_date": "1994-01-01", "body": "female", "language": "english", "main_goal": "sleep", "conditions_any": "no",
            "sleep_pattern": "seven_eight", "stress_level": "sometimes", "periods": "regular"}
     doc_store.put(db, USER, "onboarding", "v1", {"answers": old, "completed_at": "2026-10-10T00:00:00+00:00", "bank_version": "2026-10b", "step": 3})
     state = client.get("/onboarding/state", headers=H).json()
@@ -215,5 +215,5 @@ def test_identity_for_reads_country_and_gender_only(api):
     import doc_store, onboarding_api
     _, db = api
     assert onboarding_api.identity_for(db, USER) == {}
-    doc_store.put(db, USER, "experience", "main", {"identity": {"country": "uk", "region": None, "gender": "man"}, "companion": {"name": "Sushu"}})
+    doc_store.put(db, USER, "experience", "main", {"identity": {"country": "uk", "region": None, "gender": "man"}, "companion": {"name": "Riya"}})
     assert onboarding_api.identity_for(db, USER) == {"country": "uk", "gender": "man"}

@@ -69,7 +69,7 @@ def test_cost_is_worked_out_when_read_free_tier_is_zero_and_unknown_says_unknown
 
 def test_funnel_and_client_events_only_take_fixed_names():
     ops_telemetry.funnel("core")
-    ops_telemetry.funnel("my name is Sushu")
+    ops_telemetry.funnel("my name is Riya")
     ops_telemetry.funnel("")
     ops_telemetry.client("render_error")
     ops_telemetry.client("TypeError: x is undefined at /body?organ=heart")

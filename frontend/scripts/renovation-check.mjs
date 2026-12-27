@@ -108,7 +108,7 @@ async function setupFlow(page) {
     const date = page.locator("input[type=date]:visible");
     if (await date.count() && !(await date.first().inputValue())) await date.first().fill("1999-03-14");
     const text = page.locator("input[type=text]:visible");
-    if (await text.count() && !(await text.first().inputValue())) await text.first().fill("Sushu");
+    if (await text.count() && !(await text.first().inputValue())) await text.first().fill("Riya");
     const sets = page.locator("fieldset:visible");
     for (let k = 0; k < (await sets.count()); k++) {
       const set = sets.nth(k);
@@ -447,14 +447,14 @@ async function inviteFlow(page) {
 async function waitlistFlow(page) {
   // Phase N: join the Android waitlist with a ticked consent box, then remove the address again.
   await page.goto(`${WEB}/android`, { waitUntil: "load" });
-  await page.getByLabel("Email", { exact: true }).fill("sushu@example.com");
+  await page.getByLabel("Email", { exact: true }).fill("riya@example.com");
   await page.getByRole("button", { name: "Tell me", exact: true }).click();
   await page.getByText("That does not look like an email address, or the box is not ticked.").waitFor({ timeout: 5000 });   // the box must be ticked
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Tell me", exact: true }).click();
   await page.getByText("We will email you once, when the app is on Google Play.").waitFor({ timeout: 10000 });
   await page.getByRole("button", { name: "Already on the list? Remove my address" }).click();
-  await page.getByLabel("Email", { exact: true }).fill("sushu@example.com");
+  await page.getByLabel("Email", { exact: true }).fill("riya@example.com");
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await page.getByText("Your address is removed.").waitFor({ timeout: 10000 });
 }
@@ -615,7 +615,7 @@ if (ONLY !== "flows") {
   if (!state.body?.complete) {
     await api("/onboarding/answers", {
       method: "PUT",
-      body: JSON.stringify({ answers: { preferred_name: "Sushu", birth_date: "1999-03-14", body: "female", language: "english", main_goal: "sleep", conditions_any: "no", sleep_pattern: "seven_eight", stress_level: "sometimes", periods: "regular" } }),
+      body: JSON.stringify({ answers: { preferred_name: "Riya", birth_date: "1999-03-14", body: "female", language: "english", main_goal: "sleep", conditions_any: "no", sleep_pattern: "seven_eight", stress_level: "sometimes", periods: "regular" } }),
     });
     const done = await api("/onboarding/complete", { method: "POST", body: "{}" });
     console.log(`        setup finished through the API (${done.status}) so the routes can be visited`);

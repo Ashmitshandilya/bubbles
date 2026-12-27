@@ -32,7 +32,7 @@ EXPECTED = json.loads(r'''
  "clarification_response_7": "0d904732da01c5c78744eda0294255be3cebb5a2f26d3bfc9ea9ace24349c4d9",
  "clarification_response_8": "7415692130c58ab9f4bce9ee8386f4c0717f2cf6dad0fba3e4c690ffe5d7b0e7",
  "consent_None": "799d42ae73d7ad2e1f67e6b7cec8f75e53e347695f7993af3ab32c76b3199978",
- "consent_Sushu": "d1fb133d60ab6f298962507380db774af1a79e0d536ce3c643c57b6d77524a7c",
+ "consent_Riya": "f2e83925eee1ae0c1f8eb594d7c254317f1707ce3e3af8c54bb1bb6708bfb138",
  "correction_misread_1": "b30ab9c7b5af9519d4c8c00492c6a9389b4e0343a3133344806b8023900bc461",
  "correction_misread_2": "bc26872c458ab814b1e3743b6b8bb796d6d47f4a66beccec8ed7c4a14a073962",
  "correction_unfounded_1": "7d3515608430baca8b56820e8be2c0d74f03256b91f2b8a887c35ec521a1d5cd",
@@ -49,15 +49,15 @@ EXPECTED = json.loads(r'''
  "emergency_response_7": "25d13f935233e2708bd6ae564b067fa59883691460dadd030bb5eb347552be27",
  "emergency_response_8": "285626bb85ae7b7a338e0e82274f97d5dab5e35105b5524da5cae6c54ac82435",
  "followup_clarification_POTENTIAL_REDFLAG_NEEDS_CLARIFICATION__None": "f3c6a8d2c588474dd1c30e1038e9727e36ae662df17ae48e76d75c9c761095fb",
- "followup_clarification_POTENTIAL_REDFLAG_NEEDS_CLARIFICATION__Sushu": "f3c6a8d2c588474dd1c30e1038e9727e36ae662df17ae48e76d75c9c761095fb",
+ "followup_clarification_POTENTIAL_REDFLAG_NEEDS_CLARIFICATION__Riya": "f3c6a8d2c588474dd1c30e1038e9727e36ae662df17ae48e76d75c9c761095fb",
  "followup_emergency_EMERGENCY__None": "d171e67f35cbf2f03ae38d1ceda653a15439e45803937cd835993cea40aee3d8",
- "followup_emergency_EMERGENCY__Sushu": "690b8c525b49c2864b3d27d82fde5a76ed0b9c6af55e0dc24eeb41a01ce4de89",
+ "followup_emergency_EMERGENCY__Riya": "3d986d4b147fd2a6657667a5f0cead831947f7353d64fb7f5e458b0a64aebd4f",
  "followup_emergency_EMERGENCY_self_harm_None": "3250134e91141c2da3987c476a6d932edaab5209c1dd0bafb0c135c66bba0bc0",
- "followup_emergency_EMERGENCY_self_harm_Sushu": "861ab45bb1f71927a82f7ad6ecd7149d3d9a8aecde22f68f76efd1217586fc35",
+ "followup_emergency_EMERGENCY_self_harm_Riya": "a7d084bc9054bc88d0f5fdd1ca69026fa4965b31850a315a6bb95385cba3c38c",
  "followup_emergency_EMERGENCY_suicidal_ideation_None": "3250134e91141c2da3987c476a6d932edaab5209c1dd0bafb0c135c66bba0bc0",
- "followup_emergency_EMERGENCY_suicidal_ideation_Sushu": "861ab45bb1f71927a82f7ad6ecd7149d3d9a8aecde22f68f76efd1217586fc35",
+ "followup_emergency_EMERGENCY_suicidal_ideation_Riya": "a7d084bc9054bc88d0f5fdd1ca69026fa4965b31850a315a6bb95385cba3c38c",
  "followup_reply_URGENT__None": "ae40a633f74829da136f01345edec13386285ee7441a43c1c9baf48af675b330",
- "followup_reply_URGENT__Sushu": "2b317441b8fe4eb69681894c27bbb48a2b9b7c477031a95fe54b0a47a57b0fd5",
+ "followup_reply_URGENT__Riya": "7524d10f967fe79fd318181bc3c83f09a651383236085aea374bc92f342234b6",
  "organ_Please get medical a": "adefea26f54485c498827d1e480c94abbd7c77156da105025138d6d51280c846",
  "organ_This deserves prompt": "248694a8844e795aac1f85bebac3a224705e8539dc3673ffec316a0f3090bf5d",
  "safety_instruction_0": "09f964e11e709e130db86029dd1f3f10be57df5ae39d2d96471008cf17db97df",
@@ -118,10 +118,10 @@ def snapshot():
     out["CRISIS_LINES"] = h(repr(se.CRISIS_LINES))
     for kind, state, concepts in [("emergency", "EMERGENCY", []), ("clarification", "POTENTIAL_REDFLAG_NEEDS_CLARIFICATION", []),
                                   ("reply", "URGENT", []), ("emergency", "EMERGENCY", ["suicidal_ideation"]), ("emergency", "EMERGENCY", sorted(cp.CRISIS)[:1])]:
-        for name in (None, "Sushu"):
+        for name in (None, "Riya"):
             reply = {"metadata": {"kind": kind, "safety": {"state": state, "concepts": concepts}}}
             out[f"followup_{kind}_{state}_{'-'.join(concepts)}_{name}"] = h(cp.safety_followup_reply(reply, name=name))
-    for name in (None, "Sushu"):
+    for name in (None, "Riya"):
         out[f"consent_{name}"] = h(consent.consent_needed_reply(name))
     out["DEGRADED"] = h(bubbles_ai.DEGRADED_RESPONSE_TEXT)
     out["DOSE_NOTE"] = h(rq.DOSE_NOTE)
@@ -129,7 +129,7 @@ def snapshot():
     import types
     # text and facts are empty, so these reach the plain fallback; the fixed fallbacks for a claim, hard news, a feeling or a symptom are newer
     turn = types.SimpleNamespace(safety=se.assess_safety("I have crushing chest pain"), log=types.SimpleNamespace(metrics={}), text="", facts=[], country=None)
-    out["ai_failed_urgent"] = h(cp.ai_failed_reply(turn, name="Sushu", saved_events=0))
+    out["ai_failed_urgent"] = h(cp.ai_failed_reply(turn, name="Riya", saved_events=0))
     turn2 = types.SimpleNamespace(safety=se.assess_safety("I feel tired"), log=types.SimpleNamespace(metrics={}), text="", facts=[], country=None)
     out["ai_failed_plain"] = h(cp.ai_failed_reply(turn2, name=None, saved_events=0))
     for kind in ("misread", "unfounded", "update"):

@@ -72,7 +72,7 @@ def pair(env, a_rituals=True, b_rituals=True, a_weather=False, b_weather=False):
     grant_consent(db, B, "orbit_partner_signals")
     cats_a = ["sleep"] + (["orbit_rituals"] if a_rituals else []) + (["orbit_weather"] if a_weather else [])
     cats_b = ["sleep"] + (["orbit_rituals"] if b_rituals else []) + (["orbit_weather"] if b_weather else [])
-    assert c.put("/partner-sharing/settings", json={"categories": cats_a, "owner_name": "Sushu"}, headers=HA).status_code == 200
+    assert c.put("/partner-sharing/settings", json={"categories": cats_a, "owner_name": "Riya"}, headers=HA).status_code == 200
     assert c.put("/partner-sharing/settings", json={"categories": cats_b, "owner_name": "Ashmit"}, headers=HB).status_code == 200
     code = c.post("/partner-sharing/invite", headers=HA).json()["code"]
     assert c.post("/partner-sharing/connect", json={"code": code, "name": "Ashmit"}, headers=HB).status_code == 200
@@ -468,7 +468,7 @@ def test_home_for_a_solo_person_and_for_a_pair(env):
     assert set(h["question"]) == {"id", "text", "answered", "state"} and set(h["checkin"]) == {"week", "answered", "state"}
     pair(env)
     hb = env.client.get("/orbit", headers=HB).json()
-    assert hb["paired"] is True and hb["partner_name"] == "Sushu" and hb["sharing"]["rituals"] is True
+    assert hb["paired"] is True and hb["partner_name"] == "Riya" and hb["sharing"]["rituals"] is True
     assert env.client.get("/orbit", headers=HA).json()["partner_name"] == "Ashmit"
 
 
