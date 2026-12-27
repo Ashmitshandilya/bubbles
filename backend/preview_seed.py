@@ -25,7 +25,7 @@ def seed(app, db, user_id: str) -> dict:
         if r.status_code < 300:
             counts[key] = counts.get(key, 0) + 1
 
-    db.table("profiles").insert({"id": user_id, "display_name": "Riya", "date_of_birth": "1999-03-14", "height_cm": 162, "gender": "female",
+    db.table("profiles").insert({"id": user_id, "display_name": "Sushu", "date_of_birth": "1999-03-14", "height_cm": 162, "gender": "female",
                                  "timezone": "Asia/Kolkata", "created_at": (today - timedelta(days=75)).isoformat()}).execute()
 
     meals = [("Poha with peanuts and a cup of chai", 320, "breakfast"), ("Dal, 2 rotis, sabzi and curd", 520, "lunch"), ("Idli with sambar", 300, "breakfast"),
@@ -101,7 +101,7 @@ def seed(app, db, user_id: str) -> dict:
     # the demo person has finished first-run setup (a female body), so every screen is reachable in the preview
     # The answers follow the current question bank (backend/onboarding.py); a failed save stops the preview loudly instead of leaving
     # every screen on /onboarding.
-    answers = {"preferred_name": "Riya", "birth_date": "1999-03-14", "body": "female", "language": "english", "main_goal": "sleep",
+    answers = {"preferred_name": "Sushu", "birth_date": "1999-03-14", "body": "female", "language": "english", "main_goal": "sleep",
                "conditions_any": "no", "sleep_pattern": "six_seven", "stress_level": "sometimes", "tone": "gentle_warm", "periods": "regular"}
     saved = client.put("/onboarding/answers", json={"answers": answers}, headers=H)
     done = client.post("/onboarding/complete", headers=H)

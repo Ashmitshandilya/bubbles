@@ -198,7 +198,7 @@ def test_the_persist_helper_does_not_call_persist_when_off_or_empty(cenv):
 
 
 def test_point_partner_sharing_needs_the_purpose_and_withdrawal_stops_everything(cenv):
-    settings = {"categories": ["sleep"], "owner_name": "Riya"}
+    settings = {"categories": ["sleep"], "owner_name": "Sushu"}
     refused = cenv.client.put("/partner-sharing/settings", json=settings, headers=H)
     assert refused.status_code == 403 and "Privacy choices" in refused.json()["detail"]
     assert cenv.client.post("/partner-sharing/link", json={"expires_in_days": 7}, headers=H).status_code == 403

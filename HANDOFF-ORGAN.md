@@ -67,7 +67,7 @@ The ten organ ids are `heart`, `lungs`, `brain`, `stomach_intestines`, `liver_pa
 
 ## Screenshots
 
-All screenshots are in `docs/organ-tracker/screens/`. They were taken from a production build (`next start`) against the real API running on the test FakeDB with two seeded users: Riya (who uses Cycle and has a PCOS entry) and Arjun (chest pain yesterday and raised blood pressure readings).
+All screenshots are in `docs/organ-tracker/screens/`. They were taken from a production build (`next start`) against the real API running on the test FakeDB with two seeded users: Sushu (who uses Cycle and has a PCOS entry) and Arjun (chest pain yesterday and raised blood pressure readings).
 
 - `desktop-1-initial.png`: first view at 1440 px.
 - `desktop-2-selected-uterus.png`: "Last entry 7 Oct" (the predicted phase now shows as a note), and no floating button covering the panel.

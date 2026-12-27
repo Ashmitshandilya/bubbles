@@ -10,7 +10,7 @@ describe("waitlist", () => {
     expect(CONSENT_TEXT).not.toContain("—");
     expect(CONSENT_TEXT).toMatch(/only for that one email, then deletes it/);
   });
-  it.each(["a@b.in", " riya@example.com "])("accepts %s", (e) => expect(looksLikeEmail(e)).toBe(true));
+  it.each(["a@b.in", " sushu@example.com "])("accepts %s", (e) => expect(looksLikeEmail(e)).toBe(true));
   it.each(["", "a", "a@b", "a b@c.in", "@c.in", "a@@c.in", `${"x".repeat(250)}@c.in`])("refuses %s", (e) => expect(looksLikeEmail(e)).toBe(false));
   it("answers a new address and one already listed the same way", () => {
     expect(waitlistReply(200, true)).toEqual(waitlistReply(200));

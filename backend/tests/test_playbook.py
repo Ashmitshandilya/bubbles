@@ -37,7 +37,7 @@ CLEAN = [
 SCRUBBED = [   # personal tokens are removed and the rest is kept
     ("Hi Ashmit, you slept 6 hours last night.", ("Ashmit", "6 hours")),
     ("Call me on +91 98765 43210.", ("98765",)),
-    ("Mail riya@example.com for the report.", ("riya", "@")),
+    ("Mail sushu@example.com for the report.", ("sushu", "@")),
     ("See https://example.com/x for details.", ("example.com",)),
     ("On 12/10/2026 you logged water.", ("2026",)),
 ]

@@ -70,8 +70,8 @@ def test_two_equally_good_topics_are_not_guessed():
 
 def test_the_reply_is_friendly_hedged_and_has_a_way_out():
     card = kc.match("how can I fall asleep faster?", ())
-    text = kc.reply(card, name="Riya", seed="x")
-    assert text.startswith("Riya,") and "- " in text and "clinician" in text
+    text = kc.reply(card, name="Sushu", seed="x")
+    assert text.startswith("Sushu,") and "- " in text and "clinician" in text
     short = kc.reply(card, length="short", seed="x")
     assert short.count("\n- ") == 3 and card["followup"] not in short and "clinician" in short   # the safety line is never dropped
     assert "Chalo" in kc.reply(card, language="hi-latn", seed="a") or "Zaroor" in kc.reply(card, language="hi-latn", seed="a") or "Theek" in kc.reply(card, language="hi-latn", seed="a")

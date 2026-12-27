@@ -125,7 +125,7 @@ def test_unknown_keys_are_refused_and_the_valid_ones_beside_them_are_not_kept(ap
 
 
 @pytest.mark.parametrize("qid,value", [
-    ("body", ["female"]), ("body", {"id": "female"}), ("body", 1), ("body", True), ("preferred_name", 123), ("preferred_name", ["Riya"]), ("preferred_name", {"a": 1}),
+    ("body", ["female"]), ("body", {"id": "female"}), ("body", 1), ("body", True), ("preferred_name", 123), ("preferred_name", ["Sushu"]), ("preferred_name", {"a": 1}),
     ("preferred_name", "   "), ("preferred_name", "x" * 5000), ("language", "klingon"), ("language", None), ("main_goal", ["sleep", "mood"]),
     ("sleep_pattern", None), ("stress_level", None), ("stress_level", 3), ("conditions_any", True), ("height_weight", "180/70"), ("height_weight", [180, 70]),
     ("height_weight", {"height_cm": "tall"}), ("height_weight", {"height_cm": 1e9}), ("diet_style", "carnivore"), ("diet_style", ["veg"]),
@@ -219,7 +219,7 @@ def test_saving_the_same_answers_twice_is_harmless(api):
 
 def test_one_person_cannot_see_or_change_anothers_setup(api):
     c, db = api
-    put(c, base("female", preferred_name="Riya"))
+    put(c, base("female", preferred_name="Sushu"))
     theirs = c.get("/onboarding/state", headers=HB).json()
     assert theirs["answers"] == {} and theirs["complete"] is False
     assert put(c, {"stress_level": "often"}, h=HB).status_code == 422            # B has no date of birth yet: nothing of A's is borrowed
@@ -267,7 +267,7 @@ def test_a_bad_tour_body_is_refused_and_changes_nothing(api, payload):
 
 def test_the_tour_document_holds_no_answers(api):
     c, db = api
-    c.put("/onboarding/tour", json={"skipped": False, "body": "female", "name": "Riya"}, headers=HA)
+    c.put("/onboarding/tour", json={"skipped": False, "body": "female", "name": "Sushu"}, headers=HA)
     assert set(doc_store.get(db, A, "tour", "v1")) == {"seen", "at", "skipped"}
 
 

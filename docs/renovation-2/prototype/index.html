@@ -198,7 +198,7 @@ body.fine-cursor input{cursor:text}
 <section class="world" id="world" hidden aria-label="Home world">
   <div class="lede">
     <small>Tuesday, 8 December · Cycle day 14</small>
-    <h2>Good afternoon, Riya.</h2>
+    <h2>Good afternoon, Sushu.</h2>
     <p>On days after you slept longer, your logged mood tended to be higher. That's from your own logs, not a cause.</p>
     <div class="upd"><i></i><span id="lastUpd">Last updated: Water, 2 hours ago</span></div>
   </div>
@@ -510,7 +510,7 @@ function openLog(){
 }
 function openMe(){
   ['dHome','dTalk','dLog'].forEach(k=>$('#'+k).removeAttribute('aria-current'));$('#dMe').setAttribute('aria-current','true');
-  openSheet('Me',`<div class="rows"><div class="row"><div class="v">Riya<small>Name shown on Today and in chat</small></div><button>Edit</button></div>
+  openSheet('Me',`<div class="rows"><div class="row"><div class="v">Sushu<small>Name shown on Today and in chat</small></div><button>Edit</button></div>
     <div class="row"><div class="v">Appearance<small>Dark is the default. Light is easier to read in daylight.</small></div><button id="ap">${day?'Use dark':'Use light'}</button></div>
     <div class="row"><div class="v">Motion<small>Follows your device's reduced motion setting</small></div></div>
     <div class="row"><div class="v">Sound<small>Off. Soft sounds can be turned on later.</small></div></div>

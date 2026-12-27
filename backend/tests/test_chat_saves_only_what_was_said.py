@@ -131,7 +131,7 @@ def test_sleep_and_period_days_are_the_persons_own(given, day):
 def test_something_waiting_for_an_ok_is_not_called_logged():
     turn = cp.analyze_turn("my period started today", [])
     note = "Menstrual flow needs your OK before I save it: tap Save or Skip below."
-    reply = cp.ai_failed_reply(turn, name="Riya", saved_events=0, status_note=note)
+    reply = cp.ai_failed_reply(turn, name="Sushu", saved_events=0, status_note=note)
     assert "I've logged" not in reply and "I've saved" not in reply and reply.endswith(note)
 
 

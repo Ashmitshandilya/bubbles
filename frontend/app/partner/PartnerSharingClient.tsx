@@ -118,7 +118,7 @@ function SharedWithYou({ data, reload }: { data: SharedWithMe; reload: () => voi
           </div>
           <div>
             <label htmlFor="connect-name" className="mb-1 block text-body-sm font-bold text-ink-soft">Your name (they will see it)</label>
-            <input id="connect-name" className={INPUT} maxLength={NAME_MAX} placeholder="For example: Arjun" value={name} onChange={(e) => setName(e.target.value)} />
+            <input id="connect-name" className={INPUT} maxLength={NAME_MAX} placeholder="For example: Sushu" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
         </div>
         <button type="submit" className={BTN_PRIMARY} disabled={busy || !codeIsComplete(code)}>{busy ? "Connecting…" : "Connect"}</button>
@@ -294,7 +294,7 @@ function Chooser({ data, busy, onSubmit }: {
 
       <div>
         <label htmlFor="owner-name" className="mb-1 block text-body font-extrabold text-ink">The name they will see (optional)</label>
-        <input id="owner-name" className={INPUT} maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: Riya" />
+        <input id="owner-name" className={INPUT} maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: Sushu" />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

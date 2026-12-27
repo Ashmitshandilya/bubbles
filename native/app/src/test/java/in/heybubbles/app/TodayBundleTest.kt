@@ -16,13 +16,13 @@ class TodayBundleTest {
         val b = parse("""{"lede":{"kind":"pattern","text":"Sleep and mood moved together."},
             "brief":{"state":{"data_gaps":{"gaps":["No sleep logged this week","No sleep logged this week",{"text":"No water yet"}]}},"companion":{"safety_note":"Patterns, not diagnoses."}},
             "orbit":{"question":{"text":"What made you smile?","answered":false}},
-            "profile":{"profile":{"display_name":"Riya"}}}""")
+            "profile":{"profile":{"display_name":"Sushu"}}}""")
         assertEquals("Sleep and mood moved together.", b.lede)
         assertEquals("pattern", b.ledeKind)
         assertEquals(listOf("No sleep logged this week", "No water yet"), b.gaps)
         assertEquals("Patterns, not diagnoses.", b.safetyNote)
         assertTrue(b.orbitQuestionWaiting)
-        assertEquals("Riya", b.displayName)
+        assertEquals("Sushu", b.displayName)
     }
 
     @Test fun aPartThatCouldNotBeReadIsAGapNotAGuess() {

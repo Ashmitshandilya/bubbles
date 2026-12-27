@@ -24,14 +24,14 @@ def got(text):
 @pytest.mark.parametrize("text,expected", [
     ("my boyfriends name is ashmit", [("partner", "Ashmit")]),                      # typed fast: no apostrophe, lower case
     ("My boyfriend's name is Ashmit.", [("partner", "Ashmit")]),
-    ("my girlfriend is called Riya", [("partner", "Riya")]),
+    ("my girlfriend is called Sushu", [("partner", "Sushu")]),
     ("my boyfriend is Ashmit", [("partner", "Ashmit")]),
     ("Ashmit is my boyfriend", [("partner", "Ashmit")]),
     ("I'm dating Rahul", [("partner", "Rahul")]),
     ("my husband's name is Dev Anand", [("partner", "Dev Anand")]),
     ("my mom's name is sunita", [("mother", "Sunita")]),
     ("I have a dog called Bruno", [("pet:dog:bruno", "Bruno")]),
-    ("my dog is called bruno and my sister is Riya", [("pet:dog:bruno", "Bruno"), ("person:sister:riya", "Riya")]),
+    ("my dog is called bruno and my sister is Sushu", [("pet:dog:bruno", "Bruno"), ("person:sister:sushu", "Sushu")]),
     # not a name, not about the person, not a plain statement: nothing is saved
     ("my boyfriend is tired today", []),
     ("my boyfriend is so sweet", []),
@@ -56,7 +56,7 @@ def test_the_saved_fact_carries_the_relation_and_a_plain_sentence():
 
 def test_a_new_partner_name_replaces_the_old_one_but_two_siblings_both_stay():
     assert got("my boyfriend is Ashmit")[0][0] == got("my boyfriend is Aman")[0][0] == "partner"   # one key: a new name is a correction
-    assert got("my sister is Riya")[0][0] != got("my sister is Meera")[0][0]                       # two sisters can both be remembered
+    assert got("my sister is Sushu")[0][0] != got("my sister is Meera")[0][0]                       # two sisters can both be remembered
 
 
 @pytest.mark.parametrize("text,target", [
@@ -71,12 +71,12 @@ def test_recall_questions_are_recognised_and_lookalikes_are_not(text, target):
     assert recall_target(text) == target
 
 
-FACTS = [{"key": "partner", "value": "Ashmit", "relation": "boyfriend"}, {"key": "name", "value": "Riya", "relation": None}]
+FACTS = [{"key": "partner", "value": "Ashmit", "relation": "boyfriend"}, {"key": "name", "value": "Sushu", "relation": None}]
 
 
 def test_recall_answers_from_saved_facts_and_admits_what_is_missing():
     assert recall_reply("partner", FACTS, account_name=None) == "Of course I remember: your boyfriend is Ashmit."
-    assert recall_reply("name", FACTS, account_name="Sam") == "Of course: you're Riya."          # what they told Bubbles beats the sign-up name
+    assert recall_reply("name", FACTS, account_name="Sam") == "Of course: you're Sushu."          # what they told Bubbles beats the sign-up name
     assert recall_reply("name", [], account_name="Sam") == "Of course: you're Sam."
     assert "don't have your" in recall_reply("dog", FACTS, account_name=None) and "Tell me" in recall_reply("dog", FACTS, account_name=None)
     assert "don't have your name yet" in recall_reply("name", [], account_name=None)
@@ -142,7 +142,7 @@ def people(text):
 
 @pytest.mark.parametrize("text,expected", [
     ("mera boyfriend Ashmit hai", [("Ashmit", "boyfriend")]),                       # the sentence that was not remembered before
-    ("meri girlfriend ka naam riya hai", [("Riya", "girlfriend")]),                  # lower case is fine when "ka naam" says it is a name
+    ("meri girlfriend ka naam sushu hai", [("Sushu", "girlfriend")]),                  # lower case is fine when "ka naam" says it is a name
     ("Ashmit mera boyfriend hai", [("Ashmit", "boyfriend")]),
     ("mere pati ka naam Rahul Sharma hai", [("Rahul Sharma", "husband")]),
     ("मेरे पति का नाम राहुल है", [("राहुल", "husband")]),
@@ -159,9 +159,9 @@ def test_hinglish_and_hindi_statements_are_saved(text, expected):
 @pytest.mark.parametrize("text", [
     "mera boyfriend kaun hai?", "mera boyfriend kaun hai", "kya mera boyfriend Ashmit hai", "mera boyfriend Ashmit hai kya", "meri behen ka naam kya hai",
     "mera koi boyfriend nahi hai", "mera boyfriend Ashmit nahi hai", "Ashmit mera boyfriend nahi hai", "mera boyfriend ka naam Ashmit nahi hai",
-    "usne kaha mera boyfriend Ashmit hai", "Riya ne bola Ashmit mera boyfriend hai", "उसने कहा मेरे पति का नाम राहुल है", "मम्मी ने बताया राहुल मेरा दोस्त है",
+    "usne kaha mera boyfriend Ashmit hai", "Sushu ne bola Ashmit mera boyfriend hai", "उसने कहा मेरे पति का नाम राहुल है", "मम्मी ने बताया राहुल मेरा दोस्त है",
     "agar mera boyfriend Ashmit hota", "shayad Ashmit mera boyfriend hai", "mere pati ka naam shayad Rahul hai", "शायद मेरे पति का नाम राहुल है",
-    "मेरा बॉयफ्रेंड कौन है?", "मेरा कोई बॉयफ्रेंड नहीं है", "mera boyfriend Ashmit tha", "Riya ka boyfriend Ashmit hai", "uska boyfriend Ashmit hai",
+    "मेरा बॉयफ्रेंड कौन है?", "मेरा कोई बॉयफ्रेंड नहीं है", "mera boyfriend Ashmit tha", "Sushu ka boyfriend Ashmit hai", "uska boyfriend Ashmit hai",
 ])
 def test_questions_negations_reports_and_maybes_save_nothing(text):
     assert people(text) == []
@@ -334,10 +334,10 @@ def test_the_name_in_front_of_a_place_is_not_swallowed_into_the_name():
     "mera boyfriend ka naam Ashmit ni hai", "mera boyfriend ka naam Ashmit nai hai", "mera boyfriend ka naam Ashmit naa hai", "mera boyfriend ka naam Ashmit na hai",
     "Ashmit mera boyfriend hai na",
     # somebody else said, thought, asked or worked it out
-    "Riya keh rahi thi mera boyfriend Ashmit hai", "mummy bol rahi thi mera boyfriend Ashmit hai", "wo samajhta hai mera boyfriend Ashmit hai",
-    "Riya ne puchha mera boyfriend Ashmit hai", "Riya ke hisaab se mera boyfriend Ashmit hai", "unka kehna hai mera boyfriend Ashmit hai",
-    "uske anusaar mera boyfriend Ashmit hai", "Riya keh rahi thi Ashmit mera boyfriend hai", "mummy bol rahi thi mere pati ka naam Rahul hai",
-    "Riya ke hisaab se mere pati ka naam Rahul hai", "उसके अनुसार राहुल मेरा दोस्त है", "उसने पूछा राहुल मेरा दोस्त है",
+    "Sushu keh rahi thi mera boyfriend Ashmit hai", "mummy bol rahi thi mera boyfriend Ashmit hai", "wo samajhta hai mera boyfriend Ashmit hai",
+    "Sushu ne puchha mera boyfriend Ashmit hai", "Sushu ke hisaab se mera boyfriend Ashmit hai", "unka kehna hai mera boyfriend Ashmit hai",
+    "uske anusaar mera boyfriend Ashmit hai", "Sushu keh rahi thi Ashmit mera boyfriend hai", "mummy bol rahi thi mere pati ka naam Rahul hai",
+    "Sushu ke hisaab se mere pati ka naam Rahul hai", "उसके अनुसार राहुल मेरा दोस्त है", "उसने पूछा राहुल मेरा दोस्त है",
     # a wish, a dream, a maybe
     "kaash mera boyfriend Ashmit hota", "mera boyfriend Ashmit hota toh", "mera boyfriend Ashmit ho sakta hai", "mera boyfriend Ashmit ho jaye",
     "mera boyfriend Ashmit ban jayega", "like, mera boyfriend Ashmit hai, but only in my dreams", "kaash Ashmit mera boyfriend hota",
@@ -377,8 +377,8 @@ def test_the_english_patterns_use_the_old_stop_list_and_nothing_more():
 
 def test_the_hinglish_hedges_never_run_on_english_sentences():
     assert got("my boyfriend is Ashmit and he got a flu jab") == [("partner", "Ashmit")]              # "jab" is a Hinglish doubt word
-    assert got("my boyfriend is Ashmit, kaash") == [("partner", "Ashmit")] and got("my sister is Riya, she is in my dreams") == [("person:sister:riya", "Riya")]
-    assert got("she said my sister is Riya") == []                                                     # the English said-words still hedge an English match
+    assert got("my boyfriend is Ashmit, kaash") == [("partner", "Ashmit")] and got("my sister is Sushu, she is in my dreams") == [("person:sister:sushu", "Sushu")]
+    assert got("she said my sister is Sushu") == []                                                     # the English said-words still hedge an English match
 
 
 # ------------------------------------------------------------------------------------------------ cost

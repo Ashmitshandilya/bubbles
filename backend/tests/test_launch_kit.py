@@ -29,7 +29,7 @@ def db(monkeypatch):
     monkeypatch.setenv("BUBBLES_DOC_SIGNING_KEY", "launch-test-key")
     kit._cache.clear()
     d = FakeDB({"ta": A, "tb": B})
-    d.table("profiles").insert({"id": A, "display_name": "Riya Sharma"}).execute()
+    d.table("profiles").insert({"id": A, "display_name": "Sushu Sharma"}).execute()
     return d
 
 
@@ -58,7 +58,7 @@ H = lambda t: {"Authorization": f"Bearer {t}"}  # noqa: E731
 
 # ---- invite links
 def test_code_is_random_unambiguous_and_only_its_hash_is_stored(db):
-    made = kit.make_invite(db, A, False, "Riya")
+    made = kit.make_invite(db, A, False, "Sushu")
     assert re.fullmatch(rf"[{kit.ALPHABET}]{{{kit.CODE_LENGTH}}}", made["code"])
     stored = json.dumps(db.tables[kit.INVITES])
     assert made["code"] not in stored and kit.sha(made["code"]) in stored
@@ -66,17 +66,17 @@ def test_code_is_random_unambiguous_and_only_its_hash_is_stored(db):
 
 
 def test_the_page_shows_a_name_only_when_the_inviter_chose_it(db):
-    quiet = kit.make_invite(db, A, False, "Riya Sharma")["code"]
+    quiet = kit.make_invite(db, A, False, "Sushu Sharma")["code"]
     assert kit.look_up(db, quiet) == {"valid": True, "name": None}
-    named = kit.make_invite(db, A, True, "Riya Sharma")["code"]
-    assert kit.look_up(db, named) == {"valid": True, "name": "Riya"}   # a first name only
+    named = kit.make_invite(db, A, True, "Sushu Sharma")["code"]
+    assert kit.look_up(db, named) == {"valid": True, "name": "Sushu"}   # a first name only
     assert kit.look_up(db, quiet) == {"valid": False, "name": None}    # a new link stops the old one
-    kit.set_show_name(db, A, False, "Riya")
+    kit.set_show_name(db, A, False, "Sushu")
     assert kit.look_up(db, named)["name"] is None
 
 
 def test_a_first_name_is_letters_only():
-    assert kit.first_name_of("riya@x.com/evil") == "riyaxcomevil"
+    assert kit.first_name_of("sushu@x.com/evil") == "riyaxcomevil"
     assert kit.first_name_of("<script>") == "script"
     assert kit.first_name_of("1234") is None and kit.first_name_of("") is None and kit.first_name_of(None) is None
 
@@ -128,10 +128,10 @@ def test_everything_returns_quietly_before_the_migration(db):
 
 # ---- waitlist
 def test_waitlist_stores_one_row_per_address_and_gives_the_same_answer_twice(db):
-    first = kit.join_waitlist(db, " Riya@Example.COM ", kit.CONSENT_VERSION)
-    second = kit.join_waitlist(db, "riya@example.com", kit.CONSENT_VERSION)
+    first = kit.join_waitlist(db, " Sushu@Example.COM ", kit.CONSENT_VERSION)
+    second = kit.join_waitlist(db, "sushu@example.com", kit.CONSENT_VERSION)
     assert first == second == {"status": "success", "saved": True}
-    assert len(db.tables[kit.WAITLIST]) == 1 and db.tables[kit.WAITLIST][0]["email"] == "riya@example.com"
+    assert len(db.tables[kit.WAITLIST]) == 1 and db.tables[kit.WAITLIST][0]["email"] == "sushu@example.com"
     assert set(db.tables[kit.WAITLIST][0]) <= {"email_hash", "email", "consent_version", "created_at", "id"}
 
 
@@ -201,7 +201,7 @@ def test_public_routes_need_no_sign_in_and_private_ones_do(client):
 
 def test_route_flow(client):
     made = client.post("/me/invite", json={"show_name": True}, headers=H("ta")).json()
-    assert client.get(f"/invite/{made['code']}").json() == {"valid": True, "name": "Riya"}
+    assert client.get(f"/invite/{made['code']}").json() == {"valid": True, "name": "Sushu"}
     assert client.post("/me/invite/redeem", json={"code": made["code"]}, headers=H("tb")).json() == {"counted": True}
     assert client.get("/me/invite", headers=H("ta")).json()["joined"] == 1
     assert client.put("/me/invite", json={"show_name": False}, headers=H("ta")).json()["shows_name"] is False

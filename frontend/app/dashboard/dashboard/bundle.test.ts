@@ -30,6 +30,6 @@ describe("readBundle", () => {
   });
 
   it("reads the profile in either shape", () => {
-    expect(readBundle({ profile: { profile: { display_name: "Riya" } } }).profile?.display_name).toBe("Riya");
+    expect(readBundle({ profile: { profile: { display_name: "Sushu" } } }).profile?.display_name).toBe("Sushu");
   });
 });

@@ -27,7 +27,7 @@ def born(age: int) -> str:
 
 
 def base(body="female", age=32, **more):
-    return {"preferred_name": "Riya", "birth_date": born(age), "body": body, "language": "english", "main_goal": "sleep", "conditions_any": "no",
+    return {"preferred_name": "Sushu", "birth_date": born(age), "body": body, "language": "english", "main_goal": "sleep", "conditions_any": "no",
             "sleep_pattern": "seven_eight", "stress_level": "sometimes", **({"periods": "regular"} if body == "female" else {}), **more}
 
 
@@ -146,7 +146,7 @@ def test_the_screening_questions_are_not_part_of_the_first_run():
 
 
 def test_answers_from_the_longer_bank_carry_over_only_where_they_still_mean_the_same_thing():
-    old = {"preferred_name": "Riya", "birth_date": born(30), "body": "female", "language": "english", "goals": ["pregnancy", "food", "sleep"],
+    old = {"preferred_name": "Sushu", "birth_date": born(30), "body": "female", "language": "english", "goals": ["pregnancy", "food", "sleep"],
            "conditions": ["none"], "sleep_hours": 5.5, "family_history": ["cancer"], "ai_consent": "yes", "tone": "calm_direct"}
     out = ob.migrate_legacy(old)
     assert out["main_goal"] == "food" and out["conditions_any"] == "no" and "conditions" not in out and out["sleep_pattern"] == "under_6"
@@ -182,8 +182,8 @@ def test_bad_answers_are_refused(qid, value):
 
 
 def test_html_and_control_characters_never_reach_storage():
-    answers, *_ = ob.apply_answers(base(), {"preferred_name": "  <b>Riya</b>\u0000  Sen "}, TODAY)
-    assert answers["preferred_name"] == "bRiya/b Sen" or "<" not in answers["preferred_name"]
+    answers, *_ = ob.apply_answers(base(), {"preferred_name": "  <b>Sushu</b>\u0000  Sen "}, TODAY)
+    assert answers["preferred_name"] == "bSushu/b Sen" or "<" not in answers["preferred_name"]
 
 
 def test_none_of_these_stands_alone():
@@ -333,7 +333,7 @@ def test_a_new_person_starts_empty_and_resumes_where_they_left_off(api):
     s = client.get("/onboarding/state", headers=H).json()
     assert s["complete"] is False and s["answers"] == {} and s["required_missing"] == list(ob.REQUIRED)
     assert s["visible"][:4] == ["body", "language", "country", "birth_date"]
-    r = put(client, {"body": "female", "birth_date": born(32), "preferred_name": "Riya"}, step=1)
+    r = put(client, {"body": "female", "birth_date": born(32), "preferred_name": "Sushu"}, step=1)
     assert r.status_code == 200
     again = client.get("/onboarding/state", headers=H).json()
     assert again["step"] == 1 and again["answers"]["body"] == "female" and "periods" in again["visible"]
@@ -342,7 +342,7 @@ def test_a_new_person_starts_empty_and_resumes_where_they_left_off(api):
 
 def test_a_skipped_optional_question_is_recorded_and_a_bad_answer_names_the_field(api):
     client, _ = api
-    put(client, {"preferred_name": "Riya", "birth_date": born(32), "body": "male"})
+    put(client, {"preferred_name": "Sushu", "birth_date": born(32), "body": "male"})
     assert put(client, {"tone": None}).json()["skipped"] == ["tone"]
     bad = put(client, {"periods": "regular"})
     assert bad.status_code == 422 and bad.json()["detail"]["field"] == "periods"
@@ -351,7 +351,7 @@ def test_a_skipped_optional_question_is_recorded_and_a_bad_answer_names_the_fiel
 
 def test_changing_the_body_drops_the_answers_that_no_longer_apply(api):
     client, _ = api
-    put(client, {"preferred_name": "Riya", "birth_date": born(32), "body": "female", "periods": "regular"})
+    put(client, {"preferred_name": "Sushu", "birth_date": born(32), "body": "female", "periods": "regular"})
     r = put(client, {"body": "male"}).json()
     assert "periods" in r["dropped"] and "periods" not in r["answers"]
 
@@ -373,7 +373,7 @@ def test_under_eighteen_stores_nothing_but_the_gate(api):
 
 def test_crisis_words_in_free_text_are_answered_and_never_stored(api):
     client, _ = api
-    put(client, {"preferred_name": "Riya", "birth_date": born(32), "body": "female"})
+    put(client, {"preferred_name": "Sushu", "birth_date": born(32), "body": "female"})
     r = put(client, {"conditions_any": "yes", "conditions": ["other"], "conditions_other": "I want to end my life tonight"}).json()
     assert r["safety"]["field"] == "conditions_other" and "findahelpline" in r["safety"]["message"] or "988" in r["safety"]["message"]
     assert "conditions_other" not in client.get("/onboarding/state", headers=H).json()["answers"]
@@ -383,7 +383,7 @@ def test_crisis_words_in_free_text_are_answered_and_never_stored(api):
 
 def test_completing_needs_every_required_answer(api):
     client, _ = api
-    put(client, {"preferred_name": "Riya", "birth_date": born(32)})
+    put(client, {"preferred_name": "Sushu", "birth_date": born(32)})
     r = client.post("/onboarding/complete", headers=H)
     assert r.status_code == 422 and set(r.json()["detail"]["missing"]) == {"body", "language", "main_goal", "conditions_any", "sleep_pattern", "stress_level"}
 
@@ -485,7 +485,7 @@ def test_nothing_is_stored_before_the_age_is_known_and_a_known_young_age_blocks_
 def test_someone_who_finished_setup_under_the_longer_bank_is_not_sent_back(api):
     client, db = api
     import doc_store
-    old = {"preferred_name": "Riya", "birth_date": born(32), "body": "female", "language": "english", "goals": ["sleep"], "conditions": ["none"], "tone": "gentle_warm",
+    old = {"preferred_name": "Sushu", "birth_date": born(32), "body": "female", "language": "english", "goals": ["sleep"], "conditions": ["none"], "tone": "gentle_warm",
            "ai_consent": "yes", "family_history": ["cancer"]}
     doc_store.put(db, USER, "onboarding", "v1", {"answers": old, "completed_at": "2026-10-01T00:00:00+00:00", "bank_version": "2026-10a", "step": 9})
     state = client.get("/onboarding/state", headers=H).json()
@@ -542,7 +542,7 @@ def test_the_companion_style_block_carries_only_style():
                                  conditions=["diabetes"], drains=["money"], support_people=["mostly_on_my_own"]), TODAY)
     block = ob.style_block(e)
     assert "calm and direct" in block and "160 words" in block and "Hinglish" in block and "their weight" in block and "periods" in block
-    for private in ("diabetes", "money", "alone", "Riya", "1994"):
+    for private in ("diabetes", "money", "alone", "Sushu", "1994"):
         assert private.lower() not in block.lower()
     assert ob.style_block(None) == "" and ob.style_block({}) == ""
 

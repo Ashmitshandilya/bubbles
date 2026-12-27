@@ -1,4 +1,4 @@
-"""DEV ONLY. Runs the REAL Bubbles API on an in-memory fake database with a signed-in demo person ("Riya") and about 60 days of
+"""DEV ONLY. Runs the REAL Bubbles API on an in-memory fake database with a signed-in demo person ("Sushu") and about 60 days of
 synthetic history, so every screen can be looked at with realistic data and no login.
 
     BUBBLES_PREVIEW=1 python preview_server.py        # http://127.0.0.1:8001, token "preview"
