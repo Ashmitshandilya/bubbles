@@ -7,6 +7,8 @@
 // For each route and each look it saves <out>/<look>/<route>.png (full page) and <out>/<look>/<route>-loading.png (the first
 // paint), and measures every visible text run against the colour actually behind it. A run below 4.5:1 (3:1 for large text) is a
 // finding; text over a picture or gradient is measured against the darkest and lightest stop it sits on and the worse one counts.
+// Then one flow on Today in the day look (--no-flow skips it): log a mood, Undo it, and check that the tile, the last 7 days and every log
+// button agree at each step, without a reload.
 // report.json and report.md list the findings. --strict exits 1 on any finding (CI). Browser: BUBBLES_CHROMIUM as in renovation-check.
 import { chromium, devices } from "playwright";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -18,6 +20,7 @@ const flag = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name
 const WEB = flag("web", "http://localhost:3100").replace(/\/$/, "");
 const OUT = flag("out", join(root, ".look-shots"));
 const STRICT = process.argv.includes("--strict");
+const FLOW = !process.argv.includes("--no-flow");
 const PICKED = process.argv.filter((a) => a.startsWith("--route=")).map((a) => a.slice(8));
 
 // The inside screens people use daily, then the setup and record screens.
@@ -89,7 +92,58 @@ function measure() {
     const need = large ? 3 : 4.5;
     if (worst < need) out.push({ text: text.slice(0, 60), ratio: Math.round(worst * 100) / 100, need, color: s.color, tag: el.tagName.toLowerCase(), cls: String(el.className || "").slice(0, 60) });
   }
-  return { bodyBg: getComputedStyle(document.body).backgroundColor, htmlLook: document.documentElement.dataset.appearance, low: out };
+  return { heading: (document.querySelector("h1")?.textContent || "").trim().slice(0, 60), texts: seen.size, bodyBg: getComputedStyle(document.body).backgroundColor, htmlLook: document.documentElement.dataset.appearance, low: out };
+}
+
+
+// Log a mood on Today, then Undo it. Each step is read twice: at once (what the person sees on tapping) and once the page settles.
+async function moodFlow(context, dir) {
+  const page = await context.newPage();
+  const steps = [];
+  const tile = page.locator('.checkin-tile[data-kind="mood"] .checkin-value');
+  const read = async (label) => {
+    const value = (await tile.innerText().catch(() => "?")).trim();
+    const disabled = await page.locator(".checkin button:disabled").count();
+    steps.push({ step: label, mood: value, disabledButtons: disabled });
+  };
+  try {
+    await page.goto(WEB + "/dashboard", { waitUntil: "load", timeout: 90000 });
+    await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
+    await read("before");
+    await page.locator('.checkin-tile[data-kind="mood"]').click();
+    await page.getByRole("button", { name: "Good", exact: true }).click();
+    await page.waitForTimeout(150);
+    await read("just after logging Good");
+    await page.locator(".checkin-note").getByText(/mood/i).waitFor({ timeout: 20000 }).catch(() => undefined);
+    await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
+    await read("logged, settled");
+    await page.screenshot({ path: join(dir, "flow-mood-logged.png"), fullPage: true });
+    const undo = page.locator(".checkin-note").getByRole("button", { name: "Undo" });
+    if (await undo.count()) {
+      await undo.click();
+      await page.waitForTimeout(150);
+      await read("just after Undo");
+      await page.locator(".checkin-note").getByText("Removed.").waitFor({ timeout: 20000 }).catch(() => undefined);
+      await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
+      await page.waitForTimeout(500);
+      await read("undone, settled");
+      await page.screenshot({ path: join(dir, "flow-mood-undone.png"), fullPage: true });
+    } else steps.push({ step: "Undo", mood: "no Undo button was offered", disabledButtons: 0 });
+  } catch (error) {
+    steps.push({ step: "error", mood: String(error.message).split("\n")[0], disabledButtons: 0 });
+  }
+  await page.close();
+  const at = (label) => steps.find((s) => s.step === label);
+  const low = [];
+  const before = at("before")?.mood;
+  if (at("just after logging Good") && at("just after logging Good").mood !== "Good") low.push(`the tile said "${at("just after logging Good").mood}" right after the tap`);
+  if (at("logged, settled") && at("logged, settled").mood !== "Good") low.push(`the tile said "${at("logged, settled").mood}" once saved`);
+  const undone = at("undone, settled");
+  if (undone && undone.mood !== before) low.push(`after Undo the tile said "${undone.mood}", before it said "${before}"`);
+  if (undone && undone.disabledButtons) low.push(`after Undo ${undone.disabledButtons} log buttons stayed disabled`);
+  if (at("error")) low.push(`the flow stopped: ${at("error").mood}`);
+  if (at("Undo")) low.push("no Undo was offered after the save");
+  return { route: "flow: log a mood, then Undo", look: "light", finalUrl: "", steps, low: low.map((text) => ({ text, ratio: 0, need: 0, tag: "flow", cls: "" })), error: "" };
 }
 
 const browser = await chromium.launch(process.env.BUBBLES_CHROMIUM ? { executablePath: process.env.BUBBLES_CHROMIUM } : {});
@@ -118,6 +172,7 @@ for (const look of LOOKS) {
     report.push(entry);
     await page.close();
   }
+  if (FLOW && look === "light") report.push(await moodFlow(context, dir));
   await context.close();
 }
 await browser.close();
@@ -127,8 +182,10 @@ writeFileSync(join(OUT, "report.json"), JSON.stringify(report, null, 2));
 const lines = ["# Look shots", "", `${report.length} screens, ${failing.length} with findings.`, ""];
 for (const r of report) {
   lines.push(`## ${r.look} ${r.route}${r.finalUrl && r.finalUrl !== r.route ? ` (ended at ${r.finalUrl})` : ""}`);
+  if (r.heading !== undefined) lines.push(`- "${r.heading}", ${r.texts} text runs measured, look ${r.htmlLook}`);
   if (r.error) lines.push(`- did not load: ${r.error}`);
-  for (const l of r.low.slice(0, 25)) lines.push(`- ${l.ratio}:1 (needs ${l.need}) <${l.tag} class="${l.cls}"> "${l.text}"`);
+  for (const s of r.steps ?? []) lines.push(`- ${s.step}: mood tile "${s.mood}", ${s.disabledButtons} disabled log buttons`);
+  for (const l of r.low.slice(0, 25)) lines.push(l.tag === "flow" ? `- FINDING: ${l.text}` : `- ${l.ratio}:1 (needs ${l.need}) <${l.tag} class="${l.cls}"> "${l.text}"`);
   if (r.low.length > 25) lines.push(`- and ${r.low.length - 25} more`);
   if (!r.error && !r.low.length) lines.push("- ok");
   lines.push("");

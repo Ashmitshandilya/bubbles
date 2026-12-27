@@ -37,10 +37,11 @@ jobs:
       - run: node scripts/look-shots.mjs --strict
         working-directory: frontend
       - if: always()
-        run: tail -40 /tmp/api.log /tmp/web.log
+        run: tail -n 40 /tmp/api.log /tmp/web.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: look-shots
           path: frontend/.look-shots/
           retention-days: 14
+          include-hidden-files: true
