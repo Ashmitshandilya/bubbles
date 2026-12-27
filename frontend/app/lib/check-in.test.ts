@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECKS, todayValue } from "./check-in";
+import { CHECKS, checkFor, mealType, todayValue } from "./check-in";
 
 const now = new Date("2026-12-26T12:00:00");
 const at = (day: string) => `2026-12-${day}T08:00:00`;
@@ -22,5 +22,19 @@ describe("CHECKS", () => {
     expect(CHECKS.mood.choices[0].body("2026-12-26")).toEqual({ mood: 2 });
     expect(CHECKS.hydration.choices[1].body("2026-12-26")).toEqual({ volume: 250 });
     expect(CHECKS.activity.choices[0].body("2026-12-26")).toEqual({ type: "Walk", duration: 10 });
+  });
+});
+
+describe("meals in a tap", () => {
+  it("names the meal by the hour and sends what the Meals page needs", () => {
+    expect(mealType(new Date(2026, 11, 26, 8))).toBe("breakfast");
+    expect(mealType(new Date(2026, 11, 26, 13))).toBe("lunch");
+    expect(mealType(new Date(2026, 11, 26, 17))).toBe("snack");
+    expect(mealType(new Date(2026, 11, 26, 21))).toBe("dinner");
+    expect(mealType(new Date(2026, 11, 26, 1))).toBe("dinner");
+    const check = checkFor("nutrition", new Date(2026, 11, 26, 13));
+    expect(check.choices.map((c) => c.label)).toEqual(["Light", "Usual", "Big"]);
+    expect(check.choices[1].body("2026-12-26")).toEqual({ description: "Usual lunch", meal_type: "lunch" });
+    expect(check.choices[2].said).toBe("a big lunch");
   });
 });

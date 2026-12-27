@@ -5,6 +5,8 @@ import { parseWhen } from "./dates";
 import type { TrackerEntry } from "../dashboard/dashboard/types";
 
 export type CheckKind = "sleep" | "mood" | "hydration" | "activity";
+/** What a tap on Today can log: the four lanes, and a meal (its words follow the time of day, so it is built when tapped). */
+export type LogKind = CheckKind | "nutrition";
 
 interface Choice {
   label: string;
@@ -40,6 +42,35 @@ export const CHECKS: Record<CheckKind, Check> = {
   hydration: { label: "Water", question: "How much water?", path: "/health/hydration", more: "/hydration?log=1", choices: [150, 250, 500].map(water) },
   activity: { label: "Movement", question: "How long did you walk?", path: "/health/activity", more: "/activity?log=1", choices: [10, 20, 30, 45, 60].map(walk) },
 };
+
+type MealType = "breakfast" | "lunch" | "snack" | "dinner";
+
+/** The meal a tap means at this hour of the person's own day. */
+export function mealType(now: Date): MealType {
+  const h = now.getHours();
+  if (h >= 4 && h < 11) return "breakfast";
+  if (h >= 11 && h < 16) return "lunch";
+  if (h >= 16 && h < 18) return "snack";
+  return "dinner";
+}
+
+const MEAL_SIZES = [["Light", "light"], ["Usual", "usual"], ["Big", "big"]] as const;
+
+/** Meals in a tap: light, usual or big, as the meal this hour means. What was eaten can be added on the Meals page. */
+export function mealCheck(now: Date): Check {
+  const meal = mealType(now);
+  return {
+    label: "Meals",
+    question: `How was your ${meal}?`,
+    path: "/health/nutrition",
+    more: "/nutrition?log=1",
+    choices: MEAL_SIZES.map(([label, word]) => ({ label, said: `a ${word} ${meal}`, body: () => ({ description: `${label} ${meal}`, meal_type: meal }) })),
+  };
+}
+
+export function checkFor(kind: LogKind, now: Date): Check {
+  return kind === "nutrition" ? mealCheck(now) : CHECKS[kind];
+}
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const round1 = (n: number) => Math.round(n * 10) / 10;

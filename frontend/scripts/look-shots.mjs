@@ -131,6 +131,15 @@ async function moodFlow(context, dir) {
       await read("undone, settled");
       await page.screenshot({ path: join(dir, "flow-mood-undone.jpg"), fullPage: true, quality: 55 });
     } else steps.push({ step: "Undo", mood: "no Undo button was offered", disabledButtons: 0 });
+    // Meals log in a tap too: the tile's count goes up at once.
+    const meals = page.locator('.checkin-tile[data-kind="nutrition"] .checkin-value');
+    const mealsBefore = (await meals.innerText().catch(() => "?")).trim();
+    await page.locator('.checkin-tile[data-kind="nutrition"]').click();
+    await page.getByRole("button", { name: "Usual", exact: true }).click();
+    await page.waitForTimeout(150);
+    await page.locator(".checkin-note").getByText(/Saved|Locked in/).waitFor({ timeout: 20000 }).catch(() => undefined);
+    steps.push({ step: `meal logged (meals tile was "${mealsBefore}")`, mood: (await meals.innerText().catch(() => "?")).trim(), disabledButtons: await page.locator(".checkin button:disabled").count() });
+    await page.screenshot({ path: join(dir, "flow-meal-logged.jpg"), fullPage: false, quality: 55 });
   } catch (error) {
     steps.push({ step: "error", mood: String(error.message).split("\n")[0], disabledButtons: 0 });
   }
@@ -145,6 +154,8 @@ async function moodFlow(context, dir) {
   if (undone && undone.disabledButtons) low.push(`after Undo ${undone.disabledButtons} log buttons stayed disabled`);
   if (at("error")) low.push(`the flow stopped: ${at("error").mood}`);
   if (at("Undo")) low.push("no Undo was offered after the save");
+  const meal = steps.find((s) => s.step.startsWith("meal logged"));
+  if (meal && !/meal/.test(meal.mood)) low.push(`after a one-tap meal the meals tile said "${meal.mood}"`);
   return { route: "flow: log a mood, then Undo", look: "light", finalUrl: "", steps, low: low.map((text) => ({ text, ratio: 0, need: 0, tag: "flow", cls: "" })), error: "" };
 }
 
@@ -186,7 +197,7 @@ for (const r of report) {
   lines.push(`## ${r.look} ${r.route}${r.finalUrl && r.finalUrl !== r.route ? ` (ended at ${r.finalUrl})` : ""}`);
   if (r.heading !== undefined) lines.push(`- "${r.heading}", ${r.texts} text runs measured, look ${r.htmlLook}`);
   if (r.error) lines.push(`- did not load: ${r.error}`);
-  for (const s of r.steps ?? []) lines.push(`- ${s.step}: mood tile "${s.mood}", ${s.disabledButtons} disabled log buttons`);
+  for (const s of r.steps ?? []) lines.push(`- ${s.step}: tile "${s.mood}", ${s.disabledButtons} disabled log buttons`);
   for (const l of r.low.slice(0, 25)) lines.push(l.tag === "flow" ? `- FINDING: ${l.text}` : `- ${l.ratio}:1 (needs ${l.need}) <${l.tag} class="${l.cls}"> "${l.text}"`);
   if (r.low.length > 25) lines.push(`- and ${r.low.length - 25} more`);
   if (!r.error && !r.low.length) lines.push("- ok");
