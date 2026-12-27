@@ -99,10 +99,15 @@ def seed(app, db, user_id: str) -> dict:
                                           "metadata": {}, "created_at": (now - timedelta(hours=3, minutes=-n)).isoformat()}).execute()
     counts["chat_messages"] = len(thread)
     # the demo person has finished first-run setup (a female body), so every screen is reachable in the preview
-    client.put("/onboarding/answers", json={"answers": {"preferred_name": "Riya", "birth_date": "1999-03-14", "body": "female", "language": "english",
-                                                         "goals": ["sleep", "stress_mood"], "conditions": ["none"], "tone": "gentle_warm", "periods": "regular"}}, headers=H)
-    if client.post("/onboarding/complete", headers=H).status_code < 300:
-        counts["onboarding"] = 1
+    # The answers follow the current question bank (backend/onboarding.py); a failed save stops the preview loudly instead of leaving
+    # every screen on /onboarding.
+    answers = {"preferred_name": "Riya", "birth_date": "1999-03-14", "body": "female", "language": "english", "main_goal": "sleep",
+               "conditions_any": "no", "sleep_pattern": "six_seven", "stress_level": "sometimes", "tone": "gentle_warm", "periods": "regular"}
+    saved = client.put("/onboarding/answers", json={"answers": answers}, headers=H)
+    done = client.post("/onboarding/complete", headers=H)
+    if saved.status_code >= 300 or done.status_code >= 300:
+        raise RuntimeError(f"preview setup did not finish: {saved.status_code} {saved.text[:200]} / {done.status_code} {done.text[:200]}")
+    counts["onboarding"] = 1
     counts.update(seed_family(client, today, rng))
     counts.update(seed_quit(client, today))
     counts.update(seed_launch(db))
