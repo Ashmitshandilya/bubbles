@@ -17,6 +17,7 @@ out/
 dist/
 coverage/
 .renovation-check/
+.look-shots/
 *.tsbuildinfo
 
 # =========================
