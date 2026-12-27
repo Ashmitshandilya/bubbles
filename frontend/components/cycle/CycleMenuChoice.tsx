@@ -57,7 +57,7 @@ export function CycleMenuRow({ rowClass }: { rowClass: string }) {
         <div role="radiogroup" aria-labelledby="cycle-menu-label" aria-describedby="cycle-menu-hint" className="flex flex-wrap gap-2">
           {[true, false].map((shown) => (
             <button key={String(shown)} type="button" role="radio" aria-checked={choice.on === shown} disabled={choice.busy} onClick={() => choice.on !== shown && void choice.set(shown)}
-              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${choice.on === shown ? "border-brand bg-brand-muted text-brand" : "border-line-strong text-ink-soft hover:border-bubbles-grape"}`}>
+              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${choice.on === shown ? "border-brand bg-brand-muted text-brand" : "border-line-strong text-ink hover:border-bubbles-grape"}`}>
               {shown ? "On" : "Off"}
             </button>
           ))}
