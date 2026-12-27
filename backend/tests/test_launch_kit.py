@@ -76,7 +76,7 @@ def test_the_page_shows_a_name_only_when_the_inviter_chose_it(db):
 
 
 def test_a_first_name_is_letters_only():
-    assert kit.first_name_of("sushu@x.com/evil") == "riyaxcomevil"
+    assert kit.first_name_of("sushu@x.com/evil") == "sushuxcomevil"
     assert kit.first_name_of("<script>") == "script"
     assert kit.first_name_of("1234") is None and kit.first_name_of("") is None and kit.first_name_of(None) is None
 
