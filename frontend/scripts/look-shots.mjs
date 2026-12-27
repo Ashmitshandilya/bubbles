@@ -51,7 +51,9 @@ function measure() {
     const layers = [];
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
       const s = getComputedStyle(n);
-      const img = s.backgroundImage && s.backgroundImage !== "none" ? stops(s.backgroundImage) : [];
+      // A picture or gradient counts only when it covers the box: corner marks, hairlines and dots (a sized, unrepeated layer) do not.
+      const covers = /^(auto|cover)( auto)?$/.test(s.backgroundSize) || /^100%( 100%)?$/.test(s.backgroundSize);
+      const img = covers && s.backgroundImage && s.backgroundImage !== "none" ? stops(s.backgroundImage) : [];
       const bg = parse(s.backgroundColor);
       if (img.length) layers.push({ options: img });
       if (bg && bg.a > 0) { layers.push({ options: [bg] }); if (bg.a >= 0.99 && !img.length) break; }
