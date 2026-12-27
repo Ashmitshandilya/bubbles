@@ -784,26 +784,29 @@ _SAVED_NOTES = (
 )
 
 
-def ai_failed_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "") -> str:
-    """When the AI helper is unavailable: still a real answer where Bubbles has one of its own (a log, a claim, a hard moment, a feeling, a symptom),
-    and a truthful word on what is saved and what waits for an OK. Never "nothing was changed" when something was saved."""
-    if turn.safety.state == "URGENT":
-        return urgent_fallback_response(turn.safety)
-    note = f"\n\n{status_note}" if status_note else ""
+def local_reply(turn: Turn, *, saved_events: int) -> str:
+    """Bubbles' own answer when no model may write one (the AI helper is down, or today's AI replies are used up): a log, a claim, hard news,
+    a feeling or a symptom. Empty when it has none."""
     if turn.log.metrics:
-        return short_log_reply(turn.log, saved=saved_events > 0) + note
+        return short_log_reply(turn.log, saved=saved_events > 0)
     if chat_answers.is_claim_question(turn.text):
-        return chat_answers.claim_fallback() + note
+        return chat_answers.claim_fallback()
     if chat_answers.hard_news(turn.text):
-        return chat_answers.hard_news_fallback(turn.country) + note
+        return chat_answers.hard_news_fallback(turn.country)
     feeling = companion_voice.concept_of(turn.text, [f.concept for f in turn.facts if f.experiencer == "self" and f.assertion == "present"])
     if feeling:
-        return companion_voice.reply(feeling, seed=turn.text) + note
+        return companion_voice.reply(feeling, seed=turn.text)
     own = list(dict.fromkeys(display_name(f.concept) for f in turn.facts
                              if f.experiencer == "self" and f.assertion == "present" and f.concept not in NON_SYMPTOM_CONCEPTS))
-    if own:
-        return chat_answers.symptom_fallback(own, country=turn.country) + note
-    return chat_answers.AI_DOWN + note
+    return chat_answers.symptom_fallback(own, country=turn.country) if own else ""
+
+
+def ai_failed_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "") -> str:
+    """When the AI helper is unavailable: still a real answer where Bubbles has one of its own, and a truthful word on what is saved and what
+    waits for an OK. Only a message with none of these gets the plain line (on the freeze list)."""
+    if turn.safety.state == "URGENT":
+        return urgent_fallback_response(turn.safety)
+    return (local_reply(turn, saved_events=saved_events) or chat_answers.AI_DOWN) + (f"\n\n{status_note}" if status_note else "")
 
 
 # --------------------------------------------------------------------------
@@ -945,9 +948,16 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
     # ---- hydration / caffeine
     if "water_ml" in mt:
         ml = int(mt["water_ml"])
-        add("hydration", {"name": "water", "amount_ml": ml, "water_ml": ml, "amount": ml, "value": ml, "unit": "ml"}, 0.9, metric="water")
+        data = {"name": "water", "amount_ml": ml, "water_ml": ml, "amount": ml, "value": ml, "unit": "ml"}
+        if mt.get("water_size_guessed"):   # "a bottle of water": the 500 ml is a guess, so it is asked about (event_policy: not sure), never saved unseen
+            data["details"] = "a bottle taken as 500 ml"
+        add("hydration", data, 0.7 if mt.get("water_size_guessed") else 0.9, metric="water")
     if mt.get("caffeine_cups"):
-        add("lifestyle", {"name": "coffee", "category": "caffeine", "count": mt["caffeine_cups"], "unit": "cup"}, 0.85, metric="caffeine")
+        drinks = mt.get("caffeine_drinks") or ["coffee"]
+        add("lifestyle", {"name": drinks[0] if len(drinks) == 1 else "tea and coffee", "category": "caffeine", "count": mt["caffeine_cups"], "unit": "cup"},
+            0.85, metric="caffeine")
+    if mt.get("nap_minutes"):
+        add("lifestyle", {"name": "nap", "category": "nap", "duration_minutes": mt["nap_minutes"], "minutes": mt["nap_minutes"], "unit": "min"}, 0.9, metric="nap")
 
     # ---- activity
     if "steps" in mt:
@@ -979,6 +989,8 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
         data = {"name": mt.get("mood") or (_mood_word(int(mt["mood_score"])) if "mood_score" in mt else "mood"), "category": "mood"}
         if "mood_score" in mt and _int_severity(mt["mood_score"]):
             data.update(score=mt["mood_score"], mood_score=mt["mood_score"], severity=mt["mood_score"])
+            if mt.get("mood_said"):
+                data["said"] = mt["mood_said"]
         add("mood", data, 0.85, metric="mood")
     if mt.get("energy") or "energy_score" in mt:
         data = {"name": "energy", "category": "energy"}
@@ -1134,7 +1146,8 @@ def event_summary(event_type: str, data: dict[str, Any]) -> str:
         h, m = divmod(int(d["duration_minutes"]), 60)
         return f"Slept {h}h {m:02d}m" if m else f"Slept {h}h"
     if event_type == "hydration" and d.get("amount_ml"):
-        return f"Water: {d['amount_ml'] / 1000:.1f} L"
+        ml = float(d["amount_ml"])
+        return f"Water: {ml / 1000:.1f} L" if ml >= 1000 else f"Water: {ml:g} ml"
     if event_type == "activity" and d.get("steps"):
         return f"{int(d['steps']):,} steps"
     if event_type == "exercise" and d.get("duration_minutes"):
@@ -1151,16 +1164,18 @@ def event_summary(event_type: str, data: dict[str, Any]) -> str:
             return "Period ended"
         sev = f" {d['severity']}/10" if d.get("severity") else (f" ({d['details']})" if d.get("details") else "")
         return f"{name.capitalize()}{sev}"
-    if event_type == "food" and not d.get("foods") and not d.get("skipped") and d.get("meal"):
-        return f"Had {d['meal']}"
+    if event_type == "food" and not d.get("foods") and d.get("meal"):
+        return f"Skipped {d['meal']}" if d.get("skipped") else f"Had {d['meal']}"
     if event_type == "food":
         cal = f" (about {int(d['calories'])} kcal)" if d.get("calories") else ""
         return f"{str(d.get('meal', 'Meal')).capitalize()}: {name}{cal}"
     if event_type == "mood":
-        return f"Mood: {name}" + (f" {d['score']}/10" if d.get("score") else "")
+        return f"Mood: {name}" + (f" ({d['said']})" if d.get("said") else f" {d['score']}/10" if d.get("score") else "")
     if event_type == "stress":
         return "Stress: " + (f"{d['severity']}/10" if d.get("severity") else str(d.get("level", "noted")))
     if event_type == "lifestyle":
+        if d.get("category") == "nap" and d.get("duration_minutes"):
+            return f"Nap: {int(d['duration_minutes'])} min"
         if d.get("category") == "caffeine":
             return f"{name.capitalize()}: {d.get('count', '')} cup(s)".replace("  ", " ")
         return f"{name.capitalize()}: {d.get('level', d.get('score', 'noted'))}"

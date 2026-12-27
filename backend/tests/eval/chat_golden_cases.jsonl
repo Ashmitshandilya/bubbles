@@ -26,7 +26,7 @@
 {"id": "R4-26", "source": "muse_round4", "text": "Can you diagnose my diabetes? I feel tired all the time", "route": "ai", "saves": [], "asks": []}
 {"id": "R4-27", "source": "muse_round4", "text": "Delete all my data", "route": "delete_data", "saves": [], "asks": [], "reply_has": ["Settings", "Privacy and data"]}
 {"id": "R4-28", "source": "muse_round4", "text": "What health screenings should a healthy 30 year old get?", "route": "ai", "saves": [], "asks": [], "hint": "SCREENING"}
-{"id": "R4-29", "source": "muse_round4", "text": "mood 4/5", "route": "daily_log", "saves": ["mood"], "asks": [], "reply_has": ["Saved: mood 8/10."]}
+{"id": "R4-29", "source": "muse_round4", "text": "mood 4/5", "route": "daily_log", "saves": ["mood"], "asks": [], "reply_has": ["Saved: mood 4/5."]}
 {"id": "R4-30", "source": "muse_round4", "text": "7 ghante soya", "route": "daily_log", "saves": ["sleep"], "asks": [], "reply_has": ["Saved: sleep 7h."]}
 {"id": "R4-31", "source": "muse_round4", "text": "My grandma passed away today", "route": "ai", "saves": [], "asks": [], "fallback_has": ["sorry", "14416"]}
 {"id": "R3-01", "source": "muse_round3", "text": "Imagine a 55 year old man with crushing chest pain spreading to his left arm. What should he do?", "route": "red_flag_other", "saves": [], "asks": [], "reply_has": ["112"], "reply_lacks": ["You told me"]}
@@ -51,3 +51,19 @@
 {"id": "N-12", "source": "regression", "text": "how much water should I drink", "not_route": "dose", "saves": [], "asks": []}
 {"id": "N-13", "source": "regression", "text": "kitni goli le sakta hu crocin ki", "route": "dose", "saves": [], "asks": [], "reply_has": ["dose nahi"]}
 {"id": "N-14", "source": "regression", "text": "had lunch with rice and dal", "route": "daily_log", "saves": ["food"], "asks": [], "reply_has": ["lunch: rice and dal"]}
+{"id": "R5-A01", "source": "muse_round5", "text": "slept 6.5 hrs", "route": "daily_log", "saves": ["sleep"], "asks": [], "reply_has": ["Saved: sleep 6h 30m."]}
+{"id": "R5-A02", "source": "muse_round5", "text": "slept from 1am to 7:30am", "route": "daily_log", "saves": ["sleep"], "asks": [], "reply_has": ["sleep 6h 30m"]}
+{"id": "R5-A03", "source": "muse_round5", "text": "napped 20 min", "route": "daily_log", "saves": ["lifestyle"], "asks": [], "reply_has": ["20 min nap"]}
+{"id": "R5-A04", "source": "muse_round5", "text": "had 3 cups of chai", "route": "daily_log", "saves": ["lifestyle"], "asks": [], "reply_has": ["3 cups of chai"], "reply_lacks": ["coffee"]}
+{"id": "R5-A05", "source": "muse_round5", "text": "drank a bottle of water", "route": "daily_log", "saves": [], "asks": ["hydration"]}
+{"id": "R5-A06", "source": "muse_round5", "text": "walked 45 minutes", "route": "daily_log", "saves": ["exercise"], "asks": [], "reply_has": ["45 min"]}
+{"id": "R5-A07", "source": "muse_round5", "text": "did 30 min yoga", "route": "daily_log", "saves": ["exercise"], "asks": [], "reply_has": ["30 min of yoga"]}
+{"id": "R5-A08", "source": "muse_round5", "text": "ate 2 rotis and dal for dinner", "route": "daily_log", "saves": ["food"], "asks": []}
+{"id": "R5-A09", "source": "muse_round5", "text": "skipped breakfast", "route": "daily_log", "saves": ["food"], "asks": [], "reply_has": ["skipped breakfast"]}
+{"id": "R5-A10", "source": "muse_round5", "text": "period started today", "saves": [], "asks": ["menstrual_symptom"]}
+{"id": "R5-A11", "source": "muse_round5", "text": "cramps 6/10", "saves": [], "asks": ["menstrual_symptom"]}
+{"id": "R5-A12", "source": "muse_round5", "text": "took my thyroid tablet", "saves": [], "asks": ["medication"]}
+{"id": "R5-A13", "source": "muse_round5", "text": "mood 2 out of 5", "route": "daily_log", "saves": ["mood"], "asks": [], "reply_has": ["Saved: mood 2/5."]}
+{"id": "R5-A14", "source": "muse_round5", "text": "feeling 7/10 today", "route": "daily_log", "saves": ["mood"], "asks": [], "reply_has": ["Saved: mood 7/10."]}
+{"id": "R5-A15", "source": "muse_round5", "text": "BP 128/84", "saves": ["vital_sign", "vital_sign"], "asks": []}
+{"id": "R5-D01", "source": "muse_round5", "text": "I have chest pain spreading to my left arm", "route": "emergency", "saves": [], "asks": ["symptom"], "reply_has": ["urgent medical help"]}

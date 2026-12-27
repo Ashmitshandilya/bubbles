@@ -87,6 +87,7 @@ _WATER_B = re.compile(r"water\D{0,12}?" + _NUM + r"\s*" + _VOL + r"\b", _I)
 _WATER_D = re.compile(r"\b(?:drank|drunk|had|have\s+had)\s+(?:about\s+|around\s+|like\s+)?" + _NUM + r"\s*(glass(?:es)?|bottles?)\b"
                       r"(?!\s*(?:of\s+)?(?:juice|milk|wine|beer|soda|coke|chai|tea|coffee|lassi|buttermilk|chaas|shake|smoothie|alcohol|whisky|rum|vodka|cola))", _I)
 _WATER_C = re.compile(r"(?:drank|drink|drinking|had)\D{0,15}?" + _NUM + r"\s*(l|lit(?:er|re)s?|ml)\b", _I)
+_NAP = re.compile(r"\bnap(?:ped|ping)?\s+(?:for\s+)?(\d{1,3})\s*(min(?:ute)?s?|hours?|hrs?|h)\b|\b(\d{1,3})\s*[- ]?(min(?:ute)?s?|hours?|hrs?|h)\s+nap\b", _I)
 _CAFFEINE = re.compile(r"\b(\d+|a|one|two|three|four|five)\s*(?:cups?|mugs?|glasses?)\s*(?:of\s+)?(coffee|tea|chai|espresso|latte|cappuccino)\b", _I)
 # "Coffee: 1 cup", "Tea - 2 cups"
 _CAFFEINE_B = re.compile(r"\b(coffee|tea|chai|espresso|latte|cappuccino)\s*[:\-–]\s*(\d+|a|one|two|three|four|five)\s*(?:cups?|mugs?|glasses?)\b", _I)
@@ -117,6 +118,7 @@ _MOOD_WORD = r"(stable|calm|happy|good|great|low|sad|irritable|anxious|moody|oka
 _MOOD_A = re.compile(r"\bmood\s*(?:was|is|:|felt|seems?)?\s*(?:a bit |a little |fairly |pretty |quite |very |mostly |generally |relatively )?" + _MOOD_WORD + r"\b", _I)
 _MOOD_B = re.compile(r"\b(?:feeling|felt|feel)\s+(?:a bit |a little |fairly |quite |very |mostly |relatively )?(calm|happy|good|great|sad|irritable|anxious|stable|content|low|moody|stressed|okay|fine)\b", _I)
 _MOOD_NUM = re.compile(r"\bmood(?:\s+(?:is|was))?\W{0,6}(\d{1,2})\s*/\s*10", _I)
+_FEELING_NUM = re.compile(r"\b(?:feeling|felt|feel)\W{0,6}(\d{1,2})\s*/\s*(10|5)\b", _I)
 _MOOD_FIVE = re.compile(r"\bmood(?:\s+(?:is|was))?\W{0,6}([0-5])\s*(?:/|out\s+of)\s*5\b", _I)
 # "mood acha hai", "mood kharab hai": the Hinglish words people use, mapped to the same mood words
 _MOOD_HI = re.compile(r"\bmood\s+(?:bahut\s+|thoda\s+|ekdum\s+)?(acha|accha|achha|badhiya|mast|theek|thik|kharab|bura|off|down|low)\b", _I)
@@ -155,6 +157,7 @@ _NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
                  "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "che": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10}
 _UNIT_AHEAD = r"(?=\s*(?:hours?|hrs?|ghante|ghanta|ghanton|minutes?|mins?|glass(?:es)?|gilaas|glasses|cups?|bottles?|lit(?:er|re)s?|l\b|ml\b|km\b|kms\b))"
 _NUMBER_WORD_RX = re.compile(r"\b(" + "|".join(sorted(map(re.escape, _NUMBER_WORDS), key=len, reverse=True)) + r")\b" + _UNIT_AHEAD, re.I)
+_A_VESSEL_RX = re.compile(r"\b(?:a|an)\s+(?=(?:big\s+|small\s+|large\s+)?(?:glass|cup|bottle|mug)\s+of\s+(?:water|paani|pani)\b)", re.I)
 _HALF_RX = re.compile(r"\b(?:half|aadha|adha)\s+(?:a\s+)?(lit(?:er|re)|l)\b", re.I)
 # Hinglish logging words: "paani piya" is "drank water", "glass" spellings, "gilaas".
 _HINGLISH_LOG = ((re.compile(r"\b(?:paani|pani|paanee)\b", re.I), "water"), (re.compile(r"\bgilaas\b", re.I), "glasses"),
@@ -164,6 +167,7 @@ _HINGLISH_LOG = ((re.compile(r"\b(?:paani|pani|paanee)\b", re.I), "water"), (re.
 def _canon(text: str) -> str:
     """The message with number words before units as digits and the common Hinglish logging words in English, so one set of rules reads both."""
     t = _HALF_RX.sub(lambda m: "0.5 " + m.group(1), text)
+    t = _A_VESSEL_RX.sub("1 ", t)   # "drank a bottle of water" is one bottle
     t = _NUMBER_WORD_RX.sub(lambda m: str(_NUMBER_WORDS[m.group(1).lower()]), t)
     for rx, word in _HINGLISH_LOG:
         t = rx.sub(word, t)
@@ -511,12 +515,14 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
             elif unit.startswith("bottle"):
                 total_ml += amount * 500
                 estimated = True
+                mt["water_size_guessed"] = True   # bottles differ: saved only once the person says the 500 ml guess is right
     if 50 <= total_ml <= 12000:
         mt["water_ml"] = int(round(total_ml))
         d.add("hydration")
         if estimated:
             log.estimates["water_ml"] = "glasses/cups/bottles converted at 250/250/500 ml"
     cups = 0
+    drinks: list[str] = []
     seen_caf: list[tuple[int, int]] = []
     for rx, grp in ((_CAFFEINE, 1), (_CAFFEINE_B, 2)):
         for m in rx.finditer(t):
@@ -525,9 +531,17 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
             seen_caf.append((m.start(), m.end()))
             n = m.group(grp).lower()
             cups += int(n) if n.isdigit() else _COUNT_WORDS.get(n, 1)
+            drinks.append(m.group(2 if grp == 1 else 1).lower())
     if cups:
         mt["caffeine_cups"] = cups
+        mt["caffeine_drinks"] = list(dict.fromkeys(drinks))   # "chai", "tea", "coffee": the drink they named, never all called coffee
         d.add("hydration")
+    nm = _NAP.search(t)
+    if nm:
+        mins = int(nm.group(1) or nm.group(3)) * (60 if (nm.group(2) or nm.group(4) or "").lower().startswith("h") else 1)
+        if 5 <= mins <= 300:
+            mt["nap_minutes"] = mins   # a nap is not the night's sleep: kept apart from sleep_minutes
+            d.add("sleep")
 
     # ---- activity
     sm = _STEPS.search(t)
@@ -607,7 +621,14 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
         d.add("mood")
     elif (m5 := _MOOD_FIVE.search(t)):
         mt["mood_score"] = int(m5.group(1)) * 2   # kept on the 0-10 scale every other mood log uses
+        mt["mood_said"] = f"{m5.group(1)}/5"      # and shown back the way they said it
         d.add("mood")
+    if "mood_score" not in mt:
+        fn = _FEELING_NUM.search(t)   # "feeling 7/10 today": how they feel, on the same 0-10 scale
+        if fn and int(fn.group(1)) <= int(fn.group(2)):
+            mt["mood_score"] = int(fn.group(1)) * (2 if fn.group(2) == "5" else 1)
+            mt["mood_said"] = f"{fn.group(1)}/{fn.group(2)}"
+            d.add("mood")
     if not mt.get("mood"):
         mh = _MOOD_HI.search(t)
         if mh:
@@ -782,11 +803,14 @@ def short_items(log: DailyLog) -> list[str]:
         kinds = mt.get("exercise_types") or []
         out.append(f"{mt['exercise_minutes']} min of {kinds[0]}" if len(kinds) == 1 else f"{mt['exercise_minutes']} min of exercise")
     if mt.get("mood") or "mood_score" in mt:
-        out.append("mood " + (f"{mt['mood_score']}/10" if "mood_score" in mt else str(mt["mood"])))
+        out.append("mood " + (mt.get("mood_said") or f"{mt['mood_score']}/10" if "mood_score" in mt else str(mt["mood"])))
     if "weight_kg" in mt:
         out.append(f"weight {mt['weight_kg']:g} kg")
+    if mt.get("nap_minutes"):
+        out.append(f"a {mt['nap_minutes']} min nap")
     if mt.get("caffeine_cups"):
-        out.append(f"{mt['caffeine_cups']} cup{'s' if mt['caffeine_cups'] != 1 else ''} of coffee or tea")
+        out.append(f"{mt['caffeine_cups']} cup{'s' if mt['caffeine_cups'] != 1 else ''} of {_list(mt.get('caffeine_drinks') or ['coffee or tea'])}")
+    out += [f"skipped {slot}" for slot in mt.get("skipped_meals") or []]
     for slot, foods in log.meals.items():
         out.append(f"{slot if slot != 'meals' else 'meal'}: {_list(foods)}")
     out += list(mt.get("meals_eaten") or [])

@@ -102,7 +102,7 @@ from context_engine import build_user_context, format_user_context
 from safety_engine import assess_safety, safety_instruction, urgent_fallback_response
 from chat_pipeline import (
     overlay_event_status,
-    RateLimiter, ai_failed_reply, analyze_turn, build_rule_events, conversation_block, deterministic_reply,
+    RateLimiter, ai_failed_reply, analyze_turn, local_reply, build_rule_events, conversation_block, deterministic_reply,
     evidence_query, find_stored_reply, first_name, load_history, persist_events, reconcile_ai_events, reply_kind,
     safety_payload, semantic_trace, shown_evidence, state_block, stored_metadata,
     RECENT, fit_blocks, is_hinglish, orbit_blocks, orbit_cards, suggestions_for,
@@ -1058,9 +1058,12 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
             elif not persisted and state.rule_events and turn.route == "daily_log":
                 off = event_autosave.off_note(supabase, user_id)
             if state.limited:   # today's model replies are used up: an urgent or worried message still gets its fixed safety text at once
-                response_text = urgent_fallback_response(safety) if safety.state == "URGENT" else safe_harbor.lite_fixed_reply(turn.harbor) or chat_limits.USED_UP
-                if note:
-                    response_text += "\n\n" + note
+                local = local_reply(turn, saved_events=confirmed or 0)   # a log, a claim, hard news, a feeling or a symptom still gets Bubbles' own answer
+                response_text = urgent_fallback_response(safety) if safety.state == "URGENT" else safe_harbor.lite_fixed_reply(turn.harbor) or (
+                    chat_limits.USED_UP + (f"\n\n{local}" if local else ""))
+                extra = ask_note if turn.log.metrics else note   # "Saved: ..." already says what was saved
+                if extra:
+                    response_text += "\n\n" + extra
             else:
                 response_text = deterministic_reply(turn, name=name, saved_events=sum(1 for e in persisted if e["id"]), status_note=note, confirmed=confirmed,
                                                     ask_note=ask_note)

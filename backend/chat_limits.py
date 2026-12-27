@@ -26,8 +26,8 @@ SAFETY_DAILY = int(os.getenv("BUBBLES_AI_SAFETY_DAILY_LIMIT", "150"))
 
 SLOW_DOWN = ("You're sending messages very quickly. Please wait a minute and try again. If you are in danger or this is an emergency, "
              "call your local emergency number now.")
-USED_UP = ("You've used today's AI replies, so I can't write a full answer to this one. Logging, your own numbers and the trackers still "
-           "work, and replies open up again tomorrow. If something feels urgent, please call a doctor or your local emergency number.")
+USED_UP = ("You've used today's AI replies, so I can't write a full answer to this one. They open again at midnight UTC (5:30 AM in India). "
+           "Logging, your own numbers and the trackers still work. If something feels urgent, please call a doctor or your local emergency number.")
 
 
 def reads_as_urgent(text: str) -> bool:
