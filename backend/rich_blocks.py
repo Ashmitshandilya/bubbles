@@ -11,6 +11,8 @@ import re
 from datetime import timedelta
 from typing import Any
 
+import chat_answers
+
 #: route kinds whose replies may carry blocks (the person's own question about their own data, or a plain model answer)
 BLOCK_ROUTES = frozenset({"ai", "own_data"})
 CHART_DAYS = 7
@@ -67,6 +69,8 @@ def build(db: Any, user_id: str, *, route: str, safety_level: str, harbor_tier: 
           pending_events: list[dict[str, Any]], evidence_count: int, loader: Any = None, tz_offset_minutes: int | None = None) -> list[dict[str, Any]]:
     """The blocks for one finished reply, at most four. Never raises: a block that cannot be built is left out."""
     try:
+        if route == "delete_data":
+            return [dict(chat_answers.DELETE_LINK)]   # "delete all my data": the one place where it can be done
         if route not in BLOCK_ROUTES or safety_level == "RED" or harbor_tier or consent_required:
             return []
         blocks: list[dict[str, Any]] = []

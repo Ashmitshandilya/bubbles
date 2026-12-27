@@ -29,12 +29,14 @@ from conversation_correction import (
     Correction, NOT_A_CORRECTION, contradiction_note, correction_response, detect_contradictions, detect_correction,
 )
 from event_dates import find_dates, stated_date, user_today
-from daily_log_parser import DailyLog, _estimate_nutrition, only_asks, parse_daily_log, summarize_log
+from daily_log_parser import DailyLog, _estimate_nutrition, only_asks, parse_daily_log, short_items, summarize_log
 from event_filters import clean_data
 from health_event_pipeline import prepare_db_row
 from memory_manager import extract_explicit_personal_facts
 from people_memory import recall_target, remembered_reply
 import brain
+import chat_answers
+import companion_voice
 import follow_up
 import locale_support
 from response_formatter import repair_text
@@ -59,6 +61,26 @@ ACTIVE_TEMPORALS = {"current", "recent", "recurring", "unknown"}
 SYMPTOMISH_TYPES = {"symptom", "menstrual_symptom", "medical_condition", "allergy", "medication", "supplement", "family_medical_history"}
 MENSTRUAL_CONCEPTS = {"cramps", "spotting"}
 NON_SYMPTOM_CONCEPTS = {"period", "medication_use"}
+# "...but don't save it", "please don't log this": the person said not to keep it, so nothing from this message is saved or offered
+_NO_SAVE = re.compile(r"\b(?:don'?t|do not|dont|no need to|not to)\s+(?:save|log|record|track|note|keep)\b|\b(?:off the record|just venting|just asking)\b", re.I)
+# asking Bubbles to diagnose or say whether something is a condition: the reply answers it, and the symptoms in it are not offered as logs
+_DIAGNOSIS_ASK = re.compile(r"\bdiagnos\w*\b|\b(?:do|could|might|would)\s+i\s+have\b|\b(?:could|can|might)\s+(?:it|this|that)\s+be\b|\bis\s+(?:it|this|that)\s+(?:a\s+sign|serious|cancer|diabetes)\b", re.I)
+_QUANTITY = {"sleep": ("duration_minutes", "hours", "duration_hours"), "hydration": ("amount_ml", "water_ml"), "weight": ("weight_kg", "value"),
+             "exercise": ("duration_minutes", "minutes"), "activity": ("steps", "duration_minutes", "minutes")}
+
+
+def saving_declined(text: str) -> bool:
+    """The person asked Bubbles not to keep what this message says."""
+    return bool(_NO_SAVE.search(text or ""))
+
+
+def asks_for_diagnosis(text: str) -> bool:
+    return bool(_DIAGNOSIS_ASK.search(text or ""))
+
+
+def _mood_word(score: int) -> str:
+    """The word shown beside a 0-10 mood score that came with no word ("mood 4/5" is a good mood, never "Mood: mood")."""
+    return "good" if score >= 8 else "okay" if score >= 6 else "low"
 
 MAX_STORED_EVENTS = 100   # per reply; anything beyond is counted in metadata.health_events_more so the card can say "N more"
 KINDS = ("reply", "clarification", "emergency", "correction_ack", "daily_log_summary", "safe_harbor")
@@ -457,6 +479,16 @@ def route_turn(turn: Turn) -> str:
         return "clarification"
     if turn.follow.screen == "low_mood_answer" and state == "NO_REDFLAG":
         return "screen_support"   # "nearly every day" to a low-mood question: the reviewed check-in reply, not a model line
+    if state == "NO_REDFLAG" and turn.harbor.tier == 0:
+        # Fixed answers that never wait on the AI helper (chat_answers.py). Every safety route above has already had its turn.
+        if chat_answers.red_flags_not_self(turn.facts):
+            return "red_flag_other"   # chest pain in "my dad" or in a story: the real-life answer, never "you told me", never a record
+        if chat_answers.asks_for_dose(turn.text):
+            return "dose"
+        if chat_answers.asks_to_delete_data(turn.text):
+            return "delete_data"
+        if chat_answers.emoji_only(turn.text):
+            return "emoji"
     if turn.follow.kind in ("answers", "repair", "quiz") and state == "NO_REDFLAG":
         return "orbit" if turn.mode == "orbit" else "ai"   # these need the conversation: no keyword route may take them
     if (state == "NO_REDFLAG" and turn.harbor.tier == 0 and not turn.harbor.about_other and not turn.facts and not turn.log.metrics and not turn.log.is_daily_log
@@ -494,8 +526,8 @@ def route_turn(turn: Turn) -> str:
     relationship = _relationship_concern(turn)
     if not fitness and state == "NO_REDFLAG" and (turn.mode == "orbit" or relationship):
         return "orbit"   # relationship support: the Heart-to-heart voice and the pattern cards, still behind the same consent as every model reply
-    if not fitness and state == "NO_REDFLAG" and not standing_safety_reply(turn.last_reply):
-        # Bubbles' own brain (brain.py): the person's own data, a reviewed self-care card, or the friend voice. Never for anything safety flagged.
+    if not fitness and state == "NO_REDFLAG" and not standing_safety_reply(turn.last_reply) and not chat_answers.is_claim_question(turn.text):
+        # Bubbles' own brain (brain.py), never for a claim ("does lemon water cure thyroid?" is answered, not met with the water logs): the person's own data, a reviewed self-care card, or the friend voice. Never for anything safety flagged.
         decided = brain.decide(turn.text, [f.concept for f in turn.facts], mode=turn.mode, harbor_tier=turn.harbor.tier, about_other=turn.harbor.about_other,
                                relationship=relationship)
         if decided:
@@ -537,15 +569,27 @@ def safety_followup_reply(reply: dict[str, Any] | None, *, name: str | None, cou
             "urgent-care service today. If it gets worse, go to emergency care.")
 
 
-def shown_evidence(rows: list[dict[str, Any]], limit: int = 3) -> list[dict[str, Any]]:
+_STEM_STOP = frozenset("about after again also being could does doing every from have having health into just like more most much need other should some such than that their them then there these they this those very what when where which while with would your".split())
+
+
+def _stems(text: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"[a-z]{4,}", str(text or "").lower()) if w not in _STEM_STOP}
+
+
+def shown_evidence(rows: list[dict[str, Any]], limit: int = 3, *, about: str = "") -> list[dict[str, Any]]:
     """The sources shown under a reply: real matches only, one per title, at most `limit`.
 
     A row the keyword search did not find (only "nearest in meaning") is dropped unless it was tagged for the question's link:
-    for short or vague questions the nearest pages are often unrelated, and a source chip claims relevance."""
+    for short or vague questions the nearest pages are often unrelated, and a source chip claims relevance. With ``about`` (the question's
+    words, expanded with their medical names), a row whose title shares no word with it is dropped too: a screening question must not show
+    a page on carpal tunnel because one word in its text matched."""
+    want = _stems(about)
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for row in rows:
         if row.get("semantic_rank") is not None and row.get("lexical_rank") is None and not row.get("linked"):
+            continue
+        if want and not row.get("linked") and not (_stems(row.get("title")) & want):
             continue
         key = " ".join(str(row.get("title") or row.get("source_url") or row.get("chunk_id") or "").lower().split())
         if not key or key in seen:
@@ -650,7 +694,25 @@ def reply_kind(route: str) -> str:
             "screen_support": "screen_support"}.get(route, "reply")
 
 
-def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "", confirmed: int | None = None) -> str:
+SHORT_LOG_WORDS = 14   # a log this short gets one line back ("Saved: sleep 6h."), never three paragraphs
+
+
+def is_short_log(turn: Turn) -> bool:
+    """A few words that only log ("slept 6 hours", "2 glass paani piya", "mood 4/5"): no symptom, denial, correction or clash to talk about."""
+    return (len(turn.text.split()) <= SHORT_LOG_WORDS and len(turn.log.domains) <= 3 and bool(short_items(turn.log))
+            and not any(f.experiencer == "self" and f.assertion in {"present", "negated"} for f in turn.facts) and not turn.conflicts)
+
+
+def short_log_reply(log: DailyLog, *, saved: bool) -> str:
+    items = short_items(log)
+    if not items:
+        return summarize_log(log, [], saved=saved)
+    listed = items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+    return (f"Saved: {listed}." if saved else f"I read {listed}.")
+
+
+def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "", confirmed: int | None = None,
+                        ask_note: str | None = None) -> str:
     route, safety = turn.route, turn.safety
     if route == "emergency":
         text = emergency_response(safety, turn.country)
@@ -665,6 +727,14 @@ def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, stat
         return follow_up.support_reply(turn.country)
     if route == "off_topic":
         return scope_guard.decline(turn.text, hinglish=is_hinglish(turn.text))
+    if route == "red_flag_other":
+        return chat_answers.red_flag_other_reply(chat_answers.red_flags_not_self(turn.facts), country=turn.country)
+    if route == "dose":
+        return chat_answers.dose_reply(turn.text, hinglish=is_hinglish(turn.text), country=turn.country)
+    if route == "delete_data":
+        return chat_answers.delete_reply()
+    if route == "emoji":
+        return chat_answers.emoji_reply(turn.text)
     if route == "small_talk":
         return small_talk_reply(turn.text, name=name)
     if route == "remembered":
@@ -685,8 +755,10 @@ def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, stat
         if saved_events:
             text += "\n\nI've also noted the other things you told me."
         return text
-    # daily log
-    parts = [summarize_log(turn.log, turn.facts, name=name, saved=(saved_events if confirmed is None else confirmed) > 0)]   # "logged" never means "waiting for your OK"
+    # daily log. A short one gets one line, plus only what still waits for an OK (ask_note), since "Saved: ..." already says the rest.
+    if ask_note is not None and is_short_log(turn):
+        return short_log_reply(turn.log, saved=(saved_events if confirmed is None else confirmed) > 0) + (f"\n\n{ask_note}" if ask_note else "")
+    parts = [summarize_log(turn.log, turn.facts, saved=(saved_events if confirmed is None else confirmed) > 0)]   # "logged" never means "waiting for your OK"
     note = contradiction_note(turn.conflicts)
     if note:
         parts.append(note)
@@ -712,15 +784,29 @@ _SAVED_NOTES = (
 )
 
 
+def local_reply(turn: Turn, *, saved_events: int) -> str:
+    """Bubbles' own answer when no model may write one (the AI helper is down, or today's AI replies are used up): a log, a claim, hard news,
+    a feeling or a symptom. Empty when it has none."""
+    if turn.log.metrics:
+        return short_log_reply(turn.log, saved=saved_events > 0)
+    if chat_answers.is_claim_question(turn.text):
+        return chat_answers.claim_fallback()
+    if chat_answers.hard_news(turn.text):
+        return chat_answers.hard_news_fallback(turn.country)
+    feeling = companion_voice.concept_of(turn.text, [f.concept for f in turn.facts if f.experiencer == "self" and f.assertion == "present"])
+    if feeling:
+        return companion_voice.reply(feeling, seed=turn.text)
+    own = list(dict.fromkeys(display_name(f.concept) for f in turn.facts
+                             if f.experiencer == "self" and f.assertion == "present" and f.concept not in NON_SYMPTOM_CONCEPTS))
+    return chat_answers.symptom_fallback(own, country=turn.country) if own else ""
+
+
 def ai_failed_reply(turn: Turn, *, name: str | None, saved_events: int, status_note: str = "") -> str:
-    """When the AI provider is unavailable: still acknowledge what was understood, and say truthfully what is saved and what waits for an OK."""
+    """When the AI helper is unavailable: still a real answer where Bubbles has one of its own, and a truthful word on what is saved and what
+    waits for an OK. Only a message with none of these gets the plain line (on the freeze list)."""
     if turn.safety.state == "URGENT":
         return urgent_fallback_response(turn.safety)
-    if turn.log.metrics:
-        text = summarize_log(turn.log, turn.facts, name=name, saved=saved_events > 0)
-        extra = " I can't reach my AI helper right now, so I'm not adding any interpretation."
-        return text + extra + (f"\n\n{status_note}" if status_note else "")
-    return "I couldn't reach my AI helper just now, so I can't answer this properly. Please try again in a moment." + (f"\n\n{status_note}" if status_note else "")
+    return (local_reply(turn, saved_events=saved_events) or chat_answers.AI_DOWN) + (f"\n\n{status_note}" if status_note else "")
 
 
 # --------------------------------------------------------------------------
@@ -785,6 +871,9 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
     mt, day = turn.log.metrics, turn.log.log_date
     today = user_today(now)
     out: list[dict[str, Any]] = []
+    if saving_declined(turn.text):
+        return out
+    diagnosis = asks_for_diagnosis(turn.text)
 
     def add(event_type: str, data: dict[str, Any], confidence: float = 0.9, *, metric: str = "", temporal: str = "current") -> None:
         when = data.get("date", day)
@@ -797,7 +886,7 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
     # A symptom told with a day of its own ("on the 20th I had a headache") is logged on that day, even in the past tense.
     seen: dict[tuple[str, str], Fact] = {}
     for f in turn.facts:
-        if f.experiencer != "self" or f.assertion != "present" or f.concept in NON_SYMPTOM_CONCEPTS or f.concept.startswith("custom:"):
+        if f.experiencer != "self" or f.assertion != "present" or f.concept in NON_SYMPTOM_CONCEPTS or f.concept.startswith("custom:") or diagnosis:
             continue
         named = fact_day(turn, f, today)
         if not (f.temporal in ACTIVE_TEMPORALS or (f.temporal == "resolved" and f.same_day)
@@ -859,9 +948,16 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
     # ---- hydration / caffeine
     if "water_ml" in mt:
         ml = int(mt["water_ml"])
-        add("hydration", {"name": "water", "amount_ml": ml, "water_ml": ml, "amount": ml, "value": ml, "unit": "ml"}, 0.9, metric="water")
+        data = {"name": "water", "amount_ml": ml, "water_ml": ml, "amount": ml, "value": ml, "unit": "ml"}
+        if mt.get("water_size_guessed"):   # "a bottle of water": the 500 ml is a guess, so it is asked about (event_policy: not sure), never saved unseen
+            data["details"] = "a bottle taken as 500 ml"
+        add("hydration", data, 0.7 if mt.get("water_size_guessed") else 0.9, metric="water")
     if mt.get("caffeine_cups"):
-        add("lifestyle", {"name": "coffee", "category": "caffeine", "count": mt["caffeine_cups"], "unit": "cup"}, 0.85, metric="caffeine")
+        drinks = mt.get("caffeine_drinks") or ["coffee"]
+        add("lifestyle", {"name": drinks[0] if len(drinks) == 1 else "tea and coffee", "category": "caffeine", "count": mt["caffeine_cups"], "unit": "cup"},
+            0.85, metric="caffeine")
+    if mt.get("nap_minutes"):
+        add("lifestyle", {"name": "nap", "category": "nap", "duration_minutes": mt["nap_minutes"], "minutes": mt["nap_minutes"], "unit": "min"}, 0.9, metric="nap")
 
     # ---- activity
     if "steps" in mt:
@@ -890,9 +986,11 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
 
     # ---- mood / energy / stress
     if mt.get("mood") or "mood_score" in mt:
-        data = {"name": mt.get("mood") or "mood", "category": "mood"}
+        data = {"name": mt.get("mood") or (_mood_word(int(mt["mood_score"])) if "mood_score" in mt else "mood"), "category": "mood"}
         if "mood_score" in mt and _int_severity(mt["mood_score"]):
             data.update(score=mt["mood_score"], mood_score=mt["mood_score"], severity=mt["mood_score"])
+            if mt.get("mood_said"):
+                data["said"] = mt["mood_said"]
         add("mood", data, 0.85, metric="mood")
     if mt.get("energy") or "energy_score" in mt:
         data = {"name": "energy", "category": "energy"}
@@ -918,6 +1016,9 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
             if est.get("calories_low") is not None:
                 data.update(calories_low=est["calories_low"], calories_high=est["calories_high"])
         add("food", data, 0.85, metric=f"meal-{slot}")
+
+    for slot in mt.get("meals_eaten") or []:
+        add("food", {"name": slot, "meal": slot, "foods": []}, 0.85, metric=f"meal-{slot}")
 
     for slot in mt.get("skipped_meals") or []:
         add("food", {"name": f"skipped {slot}", "meal": slot, "skipped": True, "foods": []}, 0.85, metric=f"skipped-{slot}")
@@ -967,10 +1068,19 @@ def reconcile_ai_events(ai_events: list[Any], turn: Turn, rule_events: list[dict
     covered = {(e["event_type"], str(e["extracted_data"].get("name") or e["extracted_data"].get("symptom") or "").lower()) for e in rule_events}
     covered_types = {e["event_type"] for e in rule_events}
     kept: list[dict[str, Any]] = []
+    if saving_declined(turn.text):
+        return kept
     asking = only_asks(turn.text)
+    diagnosis = asks_for_diagnosis(turn.text)
     for et, data, conf in proposed:
         if asking and et not in SYMPTOMISH_TYPES:
-            continue  # a question states no reading, meal or activity
+            continue  # a question, a plan or a what-if states no reading, meal or activity
+        if et in SYMPTOMISH_TYPES and diagnosis:
+            continue  # "can you diagnose my diabetes?": answered, not turned into a log
+        if et in _QUANTITY and not any(data.get(k) not in (None, "", 0) for k in _QUANTITY[et]):
+            continue  # "Save this: Water" with no amount says nothing worth keeping
+        if et == "mood" and str(data.get("name") or "").strip().lower() in ("", "mood") and not data.get("score"):
+            continue  # "Mood: mood"
         span = str(data.pop("evidence_span", "") or "").strip()
         data.pop("assertion", None)
         data.pop("subject", None)
@@ -984,9 +1094,10 @@ def reconcile_ai_events(ai_events: list[Any], turn: Turn, rule_events: list[dict
                 continue
             concept = concept_for_text(term) or f"custom:{term.lower()[:40]}"
             mentions = [f for f in facts if f.concept == concept and f.experiencer == "self"]
-            live = [f for f in mentions if f.assertion == "present"]
+            live = [f for f in mentions if f.assertion == "present"
+                    and (f.temporal in ACTIVE_TEMPORALS or (f.temporal == "resolved" and f.same_day))]
             if not mentions or not live:
-                continue  # ungrounded, denied, hypothetical, a question, quoted, someone else's, or merely possible
+                continue  # ungrounded, denied, hypothetical, a question, quoted, someone else's, merely possible, or long past ("asthma as a child")
             temporal = live[0].temporal
             named = fact_day(turn, live[0], today)
             if (et, term.lower()) in covered:
@@ -1035,7 +1146,8 @@ def event_summary(event_type: str, data: dict[str, Any]) -> str:
         h, m = divmod(int(d["duration_minutes"]), 60)
         return f"Slept {h}h {m:02d}m" if m else f"Slept {h}h"
     if event_type == "hydration" and d.get("amount_ml"):
-        return f"Water: {d['amount_ml'] / 1000:.1f} L"
+        ml = float(d["amount_ml"])
+        return f"Water: {ml / 1000:.1f} L" if ml >= 1000 else f"Water: {ml:g} ml"
     if event_type == "activity" and d.get("steps"):
         return f"{int(d['steps']):,} steps"
     if event_type == "exercise" and d.get("duration_minutes"):
@@ -1052,14 +1164,18 @@ def event_summary(event_type: str, data: dict[str, Any]) -> str:
             return "Period ended"
         sev = f" {d['severity']}/10" if d.get("severity") else (f" ({d['details']})" if d.get("details") else "")
         return f"{name.capitalize()}{sev}"
+    if event_type == "food" and not d.get("foods") and d.get("meal"):
+        return f"Skipped {d['meal']}" if d.get("skipped") else f"Had {d['meal']}"
     if event_type == "food":
         cal = f" (about {int(d['calories'])} kcal)" if d.get("calories") else ""
         return f"{str(d.get('meal', 'Meal')).capitalize()}: {name}{cal}"
     if event_type == "mood":
-        return f"Mood: {name}" + (f" {d['score']}/10" if d.get("score") else "")
+        return f"Mood: {name}" + (f" ({d['said']})" if d.get("said") else f" {d['score']}/10" if d.get("score") else "")
     if event_type == "stress":
         return "Stress: " + (f"{d['severity']}/10" if d.get("severity") else str(d.get("level", "noted")))
     if event_type == "lifestyle":
+        if d.get("category") == "nap" and d.get("duration_minutes"):
+            return f"Nap: {int(d['duration_minutes'])} min"
         if d.get("category") == "caffeine":
             return f"{name.capitalize()}: {d.get('count', '')} cup(s)".replace("  ", " ")
         return f"{name.capitalize()}: {d.get('level', d.get('score', 'noted'))}"
@@ -1196,7 +1312,7 @@ def assemble_context(blocks: list[tuple[str, str, int]], budget: int = PROMPT_BU
 # suggestion chips (plan C7): deterministic, by route and topic, at most three, in the language the person writes in
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-_NO_CHIPS = {"emergency", "safe_harbor", "safety_followup", "clarification", "correction", "orbit_redirect"}
+_NO_CHIPS = {"emergency", "safe_harbor", "safety_followup", "clarification", "correction", "orbit_redirect", "red_flag_other", "dose", "delete_data", "emoji"}
 _CHIPS: dict[str, dict[str, tuple[str, ...]]] = {
     "en": {
         "relationship": ("Help me work out what to say", "Why do I feel this way about it?", "Open in Heart-to-heart"),
@@ -1205,8 +1321,6 @@ _CHIPS: dict[str, dict[str, tuple[str, ...]]] = {
         "body": ("What should I keep an eye on?", "When should I see a doctor?", "Can you explain that more simply?"),
         "fitness": ("Suggest a simple plan", "What should I eat today?", "How do I stay consistent?"),
         "care": ("Help me prepare questions for my doctor", "What should I keep track of?", "Can you explain that more simply?"),
-        "log": ("How did my week look?", "Log something else", "What should I keep an eye on?"),
-        "default": ("Can you explain that more simply?", "What should I keep an eye on?", "Help me prepare questions for my clinician"),
     },
     "hinglish": {
         "relationship": ("Kya bolna chahiye, samajhne mein madad karo", "Mujhe aisa kyun lag raha hai?", "Open in Heart-to-heart"),
@@ -1215,26 +1329,39 @@ _CHIPS: dict[str, dict[str, tuple[str, ...]]] = {
         "body": ("Mujhe kis cheez par nazar rakhni chahiye?", "Doctor ko kab dikhana chahiye?", "Isse aasan shabdon mein samjhao"),
         "fitness": ("Ek simple plan batao", "Aaj kya khana chahiye?", "Main regular kaise rahun?"),
         "care": ("Doctor ke liye sawaal taiyaar karne mein madad karo", "Mujhe kya track karna chahiye?", "Isse aasan shabdon mein samjhao"),
-        "log": ("Mera hafta kaisa raha?", "Kuch aur log karo", "Mujhe kis cheez par nazar rakhni chahiye?"),
-        "default": ("Isse aasan shabdon mein samjhao", "Mujhe kis cheez par nazar rakhni chahiye?", "Doctor ke liye sawaal taiyaar karne mein madad karo"),
     },
 }
 _CHIP_ORDER = ("relationship", "mind", "cycle", "body", "fitness", "care")
 
 
-def suggestions_for(turn: Turn, *, consent_required: bool = False) -> list[str]:
-    """Up to three quick replies for the newest Bubbles message. Empty on safety replies and while a consent question is open; those are not a
-    moment for chips. Language follows how the person wrote (Roman-script Hindi gets Hinglish chips)."""
+# A quiz or a choice the reply offers ("A) Two glasses", "b. Once a week"): those options are the chips, so they can be tapped
+_OPTION_LINE = re.compile(r"^\s*(?:\(?([A-Da-d])[).:]|([A-Da-d])\s+-)\s+(.{1,60}?)\s*$", re.M)
+
+
+def reply_options(reply: str) -> list[str]:
+    """The lettered options in a reply, two to four of them, as their own words with the letter ("A) Two glasses"). Empty otherwise."""
+    found = [(m.group(1) or m.group(2)).upper() + ") " + m.group(3).strip(" *_") for m in _OPTION_LINE.finditer(reply or "")]
+    letters = [o[0] for o in found]
+    return found if 2 <= len(found) <= 4 and letters == sorted(letters) and len(set(letters)) == len(letters) else []
+
+
+def suggestions_for(turn: Turn, *, consent_required: bool = False, reply: str = "") -> list[str]:
+    """At most three quick replies, and only when they are a real next step: the reply's own quiz options, or the topic's next steps after a model
+    answer. None on safety replies, while a consent question is open, after a log (the reply already says what was saved) or when no topic fits.
+    Language follows how the person wrote (Roman-script Hindi gets Hinglish chips)."""
     if turn.route in _NO_CHIPS or consent_required or turn.safety.state != "NO_REDFLAG" or turn.harbor.tier >= 1:
+        return []
+    options = reply_options(reply)
+    if options:
+        return options
+    if turn.route == "daily_log":
         return []
     lang = "hinglish" if safe_harbor.detect_language(turn.text) in ("hi", "hi-latn") else "en"
     bank = _CHIPS[lang]
-    if turn.route == "daily_log":
-        return list(bank["log"][:3])
     for topic in _CHIP_ORDER:
         if topic in turn.topics:
             return list(bank[topic][:3])
-    return list(bank["default"][:3])
+    return []
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------

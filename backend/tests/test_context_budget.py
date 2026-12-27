@@ -75,8 +75,14 @@ def test_chips_follow_the_topic_and_are_at_most_three():
     chips = suggestions_for(turn("my gf is upset", topics=("relationship",)))
     assert 1 <= len(chips) <= 3 and "Help me work out what to say" in chips
     assert suggestions_for(turn("I feel low", topics=("mind",)))[0].startswith("What could help me feel calmer")
-    assert suggestions_for(turn("slept 6 hours", route="daily_log"))[0] == "How did my week look?"
-    assert len(suggestions_for(turn("tell me something"))) == 3
+    assert suggestions_for(turn("slept 6 hours", route="daily_log")) == []   # the reply already says what was saved
+    assert suggestions_for(turn("tell me something")) == []   # no topic, no filler chips
+
+
+def test_a_quiz_in_the_reply_becomes_tappable_chips():
+    quiz = "Quick one: how much water is a glass?\n\nA) About 100 ml\nB) About 250 ml\nC) About 1 litre"
+    assert suggestions_for(turn("quiz me"), reply=quiz) == ["A) About 100 ml", "B) About 250 ml", "C) About 1 litre"]
+    assert suggestions_for(turn("quiz me"), reply="Here is one idea:\nA) Walk after dinner") == []   # one option is not a choice
 
 
 def test_a_hinglish_writer_gets_hinglish_chips():

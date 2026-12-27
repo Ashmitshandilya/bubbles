@@ -37,7 +37,7 @@ def _gemini_text(system_instruction: str, message: str) -> str:
     settings = dict(system_instruction=system_instruction, temperature=0.4, response_mime_type="application/json", max_output_tokens=MAX_OUTPUT_TOKENS,
                     http_options=types.HttpOptions(timeout=int(timeout * 1000)))
     thinking = _thinking_config(types)
-    model = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     started = time.perf_counter()
     try:
         response = client.models.generate_content(model=model, contents=message,

@@ -83,7 +83,11 @@ _PERIOD_INACTIVE = re.compile(
 _VOL = r"(l|lit(?:er|re)s?|ml|glass(?:es)?|cups?|bottles?)"
 _WATER_A = re.compile(_NUM + r"\s*" + _VOL + r"\s*(?:of\s+)?water", _I)
 _WATER_B = re.compile(r"water\D{0,12}?" + _NUM + r"\s*" + _VOL + r"\b", _I)
+# "drank 2 glasses", "had 3 glasses": glasses with no drink named are water. Never when another drink is named right after.
+_WATER_D = re.compile(r"\b(?:drank|drunk|had|have\s+had)\s+(?:about\s+|around\s+|like\s+)?" + _NUM + r"\s*(glass(?:es)?|bottles?)\b"
+                      r"(?!\s*(?:of\s+)?(?:juice|milk|wine|beer|soda|coke|chai|tea|coffee|lassi|buttermilk|chaas|shake|smoothie|alcohol|whisky|rum|vodka|cola))", _I)
 _WATER_C = re.compile(r"(?:drank|drink|drinking|had)\D{0,15}?" + _NUM + r"\s*(l|lit(?:er|re)s?|ml)\b", _I)
+_NAP = re.compile(r"\bnap(?:ped|ping)?\s+(?:for\s+)?(\d{1,3})\s*(min(?:ute)?s?|hours?|hrs?|h)\b|\b(\d{1,3})\s*[- ]?(min(?:ute)?s?|hours?|hrs?|h)\s+nap\b", _I)
 _CAFFEINE = re.compile(r"\b(\d+|a|one|two|three|four|five)\s*(?:cups?|mugs?|glasses?)\s*(?:of\s+)?(coffee|tea|chai|espresso|latte|cappuccino)\b", _I)
 # "Coffee: 1 cup", "Tea - 2 cups"
 _CAFFEINE_B = re.compile(r"\b(coffee|tea|chai|espresso|latte|cappuccino)\s*[:\-–]\s*(\d+|a|one|two|three|four|five)\s*(?:cups?|mugs?|glasses?)\b", _I)
@@ -114,6 +118,12 @@ _MOOD_WORD = r"(stable|calm|happy|good|great|low|sad|irritable|anxious|moody|oka
 _MOOD_A = re.compile(r"\bmood\s*(?:was|is|:|felt|seems?)?\s*(?:a bit |a little |fairly |pretty |quite |very |mostly |generally |relatively )?" + _MOOD_WORD + r"\b", _I)
 _MOOD_B = re.compile(r"\b(?:feeling|felt|feel)\s+(?:a bit |a little |fairly |quite |very |mostly |relatively )?(calm|happy|good|great|sad|irritable|anxious|stable|content|low|moody|stressed|okay|fine)\b", _I)
 _MOOD_NUM = re.compile(r"\bmood(?:\s+(?:is|was))?\W{0,6}(\d{1,2})\s*/\s*10", _I)
+_FEELING_NUM = re.compile(r"\b(?:feeling|felt|feel)\W{0,6}(\d{1,2})\s*/\s*(10|5)\b", _I)
+_MOOD_FIVE = re.compile(r"\bmood(?:\s+(?:is|was))?\W{0,6}([0-5])\s*(?:/|out\s+of)\s*5\b", _I)
+# "mood acha hai", "mood kharab hai": the Hinglish words people use, mapped to the same mood words
+_MOOD_HI = re.compile(r"\bmood\s+(?:bahut\s+|thoda\s+|ekdum\s+)?(acha|accha|achha|badhiya|mast|theek|thik|kharab|bura|off|down|low)\b", _I)
+_MOOD_HI_MAP = {"acha": "good", "accha": "good", "achha": "good", "badhiya": "great", "mast": "great", "theek": "okay", "thik": "okay",
+                "kharab": "low", "bura": "low", "off": "low", "down": "low", "low": "low"}
 _ENERGY_A = re.compile(r"\benergy\s*(?:level)?\s*(?:was|is|:|felt)?\s*(?:a bit |a little |somewhat |quite |very |slightly )?(low|lower|high|higher|moderate|good|ok|okay|fine|normal|drained|great)\b", _I)
 _ENERGY_B = re.compile(r"\b(low|lower|high|good|reduced)\s+energy\b", _I)
 _ENERGY_NUM = re.compile(r"\benergy\W{0,6}(\d{1,2})\s*/\s*10", _I)
@@ -128,6 +138,10 @@ _SLOT = r"(breakfast|lunch|dinner|brunch|snacks?)"
 _SLOT_FOR = re.compile(r"\b(?:for|at)\s+(?:my\s+)?" + _SLOT + r"\b", _I)
 _SLOT_HEAD = re.compile(r"\b" + _SLOT + r"\s*(?::|-|–|was|were|had|included)\s*", _I)
 _MEALS_HEAD = re.compile(r"\bmeals\s*:\s*", _I)          # "Meals: poha, curd, roti and sabzi" (no slot named)
+# "had lunch", "ate breakfast", "lunch done": a meal eaten with no food named
+_ATE_SLOT = re.compile(r"\b(?:had|ate|eaten|finished|done\s+with|kha\s+liya|khaya|khaa\s+liya)\s+(?:my\s+|the\s+)?(breakfast|brunch|lunch|dinner)\b(?!\s+(?:with|at|of)\b)|"
+                       r"\b(breakfast|brunch|lunch|dinner)\s+(?:done|ho\s+gaya|kar\s+liya|kha\s+liya)\b", _I)
+_SLOT_WITH = re.compile(r"\b(?:had|ate|eaten)\s+(?:my\s+|the\s+)?(breakfast|brunch|lunch|dinner)\s+(?:with|of)\s+([^.;!?\n]{2,80})", _I)
 _SLOT_KW = re.compile(r"\b(?:breakfast|brunch|lunch|dinner|snacks?)\b", _I)
 _SLOT_ORDER = ("breakfast", "brunch", "lunch", "snack", "dinner", "meals")
 _EAT_VERB = re.compile(r"\b(?:had|ate|eaten|have|having|eating|eat)\s+", _I)
@@ -136,6 +150,52 @@ _FOOD_DET = re.compile(r"^(?:a|an|the|some|my|one|two|three|\d+(?:/\d+)?|(?:a )?
 _FOOD_STOP = {"nothing", "something", "skipped", "also", "then", "it", "that", "this", "food", "meal", "snack", "lunch", "dinner", "breakfast", "i", "we"}
 _SUPPLEMENTS = {"iron", "magnesium", "calcium", "zinc", "folic acid", "folate", "multivitamin", "multivitamins", "probiotic", "probiotics", "melatonin",
                 "ashwagandha", "omega-3", "omega 3", "omega3"}
+
+# Number words in front of a unit ("twenty minutes", "two glasses", "do glass paani", "saat ghante") become digits; nothing else is touched.
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+                 "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "forty five": 45, "forty-five": 45, "fifty": 50, "sixty": 60, "ninety": 90,
+                 "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "che": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10}
+_UNIT_AHEAD = r"(?=\s*(?:hours?|hrs?|ghante|ghanta|ghanton|minutes?|mins?|glass(?:es)?|gilaas|glasses|cups?|bottles?|lit(?:er|re)s?|l\b|ml\b|km\b|kms\b))"
+_NUMBER_WORD_RX = re.compile(r"\b(" + "|".join(sorted(map(re.escape, _NUMBER_WORDS), key=len, reverse=True)) + r")\b" + _UNIT_AHEAD, re.I)
+_A_VESSEL_RX = re.compile(r"\b(?:a|an)\s+(?=(?:big\s+|small\s+|large\s+)?(?:glass|cup|bottle|mug)\s+of\s+(?:water|paani|pani)\b)", re.I)
+_HALF_RX = re.compile(r"\b(?:half|aadha|adha)\s+(?:a\s+)?(lit(?:er|re)|l)\b", re.I)
+# Hinglish logging words: "paani piya" is "drank water", "glass" spellings, "gilaas".
+_HINGLISH_LOG = ((re.compile(r"\b(?:paani|pani|paanee)\b", re.I), "water"), (re.compile(r"\bgilaas\b", re.I), "glasses"),
+                 (re.compile(r"\b(?:piya|piyaa|pi\s+liya|pee\s+liya|piye|pia)\b", re.I), "drank"))
+
+
+def _canon(text: str) -> str:
+    """The message with number words before units as digits and the common Hinglish logging words in English, so one set of rules reads both."""
+    t = _HALF_RX.sub(lambda m: "0.5 " + m.group(1), text)
+    t = _A_VESSEL_RX.sub("1 ", t)   # "drank a bottle of water" is one bottle
+    t = _NUMBER_WORD_RX.sub(lambda m: str(_NUMBER_WORDS[m.group(1).lower()]), t)
+    for rx, word in _HINGLISH_LOG:
+        t = rx.sub(word, t)
+    return t
+
+
+# A clause that only plans, wishes or supposes logs nothing: "if I don't do 10000 steps...", "will sleep 8 hours tonight", "want to drink 3 litres".
+_CLAUSE = re.compile(r"[^.,;!?\n]+|[.,;!?\n]+")
+_CLAUSE_JOIN = re.compile(r"\s+\b(?:and|but|so|then|aur|lekin|par|phir)\b\s+", re.I)
+_UNREAL = re.compile(
+    r"^\W*(?:(?:and|but|so|then|also|ok|okay|hey|bubbles)\b[\s,]*)*(?:if|unless|suppose|supposing|imagine|in case|what if|even if|whether)\b|"
+    r"\b(?:will|won'?t|i'?ll|shall|going to|gonna|plan(?:ning)? to|want(?:s)? to|wanna|hope to|hoping to|try(?:ing)? to|need to|have to|should|must|ought to|"
+    r"aim(?:ing)? to|goal|target|tonight|tomorrow|next (?:week|time)|later today|someday|"
+    r"\w+(?:unga|ungi|oonga|oongi))\b", re.I)
+
+
+def _drop_unreal(text: str) -> str:
+    """The message without the clauses that plan, wish or suppose, so a goal or a "what if" is never saved as done. Unchanged when there are none."""
+    out: list[str] = []
+    for piece in _CLAUSE.findall(text):
+        if not piece.strip() or not re.search(r"\w", piece):
+            out.append(piece)
+            continue
+        parts = _CLAUSE_JOIN.split(piece)
+        kept = [p for p in parts if not _UNREAL.search(p)]
+        out.append(" and ".join(kept) if len(kept) != len(parts) else piece)
+    return "".join(out)
+
 
 _COUNT_WORDS = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "once": 1, "twice": 2, "a few": 3, "several": 4}
 
@@ -235,6 +295,12 @@ def _meals(text: str, raw: dict[str, list[str]] | None = None) -> dict[str, list
             raw.setdefault(slot, []).append(phrase.strip(" .,:;-"))
             slots.setdefault(slot, [])
             slots[slot] += [f for f in foods if f not in slots[slot]]
+    for m in _SLOT_WITH.finditer(text):   # "had lunch with rice and dal", "ate dinner of roti and sabzi"
+        slot, phrase = m.group(1).lower(), m.group(2)
+        foods = _foods(phrase)
+        if foods and slot not in slots:
+            raw.setdefault(slot, []).append(phrase.strip(" .,:;-"))
+            slots[slot] = foods
     order = {name: i for i, name in enumerate(_SLOT_ORDER)}
     return dict(sorted(slots.items(), key=lambda kv: order.get(kv[0], len(order))))
 
@@ -248,6 +314,8 @@ _MED_VERB = re.compile(r"\b(?:took|taking|take|taken|popped|swallowed|had|starte
 _MED_ITEM = re.compile(
     r"(?:(?:my|some|a|an|the|one|two|\d+)\s+)?(?:\d+(?:\.\d+)?\s?(?:mg|mcg|g|iu|ml)\s+)?(" + _MED_NAME + r")\b"
     r"(?:\s+(?:supplements?|tablets?|pills?|capsules?))?(?:\s+\d+(?:\.\d+)?\s?(?:mg|mcg|g|iu|ml))?", _I)
+_MED_GENERIC = re.compile(r"\b(?:took|taken|had|have\s+taken)\s+(?:my|the|today'?s|morning|evening|night)\s+((?:[a-z]+\s+){0,2}?)"
+                          r"(tablets?|pills?|medicines?|meds|medication|capsules?|inhaler|injection|insulin|dose)\b", _I)
 _MED_SEP = re.compile(r"\s*(?:,|&|\+|\band\b|\bplus\b)\s*(?:and\s+)?", _I)
 
 
@@ -313,8 +381,8 @@ def _told(text: str) -> str:
 
 
 def only_asks(text: str) -> bool:
-    """True when the message is nothing but questions."""
-    return not _told(normalize(text)).strip(" \n,;.?!")
+    """True when the message is nothing but questions, plans or what-ifs."""
+    return not _drop_unreal(_told(_canon(normalize(text)))).strip(" \n,;.?!")
 
 
 def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | None = None) -> DailyLog:
@@ -330,7 +398,8 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
     log = DailyLog(log_date=day.isoformat())
     mt, d = log.metrics, log.domains
     facts = list(facts)
-    whole, t = t, _told(t)
+    t = _canon(t)
+    whole, t = t, _drop_unreal(_told(t))
 
     # ---- sleep
     minutes = None
@@ -430,7 +499,7 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
     # ---- hydration
     spans: list[tuple[int, int]] = []
     total_ml, estimated = 0.0, False
-    for rx in (_WATER_A, _WATER_B, _WATER_C):
+    for rx in (_WATER_A, _WATER_B, _WATER_C, _WATER_D):
         for m in rx.finditer(t):
             if any(m.start() < e and s < m.end() for s, e in spans):
                 continue
@@ -446,12 +515,14 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
             elif unit.startswith("bottle"):
                 total_ml += amount * 500
                 estimated = True
+                mt["water_size_guessed"] = True   # bottles differ: saved only once the person says the 500 ml guess is right
     if 50 <= total_ml <= 12000:
         mt["water_ml"] = int(round(total_ml))
         d.add("hydration")
         if estimated:
             log.estimates["water_ml"] = "glasses/cups/bottles converted at 250/250/500 ml"
     cups = 0
+    drinks: list[str] = []
     seen_caf: list[tuple[int, int]] = []
     for rx, grp in ((_CAFFEINE, 1), (_CAFFEINE_B, 2)):
         for m in rx.finditer(t):
@@ -460,9 +531,17 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
             seen_caf.append((m.start(), m.end()))
             n = m.group(grp).lower()
             cups += int(n) if n.isdigit() else _COUNT_WORDS.get(n, 1)
+            drinks.append(m.group(2 if grp == 1 else 1).lower())
     if cups:
         mt["caffeine_cups"] = cups
+        mt["caffeine_drinks"] = list(dict.fromkeys(drinks))   # "chai", "tea", "coffee": the drink they named, never all called coffee
         d.add("hydration")
+    nm = _NAP.search(t)
+    if nm:
+        mins = int(nm.group(1) or nm.group(3)) * (60 if (nm.group(2) or nm.group(4) or "").lower().startswith("h") else 1)
+        if 5 <= mins <= 300:
+            mt["nap_minutes"] = mins   # a nap is not the night's sleep: kept apart from sleep_minutes
+            d.add("sleep")
 
     # ---- activity
     sm = _STEPS.search(t)
@@ -540,6 +619,21 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
     if mn and 0 <= int(mn.group(1)) <= 10:
         mt["mood_score"] = int(mn.group(1))
         d.add("mood")
+    elif (m5 := _MOOD_FIVE.search(t)):
+        mt["mood_score"] = int(m5.group(1)) * 2   # kept on the 0-10 scale every other mood log uses
+        mt["mood_said"] = f"{m5.group(1)}/5"      # and shown back the way they said it
+        d.add("mood")
+    if "mood_score" not in mt:
+        fn = _FEELING_NUM.search(t)   # "feeling 7/10 today": how they feel, on the same 0-10 scale
+        if fn and int(fn.group(1)) <= int(fn.group(2)):
+            mt["mood_score"] = int(fn.group(1)) * (2 if fn.group(2) == "5" else 1)
+            mt["mood_said"] = f"{fn.group(1)}/{fn.group(2)}"
+            d.add("mood")
+    if not mt.get("mood"):
+        mh = _MOOD_HI.search(t)
+        if mh:
+            mt["mood"] = _MOOD_HI_MAP[mh.group(1).lower()]
+            d.add("mood")
     en = _ENERGY_NUM.search(t)
     if en and 0 <= int(en.group(1)) <= 10:
         mt["energy_score"] = int(en.group(1))
@@ -576,6 +670,11 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
         est = _estimate_nutrition(foods, log.meal_phrases)
         if est:
             log.estimates["nutrition"] = est
+    eaten = list(dict.fromkeys((m.group(1) or m.group(2)).lower() for m in _ATE_SLOT.finditer(t)
+                               if (m.group(1) or m.group(2)).lower() not in log.meals))
+    if eaten:
+        mt["meals_eaten"] = eaten   # "had lunch": the meal is logged; what it was is optional and can be added later
+        d.add("nutrition")
     skipped = list(dict.fromkeys(m.group(1).lower() for m in _SKIPPED_MEAL.finditer(t) if m.group(1).lower() not in log.meals))
     if skipped:
         mt["skipped_meals"] = skipped   # said, not guessed: "skipped breakfast" is a log of its own
@@ -599,9 +698,10 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
             continue
         if f.assertion == "negated":
             denied_meds = True
-        elif f.assertion == "present" and f.detail:
+        elif f.assertion == "present":
             taken_sentences.add(f.sentence_index)
-            _file_med(f.detail, meds, supps)
+            if f.detail:
+                _file_med(f.detail, meds, supps)
     # "Took iron and vitamin C", "Took ibuprofen 400 mg and my levothyroxine": the verb governs a whole chain of names, but only
     # in a sentence where the semantics already confirmed that the user took something (not "Should I take iron and ...?")
     if taken_sentences:
@@ -609,6 +709,11 @@ def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | No
             if i in taken_sentences:
                 for name in _med_chain(sentence):
                     _file_med(name, meds, supps)
+    if taken_sentences and not meds and not supps:   # "took my thyroid tablet": no drug name, but a medicine taken, asked about before it is kept
+        for i, sentence in enumerate(split_sentences(t)):
+            mg = _MED_GENERIC.search(sentence) if i in taken_sentences else None
+            if mg:
+                meds.append(" ".join(w for w in (mg.group(1) or "").split() + [mg.group(2).lower()] if w))
     if supps:
         mt["supplements"] = list(dict.fromkeys(supps))
         d.add("medication")
@@ -684,10 +789,38 @@ def _list(items: list[str]) -> str:
     return ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def summarize_log(log: DailyLog, facts: Iterable[Fact], *, name: str | None = None, saved: bool = True) -> str:
+def short_items(log: DailyLog) -> list[str]:
+    """The plain items of a short log, in the person's units: "sleep 6h", "water 0.5 L", "lunch". Empty when the log holds none of them."""
+    mt = log.metrics
+    out: list[str] = []
+    if "sleep_minutes" in mt:
+        out.append(f"sleep {_duration(mt['sleep_minutes'])}")
+    if "water_ml" in mt:
+        out.append(f"water {mt['water_ml'] / 1000:.1f} L" if mt["water_ml"] >= 1000 else f"water {mt['water_ml']} ml")
+    if "steps" in mt:
+        out.append(f"{mt['steps']:,} steps")
+    if "exercise_minutes" in mt:
+        kinds = mt.get("exercise_types") or []
+        out.append(f"{mt['exercise_minutes']} min of {kinds[0]}" if len(kinds) == 1 else f"{mt['exercise_minutes']} min of exercise")
+    if mt.get("mood") or "mood_score" in mt:
+        out.append("mood " + (mt.get("mood_said") or f"{mt['mood_score']}/10" if "mood_score" in mt else str(mt["mood"])))
+    if "weight_kg" in mt:
+        out.append(f"weight {mt['weight_kg']:g} kg")
+    if mt.get("nap_minutes"):
+        out.append(f"a {mt['nap_minutes']} min nap")
+    if mt.get("caffeine_cups"):
+        out.append(f"{mt['caffeine_cups']} cup{'s' if mt['caffeine_cups'] != 1 else ''} of {_list(mt.get('caffeine_drinks') or ['coffee or tea'])}")
+    out += [f"skipped {slot}" for slot in mt.get("skipped_meals") or []]
+    for slot, foods in log.meals.items():
+        out.append(f"{slot if slot != 'meals' else 'meal'}: {_list(foods)}")
+    out += list(mt.get("meals_eaten") or [])
+    return out
+
+
+def summarize_log(log: DailyLog, facts: Iterable[Fact], *, saved: bool = True) -> str:
     facts = [f for f in facts if f.experiencer == "self"]
     mt = log.metrics
-    opener = f"Got it, {name}." if name else "Got it."
+    opener = "Got it."   # no name: a log confirmation is not the place for it (names in every reply read as a script)
     try:
         day_word = day_phrase(log.log_date, user_today())
         day_word = day_word if day_word == "today" else "for " + day_word.removeprefix("on ")   # "I've logged for 20 September"

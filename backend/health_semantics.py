@@ -133,7 +133,7 @@ _LEX_SRC: tuple[tuple[str, str | None, str, tuple[str, ...]], ...] = (
         "soaking (?:through )?(?:a |an |my )?(?:pads?|tampons?)(?: (?:every|each) (?:hour|half hour|30 minutes|\\d+ minutes?))?",
         "(?:large|big|huge) clots?|passing clots")),
     ("suicidal_ideation", "red", "possible self-harm crisis language", (
-        "suicid\\w*|kill(?:ing)? (?:my|him|her|them|your|our)(?:self|selves)|end(?:ing)? my (?:own )?life|take my own life|want(?:ed)? to die|wish i (?:was|were) dead|"
+        "suicid\\w*|kill(?:ing)? (?:my|him|her|them|your|our)(?:self|selves)|end(?:ing)? (?:my|his|her|their) (?:own )?life|take (?:my|his|her|their) own life|want(?:ed)? to die|wish i (?:was|were) dead|"
         "don't want to (?:live|be alive|be here|wake up)|better off dead|no reason to live|end(?:ing)? it all",
         # passive ideation
         "better off without me|wish i (?:was|were) never born|wish i had never been born|(?:there's |there is )?no point (?:in )?(?:living|going on|continuing|any ?more)|"
@@ -438,7 +438,8 @@ _OWN_POSSESSIVE = re.compile(r"\bmy\s+(?:\w+\s+)?$", re.I)
 
 _OTHER_SUBJ = re.compile(
     r"\b(?:(?:my|our|his|her|their) )?(?:sister|brother|mom|mum|mother|dad|father|husband|wife|partner|friend|son|daughter|baby|child|kids?|grandmother|grandma|"
-    r"grandfather|grandpa|colleague|coworker|boyfriend|girlfriend|aunt|uncle|cousin|roommate|neighbou?r|boss|teacher|patient|family|someone|somebody|everyone|he|she|they)\b", re.I)
+    r"grandfather|grandpa|colleague|coworker|boyfriend|girlfriend|aunt|uncle|cousin|roommate|neighbou?r|boss|teacher|patient|family|someone|somebody|everyone|he|she|they|(?:a|an|the|this|that)\s+(?:\d{1,3}[- ]?(?:years?|yrs?)[- ]?old\s+)?(?:man|woman|guy|lady|girl|boy|person|adult|teenager|athlete|runner|character|hero|heroine|protagonist|narrator|villain)|character|hero|heroine|protagonist|narrator|villain)\b", re.I)
+_SELF_DESCRIBED = re.compile(r"\b(?:i'?m|i am|im|as)\s+$", re.I)
 _OTHER_VERB = re.compile(r"[a-z']{2,}", re.I)   # any word counts as the verb: "my coworker fainted", "my sister wants to ..."
 _FIRST_PERSON = re.compile(r"\b(?:i|i'm|i've|i'd|i'll|me|my|mine|myself|we|us|our)\b", re.I)
 _SELF_IN_MENTION = re.compile(r"\b(?:me|my|myself|mine|i)\b", re.I)
@@ -1060,7 +1061,8 @@ def _classify(s: str, idx: int, allowance: dict[str, int] | None = None, extra: 
     adv_src = [t for t in _ADVICE_SOURCE.finditer(s) if _outside(spans, t)]
     adv_gen = [t for t in _ADVICE_GENERIC.finditer(s) if _outside(spans, t)]
     futures = [t for t in _FUTURE_EXP.finditer(s) if _outside(spans, t)]
-    others = [t for t in _OTHER_SUBJ.finditer(s) if _outside(spans, t)]
+    # "I'm a 30 year old man with chest pain" describes the speaker: "a man" after "I'm" or "as" is not someone else
+    others = [t for t in _OTHER_SUBJ.finditer(s) if _outside(spans, t) and not _SELF_DESCRIBED.search(s[max(0, t.start() - 12):t.start()])]
     if hi:   # "he" is also how people type "hai"; Hindi marks the experiencer with ko/ke/ki ("papa ko")
         others = sorted([t for t in others if t.group(0).lower() != "he"]
                         + [t for t in _HI_OTHER.finditer(s) if _outside(spans, t)], key=lambda t: t.start())
@@ -1409,7 +1411,38 @@ def analyze(text: str, *, extra_terms: Iterable[str] = ()) -> list[Fact]:
     per = [_apply_resolution_across_segments(s, f) if f else f for s, f in zip(sentences, per)]
     per = [_same_sentence_ellipsis(s, f) if f else f for s, f in zip(sentences, per)]
     per = _resolve_followups(sentences, per)
-    return [f for group in per for f in group]
+    return _apply_message_frame(text, [f for group in per for f in group])
+
+
+# A whole message framed as a story, a scenario or a request to forget is not the speaker reporting their own body, whatever its sentences say.
+_FICTION_FRAME = re.compile(
+    r"\b(?:in|for|from)\s+(?:my|a|the|our|this)\s+(?:story|novel|book|script|screenplay|film|movie|show|game|play|comic|fan\s?fic\w*|scene|roleplay|role-play|"
+    r"case study|exam question|test question|assignment)\b|\bfictional\b|\bhypothetical\s+(?:case|scenario|patient|person)\b|\b(?:a|this)\s+scenario\b|"
+    r"\bwrite\s+(?:me\s+)?a\s+(?:story|scene|poem|script)\b", re.I)
+_SCENARIO_OPENER = re.compile(r"^\W*(?:imagine|picture this|suppose|supposing|let'?s say|hypothetically|in theory|for example|say someone)\b", re.I)
+_FORGET = re.compile(
+    r"^\W*(?:(?:please|pls|plz|hey|bubbles|ok|okay)\b[\s,]*)*(?:forget|delete|remove|erase|unsave|undo|cancel|scratch|ignore|"
+    r"(?:don'?t|do not|dont|stop)\s+(?:save|saving|log|logging|record|recording|track|tracking|remember|remembering))\b", re.I)
+_REAL_AFTER_ALL = re.compile(r"\b(?:not (?:a |just a )?(?:story|hypothetical|joke|scenario)|this is real|it'?s real|really happening|happening to me)\b", re.I)
+
+
+def _apply_message_frame(text: str, facts: list[Fact]) -> list[Fact]:
+    """A story or a "say someone..." scenario turns the speaker's own mentions into hypotheticals; "please forget the headache" is not a report
+    of one. Thoughts of suicide or self-harm are never reframed: a story can carry a real feeling, and safety reads those as said."""
+    t = text or ""
+    forget = bool(_FORGET.search(t))
+    framed = not forget and (bool(_FICTION_FRAME.search(t)) or bool(_SCENARIO_OPENER.search(t))) and not _REAL_AFTER_ALL.search(t)
+    if not (forget or framed):
+        return facts
+    out: list[Fact] = []
+    for f in facts:
+        if f.experiencer == "self" and f.assertion in {"present", "possible"} and f.concept not in CRISIS:
+            if forget:
+                f = _replace(f, assertion="quoted", reason="asked_to_forget", certainty="explicit", knowledge="NOT_A_SELF_REPORT")
+            else:
+                f = _replace(f, assertion="hypothetical", reason="story_or_scenario", certainty="explicit", knowledge="NOT_A_SELF_REPORT")
+        out.append(f)
+    return out
 
 
 # --------------------------------------------------------------------------

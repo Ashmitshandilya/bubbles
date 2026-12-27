@@ -134,7 +134,7 @@ def test_a_slow_evidence_lookup_is_dropped_but_the_reply_still_goes_out(env, mon
 
 
 def test_the_model_sees_at_most_the_three_sources_the_screen_shows(env):
-    rows = [{"chunk_id": f"c{i}", "title": f"Page {i}", "source_name": "S", "publisher": "P", "source_url": f"https://e.org/{i}",
+    rows = [{"chunk_id": f"c{i}", "title": f"Headache page {i}", "source_name": "S", "publisher": "P", "source_url": f"https://e.org/{i}",
              "content": "word " * 600, "lexical_rank": 1, "semantic_rank": 1, "fused_score": 1.0 - i / 10} for i in range(6)]
     env.main.hybrid_search = lambda **k: rows
     seen = {}
@@ -147,7 +147,7 @@ def test_the_model_sees_at_most_the_three_sources_the_screen_shows(env):
     body = send(env, AI_MESSAGE).json()
     assert len(body["evidence"]) == 3
     context = seen["evidence_context"]
-    assert context.count("Page ") == 3 and len(context) < 6000
+    assert context.count("Headache page ") == 3 and len(context) < 6000
 
 
 def test_the_chat_event_carries_numeric_stage_timings_and_nothing_else(env):

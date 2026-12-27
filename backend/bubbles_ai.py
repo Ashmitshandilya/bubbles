@@ -141,7 +141,7 @@ Rules:
 # GEMINI
 # ============================================================
 
-GEMINI_DEFAULT_MODEL = "gemini-3-flash-preview"
+GEMINI_DEFAULT_MODEL = "gemini-3.8-flash"
 
 # One client for the whole process: building one per call re-created the HTTP connection pool (and the TLS handshake) every time.
 _client_lock = threading.Lock()
@@ -231,7 +231,7 @@ def _call_gemini_inner(
 
     import time
     started = time.perf_counter()
-    model_name = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
+    model_name = os.getenv("GEMINI_MODEL", GEMINI_DEFAULT_MODEL)
     settings = dict(
         system_instruction=system_instruction,
         temperature=0.2,
@@ -285,7 +285,7 @@ def _call_gemini_inner(
             }
         try:
             from ai_telemetry import record
-            record(provider="Gemini", model=os.getenv("GEMINI_MODEL", "gemini-3-flash-preview"), latency_ms=(time.perf_counter()-started)*1000, outcome="success", usage=usage,
+            record(provider="Gemini", model=os.getenv("GEMINI_MODEL", GEMINI_DEFAULT_MODEL), latency_ms=(time.perf_counter()-started)*1000, outcome="success", usage=usage,
                    position=1)
         except Exception:
             pass
