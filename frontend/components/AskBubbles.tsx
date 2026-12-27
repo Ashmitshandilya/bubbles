@@ -8,7 +8,7 @@ import { BubblesMascot } from "./BubblesMascot";
 import { askHref } from "../app/lib/ask-handoff";
 import { ME, SECTIONS } from "./Navigation";
 import { filterSections } from "../app/lib/experience";
-import { buildItems, buildRows, loadRecents, recordRecent, type PaletteRow } from "./commandPalette";
+import { buildItems, buildRows, loadRecents, recordRecent, withAlwaysFindable, type PaletteRow } from "./commandPalette";
 
 const FALLBACK_SUGGESTIONS = [
   "How's my sleep this week?",
@@ -44,7 +44,7 @@ export function AskBubbles() {
   const listId = useId();
 
   const { experience } = useExperience();
-  const items = useMemo(() => buildItems([...filterSections(SECTIONS, experience), ME]), [experience]);
+  const items = useMemo(() => withAlwaysFindable(buildItems([...filterSections(SECTIONS, experience), ME]), experience?.cycleVisible !== false), [experience]);
   const rows = useMemo(() => buildRows(items, query, recentIds), [items, query, recentIds]);
   const activeIndex = Math.min(active, rows.length - 1);
   const optionId = (i: number) => `${listId}-opt-${i}`;

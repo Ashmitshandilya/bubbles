@@ -66,6 +66,15 @@ export function buildItems(sections: readonly NavSection[]): PaletteItem[] {
   return [...actions, ...pages];
 }
 
+/** Pages search always finds, even when they are not in the menu: Cycle (with the way to turn it on) and Wrapped. */
+export function withAlwaysFindable(items: PaletteItem[], cycleOn: boolean): PaletteItem[] {
+  const extra: PaletteItem[] = [
+    { id: "find:cycle", label: "Cycle", hint: cycleOn ? "Section" : "Turn on", href: "/cycle", kind: "section", section: "Cycle" },
+    { id: "find:wrapped", label: "Wrapped", hint: "Your year in Bubbles", href: "/wrapped", kind: "section", section: "Wrapped" },
+  ];
+  return [...items, ...extra.filter((e) => !items.some((i) => i.href === e.href))];
+}
+
 function isSubsequence(needle: string, haystack: string): boolean {
   let i = 0;
   for (const ch of haystack) if (ch === needle[i] && ++i === needle.length) return true;

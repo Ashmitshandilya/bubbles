@@ -57,7 +57,7 @@ export function mealType(now: Date): MealType {
 const MEAL_SIZES = [["Light", "light"], ["Usual", "usual"], ["Big", "big"]] as const;
 
 /** Meals in a tap: light, usual or big, as the meal this hour means. What was eaten can be added on the Meals page. */
-export function mealCheck(now: Date): Check {
+function mealCheck(now: Date): Check {
   const meal = mealType(now);
   return {
     label: "Meals",

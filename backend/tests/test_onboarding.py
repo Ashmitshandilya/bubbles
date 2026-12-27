@@ -559,3 +559,20 @@ def test_the_chat_prompt_gets_the_style_after_setup_and_nothing_before(api):
     put(client, base("female", 32, tone="cheerful_playful"))
     client.post("/onboarding/complete", headers=H)
     assert "cheerful" in onboarding_api.style_block_for(db, USER)
+
+
+def test_anyone_can_turn_cycle_on_or_off_and_their_choice_wins(api):
+    client, _ = api
+    put(client, {"preferred_name": "Sam", "birth_date": born(32), "body": "male", "language": "english", "main_goal": "sleep",
+                 "conditions_any": "no", "sleep_pattern": "six_seven", "stress_level": "sometimes"})
+    assert client.post("/onboarding/complete", headers=H).status_code == 200
+    exp = client.get("/experience", headers=H).json()["experience"]
+    assert exp["cycle"]["visible"] is False and "cycle" in exp["sections"]["hidden"]
+    on = client.put("/experience/cycle", json={"shown": True}, headers=H)
+    assert on.status_code == 200 and on.json()["experience"]["cycle"]["visible"] is True
+    exp = client.get("/experience", headers=H).json()["experience"]
+    assert exp["cycle"]["visible"] is True and "cycle" not in exp["sections"]["hidden"]
+    off = client.put("/experience/cycle", json={"shown": False}, headers=H).json()["experience"]
+    assert off["cycle"]["visible"] is False and off["sections"]["hidden"].count("cycle") == 1
+    assert client.put("/experience/cycle", json={"shown": "yes"}, headers=H).status_code == 422
+    assert client.put("/experience/cycle", json={"shown": True}).status_code == 401

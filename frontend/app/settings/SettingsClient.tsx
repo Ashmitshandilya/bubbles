@@ -1,5 +1,6 @@
 "use client";
 
+import { CycleMenuRow } from "../../components/cycle/CycleMenuChoice";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useApi, useAuth } from "../../components/Providers";
@@ -122,6 +123,7 @@ function Settings() {
         </ul>
         <dl className="m-0 divide-y-2 divide-line overflow-hidden">
           <DailyLookRow rowClass={ROW} />
+          <CycleMenuRow rowClass={ROW} />
         </dl>
         <YourDataCard />
       </Group>
