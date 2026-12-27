@@ -45,7 +45,7 @@ export function AppearanceRow({ rowClass }: { rowClass: string }) {
               role="radio"
               aria-checked={choice === a.value}
               onClick={() => pick(a.value)}
-              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${choice === a.value ? "border-brand bg-brand-muted text-brand" : "border-line-strong text-ink hover:border-bubbles-grape"}`}
+              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${choice === a.value ? "border-brand bg-brand-muted text-bubbles-pink-deep" : "border-line-strong text-ink hover:border-bubbles-grape"}`}
             >
               {a.label}
             </button>

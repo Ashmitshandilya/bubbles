@@ -30,7 +30,7 @@ export function MotionRow({ rowClass }: { rowClass: string }) {
         <div role="radiogroup" aria-labelledby="motion-label" aria-describedby="motion-hint" className="flex flex-wrap gap-2">
           {[true, false].map((on) => (
             <button key={String(on)} type="button" role="radio" aria-checked={paused === on} onClick={() => pick(on)}
-              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${paused === on ? "border-brand bg-brand-muted text-brand" : "border-line-strong text-ink hover:border-bubbles-grape"}`}>
+              className={`min-h-[44px] rounded-full border-2 px-4 text-body-sm font-bold ${paused === on ? "border-brand bg-brand-muted text-bubbles-pink-deep" : "border-line-strong text-ink hover:border-bubbles-grape"}`}>
               {on ? "On" : "Off"}
             </button>
           ))}
