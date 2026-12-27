@@ -205,6 +205,9 @@ async function shoot(context, dir, route, device, look) {
   const page = await context.newPage();
   const entry = { route, look, device, finalUrl: "", low: [], error: "" };
   try {
+    // The landing is a scroll story: drawn and measured in its still form (what reduced motion shows), so every chapter is on the page
+    // at once with its own background instead of one frame of the animation behind text from another.
+    if (route === "/") await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(WEB + route, { waitUntil: "commit", timeout: 90000 });
     await page.waitForTimeout(250);
     if (device === "phone") await page.screenshot({ path: join(dir, `${slug(route)}-loading.jpg`), quality: 55 }).catch(() => undefined);
