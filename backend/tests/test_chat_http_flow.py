@@ -172,7 +172,10 @@ def test_past_and_hypothetical_mentions_are_not_emergencies(env):
         res = send(env, text).json()
         assert res["safety"]["state"] == "NO_REDFLAG", text
         assert res["kind"] == "reply", text
-    assert len(env.ai_calls) == 4  # these ARE handed to the model, with safety guidance saying nothing is active
+    # the first three ARE handed to the model, with safety guidance saying nothing is active; someone else's chest pain now gets the fixed
+    # "call 112 for them" answer (chat_answers.red_flag_other_reply), with no model and nothing saved to the person's record
+    assert len(env.ai_calls) == 3
+    assert "112" in send(env, "My sister has chest pain.").json()["response"]
 
 
 def test_hedged_red_flag_asks_a_clarifying_question_instead_of_alarming(env):

@@ -1101,10 +1101,10 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 logger.warning(component="RAG", operation="hybrid_search_budget", error=error, user_id=user_id, fallback_action="using_empty_evidence")
                 evidence_results, stage["rag"] = [], RAG_BUDGET_S * 1000
         timings["rag_ms"] = stage.get("rag", 0.0)
-        # The model gets the same three sources the screen shows, each trimmed: more only slows the answer.
-        evidence_context = build_evidence_context(shown_evidence(evidence_results), max_chars=1200)
-        # The source chips under the reply are stricter than what the model reads: only pages whose title is about what was asked.
+        # The model gets the same three sources the screen shows, each trimmed: more only slows the answer. Only pages whose title is about what
+        # was asked count, so a screening question never shows (or leans on) a page that matched one stray word.
         shown_rows = shown_evidence(evidence_results, about=query_expand.expand(query) if query else "")
+        evidence_context = build_evidence_context(shown_rows, max_chars=1200)
         try:  # audit trail only for now: the model still receives the same context blocks
             package_audit_meta = package_audit(build_package(
                 plan=plan_task(user_message, has_health_topic=bool(query)), safety=safety_payload(safety),
