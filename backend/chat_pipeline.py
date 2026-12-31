@@ -28,7 +28,7 @@ from typing import Any, Callable
 from conversation_correction import (
     Correction, NOT_A_CORRECTION, contradiction_note, correction_response, detect_contradictions, detect_correction,
 )
-from event_dates import find_dates, stated_date, user_today
+from event_dates import find_dates, local_day, stated_date, user_offset, user_today
 from daily_log_parser import DailyLog, _estimate_nutrition, only_asks, parse_daily_log, short_items, summarize_log
 from event_filters import clean_data
 from health_event_pipeline import prepare_db_row
@@ -271,6 +271,40 @@ def message_age_hours(row: dict[str, Any], now: datetime | None = None) -> float
     return ((now or datetime.now(timezone.utc)) - when).total_seconds() / 3600
 
 
+def is_old_news(row: dict[str, Any], now: datetime | None = None) -> bool:
+    """Written more than 48 hours ago, or on the day before yesterday or earlier in the person's own calendar (a message from 23:00 two days
+    back is 33 hours old at 08:00, and still not "yesterday")."""
+    age = message_age_hours(row, now)
+    days = message_days_ago(row, now)
+    return (age is not None and age > HISTORY_NOW_HOURS) or (days is not None and days >= 2)
+
+
+def message_days_ago(row: dict[str, Any], now: datetime | None = None) -> int | None:
+    """Calendar days between the person's day when a stored message was written and their day now (0 = today), in their own time zone."""
+    raw = str(row.get("created_at") or "")
+    try:
+        when = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (user_today(now) - local_day(when)).days
+
+
+def _when_label(row: dict[str, Any], now: datetime | None) -> str:
+    """"today 09:05", "yesterday 21:40", "3 days ago, 28 December": the day a history line was written, so the model never counts messages as days."""
+    days = message_days_ago(row, now)
+    if days is None:
+        return ""
+    when = datetime.fromisoformat(str(row["created_at"]).replace("Z", "+00:00"))
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    local = when.astimezone(timezone.utc) + timedelta(minutes=user_offset())
+    if days <= 0:
+        return f"today {local:%H:%M}"
+    if days == 1:
+        return f"yesterday {local:%H:%M}"
+    return f"{days} days ago, {local.day} {local:%B}"
+
+
 def conversation_block(history: list[dict[str, Any]], max_chars: int = 3200, *, now: datetime | None = None) -> str:
     lines: list[str] = []
     hidden = safe_harbor.hidden_message_ids(history)   # Safe Harbor turns are private: they never reach the outside model, not even as "earlier"
@@ -284,9 +318,9 @@ def conversation_block(history: list[dict[str, Any]], max_chars: int = 3200, *, 
         if row.get("role") == "bubbles" and (meta.get("safety") or {}).get("retracted"):
             content = "[withdrawn: Bubbles misread the user here and retracted this warning]"
         label = "User" if row.get("role") == "user" else "Bubbles"
-        age = message_age_hours(row, now)
-        if age is not None and age > HISTORY_NOW_HOURS:
-            label += f" (earlier, {int(age // 24)} days ago, not necessarily true now)"
+        when = _when_label(row, now)
+        if when:
+            label += f" ({when}" + (", not necessarily true now)" if is_old_news(row, now) else ")")
         lines.append(f"{label}: {content[:limit]}")
     while lines and sum(len(l) + 1 for l in lines) > max_chars:
         lines.pop(0)
@@ -377,8 +411,7 @@ def history_user_facts(history: list[dict[str, Any]], now: datetime | None = Non
         except Exception as error:  # noqa: BLE001
             _log_failure("history_facts", error)
             continue
-        age = message_age_hours(row, now)
-        if age is not None and age > HISTORY_NOW_HOURS:
+        if is_old_news(row, now):
             # old news: what they had becomes "past", and an old denial or guess says nothing about today
             facts = [replace(f, temporal="past") for f in facts if f.assertion == "present"]
         out.extend(facts)
@@ -703,6 +736,14 @@ def is_short_log(turn: Turn) -> bool:
             and not any(f.experiencer == "self" and f.assertion in {"present", "negated"} for f in turn.facts) and not turn.conflicts)
 
 
+def unsure_day_reply(log: DailyLog) -> str:
+    """"A few days ago I slept 4 hours": Bubbles does not guess the day. Nothing is saved until the person says which."""
+    items = short_items(log, with_days=False)
+    listed = items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+    return (f"Which day was that? Tell me, like \"on Monday\" or \"3 days ago\", and I'll save {listed} on that day. "
+            "I haven't saved it yet, so it won't land on the wrong day.")
+
+
 def short_log_reply(log: DailyLog, *, saved: bool) -> str:
     items = short_items(log)
     if not items:
@@ -755,6 +796,8 @@ def deterministic_reply(turn: Turn, *, name: str | None, saved_events: int, stat
         if saved_events:
             text += "\n\nI've also noted the other things you told me."
         return text
+    if turn.log.unsure_day and short_items(turn.log):
+        return unsure_day_reply(turn.log)
     # daily log. A short one gets one line, plus only what still waits for an OK (ask_note), since "Saved: ..." already says the rest.
     if ask_note is not None and is_short_log(turn):
         return short_log_reply(turn.log, saved=(saved_events if confirmed is None else confirmed) > 0) + (f"\n\n{ask_note}" if ask_note else "")
@@ -864,6 +907,10 @@ _EXERCISE_NAME = {"walked": "walking", "ran": "running", "jogged": "jogging", "s
                   "stretched": "stretching", "worked out": "workout", "exercised": "exercise", "exercises": "exercise"}
 
 
+#: the values a daily log reads from the message (sleep, water, a meal, a mood...): dated by the words around them
+_DATED_METRIC = re.compile(r"^(?:sleep|water|caffeine|nap|steps|exercise|weight|hr|sys|dia|temp|spo2|mood|energy|stress|meal-.+|skipped-.+|supp-.+|med-.+)$")
+
+
 def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | None = None) -> list[dict[str, Any]]:
     """Events from explicitly stated values only (nothing inferred). Denials become ONE symptom-screen event."""
     now = now or datetime.now(timezone.utc)
@@ -876,7 +923,9 @@ def build_rule_events(turn: Turn, message_id: str | None, *, now: datetime | Non
     diagnosis = asks_for_diagnosis(turn.text)
 
     def add(event_type: str, data: dict[str, Any], confidence: float = 0.9, *, metric: str = "", temporal: str = "current") -> None:
-        when = data.get("date", day)
+        if turn.log.unsure_day and _DATED_METRIC.match(metric):
+            return   # "a few days ago I slept 4 hours": nothing is saved on a guessed day; the reply asks which day it was
+        when = data.get("date") or (turn.log.day_of(metric) if metric else day)   # each value on the day it was told about
         key = _key(message_id, event_type, metric or data.get("name") or data.get("symptom") or "", when)
         data = {**data, "date": when}
         data["_prov"] = _prov("rules", message_id, key, now_iso, temporal=temporal)
@@ -1233,9 +1282,12 @@ def persist_events(db: Any, user_id: str, message_id: str | None, events: list[d
 # Response + stored metadata
 # --------------------------------------------------------------------------
 
-def safety_payload(safety: SafetyAssessment, *, correction: dict[str, Any] | None = None) -> dict[str, Any]:
+def safety_payload(safety: SafetyAssessment, *, correction: dict[str, Any] | None = None, country: Any = None) -> dict[str, Any]:
     out: dict[str, Any] = {"level": safety.level, "state": safety.state, "reasons": list(safety.reasons),
                            "concepts": list(safety.concepts), "retracted": False}
+    call = locale_support.call_now(country, crisis=safety.crisis) if safety.state == "EMERGENCY" or safety.crisis else []
+    if call:
+        out["call"] = call   # the urgent card's tap-to-call buttons; the reply text itself is on the freeze list and stays as it is
     if correction:
         out["correction"] = correction
     return out

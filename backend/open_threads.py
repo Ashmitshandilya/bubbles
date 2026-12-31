@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import doc_store
+from event_dates import local_day
 from health_semantics import CRISIS, display_name
 
 KIND = "open_thread"
@@ -65,7 +66,7 @@ def block(docs: list[dict[str, Any]], now: datetime) -> str:
         return ""
     lines = []
     for d in rows:
-        days = max(0, (now - _parse(d["opened_at"])).days)  # type: ignore[operator]
+        days = max(0, (local_day(now) - local_day(_parse(d["opened_at"]))).days)  # type: ignore[arg-type]  # calendar days in their own time zone, not 24-hour blocks
         when = "today" if days == 0 else "yesterday" if days == 1 else f"{days} days ago"
         lines.append(f"- {display_name(d['concept'])} (they mentioned it {when})")
     return ("OPEN THREADS (things they raised that are not settled; if it fits, ask about ONE of them, once, in a few warm words, and let it go if they do):\n"

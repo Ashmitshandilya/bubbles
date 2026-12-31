@@ -2,7 +2,14 @@ from typing import Any
 from datetime import datetime, timezone
 
 from supabase_client import supabase
-from event_filters import clean_data, counts_as_observation, pertinent_negatives
+from event_dates import when_words
+from event_filters import clean_data, counts_as_observation, event_moment, pertinent_negatives
+
+
+def _when(event: dict[str, Any]) -> str:
+    """The day an event was about, in the person's own calendar ("yesterday", "on 28 December (3 days ago)"), not the UTC time it was typed."""
+    moment = event_moment(event)
+    return when_words(moment.isoformat() if moment else event.get("created_at")) or "date unknown"
 
 
 def _text(value: Any) -> str:
@@ -235,7 +242,7 @@ def format_memory_context(
         for event in memories["L1"]:
             denied = pertinent_negatives(event)
             if denied:
-                lines.append(f"- [{event.get('created_at')}] Denied by user: {', '.join(denied)}")
+                lines.append(f"- [{_when(event)}] Denied by user: {', '.join(denied)}")
                 continue
             if not counts_as_observation(event):  # rejected / hedged / other-person rows are never rendered
                 continue
@@ -250,7 +257,7 @@ def format_memory_context(
 
             label = "" if _is_confirmed(event) else " (unconfirmed)"
             lines.append(
-                f"- [{event.get('created_at')}] "
+                f"- [{_when(event)}] "
                 f"{event.get('event_type')}: {details}{label}"
             )
 

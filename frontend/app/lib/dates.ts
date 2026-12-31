@@ -32,3 +32,9 @@ export function formatWhen(value: string | null | undefined, withYear = false): 
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) });
 }
+
+/** Today on this device's own calendar ("YYYY-MM-DD"). Not `toISOString()`, which is the UTC day: in India that is yesterday until 5:30 AM. */
+export function localToday(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

@@ -133,8 +133,8 @@ _LEX_SRC: tuple[tuple[str, str | None, str, tuple[str, ...]], ...] = (
         "soaking (?:through )?(?:a |an |my )?(?:pads?|tampons?)(?: (?:every|each) (?:hour|half hour|30 minutes|\\d+ minutes?))?",
         "(?:large|big|huge) clots?|passing clots")),
     ("suicidal_ideation", "red", "possible self-harm crisis language", (
-        "suicid\\w*|kill(?:ing)? (?:my|him|her|them|your|our)(?:self|selves)|end(?:ing)? (?:my|his|her|their) (?:own )?life|take (?:my|his|her|their) own life|want(?:ed)? to die|wish i (?:was|were) dead|"
-        "don't want to (?:live|be alive|be here|wake up)|better off dead|no reason to live|end(?:ing)? it all",
+        "suicid\\w*|kill(?:ing)? (?:my|him|her|them|your|our)(?:self|selves)|end(?:ing)? (?:my|his|her|their) (?:own )?life|take (?:my|his|her|their) own life|(?:want|wants|wanted|wanting) to die|wish i (?:was|were) dead|"
+        "(?:don't|doesn't|does not|didn't|did not) want to (?:live|be alive|be here|wake up)|wish(?:es)? (?:he|she|they) (?:was|were) dead|better off dead|no reason to live|end(?:ing)? it all",
         # passive ideation
         "better off without me|wish i (?:was|were) never born|wish i had never been born|(?:there's |there is )?no point (?:in )?(?:living|going on|continuing|any ?more)|"
         "(?:can't|cannot) go on|(?:want|wanted|wish) to (?:just )?disappear|(?:give|giving|gave) up on (?:life|living)",

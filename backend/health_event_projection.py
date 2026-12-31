@@ -64,11 +64,13 @@ def _occurred_at(data: dict[str, Any]) -> str:
         candidate = f"{date}T{time}" if time else f"{date}T00:00:00+00:00"
         try:
             parsed = datetime.fromisoformat(candidate.replace("Z", "+00:00"))
-            if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=timezone.utc)
-            return parsed.isoformat()
+            if parsed.tzinfo is None:   # "22:00" is the person's own clock, not UTC
+                from wellness_common import request_tz
+                parsed = parsed.replace(tzinfo=timezone(timedelta(minutes=request_tz() or 0)))
+            return parsed.astimezone(timezone.utc).isoformat()
         except ValueError:
-            pass
+            if time and len(date) <= 10:
+                return _occurred_at({**data, "time": None})   # "10 pm" or "night": keep the day they said instead of moving it to now
     return datetime.now(timezone.utc).isoformat()
 
 

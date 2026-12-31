@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import memory_retrieval
+from event_dates import local_day, when_words
 from event_filters import clean_data, counts_as_observation, event_moment, pertinent_negatives
 from ttl_cache import TTLCache
 
@@ -46,7 +47,7 @@ def _denials(rows: list[dict[str, Any]], limit: int = 5) -> list[dict[str, Any]]
         concepts = pertinent_negatives(row)
         if concepts:
             moment = event_moment(row)
-            out.append({"concepts": concepts, "date": moment.date().isoformat() if moment else None})
+            out.append({"concepts": concepts, "date": local_day(moment).isoformat() if moment else None})
     return out[:limit]
 
 
@@ -172,9 +173,10 @@ def format_user_context(context: dict[str, Any]) -> str:
             data = event.get("data") if isinstance(event.get("data"), dict) else {}
             details = ", ".join(f"{k}={v}" for k, v in clean_data(data).items() if v is not None)
             confirmed = event.get("user_confirmed") or event.get("extraction_status") == "confirmed"
+            when = when_words(data.get("date") or event.get("created_at"))   # the day it was about, in the person's own calendar, not when it was typed
             lines.append(
                 f"- {event.get('type')}: {details} "
-                f"(confidence={event.get('confidence')}, at={event.get('created_at')})"
+                f"(confidence={event.get('confidence')}{', ' + when if when else ''})"
                 + ("" if confirmed else " (unconfirmed)")
             )
         sections.append("RECENT HEALTH EVENTS:\n" + "\n".join(lines))

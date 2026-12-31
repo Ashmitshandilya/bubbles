@@ -24,7 +24,7 @@ def later(fn: Callable[..., Any], *args: Any) -> bool:
         finally:
             _WARM_ROOM.release()
 
-    _WARMERS.submit(run)
+    _WARMERS.submit(contextvars.copy_context().run, run)   # the request's time zone and other context go with it, so a warmed cache uses their days
     return True
 
 

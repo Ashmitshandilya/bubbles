@@ -742,7 +742,9 @@ def _unlink_analytics(db: Any, uid: str, slug: str, entry_id: str, old_row: dict
             db.table(COMPAT_TABLE).update({"extraction_status": "retracted", "user_confirmed": False}).eq("user_id", uid).eq("id", old_row["source_extracted_event_id"]).execute()
             retracted.append(str(old_row["source_extracted_event_id"]))
         if slug == "weight" and old_row and old_row.get("weight_kg") is not None:
-            day = str(old_row.get("logged_at") or "")[:10]
+            from event_dates import local_day_of   # imported here, like the other date helpers this module uses late
+            logged = local_day_of(old_row.get("logged_at"))
+            day = logged.isoformat() if logged else ""   # the person's day, as the chat copy's date is, not the UTC date of the timestamp
             twins = []
             for r in rows:
                 data = r.get("extracted_data") if isinstance(r.get("extracted_data"), dict) else {}

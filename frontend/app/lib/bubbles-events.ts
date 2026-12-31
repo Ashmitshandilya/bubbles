@@ -34,6 +34,23 @@ export interface SafetyView {
   retracted: boolean;
   retractedAt: string | null;
   retractedBy: string | null;
+  /** Numbers the server offers as tap-to-call buttons on an urgent card (India: 112, and Tele-MANAS for a crisis). Empty elsewhere. */
+  call: CallLine[];
+}
+
+export interface CallLine {
+  name: string;
+  number: string;
+}
+
+function adaptCall(raw: unknown): CallLine[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    const r = asRecord(item);
+    const name = asString(r?.name);
+    const number = asString(r?.number);
+    return name && number && /^[\d+ -]{3,15}$/.test(number) ? [{ name, number }] : [];
+  });
 }
 
 /** A correction reported by POST /chat: the user told Bubbles it misread an earlier message. */
@@ -167,6 +184,7 @@ export function adaptSafety(rawSafety: unknown, legacyLevel?: unknown): SafetyVi
     retracted,
     retractedAt: asString(raw?.retracted_at),
     retractedBy: asString(raw?.retracted_by_message_id),
+    call: adaptCall(raw?.call),
   };
 }
 
@@ -185,6 +203,7 @@ export function adaptReplySafety(
   safetyLevel: SafetyLevel;
   safetyState: SafetyState | null;
   safetyReasons: string[];
+  safetyCall: CallLine[];
   retracted: boolean;
   kind: ReplyKind | undefined;
 } {
@@ -196,6 +215,7 @@ export function adaptReplySafety(
     safetyLevel: escalate ? "RED" : safety.level,
     safetyState: escalate ? "EMERGENCY" : safety.state,
     safetyReasons: safety.reasons,
+    safetyCall: safety.call,
     retracted: safety.retracted,
     kind,
   };

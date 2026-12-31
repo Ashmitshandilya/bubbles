@@ -36,7 +36,15 @@ _DAY_ONLY = re.compile(
     r"\b(?:on\s+(?:the\s+(?P<a>\d{1,2})(?:st|nd|rd|th)?|(?P<b>\d{1,2})(?:st|nd|rd|th))|(?P<c>\d{1,2})(?:st|nd|rd|th)\s+ko)\b" + _NOT_A_DAY, re.I)
 _DAY_BEFORE_YESTERDAY = re.compile(r"\bday before yesterday\b", re.I)
 _YESTERDAY = re.compile(r"\byesterday\b", re.I)
-_DAYS_AGO = re.compile(r"\b(?P<n>\d{1,2}|" + "|".join(_NUMBER_WORDS) + r")\s+days?\s+ago\b", re.I)
+_DAYS_AGO = re.compile(r"\b(?P<n>\d{1,2}|" + "|".join(_NUMBER_WORDS) + r")\s+(?:days?\s+(?:ago|back|before\s+today)|din\s+(?:pehle|pahle|phle|pehele))\b", re.I)
+# "last night" (and Hinglish "kal raat") is yesterday's evening; for sleep it is the night that ended this morning, which the parser handles.
+LAST_NIGHT = re.compile(r"\b(?:last\s+night|yesterday\s+(?:night|evening)|kal\s+raat)\b", re.I)
+# A weekday with no "on" or "last", at the start of a clause and followed by the person: "Friday my mood was 2/5", "tuesday i slept 5 hours".
+_WEEKDAY_BARE = re.compile(r"(?:^|(?<=[.,;!?]\s)|(?<=\band\s))(?P<weekday>" + "|".join(_WEEKDAYS) + r")(?:\s+(?:night|morning|evening|afternoon))?,?\s+"
+                           r"(?=(?:i|i'm|i've|my|me|we|was|had|it)\b)", re.I)
+# Past days that name no day: Bubbles asks which day instead of guessing.
+VAGUE_DAY = re.compile(r"\b(?:a\s+few\s+days\s+(?:ago|back)|(?:a\s+)?couple\s+(?:of\s+)?days\s+(?:ago|back)|the\s+other\s+day|some\s+days\s+(?:ago|back)|"
+                       r"last\s+week|earlier\s+this\s+week|(?:a\s+)?(?:few|kuch)\s+din\s+(?:pehle|pahle)|pichle\s+hafte)\b", re.I)
 _A_WEEK_AGO = re.compile(r"\b(?:a|one)\s+week\s+ago\b", re.I)
 _WEEKDAY = re.compile(r"\b(?:(?P<last>last|this past)\s+|on\s+)(?P<weekday>" + "|".join(_WEEKDAYS) + r")\b", re.I)
 _TODAY = re.compile(r"\b(?:today|this morning|this afternoon|this evening|tonight|right now|now|currently|aaj|abhi)\b", re.I)
@@ -109,12 +117,20 @@ def find_dates(text: str, today: date) -> list[tuple[int, date]]:
         add(m, _bounded(today - timedelta(days=n), today))
     for m in _A_WEEK_AGO.finditer(s):
         add(m, today - timedelta(days=7))
-    for m in _WEEKDAY.finditer(s):
-        back = (today.weekday() - _WEEKDAYS.index(m["weekday"].lower())) % 7
-        add(m, today - timedelta(days=back or 7))   # "on monday" said on a Monday means last week's
+    for rx in (_WEEKDAY, _WEEKDAY_BARE):
+        for m in rx.finditer(s):
+            back = (today.weekday() - _WEEKDAYS.index(m["weekday"].lower())) % 7
+            add(m, today - timedelta(days=back or 7))   # "on monday" said on a Monday means last week's
+    for m in LAST_NIGHT.finditer(s):
+        add(m, today - timedelta(days=1))
     for m in _TODAY.finditer(s):
         add(m, today)
     return [(start, day) for start, _end, day in sorted(found, key=lambda item: item[0]) if day is not None]
+
+
+def vague_day(text: str) -> bool:
+    """The text says something happened on an earlier day without saying which ("a few days ago", "last week")."""
+    return bool(VAGUE_DAY.search(text or ""))
 
 
 def stated_date(text: str, today: date) -> date | None:
@@ -123,18 +139,43 @@ def stated_date(text: str, today: date) -> date | None:
     return days.pop() if len(days) == 1 else None
 
 
+def user_offset() -> int:
+    """Minutes east of UTC for this request (X-Tz-Offset-Minutes from the app), else 0."""
+    try:
+        from wellness_common import request_tz  # imported here: wellness_common pulls in the storage modules
+        return max(-840, min(840, int(request_tz() or 0)))
+    except Exception:  # noqa: BLE001 - a missing or odd timezone falls back to UTC
+        return 0
+
+
+def local_day(moment: datetime, offset: int | None = None) -> date:
+    """The person's calendar day of a moment (a naive moment is taken as UTC)."""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return (moment.astimezone(timezone.utc) + timedelta(minutes=user_offset() if offset is None else offset)).date()
+
+
 def user_today(now_utc: datetime | None = None) -> date:
     """The person's own calendar day: the timezone the app sent with this request (X-Tz-Offset-Minutes), else UTC.
     In India the UTC day is the wrong day for 5.5 hours every night."""
+    return local_day(now_utc or datetime.now(timezone.utc))
+
+
+def now_line(now_utc: datetime | None = None, offset: int | None = None) -> str:
+    """The person's own date and time for a prompt: "Thursday 31 December 2026, 09:12 (UTC+05:30)"."""
+    off = user_offset() if offset is None else offset
     now_utc = now_utc or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
         now_utc = now_utc.replace(tzinfo=timezone.utc)
-    try:
-        from wellness_common import request_tz  # imported here: wellness_common pulls in the storage modules
-        offset = max(-840, min(840, int(request_tz() or 0)))
-    except Exception:  # noqa: BLE001 - a missing or odd timezone falls back to UTC
-        offset = 0
-    return (now_utc.astimezone(timezone.utc) + timedelta(minutes=offset)).date()
+    local = now_utc.astimezone(timezone.utc) + timedelta(minutes=off)
+    sign, mins = ("+" if off >= 0 else "-"), abs(off)
+    return f"{local:%A} {local.day} {local:%B %Y}, {local:%H:%M} (UTC{sign}{mins // 60:02d}:{mins % 60:02d})"
+
+
+#: Told to the model with every reply, under the date line.
+DATE_RULES = ("Dates: work out every day from the date above, never from how many messages there are. Earlier messages carry their own day; "
+              "a message from two or more days ago is not \"yesterday\". When the person says when something happened (\"yesterday\", "
+              "\"on Friday\", \"3 days ago\"), talk about it as that day. If you are not sure which day they mean, ask.")
 
 
 def day_phrase(day: str | date, today: date) -> str:
@@ -145,3 +186,31 @@ def day_phrase(day: str | date, today: date) -> str:
     if d == today - timedelta(days=1):
         return "yesterday"
     return f"on {d.day} {d:%B}" + (f" {d.year}" if d.year != today.year else "")
+
+
+def local_day_of(value: object, offset: int | None = None) -> date | None:
+    """The person's calendar day of a stored value: a bare date as it is, a timestamp in their own time zone. None when unreadable."""
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if len(raw) <= 10:
+        try:
+            return date.fromisoformat(raw[:10])
+        except ValueError:
+            return None
+    try:
+        moment = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return local_day(moment, offset)
+
+
+def when_words(value: object, today: date | None = None) -> str:
+    """For a prompt: "today", "yesterday", or "on 28 December (3 days ago)", from a stored date or timestamp. "" when unreadable."""
+    day = local_day_of(value)
+    if day is None:
+        return ""
+    today = today or user_today()
+    phrase = day_phrase(day, today)
+    back = (today - day).days
+    return phrase + (f" ({back} days ago)" if back >= 2 else "")

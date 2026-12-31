@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterable
 
-from event_dates import day_phrase, stated_date, user_today
+from event_dates import LAST_NIGHT, day_phrase, find_dates, stated_date, user_today, vague_day
 from health_semantics import MEDICATION_NAME_PATTERN, Fact, analyze, display_name, normalize, split_sentences
 
 _NUM = r"(\d+(?:[.,]\d+)?)"
@@ -209,6 +209,15 @@ class DailyLog:
     meal_phrases: dict[str, list[str]] = field(default_factory=dict)   # the words the user used per slot (quantities kept)
     estimates: dict[str, Any] = field(default_factory=dict)
     domains: set[str] = field(default_factory=set)
+    # A value told about another day than log_date, by its event metric ("sleep", "water", "meal-lunch"): "yesterday I slept 6h, today 2 L
+    # of water" keeps each on its own day. A metric that is not here is on log_date.
+    days: dict[str, str] = field(default_factory=dict)
+    # The message says it happened on an earlier day without saying which ("a few days ago"): nothing is saved, Bubbles asks which day.
+    unsure_day: bool = False
+    today: str = ""   # the person's day when the message was read, so a reply names other days against the same today
+
+    def day_of(self, metric: str) -> str:
+        return self.days.get(metric, self.log_date)
 
     @property
     def is_daily_log(self) -> bool:
@@ -240,6 +249,10 @@ def _clock(h: str, m: str | None, ap: str | None, role: str) -> str | None:
     return f"{hour:02d}:{minute:02d}"
 
 
+#: a day word is never a food ("lunch was dal chawal and today breakfast was poha")
+_DAY_WORDS = frozenset({"today", "yesterday", "tonight", "tomorrow", "last night", "this morning", "aaj", "kal", "kal raat"})
+
+
 def _foods(phrase: str) -> list[str]:
     out: list[str] = []
     for part in _FOOD_SPLIT.split(phrase):
@@ -247,7 +260,7 @@ def _foods(phrase: str) -> list[str]:
         for _ in range(2):
             item = _FOOD_DET.sub("", item).strip()
         item = re.sub(r"\b(?:for|at)\b.*$", "", item).strip().lower()
-        if not item or item in _FOOD_STOP or len(item.split()) > 3 or not re.search(r"[a-z]", item) or re.search(r"\d", item):
+        if not item or item in _FOOD_STOP or item in _DAY_WORDS or len(item.split()) > 3 or not re.search(r"[a-z]", item) or re.search(r"\d", item):
             continue
         out.append(item)
     return list(dict.fromkeys(out))
@@ -385,17 +398,71 @@ def only_asks(text: str) -> bool:
     return not _drop_unreal(_told(_canon(normalize(text)))).strip(" \n,;.?!")
 
 
-def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | None = None) -> DailyLog:
+#: metric keys of DailyLog.metrics -> the event metric names build_rule_events uses (DailyLog.days is keyed by those)
+_METRIC_EVENT = {"sleep_minutes": "sleep", "water_ml": "water", "caffeine_cups": "caffeine", "nap_minutes": "nap", "steps": "steps",
+                 "exercise_minutes": "exercise", "weight_kg": "weight", "heart_rate_bpm": "hr", "systolic_bp": "sys", "diastolic_bp": "dia",
+                 "temperature_c": "temp", "spo2_percent": "spo2", "mood": "mood", "mood_score": "mood", "energy": "energy", "energy_score": "energy",
+                 "stress": "stress", "stress_score": "stress"}
+_DAY_CLAUSE = re.compile(r"(?<=[.;!?])\s+|,\s*(?:and\s+|but\s+|then\s+)?|\s+(?:and|but|then|aur)\s+(?=(?:on\s+|last\s+|this\s+|today|yesterday|aaj|kal\s+raat|"
+                     r"\d{1,2}\s+(?:days?|din)|(?:mon|tues|wednes|thurs|fri|satur|sun)day))", _I)
+
+
+def _event_metrics(log: DailyLog) -> set[str]:
+    names = {_METRIC_EVENT[k] for k in log.metrics if k in _METRIC_EVENT}
+    names |= {f"meal-{slot}" for slot in log.meals} | {f"meal-{slot}" for slot in log.metrics.get("meals_eaten") or []}
+    names |= {f"skipped-{slot}" for slot in log.metrics.get("skipped_meals") or []}
+    return names
+
+
+def _clause_days(text: str, today: date, default: date) -> dict[str, str]:
+    """For a message that names two or more days: each value's own day, from the clause it is told in ("yesterday I slept 6 hours, today
+    I drank 2 L"). A clause with no day takes the day of the clause before it."""
+    days: dict[str, str] = {}
+    current = default
+    for clause in (c for c in _DAY_CLAUSE.split(text) if c and c.strip()):
+        current = stated_date(clause, today) or current
+        part = parse_daily_log(clause, now=None, _today=today, _day=current, _whole=False)
+        for metric in _event_metrics(part):
+            if days.get(metric, part.day_of(metric)) != part.day_of(metric):
+                days[metric] = ""   # one kind of value on two days ("walked on Monday and ran on Tuesday") is added up as one: ask instead
+            else:
+                days.setdefault(metric, part.day_of(metric))
+    return days
+
+
+def parse_daily_log(text: str, facts: Iterable[Fact] = (), *, now: datetime | None = None, _today: date | None = None, _day: date | None = None,
+                    _whole: bool = True) -> DailyLog:
     """Extract the explicitly stated metrics. `facts` supplies symptom/denial/period context."""
     t = normalize(text)
     now = now or datetime.now(timezone.utc)
-    today = user_today(now)
-    day = today
+    today = _today or user_today(now)
+    day = _day or today
     if re.match(r"\s*(?:\[day \d+\]\s*)?(?:for )?yesterday\b", t, _I) or re.search(r"\byesterday'?s? (?:log|summary|day)\b", t, _I):
         day = day - timedelta(days=1)
     # A message that names one day ("on 20 September I slept 5 hours", "on the 20th") is logged on that day.
     day = stated_date(text, today) or day
-    log = DailyLog(log_date=day.isoformat())
+    log = DailyLog(log_date=day.isoformat(), today=today.isoformat())
+    log = _parse_into(log, text, t, facts)
+    # "Last night I slept 6 hours": the night that ended this morning, which is how a sleep is dated. "Last night I had pizza" stays yesterday.
+    if "sleep_minutes" in log.metrics and LAST_NIGHT.search(text) and day < today:
+        log.days["sleep"] = (day + timedelta(days=1)).isoformat()
+        if _event_metrics(log) == {"sleep"}:
+            log.log_date, log.days = log.days["sleep"], {}
+    if not _whole:
+        return log
+    named = {d for _pos, d in find_dates(text, today)}
+    if len(named) >= 2:
+        for metric, when in _clause_days(text, today, day).items():
+            if not when:
+                log.unsure_day = True
+            elif when != log.log_date:
+                log.days.setdefault(metric, when)
+    elif not named and vague_day(text) and log.metrics:
+        log.unsure_day = True
+    return log
+
+
+def _parse_into(log: DailyLog, text: str, t: str, facts: Iterable[Fact]) -> DailyLog:
     mt, d = log.metrics, log.domains
     facts = list(facts)
     t = _canon(t)
@@ -789,31 +856,45 @@ def _list(items: list[str]) -> str:
     return ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def short_items(log: DailyLog) -> list[str]:
-    """The plain items of a short log, in the person's units: "sleep 6h", "water 0.5 L", "lunch". Empty when the log holds none of them."""
+def short_items(log: DailyLog, *, with_days: bool = True) -> list[str]:
+    """The plain items of a short log, in the person's units: "sleep 6h", "water 0.5 L", "lunch". Empty when the log holds none of them.
+    An item told about another day than today says which: "sleep 6h (yesterday)", "lunch: dal chawal (on 28 December)"."""
     mt = log.metrics
     out: list[str] = []
+    today = date.fromisoformat(log.today) if log.today else user_today()
+
+    def put(text: str, metric: str) -> None:
+        when = log.day_of(metric)
+        if with_days and when != today.isoformat():
+            try:
+                text += f" ({day_phrase(when, today)})"
+            except ValueError:
+                pass
+        out.append(text)
+
     if "sleep_minutes" in mt:
-        out.append(f"sleep {_duration(mt['sleep_minutes'])}")
+        put(f"sleep {_duration(mt['sleep_minutes'])}", "sleep")
     if "water_ml" in mt:
-        out.append(f"water {mt['water_ml'] / 1000:.1f} L" if mt["water_ml"] >= 1000 else f"water {mt['water_ml']} ml")
+        put(f"water {mt['water_ml'] / 1000:.1f} L" if mt["water_ml"] >= 1000 else f"water {mt['water_ml']} ml", "water")
     if "steps" in mt:
-        out.append(f"{mt['steps']:,} steps")
+        put(f"{mt['steps']:,} steps", "steps")
     if "exercise_minutes" in mt:
         kinds = mt.get("exercise_types") or []
-        out.append(f"{mt['exercise_minutes']} min of {kinds[0]}" if len(kinds) == 1 else f"{mt['exercise_minutes']} min of exercise")
+        put(f"{mt['exercise_minutes']} min of {kinds[0]}" if len(kinds) == 1 else f"{mt['exercise_minutes']} min of exercise", "exercise")
     if mt.get("mood") or "mood_score" in mt:
-        out.append("mood " + (mt.get("mood_said") or f"{mt['mood_score']}/10" if "mood_score" in mt else str(mt["mood"])))
+        put("mood " + (mt.get("mood_said") or f"{mt['mood_score']}/10" if "mood_score" in mt else str(mt["mood"])), "mood")
     if "weight_kg" in mt:
-        out.append(f"weight {mt['weight_kg']:g} kg")
+        put(f"weight {mt['weight_kg']:g} kg", "weight")
     if mt.get("nap_minutes"):
-        out.append(f"a {mt['nap_minutes']} min nap")
+        put(f"a {mt['nap_minutes']} min nap", "nap")
     if mt.get("caffeine_cups"):
-        out.append(f"{mt['caffeine_cups']} cup{'s' if mt['caffeine_cups'] != 1 else ''} of {_list(mt.get('caffeine_drinks') or ['coffee or tea'])}")
-    out += [f"skipped {slot}" for slot in mt.get("skipped_meals") or []]
+        put(f"{mt['caffeine_cups']} cup{'s' if mt['caffeine_cups'] != 1 else ''} of {_list(mt.get('caffeine_drinks') or ['coffee or tea'])}", "caffeine")
+    for slot in mt.get("skipped_meals") or []:
+        put(f"skipped {slot}", f"skipped-{slot}")
     for slot, foods in log.meals.items():
-        out.append(f"{slot if slot != 'meals' else 'meal'}: {_list(foods)}")
-    out += list(mt.get("meals_eaten") or [])
+        put(f"{slot if slot != 'meals' else 'meal'}: {_list(foods)}", f"meal-{slot}")
+    for slot in mt.get("meals_eaten") or []:
+        put(slot, f"meal-{slot}")
     return out
 
 

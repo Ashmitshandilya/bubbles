@@ -7,7 +7,7 @@ Never raises: whatever fails simply stays pending, which is exactly what happene
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
 import event_policy
@@ -27,9 +27,13 @@ def _already_saved(db: Any, uid: str, auto: list[dict[str, Any]]) -> set[tuple[s
     if not wanted:
         return set()
     try:
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=4)).isoformat()
+        # From the day before the earliest day these events are about: "on 20 December I slept 6 hours", told today, must still find the sleep
+        # saved for 20 December, which was written on or after the 19th whenever it was told.
+        days = [d for e in auto if e["event_type"] in wanted and (d := _day(e))]
+        today = datetime.now(timezone.utc).date()
+        cutoff = (min([today, *(date.fromisoformat(d) for d in days)]) - timedelta(days=4)).isoformat()
         rows = (db.table("extracted_health_events").select("event_type,extracted_data,extraction_status").eq("user_id", uid).in_("event_type", sorted(wanted))
-                .eq("extraction_status", "confirmed").gte("created_at", cutoff).limit(60).execute().data or [])
+                .eq("extraction_status", "confirmed").gte("created_at", cutoff).limit(200).execute().data or [])
     except Exception:  # noqa: BLE001 - cannot tell: ask instead of saving blind
         return {(t, _day(e)) for e in auto if (t := e["event_type"]) in wanted}
     return {(r["event_type"], str((r.get("extracted_data") or {}).get("date") or "")[:10]) for r in rows}
@@ -113,6 +117,8 @@ def status_note(saved: list[dict[str, Any]], ask: list[dict[str, Any]]) -> str:
         names = event_policy.labels(ask, asking=True)
         parts.append(f"{_join(names, cap=True)} need{'s' if len(names) == 1 and not names[0].endswith('s') else ''} your OK before I save "
                      f"{'it' if len(ask) == 1 else 'them'}: tap Save or Skip below.")
+        if any(str((e.get("extracted_data") or {}).get("details") or "").startswith("a bottle taken as") for e in ask):
+            parts.append("I've counted the bottle as 500 ml. If it was another size, tell me, like \"a 1 litre bottle\", and I'll use that instead.")
         if any((e.get("extracted_data") or {}).get("injury") for e in ask):
             parts.append(paragraph_extras.GUIDANCE)
         if any(str((e.get("extracted_data") or {}).get("name") or "").lower() in ("fever", "temperature") for e in ask):

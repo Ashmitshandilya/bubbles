@@ -85,3 +85,11 @@ def crisis_lines(country: Any = None) -> str:
 def emergency_number(country: Any = None) -> str:
     """"112" for India (or not said), else "your local emergency number"."""
     return _EMERGENCY["number"] if normalize_country(country) == "IN" else LOCAL_EMERGENCY
+
+
+def call_now(country: Any = None, *, crisis: bool = False) -> list[dict[str, str]]:
+    """The numbers an urgent card offers as tap-to-call buttons: 112, and Tele-MANAS too for thoughts of suicide or self-harm.
+    Any other country gets none, because no other number has been checked."""
+    if normalize_country(country) != "IN":
+        return []
+    return [{"name": _EMERGENCY["name"], "number": _EMERGENCY["number"]}] + ([{"name": _TELE_MANAS["name"], "number": _TELE_MANAS["number"]}] if crisis else [])

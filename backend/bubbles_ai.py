@@ -383,8 +383,8 @@ def _ask_bubbles(
     evidence_context = evidence_context.strip()
     conversation_context = conversation_context.strip()
 
-    from datetime import datetime, timezone
-    full_system_instruction = SYSTEM_INSTRUCTION + f"\n\nCURRENT DATE (UTC): {datetime.now(timezone.utc).date().isoformat()}"
+    from event_dates import DATE_RULES, now_line
+    full_system_instruction = SYSTEM_INSTRUCTION + f"\n\nTHE PERSON'S DATE AND TIME NOW: {now_line()}\n{DATE_RULES}"
 
     if memory_context:
         full_system_instruction += (

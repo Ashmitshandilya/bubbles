@@ -289,9 +289,19 @@ describe("adaptReplySafety", () => {
       safetyLevel: "AMBER",
       safetyState: "POTENTIAL_REDFLAG_NEEDS_CLARIFICATION",
       safetyReasons: ["r"],
+      safetyCall: [],
       retracted: false,
       kind: "clarification",
     });
+  });
+
+  it("keeps the tap-to-call numbers the server sent, and nothing that is not a number", () => {
+    const view = adaptReplySafety(
+      { level: "RED", state: "EMERGENCY", call: [{ name: "Emergency services", number: "112" }, { name: "Odd", number: "javascript:x" }, "x"] },
+      undefined,
+      "emergency"
+    );
+    expect(view.safetyCall).toEqual([{ name: "Emergency services", number: "112" }]);
   });
 
   it("never shows an emergency reply as calm", () => {
