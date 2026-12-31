@@ -1,0 +1,9 @@
+/* The guest's first log under the hero: chips use each look's own line buttons, so day stays soft pink and night stays the teal scan. */
+.guest-log { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; max-width: 34rem; }
+.guest-q { margin: 0 0 8px; font-weight: 700; font-size: 0.95rem; }
+.guest-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.guest-chip { cursor: pointer; background: transparent; font: inherit; }
+.guest-note { margin: 0; min-height: 1.2em; font-size: 0.875rem; line-height: 1.45; opacity: 0.9; }
+.guest-log--cw .guest-chip[aria-pressed="true"] { border-color: var(--cw-ink-pink); background: var(--cw-ink-pink); color: #fff; }
+.guest-log--ld .guest-chip[aria-pressed="true"] { border-color: var(--scan-accent); background: var(--scan-accent); color: var(--scan-on-accent); }
+.guest-log--ld .guest-q { font-family: var(--font-jetbrains), monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }

@@ -6,6 +6,7 @@ import { useMotionValueEvent, useScroll } from "motion/react";
 import { useEffect, useRef } from "react";
 import { BodyScan } from "../../../../components/scan/Data";
 import { AuthCta } from "../../AuthCta";
+import { GuestLog } from "../../GuestLog";
 import { stage } from "../engine/stage";
 import { LEDE } from "../data";
 import { clamp } from "../scroll";
@@ -111,6 +112,7 @@ export function Hero() {
       </h1>
       <p className="ld-lead">{LEDE}</p>
       <AuthCta variant="hero" kit="ld" how="#scan" />
+      <GuestLog kit="ld" />
       <p className="ld-lens-hint ld-mono" aria-hidden="true">
         <i />
         Move over the body to look inside

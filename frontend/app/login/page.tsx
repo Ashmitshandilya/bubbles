@@ -12,6 +12,7 @@ import { cleanCode, friendlyMfaError, isValidCode, needsSecondStep, verifiedTotp
 import { BubblesMascot } from "../../components/BubblesMascot";
 import { friendlyPasskeyError, passkeysEnabled } from "../../lib/passkey";
 import { ackStore, rememberAcknowledgement } from "../lib/acknowledgement";
+import { guestPending } from "../lib/guest-log";
 
 type Mode = "login" | "signup" | "magic" | "reset";
 
@@ -31,6 +32,10 @@ const HEADINGS: Record<Mode, { title: string; body: string }> = {
 function LoginForm() {
   const router = useRouter();
   const formId = useId();
+  // A first log tapped on the landing page waits in this tab's memory (app/lib/guest-log.ts); read after the first paint so server and
+  // browser draw the same page.
+  const [guestWaiting, setGuestWaiting] = useState("");
+  useEffect(() => { setGuestWaiting(guestPending().map((e) => e.said).join(" and ")); }, []);
 
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -242,6 +247,11 @@ function LoginForm() {
         <BubblesMascot size={72} mood={mode === "signup" ? "happy" : "calm"} />
         <h1 className="m-0 font-display text-h1">{heading.title}</h1>
         <p className="m-0 text-body text-ink-soft">{heading.body}</p>
+        {guestWaiting && (
+          <p className="m-0 rounded-2xl bg-tint-pink px-4 py-2 text-body-sm font-semibold text-ink">
+            Your first log ({guestWaiting}) is waiting in this tab only. Sign in or create your account on this page to keep it.
+          </p>
+        )}
       </div>
 
       <div className="rounded-[28px] bg-surface p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_0_0_5px_rgba(30,27,46,0.02),0_0_0_6px_var(--hairline),0_40px_60px_-36px_rgba(30,27,46,0.22)] sm:p-8">

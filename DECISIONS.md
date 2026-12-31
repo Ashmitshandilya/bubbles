@@ -8,6 +8,12 @@ Entry template:
 
 ```
 
+### 2026-12-31 · Life OS remake, part 9: a guest's first log, kept in the page only
+- What:  under the landing hero (day and night), two taps before any account: how long you slept, then how you feel. The line under the taps says it is only in this page and not saved on the phone. Sign-in shows "Your first log is waiting in this tab only". Once signed in, the app bar saves it to the account and says what it saved.
+- Why:   the planner reel's "first win before the account wall", and the owner's choice (Dec 31): keep it in the page only.
+- Where: `frontend/app/lib/guest-log.ts` (memory only), `frontend/app/landing/GuestLog.tsx`, `frontend/components/GuestLogCarry.tsx`, `frontend/app/login/page.tsx`, `frontend/app/lib/mood-words.ts` (the five mood words, now shared).
+- Notes: health data never sits on a device, so there is no storage, cookie or send until the person is signed in; a tab closed first loses it. Links between the landing, sign-in and the app are client-side, so the memory comes along. A sign-in that leaves the tab (an emailed link, a provider page) loses it, which is why sign-in says to stay on the page. A log that fails to save goes back into memory and is tried again on the next page.
+
 ### 2026-12-31 · Life OS remake, part 8: Your year, with a focus map and this week's plan
 - What:  a new page, /year "Your year": the year's focus map (up to 6 areas such as Health, Mind, Cycle, Learning, drawn around the year, each with up to 3 short notes in the person's words), this week's plan (up to 3 things, ticked when done) and the year goals. Today shows "This week" beside the last 7 days, with a link to Your year. Spaces lists it as a room; search finds it as "planner", "focus", "week plan".
 - Why:   the planner reel's year, week and day ladder: focus map, goals, week plan, then Today's ring and habits.

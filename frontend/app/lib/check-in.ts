@@ -2,6 +2,7 @@
 // A tile with nothing logged says so (a gap); a tracker that could not be read says that instead.
 import { daysAgo } from "../dashboard/dashboard/today";
 import { parseWhen } from "./dates";
+import { MOOD_WORDS } from "./mood-words";
 import type { TrackerEntry } from "../dashboard/dashboard/types";
 
 export type CheckKind = "sleep" | "mood" | "hydration" | "activity";
@@ -28,8 +29,6 @@ const mood = (value: number, label: string): Choice => ({ label, said: `mood: ${
 const water = (ml: number): Choice => ({ label: `${ml} ml`, said: `${ml} ml of water`, body: () => ({ volume: ml }) });
 const walk = (min: number): Choice => ({ label: `${min} min`, said: `a ${min} minute walk`, body: () => ({ type: "Walk", duration: min }) });
 
-/** The same five words and numbers as the Mood page. */
-const MOOD_WORDS: Array<[number, string]> = [[2, "Awful"], [4, "Low"], [6, "Okay"], [8, "Good"], [10, "Great"]];
 
 /** The word for a mood score: the five taps' own words, or "7/10" between them. Today, the last 7 days and Days all say it this way. */
 export function moodWord(score: number): string {

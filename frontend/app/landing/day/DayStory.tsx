@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Bricolage_Grotesque, Geist_Mono } from "next/font/google";
 import { AuthCta } from "../AuthCta";
+import { GuestLog } from "../GuestLog";
 import { BubblesMark } from "../BubblesMark";
 import { AppScreens } from "../AppScreens";
 import { WhyCard } from "../WhyCard";
@@ -202,6 +203,7 @@ export function DayStory() {
                 </h1>
                 <p className="cw-lede">A cycle-aware health companion that listens, remembers and connects the dots over time.</p>
                 <AuthCta variant="hero" kit="cw" how="#why-today" />
+                <GuestLog kit="cw" />
                 <p className="cw-scroll-cue" aria-hidden="true">Scroll to continue <span>↓</span></p>
               </div>
               <div className="cw-calm-bubbles cw-calm-bubbles--enter">
