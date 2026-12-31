@@ -273,7 +273,7 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 @keyframes bubbles-dot { 0%, 80%, 100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-6px); opacity: 1; } }
 @keyframes bubbles-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes bubbles-bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes bubbles-skeleton { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes bubbles-skeleton { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 
 .bubbles-float { animation: bubbles-float 5s ease-in-out infinite; }
 .bubbles-breathe { animation: bubbles-breathe 4s ease-in-out infinite; }
@@ -306,14 +306,14 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 .bubbles-thinking-dot:nth-child(2) { background: var(--bubbles-pink); animation-delay: .15s; }
 .bubbles-thinking-dot:nth-child(3) { background: var(--bubbles-sun); animation-delay: .3s; }
 
-/* Skeleton loading: soft lilac pills and bubbles with a gentle 1.4s shimmer. In the components layer so a size or corner utility on the
-   element wins: unlayered, its full rounding beat "rounded-3xl" and every card-sized placeholder drew as a giant pink oval. */
+/* Skeleton loading: the shape of what is coming (a text line, a tile, a card) in a flat tint that breathes in opacity only, so it never
+   repaints and costs a phone nothing. In the components layer so a size or corner utility on the element wins. A line is 6px round, never
+   a pill: at card height a full rounding drew as a giant oval. */
 @layer components {
 .bubbles-skeleton {
-  border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--tint-pink) 25%, var(--color-surface-soft) 50%, var(--tint-pink) 75%);
-  background-size: 200% 100%;
-  animation: bubbles-skeleton 1.4s ease-in-out infinite;
+  border-radius: 6px;
+  background: var(--tint-pink);
+  animation: bubbles-skeleton 1.6s ease-in-out infinite;
 }
 .bubbles-skeleton.bubbles-skeleton-card {
   position: relative;
@@ -327,16 +327,15 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 .bubbles-skeleton-card::after {
   content: "";
   position: absolute;
-  border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--tint-pink) 25%, var(--color-surface-soft) 50%, var(--tint-pink) 75%);
-  background-size: 200% 100%;
-  animation: bubbles-skeleton 1.4s ease-in-out infinite;
+  border-radius: 6px;
+  background: var(--tint-pink);
+  animation: bubbles-skeleton 1.6s ease-in-out infinite;
 }
-/* a bubble on the left, a title pill beside it, a shorter line pill under it */
-.bubbles-skeleton-card::before { top: 20px; left: 20px; width: 40px; height: 40px; }
+/* an icon on the left, a title line beside it, a shorter line under it */
+.bubbles-skeleton-card::before { top: 20px; left: 20px; width: 36px; height: 36px; border-radius: 50%; }
 .bubbles-skeleton-card::after {
-  top: 28px; left: 76px; width: min(55%, 240px); height: 12px;
-  box-shadow: 0 28px 0 0 var(--tint-pink);
+  top: 26px; left: 72px; width: min(55%, 240px); height: 12px;
+  box-shadow: 0 24px 0 0 var(--tint-pink);
 }
 }
 

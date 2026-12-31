@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useApi } from "../../components/Providers";
-import { HubPage, ErrorCard, Skeleton } from "../../components/hub/HubKit";
+import { HubPage, ErrorCard } from "../../components/hub/HubKit";
+import { PageShape } from "../../components/RouteLoading";
 import { Gap, Row, Rows, Section, Sheet, TwoBubbles } from "../../components/pearl";
 import { ORBIT_LABEL } from "../../components/Navigation";
 import { CARED_OPTIONS, CONFLICT_OPTIONS, ledeFor, readHome, STATUS_OPTIONS, type OrbitHome } from "./orbit";
@@ -43,7 +44,7 @@ function Home() {
   }, [load, dataVersion]);
 
   if (failed) return <ErrorCard title="Orbit did not load" message="Check your connection and try again." onRetry={() => void load()} />;
-  if (!home) return <Skeleton className="h-64 w-full" />;
+  if (!home) return <div role="status" className="pearl-page"><span className="sr-only">Loading Orbit</span><PageShape /></div>;
 
   const asked = home.profile.status !== null;
   return (
