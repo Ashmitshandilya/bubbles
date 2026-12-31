@@ -150,7 +150,8 @@ async function moodFlow(context, dir) {
     await page.locator(".quick-add-chip, .quick-add-line, .quick-add-careful").first().waitFor({ timeout: 60000 }).catch(() => undefined);
     await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
     const chips = await page.locator(".quick-add-chip").allInnerTexts().catch(() => []);
-    steps.push({ step: `one sentence (ring was "${ringBefore}")`, mood: `${chips.length} chips: ${chips.map((c) => c.replace(/\s+/g, " ").trim()).join(" | ") || "none"}; ring now "${(await page.locator(".day-ring-count").innerText().catch(() => "?")).trim()}"`, disabledButtons: await page.locator(".checkin button:disabled").count() });
+    const said = (await page.locator(".quick-add-line, .quick-add-careful").first().innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+    steps.push({ step: `one sentence (ring was "${ringBefore}")`, mood: `${chips.length} chips: ${chips.map((c) => c.replace(/\s+/g, " ").trim()).join(" | ") || "none"}; reply "${said}"; ring now "${(await page.locator(".day-ring-count").innerText().catch(() => "?")).trim()}"`, disabledButtons: await page.locator(".checkin button:disabled").count() });
     await page.screenshot({ path: join(dir, "flow-one-sentence.jpg"), fullPage: false, quality: 55 });
   } catch (error) {
     steps.push({ step: "error", mood: String(error.message).split("\n")[0], disabledButtons: 0 });
@@ -169,7 +170,8 @@ async function moodFlow(context, dir) {
   const meal = steps.find((s) => s.step.startsWith("meal logged"));
   if (meal && !/meal/.test(meal.mood)) low.push(`after a one-tap meal the meals tile said "${meal.mood}"`);
   const sentence = steps.find((s) => s.step.startsWith("one sentence"));
-  if (sentence && /^0 chips/.test(sentence.mood)) low.push(`one sentence gave no chips: ${sentence.mood}`);
+  // No chips with a reply is right when saving from chat is off (the preview account): the reply says so. Only silence is a finding.
+  if (sentence && /^0 chips/.test(sentence.mood) && /reply ""/.test(sentence.mood)) low.push(`one sentence gave no chips and no reply: ${sentence.mood}`);
   return { route: "flow: log a mood, Undo, a meal, one sentence", look: "light", finalUrl: "", steps, low: low.map((text) => ({ text, ratio: 0, need: 0, tag: "flow", cls: "" })), error: "" };
 }
 
@@ -251,6 +253,9 @@ async function shoot(context, dir, route, device, look) {
     await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
     await page.waitForTimeout(800);
     entry.finalUrl = page.url().replace(WEB, "");
+    // Cards below the fold skip drawing (content-visibility: auto) until they are scrolled to, so a full-page picture would show them empty:
+    // draw everything for the picture and the measuring.
+    await page.addStyleTag({ content: "* { content-visibility: visible !important; }" }).catch(() => undefined);
     await page.screenshot({ path: join(dir, `${slug(route)}.jpg`), fullPage: true, quality: 55 });
     Object.assign(entry, await page.evaluate(measure));
     entry.low = await confirmLow(page, entry.low);
