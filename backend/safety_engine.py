@@ -266,7 +266,7 @@ def emergency_response(assessment: SafetyAssessment, country: Any = None) -> str
         return (
             "### I'm really glad you told me\n\n"
             "What you're describing sounds heavy, and your safety matters most right now. "
-            "If you might act on these thoughts or you are in immediate danger, please call your local emergency number now.\n\n"
+            f"If you might act on these thoughts or you are in immediate danger, please call {locale_support.emergency_number(country)} now.\n\n"
             "### Reaching someone right now\n"
             f"- {locale_support.crisis_lines(country)}\n"
             "- If you can, tell someone you trust and ask them to stay with you.\n"
@@ -276,7 +276,7 @@ def emergency_response(assessment: SafetyAssessment, country: Any = None) -> str
     return (
         "### Please get urgent medical help\n\n"
         f"You told me you're having {_names(assessment)} right now. "
-        "That can be serious. If it is happening now or feels severe, contact your local emergency service "
+        f"That can be serious. If it is happening now or feels severe, call {locale_support.emergency_number(country)} "
         "or go to the nearest emergency department now.\n\n"
         "### While getting help\n"
         "- Do not drive yourself if you feel faint, confused, severely unwell, or unsafe to travel.\n"

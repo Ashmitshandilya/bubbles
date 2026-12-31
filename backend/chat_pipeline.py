@@ -555,16 +555,16 @@ def safety_followup_reply(reply: dict[str, Any] | None, *, name: str | None, cou
     safety = meta.get("safety") or {}
     comma = f", {name}" if name else ""
     if any(c in CRISIS for c in safety.get("concepts") or []):
-        return (f"I'm still here{comma}. If you might act on these thoughts or you are in immediate danger, please call your local emergency "
-                f"number now. {locale_support.crisis_lines(country)} Would you tell me how you're feeling right now?")
+        return (f"I'm still here{comma}. If you might act on these thoughts or you are in immediate danger, please call "
+                f"{locale_support.emergency_number(country)} now. {locale_support.crisis_lines(country)} Would you tell me how you're feeling right now?")
     if meta.get("kind") == "emergency" or safety.get("state") == "EMERGENCY":
-        return (f"I'm still here{comma}. If what you told me is still happening, or it feels severe, please contact your local emergency "
-                "service now, and ask someone nearby to stay with you. How are you feeling right now?")
+        return (f"I'm still here{comma}. If what you told me is still happening, or it feels severe, please call "
+                f"{locale_support.emergency_number(country)} now, and ask someone nearby to stay with you. How are you feeling right now?")
     if meta.get("kind") == "screen_support":
         return f"I'm still here{comma}. {follow_up.support_note(country)}"
     if meta.get("kind") == "clarification" or safety.get("state") == POTENTIAL:
         return ("Before we move on, I want to check what you told me earlier: is it still happening right now, and how strong is it from "
-                "0 to 10? If it's happening now and it's severe, call your local emergency number.")
+                f"0 to 10? If it's happening now and it's severe, call {locale_support.emergency_number(country)}.")
     return (f"Before we go on{comma}: what you mentioned earlier deserves prompt attention, so please speak to a clinician or an "
             "urgent-care service today. If it gets worse, go to emergency care.")
 
