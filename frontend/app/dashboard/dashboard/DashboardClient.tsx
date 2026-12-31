@@ -18,6 +18,11 @@ import { withoutLede, type Inbox } from "./inbox";
 import { LastUpdatedCard } from "./LastUpdatedCard";
 import { WhyToday } from "./WhyToday";
 import { CheckIn, type LinkLane } from "./CheckIn";
+import { DayRing } from "./DayRing";
+import { QuickAdd } from "./QuickAdd";
+import { buildRing } from "./dayring";
+import type { LogKind } from "../../lib/check-in";
+import "./today.css";
 import { useWrappedOpen } from "../../wrapped/useWrappedOpen";
 import { pickLastUpdate } from "../../lib/data-sync";
 import { forgetLocalLogs, trackerWithLocal, useLocalLogs } from "../../lib/local-logs";
@@ -138,6 +143,15 @@ export function DashboardClient() {
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
+  // The ring's "Log your mood" opens that tile's choices and brings the tiles into view.
+  const [lane, setLane] = useState<LogKind | null>(null);
+  const tilesRef = useRef<HTMLDivElement>(null);
+  const openLane = useCallback((kind: LogKind) => {
+    setLane(kind);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.hasAttribute("data-paused");
+    requestAnimationFrame(() => tilesRef.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" }));
+  }, []);
+
   // Bubbles came back after being unreachable: refetch everything instead of leaving error cards on screen.
   const seenReconnects = useRef(reconnects);
   useEffect(() => {
@@ -199,6 +213,7 @@ export function DashboardClient() {
     { kind: "nutrition", label: "Meals", href: "/nutrition?log=1", action: "Log", state: meals.status, value: meals.status === "ready" ? todayValueMeals(meals.data.entries, now) : null },
     ...(showCycle ? [{ kind: "cycle" as const, label: "Cycle", href: "/cycle", action: "Log period", state: trackers.cycle.status, value: cycle?.day ? `Day ${cycle.day}` : cycle?.value ?? null }] : []),
   ];
+  const ring = buildRing({ sleep: trackers.sleep, hydration: trackers.hydration, mood: trackers.mood, activity: trackers.activity, nutrition: trackers.nutrition }, now);
   const ribbonState = RIBBON_KINDS.map((k) => trackers[k]);
   const days = ribbonDays(Object.fromEntries(RIBBON_KINDS.flatMap((k) => { const t = trackers[k]; return t.status === "ready" ? [[k, t.data.entries]] : []; })), now);
 
@@ -227,20 +242,26 @@ export function DashboardClient() {
             {checked ? <InlineNote>{checked}</InlineNote> : null}
           </header>
 
-          {/* A phone reads it in this order: today's lanes, then the answer and the one next thing, then the week. A wide screen puts the
-              answer on the left, with the lanes and the week beside it. */}
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:grid-rows-[auto_1fr]">
-            <div className="bubbles-rise min-w-0 lg:col-start-2 lg:row-start-1">
-              <CheckIn trackers={trackers} links={lanes} title="Today" compact />
+          {/* The Life OS order. A phone reads: the ring, one sentence for the whole day, the tiles, the next thing, why today, the week.
+              A wide screen puts the ring and the sentence beside the next thing, the tiles across the page, then why today beside the week. */}
+          <div className="today-grid">
+            <div className="today-main bubbles-rise">
+              <DayRing ring={ring} onLog={openLane} />
+              <QuickAdd />
             </div>
-            <div className="bubbles-stagger flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-              <WhyToday />
+            <div ref={tilesRef} className="today-tiles bubbles-rise">
+              <CheckIn trackers={trackers} links={lanes} title="Today" compact today open={lane} onOpen={setLane} />
+            </div>
+            <div className="today-side bubbles-stagger">
               <NextThing key={cards.map((i) => i.id).join("|")} cards={cards} rows={rows} />
             </div>
-            <div className="bubbles-stagger flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
+            <div className="today-why bubbles-stagger">
+              <WhyToday />
+            </div>
+            <div className="today-week bubbles-stagger">
               <p className="-my-2 m-0 flex flex-wrap gap-x-5 px-1 text-body-sm font-semibold">
                 <Link href="/symptoms?log=1" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Log a symptom</Link>
-                <Link href="/companion" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Tell Bubbles anything else</Link>
+                <Link href="/companion" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Open Talk</Link>
               </p>
               <Ribbon days={days} loading={ribbonState.some((t) => t.status === "loading")} partial={ribbonState.some((t) => t.status === "error")} />
             </div>
