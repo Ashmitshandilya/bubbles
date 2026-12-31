@@ -20,6 +20,7 @@ const ROOMS: readonly Room[] = [
   { id: "orbit", title: "Orbit", about: "The people close to you, thought through.", action: { label: "Open", href: "/orbit" } },
   { id: "family", title: "Family", about: "Notes and reminders for a parent you look after.", action: { label: "Open", href: "/family" } },
   { id: "quit", title: "Quit", about: "Support to cut down or stop, at your pace.", action: { label: "Open", href: "/quit" } },
+  { id: "year", title: "Your year", about: "What this year is about, your goals and this week's plan.", action: { label: "Plan", href: "/year" } },
   { id: "community", title: "Community", about: "Read and ask.", action: { label: "Open", href: "/community" } },
 ];
 

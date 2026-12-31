@@ -33,10 +33,11 @@ import { buildTodayItems, greeting, summarizeCycle, summarizeSignal, todayValueM
 import type { IntelligenceBrief, Loadable, ProfileData, SignalSlug, TrackerEntry, TrackerResponse } from "./types";
 
 // Only brand-new accounts see the tour, so its code loads on demand instead of with the Today screen.
-// Medicines, year goals, habits and the day's line read their own data and load after the rest of Today, so they never slow its first screen.
+// Medicines, year goals, habits, the day's line and the week's plan read their own data and load after the rest of Today, so they never slow its first screen.
 const MedsToday = dynamic(() => import("./MedsToday").then((m) => m.MedsToday), { ssr: false });
 const HabitsToday = dynamic(() => import("./HabitsToday").then((m) => m.HabitsToday), { ssr: false });
 const DayLine = dynamic(() => import("./DayLine").then((m) => m.DayLine), { ssr: false });
+const WeekPlan = dynamic(() => import("../../year/WeekPlan").then((m) => m.WeekPlan), { ssr: false });
 const YearGoals = dynamic(() => import("./YearGoals").then((m) => m.YearGoals), { ssr: false });
 const FirstRunTour = dynamic(() => import("../../onboarding/FirstRunTour").then((m) => m.FirstRunTour), { ssr: false });
 
@@ -272,6 +273,7 @@ export function DashboardClient() {
                 <Link href="/symptoms?log=1" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Log a symptom</Link>
                 <Link href="/companion" className="inline-flex min-h-[44px] items-center text-bubbles-pink-ink">Open Talk</Link>
               </p>
+              <WeekPlan onToday />
               <Ribbon days={days} loading={ribbonState.some((t) => t.status === "loading")} partial={ribbonState.some((t) => t.status === "error")} />
             </div>
           </div>

@@ -84,7 +84,7 @@ export function isCrisisQuery(query: string): boolean {
 
 /**
  * Rows search always finds, even when they are not in the menu: Help now, Cycle (with the way to turn it on), Wrapped, the habits,
- * line-a-day and year-goal cards on Today, and the download and delete controls in Settings. Each carries the other words people type for it.
+ * line-a-day and year-goal cards on Today, Your year, and the download and delete controls in Settings. Each carries the other words people type for it.
  */
 export function withAlwaysFindable(items: PaletteItem[], cycleOn: boolean): PaletteItem[] {
   const extra: PaletteItem[] = [
@@ -99,6 +99,8 @@ export function withAlwaysFindable(items: PaletteItem[], cycleOn: boolean): Pale
       keywords: ["diary", "one line", "line a day", "note to self"] },
     { id: "find:year-goals", label: "Goals for the year", hint: "On Today", href: "/dashboard#year-goals-title", kind: "action", section: "Today",
       keywords: ["goals", "goal", "resolution", "resolutions", "new year"] },
+    { id: "find:year", label: "Your year", hint: "Focus map and this week", href: "/year", kind: "section", section: "Today",
+      keywords: ["focus", "plan", "planner", "mind map", "week plan", "this week", "weekly"] },
     { id: "find:download", label: "Download my data", hint: "Settings", href: "/settings#your-data", kind: "action", section: "Settings",
       keywords: ["export", "download", "copy", "backup"] },
     { id: "find:delete", label: "Delete my data or account", hint: "Settings", href: "/settings#delete-account-title", kind: "action", section: "Settings",
