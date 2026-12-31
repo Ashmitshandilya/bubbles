@@ -1,6 +1,6 @@
-// The day and night switch as one moment: a sunrise when day comes up, a moonrise when night falls. A view transition reveals the new
-// look in a circle growing from the horizon while a sun or a moon climbs through it (app/sky-sweep.css). Where the browser has no view
-// transitions, or motion is reduced or paused, the look simply changes.
+// The day and night switch as one moment: a sunrise when day comes up, a moonrise when night falls. A view transition cross-fades to the
+// new look in 200 ms while a small sun or moon climbs past (app/sky-sweep.css). Where the browser has no view transitions, or motion is
+// reduced or paused, the look simply changes.
 import type { Resolved } from "./appearance";
 
 type Sweeping = Document & { startViewTransition?: (update: () => Promise<void>) => { finished: Promise<unknown> } };

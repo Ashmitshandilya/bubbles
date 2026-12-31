@@ -1,11 +1,12 @@
-/* The day and night switch (app/lib/sky-sweep.ts): the new look rises from the horizon with a sun or a moon. Only clip-path,
-   transform and opacity move, on the browser's own snapshots of the two looks. */
+/* The day and night switch (app/lib/sky-sweep.ts): the new look cross-fades in 200 ms while a small sun or moon rises past (it was a
+   full-screen circle wipe of a second, which Muse saw as a giant bubble and which cost a slow phone frames). Only opacity and transform
+   move, on the browser's own snapshots of the two looks. */
 html[data-sweep]::view-transition-image-pair(root) { isolation: auto; }
 html[data-sweep]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-html[data-sweep]::view-transition-new(root) { mix-blend-mode: normal; animation: sky-sweep 1000ms cubic-bezier(0.65, 0, 0.25, 1) both; }
+html[data-sweep]::view-transition-new(root) { mix-blend-mode: normal; animation: sky-fade 200ms ease-out both; }
 html[data-sweep]::view-transition-group(sky-orb) { animation: none; }
 html[data-sweep]::view-transition-old(sky-orb) { display: none; }
-html[data-sweep]::view-transition-new(sky-orb) { animation: sky-rise 1150ms cubic-bezier(0.3, 0, 0.25, 1) both; }
+html[data-sweep]::view-transition-new(sky-orb) { animation: sky-rise 700ms cubic-bezier(0.3, 0, 0.25, 1) both; }
 
 .sky-orb { position: fixed; left: calc(50% - 60px); bottom: 0; width: 120px; height: 120px; border-radius: 50%; pointer-events: none; view-transition-name: sky-orb; }
 /* a sun: a warm core inside a soft halo */
@@ -18,7 +19,7 @@ html[data-sweep]::view-transition-new(sky-orb) { animation: sky-rise 1150ms cubi
     radial-gradient(circle, #f3f8ff 0 34%, #cfe4ff 36%, rgb(92 243 255 / 0.3) 40%, rgb(92 243 255 / 0) 70%);
 }
 
-@keyframes sky-sweep { from { clip-path: circle(0 at 50% 108%); } to { clip-path: circle(160vmax at 50% 108%); } }
+@keyframes sky-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sky-rise {
   0% { transform: translateY(60px) scale(0.7); opacity: 0; }
   18% { opacity: 1; }

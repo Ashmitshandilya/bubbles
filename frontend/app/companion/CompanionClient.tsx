@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpNowButton, HelpNowSheet } from "../../components/HelpNow";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -791,6 +792,8 @@ export function CompanionClient({ mode = "talk" }: { mode?: "talk" | "orbit" } =
                 <span className="sr-only sm:not-sr-only">New chat</span>
               </button>
             </div>
+            {/* The app bar (and its Help now) is hidden on a phone here, so Talk's own header carries Help now: one tap in every chat. */}
+            <div className="lg:hidden"><HelpNowButton /><HelpNowSheet /></div>
             <p className="m-0 w-full text-[0.75rem] font-semibold text-ink-soft sm:w-auto sm:text-[0.8125rem]">
               Not a diagnosis · for emergencies call your local number
             </p>
