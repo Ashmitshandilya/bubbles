@@ -237,7 +237,7 @@ function LoginForm() {
     "min-h-[52px] w-full rounded-[20px] border border-line bg-surface px-4 text-body text-ink outline-none transition-colors focus:border-bubbles-grape";
 
   return (
-    <div className="w-full max-w-[440px] bubbles-rise">
+    <div className="w-full max-w-[440px]">
       <div className="mb-4 flex flex-col items-center gap-2 text-center sm:mb-6 sm:gap-3">
         <BubblesMascot size={72} mood={mode === "signup" ? "happy" : "calm"} />
         <h1 className="m-0 font-display text-h1">{heading.title}</h1>
