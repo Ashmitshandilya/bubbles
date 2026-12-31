@@ -76,14 +76,22 @@ jobs:
         run: |
           set -e
           REMOTE="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          T=/tmp/look-shots && rm -rf "$T" && mkdir "$T" && cd "$T"
-          git init -q -b look-shots && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
-          if git fetch -q --depth 1 "$REMOTE" look-shots; then git checkout -q FETCH_HEAD -- .; fi
-          rm -rf "$DIR" && mkdir -p "$DIR"
-          (cd "$GITHUB_WORKSPACE/frontend/.look-shots" && find . -maxdepth 2 \( -name '*.jpg' -o -name report.md \) -exec cp --parents {} "$T/$DIR/" \;)
-          cp /tmp/speed/speed.md "$T/$DIR/" 2>/dev/null || true
-          git add -A && git commit -qm "Look shots for $DIR at ${{ github.event.pull_request.head.sha }}"
-          git push -q -f "$REMOTE" look-shots
+          # The branch is one snapshot commit holding every PR's folder. Several PRs can publish at once, so each try starts from the branch
+          # as it is now and only replaces when nobody pushed in between (a lease); otherwise it waits a moment and tries again, so no
+          # PR's pictures are lost and two runs can't race for the ref.
+          for try in 1 2 3 4 5; do
+            T=/tmp/look-shots && rm -rf "$T" && mkdir "$T" && cd "$T"
+            git init -q -b look-shots && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+            LEASE=""
+            if git fetch -q --depth 1 "$REMOTE" look-shots; then git checkout -q FETCH_HEAD -- . && LEASE=$(git rev-parse FETCH_HEAD); fi
+            rm -rf "$DIR" && mkdir -p "$DIR"
+            (cd "$GITHUB_WORKSPACE/frontend/.look-shots" && find . -maxdepth 2 \( -name '*.jpg' -o -name report.md \) -exec cp --parents {} "$T/$DIR/" \;)
+            cp /tmp/speed/speed.md "$T/$DIR/" 2>/dev/null || true
+            git add -A && git commit -qm "Look shots for $DIR at ${{ github.event.pull_request.head.sha }}"
+            if git push -q --force-with-lease="look-shots:$LEASE" "$REMOTE" look-shots; then exit 0; fi
+            sleep $((try * 5 + RANDOM % 5))
+          done
+          echo "Could not publish the pictures after 5 tries; they are still in this run's artifact." && exit 1
       - if: always()
         uses: actions/upload-artifact@v4
         with:

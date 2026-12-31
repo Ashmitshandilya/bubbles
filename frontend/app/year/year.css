@@ -1,0 +1,43 @@
+/* Your year: the focus map, this week's plan. Day keeps Bubbles' pink bubbles, night the teal Quit look with square corners and mono labels. */
+.year-page { display: flex; flex-direction: column; gap: 20px; }
+.year-grid { display: grid; gap: 16px; }
+.year-side { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 1024px) { .year-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }
+.year-today { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
+
+.focus { display: flex; flex-direction: column; gap: 12px; border-radius: 24px; }
+.focus-wait { height: 240px; border-radius: 16px; background: var(--tint-pink, var(--bubbles-line)); animation: bubbles-skeleton 1.4s ease-in-out infinite; }
+.focus-map { width: 100%; max-width: 520px; height: auto; align-self: center; }
+.focus-branch { stroke: var(--bubbles-line-strong); stroke-width: 2; }
+.focus-core { fill: var(--brand); }
+.focus-year { fill: var(--color-text-on-brand); font-size: 17px; font-weight: 800; }
+.focus-node rect { fill: var(--bubbles-white); stroke: var(--brand); stroke-width: 2; }
+.focus-node text { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.focus-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.focus-list li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--bubbles-line); }
+.focus-list li:first-child { border-top: 0; }
+.focus-area { font-weight: 800; color: var(--ink); }
+.focus-said { font-size: 0.9375rem; color: var(--ink); overflow-wrap: anywhere; }
+.focus-empty { color: var(--ink-soft); }
+.focus-form { display: flex; flex-direction: column; gap: 14px; }
+.focus-pick, .focus-notes { margin: 0; padding: 0; border: 0; min-width: 0; }
+.focus-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.focus-chip { min-height: 44px; padding: 0 16px; border: 1px solid var(--ink-soft); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
+.focus-chip[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: var(--color-text-on-brand); }
+.focus-chip:disabled { opacity: 0.45; cursor: default; }
+.focus-notes { display: flex; flex-direction: column; gap: 8px; }
+.focus-notes legend { margin-bottom: 4px; font-weight: 800; color: var(--ink); }
+:is(.focus-notes, .week-plan-form) input { min-height: 44px; padding: 0 12px; border: 1px solid var(--ink-soft); border-radius: 12px; background: var(--bubbles-white); color: var(--ink); font: inherit; }
+
+.week-plan { display: flex; flex-direction: column; gap: 10px; border-radius: 24px; }
+.week-plan-form { display: flex; flex-direction: column; gap: 8px; }
+.week-plan-year { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
+
+:root[data-appearance="dark"] :is(.focus, .week-plan) { border-radius: 4px; }
+:root[data-appearance="dark"] :is(.focus-chip, .focus-notes input, .week-plan-form input) { border-radius: 2px; }
+:root[data-appearance="dark"] .focus-node rect { fill: var(--color-surface); rx: 2px; }
+:root[data-appearance="dark"] .focus-core { fill: var(--color-surface); stroke: var(--brand); stroke-width: 2; }
+:root[data-appearance="dark"] .focus-year { fill: var(--brand); font-family: var(--font-mono); }
+:root[data-appearance="dark"] :is(.focus-node text, .focus-area) { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+:root[data-appearance="dark"] .focus-node text { font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { .focus-wait { animation: none; } }

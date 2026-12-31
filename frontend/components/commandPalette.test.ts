@@ -198,6 +198,8 @@ describe("Round 5 search dead-ends", () => {
     ["habits", "/dashboard#habits-title"],
     ["diary", "/dashboard#day-line-title"],
     ["resolutions", "/dashboard#year-goals-title"],
+    ["planner", "/year"],
+    ["week plan", "/year"],
     ["export", "/settings#your-data"],
     ["delete", "/settings#delete-account-title"],
   ])("finds a real page for %s", (q, href) => {

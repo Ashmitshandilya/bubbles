@@ -66,6 +66,7 @@ const ROOM_ICON: Record<string, string> = {
   orbit: "M9 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM23 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM9 12h6",
   family: "M4 11 12 4l8 7M6 10v10h12V10M10 20v-5h4v5",
   quit: "M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7",
+  year: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01",
   community: "M4 5h12v9H8l-4 4zM20 9v10l-3-3h-6",
 };
 
