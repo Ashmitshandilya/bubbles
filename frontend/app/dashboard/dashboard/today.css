@@ -88,3 +88,43 @@
 @keyframes today-pulse { 50% { transform: scale(1.02); } }
 @media (prefers-reduced-motion: reduce) { .day-ring-arc { transition: none; } .day-ring[data-loading] .day-ring-arc { animation: none; } }
 html[data-paused] .day-ring-arc { transition: none; }
+
+/* ── Medicines and supplements on Today ── */
+.meds-today { display: flex; flex-direction: column; gap: 10px; border-radius: 24px; }
+.meds-today-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.meds-today-head .pearl-eyebrow { margin: 0; }
+.meds-today-count { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.meds-today-empty { margin: 0; font-size: 0.9375rem; color: var(--ink-soft); }
+.meds-today-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.meds-today-row { display: flex; min-height: 56px; align-items: center; gap: 12px; border-top: 1px solid var(--bubbles-line); }
+.meds-today-row:first-child { border-top: 0; }
+.meds-today-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 2px solid var(--bubbles-line); }
+.meds-today-row[data-done] .meds-today-dot { border-color: var(--brand); background: var(--brand); }
+.meds-today-name { display: flex; min-width: 0; flex: 1; flex-direction: column; font-size: 0.9375rem; font-weight: 700; color: var(--ink); }
+.meds-today-meta { font-size: 0.8125rem; font-weight: 500; color: var(--ink-soft); }
+.meds-today-take { min-width: 76px; min-height: 44px; flex: none; padding: 0 14px; border: 1px solid var(--brand); border-radius: 999px; background: none; color: var(--brand); font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
+.meds-today-line { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--bubbles-urgent); }
+.meds-today-more { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
+:root[data-appearance="dark"] .meds-today { border-radius: 4px; }
+:root[data-appearance="dark"] .meds-today-take { border-radius: 2px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; }
+
+/* ── Goals for the year ── */
+.year-goals { display: flex; flex-direction: column; gap: 10px; border-radius: 24px; }
+.year-goals-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.year-goals-head .pearl-eyebrow { margin: 0; }
+.year-goals-head .pearl-link { min-height: 44px; }
+.year-goals-note { margin: 0; font-size: 0.875rem; color: var(--ink-soft); }
+.year-goals-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.year-goals-line { display: flex; justify-content: space-between; gap: 12px; font-size: 0.9375rem; font-weight: 700; color: var(--ink); }
+.year-goals-words { font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.year-goals-bar { height: 8px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: var(--tint-pink); }
+.year-goals-bar span { display: block; height: 100%; background: var(--brand); transform-origin: left; transition: transform 400ms ease-out; }
+.year-goals-form { display: flex; flex-direction: column; gap: 10px; }
+.year-goals-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
+.year-goals-field input { width: 6.5rem; min-height: 44px; padding: 0 12px; border: 1px solid var(--bubbles-line); border-radius: 12px; background: var(--bubbles-white); color: var(--ink); font-variant-numeric: tabular-nums; }
+.year-goals-problem { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--bubbles-urgent); }
+.year-goals-actions { display: flex; align-items: center; gap: 16px; }
+:root[data-appearance="dark"] .year-goals { border-radius: 4px; }
+:root[data-appearance="dark"] .year-goals-bar, :root[data-appearance="dark"] .year-goals-field input { border-radius: 2px; }
+@media (prefers-reduced-motion: reduce) { .year-goals-bar span { transition: none; } }
+html[data-paused] .year-goals-bar span { transition: none; }
