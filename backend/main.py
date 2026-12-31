@@ -1069,6 +1069,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
                 local = local_reply(turn, saved_events=confirmed or 0)   # a log, a claim, hard news, a feeling or a symptom still gets Bubbles' own answer
                 response_text = urgent_fallback_response(safety) if safety.state == "URGENT" else safe_harbor.lite_fixed_reply(turn.harbor) or (
                     chat_limits.USED_UP + (f"\n\n{local}" if local else ""))
+                response_text = chat_limits.with_safety_numbers(turn, response_text, user_message)   # M-001: 112 and Tele-MANAS stay on the limited path
                 extra = ask_note if turn.log.metrics else note   # "Saved: ..." already says what was saved
                 if extra:
                     response_text += "\n\n" + extra

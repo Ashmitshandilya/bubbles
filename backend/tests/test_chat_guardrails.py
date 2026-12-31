@@ -157,7 +157,7 @@ def test_an_urgent_message_past_the_daily_limit_is_still_answered(env, tiny_quot
         send(env, urgent)
     body = send(env, urgent).json()
     assert len(env.ai_calls) == 4   # and past the safety ceiling it gets the fixed urgent text at once
-    assert body["response"] == env.main.urgent_fallback_response(env.main.assess_safety(urgent))
+    assert body["response"].startswith(env.main.urgent_fallback_response(env.main.assess_safety(urgent)))   # M-001: the limited copy also names 112 and Tele-MANAS
 
 
 def test_the_count_survives_a_restart(env, tiny_quota):
