@@ -7,6 +7,12 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-31 · Life OS remake, part 5: Spaces rooms wear Today's icon circles
+- What:  each room card in Spaces opens with a 36 px circle holding its own line icon, tinted with the room's colour by day and drawn in the brand colour at night, like Today's tiles, so rooms can be told apart at a glance. Orbit and the other rooms already load into the page shape (part 1); Days already draws its month as a ring (`MonthView`).
+- Why:   the owner asked for the Life OS ideas across the rest of the app, Orbit and the other Spaces included.
+- Where: `frontend/app/spaces/SpacesClient.tsx`, `frontend/app/places.css`.
+- Notes: no new colours: the tint is the room's existing `--room`. An Orbit "last checked in" line (the reel's People tab) is not built: Orbit keeps what one partner writes from the other and names out of prompts, so it needs the owner's call first.
+
 ### 2026-12-31 · Life OS remake, part 4: quicker motion, a sign-in page that doesn't jump, Help now in the phone chat
 - What:  (1) Motion to the spec: a page arrives in 180 ms (8 px, was 450 ms and 14 px) and its cards follow 30 ms apart, at most five steps (was 60 ms, seven); a press settles in 80 ms; sheets rise in 240 ms over a 160 ms backdrop fade; all of it off for reduced motion and Pause motion as before. (2) The day and night switch cross-fades in 200 ms with the small sun or moon rising past (was a one-second full-screen circle wipe, the "giant bubble" Muse saw). (3) Sign-in: the form no longer waits behind a "Loading…" line for scripts (it read the address with `useSearchParams`, which kept it out of the first paint); Lighthouse measured a layout shift of 0.375 there on a phone. (4) Talk on a phone has Help now in its own header (the app bar, with its Help button, is hidden there); when two Help sheets are mounted only the one on screen opens.
 - Why:   the owner's Life OS remake (motion spec, lag list) and Muse's Round 6 S1 "Help now absent on mobile chat".
