@@ -83,8 +83,8 @@ export function isCrisisQuery(query: string): boolean {
 }
 
 /**
- * Rows search always finds, even when they are not in the menu: Help now, Cycle (with the way to turn it on), Wrapped, and
- * the download and delete controls in Settings. Each carries the other words people type for it.
+ * Rows search always finds, even when they are not in the menu: Help now, Cycle (with the way to turn it on), Wrapped, the habits,
+ * line-a-day and year-goal cards on Today, and the download and delete controls in Settings. Each carries the other words people type for it.
  */
 export function withAlwaysFindable(items: PaletteItem[], cycleOn: boolean): PaletteItem[] {
   const extra: PaletteItem[] = [
@@ -93,6 +93,12 @@ export function withAlwaysFindable(items: PaletteItem[], cycleOn: boolean): Pale
     { id: "find:cycle", label: "Cycle", hint: cycleOn ? "Section" : "Turn on", href: "/cycle", kind: "section", section: "Cycle",
       keywords: ["period", "periods", "menstrual", "pms", "ovulation"] },
     { id: "find:wrapped", label: "Wrapped", hint: "Your year in Bubbles", href: "/wrapped", kind: "section", section: "Wrapped", keywords: ["year", "recap"] },
+    { id: "find:habits", label: "Habits", hint: "On Today", href: "/dashboard#habits-title", kind: "action", section: "Today",
+      keywords: ["habit", "checklist", "routine", "daily goals"] },
+    { id: "find:day-line", label: "One line a day", hint: "On Today", href: "/dashboard#day-line-title", kind: "action", section: "Today",
+      keywords: ["diary", "one line", "line a day", "note to self"] },
+    { id: "find:year-goals", label: "Goals for the year", hint: "On Today", href: "/dashboard#year-goals-title", kind: "action", section: "Today",
+      keywords: ["goals", "goal", "resolution", "resolutions", "new year"] },
     { id: "find:download", label: "Download my data", hint: "Settings", href: "/settings#your-data", kind: "action", section: "Settings",
       keywords: ["export", "download", "copy", "backup"] },
     { id: "find:delete", label: "Delete my data or account", hint: "Settings", href: "/settings#delete-account-title", kind: "action", section: "Settings",

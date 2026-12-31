@@ -56,6 +56,7 @@ from why_api import build_router as build_why_router
 from wrapped import build_router as build_wrapped_router
 from year_goals import build_router as build_year_goals_router
 from habits import build_router as build_habits_router
+from day_line import build_router as build_day_line_router
 from app_lock_api import build_router as build_app_lock_router
 from calm_api import build_router as build_calm_router
 from inbox_api import build_router as build_inbox_router, build_cron_router as build_inspect_cron_router
@@ -583,6 +584,7 @@ app.include_router(build_why_router(get_authenticated_user, supabase))   # GET /
 app.include_router(build_wrapped_router(get_authenticated_user, supabase))   # GET /me/wrapped: "your year with Bubbles", open 15 December to 31 January
 app.include_router(build_year_goals_router(get_authenticated_user, supabase))   # GET/PUT /me/goals: a few counts for the year, with the share done so far
 app.include_router(build_habits_router(get_authenticated_user, supabase))   # GET/PUT /me/habits, POST /me/habits/{id}/day: a checklist the person writes, no streaks
+app.include_router(build_day_line_router(get_authenticated_user, supabase))   # GET/PUT /me/line: one line a day, never read by the AI
 app.include_router(build_calm_router(get_authenticated_user, supabase))   # POST /calm/sessions, GET /calm/overview: breathing, wind-down and sleep sounds
 app.include_router(build_inbox_router(get_authenticated_user, supabase))   # GET /me/inbox, POST /me/inbox/{id}, PUT /me/inbox/prefs: "For you"
 app.include_router(build_loop_router(get_authenticated_user, supabase))   # /me/reviews, /me/experiments, /me/shortcuts/{id}: reviews, tests on yourself, one-tap logs

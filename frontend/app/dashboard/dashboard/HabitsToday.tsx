@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { useApi } from "../../../components/Providers";
 import { useBubblesQuery } from "../../../components/hub/HubKit";
+import { useHashTarget } from "../../lib/hash-target";
 
 interface Day { date: string; due: boolean; done: boolean }
 interface Habit { id: string; name: string; days: number[]; due_today: boolean; done_today: boolean; week: Day[]; words: string }
@@ -27,6 +28,7 @@ export function HabitsToday() {
   const [line, setLine] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  useHashTarget("habits-title", query.status === "ready");
   if (query.status !== "ready") return null;   // Today never waits on it
   const habits = query.data.habits;
 

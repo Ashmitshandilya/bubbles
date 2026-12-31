@@ -7,6 +7,13 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+
+### 2026-12-31 · Life OS remake, part 7: one line a day on Today, private from the AI
+- What:  a "One line a day" card on Today: one sentence about today (200 characters at most), with the line from this same date in up to five earlier years under it. Search finds the new Today cards ("habits", "diary", "resolutions") and scrolls to them once they draw (`useHashTarget`). The search sheet now loads on first open (`AskBubblesLoader`), fetched ahead when the browser is idle, so every signed-in page carries about 4 kB less JavaScript.
+- Why:   the planner reel's one-line journal, and Today had grown past its page-size budget.
+- Where: `backend/day_line.py` (`GET/PUT /me/line`, documents `day_line/YYYY-MM-DD`), `frontend/app/dashboard/dashboard/DayLine.tsx`, `frontend/app/lib/hash-target.ts`, `frontend/components/AskBubblesLoader.tsx`, `frontend/components/commandPalette.ts`.
+- Notes: lines are always private from the AI: no chat, summary or insight code reads that kind, so there is no switch to get wrong (the journal keeps its own). Only today's line can be written or cleared. The words go through the safety engine first; crisis wording is answered and nothing is kept.
+
 ### 2026-12-31 · Life OS remake, part 6: habits on Today, with no streaks
 - What:  a checklist the person writes themselves (up to 8, 40 characters each, on chosen weekdays), ticked on Today in one tap (`HabitsToday.tsx`; `habits.py`, `GET/PUT /me/habits`, `POST /me/habits/{id}/day`). No streak and nothing resets: seven dots show the last week (done, due and not done, not due) and fixed words "Done on 4 of the last 6 days it was due". Only today and yesterday can be ticked, so a forgotten tick can be put right the next morning. Starters from the planner reel (Move 30 minutes, Read before bed, Phone down by 10, Plan tomorrow) add in a tap. Each name goes through the safety engine before it is stored; crisis wording is answered with the fixed response and never kept, as setup does for free text. Signed `habits`/`list` and `habit_days`/`YYYY-MM` documents (dates only).
 - Why:   the owner asked to fold in Muse's planner-reel report (habits checklist with forgiving streaks).
