@@ -267,7 +267,9 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 @keyframes bubbles-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.12); } }
 @keyframes bubbles-tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes bubbles-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-8px); } 60% { transform: translateY(0); } }
-@keyframes bubbles-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Starts at 0.01, not 0: Chrome never counts a fully see-through first paint as the page's largest paint, so a page that rises in had no
+   LCP at all (Lighthouse NO_LCP on /login). 0.01 looks the same. */
+@keyframes bubbles-rise { from { opacity: 0.01; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes bubbles-pop-in { 0% { opacity: 0; transform: scale(.7); } 70% { opacity: 1; transform: scale(1.05); } 100% { transform: scale(1); } }
 @keyframes bubbles-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes bubbles-dot { 0%, 80%, 100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-6px); opacity: 1; } }
@@ -280,19 +282,17 @@ input::placeholder, textarea::placeholder { color: var(--bubbles-ink-faint); opa
 .bubbles-blink { transform-box: fill-box; transform-origin: center; animation: bubbles-blink 5.5s infinite; }
 .bubbles-tilt { animation: bubbles-tilt 2.4s ease-in-out infinite; }
 .bubbles-hop { animation: bubbles-hop .7s var(--ease-bounce) 1; }
-.bubbles-rise { animation: bubbles-rise .45s var(--ease-standard) both; }
+.bubbles-rise { animation: bubbles-rise 180ms ease-out both; }   /* a page arrives in 180 ms, then its cards 30 ms apart (Life OS remake) */
 .bubbles-pop-in { animation: bubbles-pop-in .5s var(--ease-bounce) both; }
 .bubbles-sheet-up { animation: bubbles-sheet-up .42s var(--ease-standard) both; }
 .bubbles-bar { transform-origin: bottom; animation: bubbles-bar-grow .7s var(--ease-standard) both; }
 
 /* Staggered entrance for lists/grids: children rise one after another */
-.bubbles-stagger > * { animation: bubbles-rise .45s var(--ease-standard) both; }
-.bubbles-stagger > *:nth-child(2) { animation-delay: 60ms; }
-.bubbles-stagger > *:nth-child(3) { animation-delay: 120ms; }
-.bubbles-stagger > *:nth-child(4) { animation-delay: 180ms; }
-.bubbles-stagger > *:nth-child(5) { animation-delay: 240ms; }
-.bubbles-stagger > *:nth-child(6) { animation-delay: 300ms; }
-.bubbles-stagger > *:nth-child(n+7) { animation-delay: 360ms; }
+.bubbles-stagger > * { animation: bubbles-rise 180ms ease-out both; }
+.bubbles-stagger > *:nth-child(2) { animation-delay: 30ms; }
+.bubbles-stagger > *:nth-child(3) { animation-delay: 60ms; }
+.bubbles-stagger > *:nth-child(4) { animation-delay: 90ms; }
+.bubbles-stagger > *:nth-child(n+5) { animation-delay: 120ms; }
 
 /* Chat loader (the thinking mascot) and the soft dots inside the send button while a reply is on its way */
 .bubbles-loader-bob { animation: bubbles-bob 1.1s ease-in-out infinite; }
@@ -347,7 +347,7 @@ html[data-paused] body:has(header[data-app-bar]) *, html[data-paused] body:has(h
 
 /* Springy, tactile buttons: lift on hover, press down on click */
 .bubbles-press {
-  transition: transform 200ms var(--ease-standard), box-shadow 200ms var(--ease-standard), background-color 150ms var(--ease-standard);
+  transition: transform 80ms ease-out, box-shadow 200ms var(--ease-standard), background-color 150ms var(--ease-standard);
 }
 .bubbles-press:hover:not(:disabled) { transform: translateY(-1px); }
 .bubbles-press:active:not(:disabled) { transform: scale(0.98); }

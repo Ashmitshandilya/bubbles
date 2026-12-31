@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useId, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { useRouter } from "next/navigation";
 import { isSupabaseConfigured, supabase } from "../../lib/supabase";
 import { authCallbackUrl } from "../../lib/auth-links";
 import { RESEND_COOLDOWN_SECONDS, friendlyAuthError } from "../../lib/auth-errors";
@@ -30,7 +30,6 @@ const HEADINGS: Record<Mode, { title: string; body: string }> = {
 
 function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const formId = useId();
 
   const [mode, setMode] = useState<Mode>("login");
@@ -54,10 +53,12 @@ function LoginForm() {
     warmApi(); // start waking a sleeping API while the person signs in
   }, []);
 
+  // The address is read once the page runs, not with useSearchParams: that hook made the whole form wait behind a "Loading…" line
+  // until scripts arrived, and its arrival shifted the page (Lighthouse layout shift 0.375 on a phone). Now the form is in the first paint.
   useEffect(() => {
-    const requested = searchParams?.get("mode");
+    const requested = new URLSearchParams(window.location.search).get("mode");
     if (requested === "signup" || requested === "magic" || requested === "login") setMode(requested);
-  }, [searchParams]);
+  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -128,7 +129,7 @@ function LoginForm() {
       const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: secondStep.factorId, code: cleanCode(code) });
       if (error) setMessage({ kind: "error", text: friendlyMfaError(error.message) });
       // Someone on their way to change a password goes on there after the code.
-      else router.replace(searchParams?.get("next") === "password" ? "/password" : "/dashboard");
+      else router.replace(new URLSearchParams(window.location.search).get("next") === "password" ? "/password" : "/dashboard");
     } catch {
       setMessage({ kind: "error", text: friendlyMfaError("Failed to fetch") });
     } finally {
@@ -236,7 +237,7 @@ function LoginForm() {
     "min-h-[52px] w-full rounded-[20px] border border-line bg-surface px-4 text-body text-ink outline-none transition-colors focus:border-bubbles-grape";
 
   return (
-    <div className="w-full max-w-[440px] bubbles-rise">
+    <div className="w-full max-w-[440px]">
       <div className="mb-4 flex flex-col items-center gap-2 text-center sm:mb-6 sm:gap-3">
         <BubblesMascot size={72} mood={mode === "signup" ? "happy" : "calm"} />
         <h1 className="m-0 font-display text-h1">{heading.title}</h1>
@@ -451,9 +452,7 @@ export default function LoginPage() {
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-blush px-5 py-10">
             <div className="relative z-base flex w-full justify-center">
-        <Suspense fallback={<p className="text-ink-soft">Loading…</p>}>
-          <LoginForm />
-        </Suspense>
+        <LoginForm />
       </div>
     </main>
   );

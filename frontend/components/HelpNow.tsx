@@ -33,6 +33,9 @@ export function HelpNowSheet() {
 
   useEffect(() => {
     function show() {
+      // Two sheets can be mounted (the app bar's, and Talk's phone header's while the app bar is hidden there): only one on screen answers.
+      const parent = dialogRef.current?.parentElement;
+      if (parent && parent.getClientRects().length === 0) return;
       const other = document.querySelector<HTMLDialogElement>("dialog[open]");
       if (other && other !== dialogRef.current) other.close();   // search hands over to this sheet
       openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;

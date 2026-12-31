@@ -526,6 +526,13 @@
 .pearl-sheet { position: fixed; inset: auto 0 0 0; max-height: 86dvh; width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 20px 32px; border: 0; border-radius: var(--pearl-radius-l) var(--pearl-radius-l) 0 0;
   background: var(--paper-raised); color: var(--ink); box-shadow: var(--pearl-shadow-sheet); overflow-y: auto; }
 .pearl-sheet::backdrop { background: rgba(30, 27, 46, 0.45); }
+/* A sheet rises in 240 ms and its backdrop fades in 160 ms; Escape and the back gesture close it (a native dialog keeps focus inside). */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-paused]) .pearl-sheet[open] { animation: pearl-sheet-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  html:not([data-paused]) .pearl-sheet[open]::backdrop { animation: pearl-backdrop-in 160ms ease-out both; }
+}
+@keyframes pearl-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pearl-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 .pearl-rise { animation: pearl-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes pearl-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .pearl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
