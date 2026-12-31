@@ -354,7 +354,7 @@ def test_india_crisis_text_is_byte_identical():
     assert crisis == (
         "### I'm really glad you told me\n\n"
         "What you're describing sounds heavy, and your safety matters most right now. "
-        "If you might act on these thoughts or you are in immediate danger, please call your local emergency number now.\n\n"
+        "If you might act on these thoughts or you are in immediate danger, please call 112 now.\n\n"
         "### Reaching someone right now\n"
         f"- {se.CRISIS_LINES}\n"
         "- If you can, tell someone you trust and ask them to stay with you.\n"

@@ -1279,3 +1279,10 @@ Docs: `docs/admin/README.md` (named exception, Add another admin, rollup and cro
 - Rules kept: only the city's coordinates (rounded to one decimal) and fixed parameters leave the server; no user id, name or header. Calls are cached per city per hour and the cache holds no personal data. No city or no consent means no air series, never zero.
 - Changed from the plan: Open-Meteo gives no Indian AQI, so the series is PM2.5 (micrograms per cubic metre) and the words describe it plainly; humidity is not used by any link so it is not fetched. The city comes only from the Stars lens because setup stores no city. The "Air today" line for `/today` is not built: it would be code nothing calls, and Phase 4a can add it when it places the parts.
 - Where: `backend/air_weather.py`, `backend/association_loader.py` (`load_series`), `backend/association_insights.py`, `backend/tests/test_air_weather.py`.
+## 2026-12-31: real emergencies name 112 (M-017, Muse, Lilith note)
+
+- What: the emergency copy for India now says "call 112" (`locale_support.emergency_number`) in `safety_engine.emergency_response` (crisis and real red-flag) and in `chat_pipeline.safety_followup_reply`. "Your local emergency number" stays only for other countries and in the outside-India clause of the crisis line.
+- Why: Muse found real self chest pain, stroke signs, throat closing and pregnancy bleeding got the generic wording with no 112, while the fictional story got 112.
+- Pinned text changed: `tests/test_safe_harbor.py::test_india_crisis_text_is_byte_identical` now expects "call 112 now".
+- Not done: the friend-wants-to-die detection gap (see M-001) and a single shared constant for every route; each route still builds its own copy.
+- Where: `backend/safety_engine.py`, `backend/chat_pipeline.py`, `backend/tests/test_emergency_copy.py`, `backend/tests/test_safe_harbor.py`.
