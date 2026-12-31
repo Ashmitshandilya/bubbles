@@ -5,7 +5,7 @@
 //   node scripts/look-shots.mjs [--web=http://localhost:3100] [--out=<dir>] [--route=/quit ...] [--strict]
 //
 // For each route and each look it saves <out>/<look>/<route>.jpg (full page) and <out>/<look>/<route>-loading.jpg (the first
-// paint) on a phone, and <out>/<look>-desktop/<route>.jpg (the landing page too) at 1440 wide, and measures every visible text run against the colour actually behind it. A run below 4.5:1 (3:1 for large text) is a
+// paint) on a 390 phone, <out>/<look>-tablet/ at 768, <out>/<look>-desktop/ (the landing page too) at 1440 and <out>/<look>-crossed/ on a phone set the other way, and measures every visible text run against the colour actually behind it. A run below 4.5:1 (3:1 for large text) is a
 // finding; text over a picture or gradient is measured against the darkest and lightest stop it sits on and the worse one counts.
 // Then one flow on Today in the day look (--no-flow skips it): log a mood, Undo it, and check that the tile, the last 7 days and every log
 // button agree at each step, without a reload.
@@ -203,6 +203,29 @@ async function confirmLow(page, low) {
   return kept;
 }
 
+// What the page stands on: the average luminance of a thin strip at the left edge, halfway down the window, where cards never reach.
+// The day look must stand on its light ground on every device whatever the device's own dark setting, and night on its dark one.
+async function groundLight(page) {
+  const vp = page.viewportSize();
+  if (!vp) return null;
+  const shot = await page.screenshot({ clip: { x: 0, y: Math.round(vp.height / 2), width: 3, height: 60 } }).catch(() => null);
+  if (!shot) return null;
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, c.width, c.height).data;
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    let total = 0;
+    for (let k = 0; k < px.length; k += 4) total += 0.2126 * f(px[k]) + 0.7152 * f(px[k + 1]) + 0.0722 * f(px[k + 2]);
+    return Math.round((total / (px.length / 4)) * 100) / 100;
+  }, shot.toString("base64")).catch(() => null);
+}
+
 // One screen: the first paint (phone only), then the settled full page, its text measured and each low reading confirmed in pixels.
 async function shoot(context, dir, route, device, look) {
   const page = await context.newPage();
@@ -220,6 +243,12 @@ async function shoot(context, dir, route, device, look) {
     await page.screenshot({ path: join(dir, `${slug(route)}.jpg`), fullPage: true, quality: 55 });
     Object.assign(entry, await page.evaluate(measure));
     entry.low = await confirmLow(page, entry.low);
+    entry.ground = await groundLight(page);
+    const dayLook = look === "light";
+    // The landing is a scroll story with its own skies (a dusk chapter by day), so only the app's screens are held to the ground.
+    if (route !== "/" && entry.ground !== null && (dayLook ? entry.ground < 0.6 : entry.ground > 0.3)) {
+      entry.low.push({ text: `the page ground at the window's edge is ${dayLook ? "dark" : "light"} (luminance ${entry.ground}) in the ${dayLook ? "day" : "night"} look`, ratio: 0, need: 0, tag: "ground", cls: "" });
+    }
   } catch (error) {
     entry.error = String(error.message).split("\n")[0];
   }
@@ -227,19 +256,26 @@ async function shoot(context, dir, route, device, look) {
   return entry;
 }
 
-// Phones first (with the first-paint shots and the Today flow), then a laptop-sized window: Muse read the day look on a desktop.
+// A 390-wide phone first (with the first-paint shots and the Today flow), then a 768 tablet and a 1440 laptop: the three widths every
+// change is checked at. Then the crossed phone: the look picked in Settings against the device's own opposite setting (Muse's phone
+// was dark while Bubbles was set to Day).
+const PHONE = { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 } };
+const MAIN = ["/dashboard", "/insights", "/companion", "/spaces", "/profile", "/settings", "/orbit", "/wrapped", "/cycle", "/mind"];
 const DEVICES = [
-  { name: "phone", options: devices["Pixel 7"], routes: ROUTES },
+  { name: "phone", options: PHONE, routes: ROUTES },
+  { name: "tablet", options: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, routes: PICKED.length ? PICKED : MAIN },
   { name: "desktop", options: { viewport: { width: 1440, height: 900 } }, routes: PICKED.length ? PICKED : ["/", ...ROUTES] },
+  { name: "crossed", options: PHONE, routes: PICKED.length ? PICKED : MAIN, crossed: true },
 ];
 const browser = await chromium.launch(process.env.BUBBLES_CHROMIUM ? { executablePath: process.env.BUBBLES_CHROMIUM } : {});
 rmSync(OUT, { recursive: true, force: true });
 const report = [];
 for (const device of DEVICES) {
   for (const look of LOOKS) {
-    const context = await browser.newContext({ ...device.options, colorScheme: look === "light" ? "light" : "dark" });
+    const deviceDark = device.crossed ? look === "light" : look === "dark";
+    const context = await browser.newContext({ ...device.options, colorScheme: deviceDark ? "dark" : "light" });
     await context.addInitScript((value) => { try { localStorage.setItem("bubbles.appearance", value); } catch {} }, look);
-    const dir = join(OUT, device.name === "phone" ? look : `${look}-desktop`);
+    const dir = join(OUT, device.name === "phone" ? look : `${look}-${device.name}`);
     mkdirSync(dir, { recursive: true });
     for (const route of device.routes) report.push(await shoot(context, dir, route, device.name, look));
     if (FLOW && look === "light" && device.name === "phone") report.push(await moodFlow(context, dir));
@@ -252,11 +288,11 @@ const failing = report.filter((r) => r.error || r.low.length);
 writeFileSync(join(OUT, "report.json"), JSON.stringify(report, null, 2));
 const lines = ["# Look shots", "", `${report.length} screens, ${failing.length} with findings.`, ""];
 for (const r of report) {
-  lines.push(`## ${r.look}${r.device === "desktop" ? " desktop" : ""} ${r.route}${r.finalUrl && r.finalUrl !== r.route ? ` (ended at ${r.finalUrl})` : ""}`);
-  if (r.heading !== undefined) lines.push(`- "${r.heading}", ${r.texts} text runs measured, look ${r.htmlLook}`);
+  lines.push(`## ${r.look}${r.device && r.device !== "phone" ? ` ${r.device}` : ""} ${r.route}${r.finalUrl && r.finalUrl !== r.route ? ` (ended at ${r.finalUrl})` : ""}`);
+  if (r.heading !== undefined) lines.push(`- "${r.heading}", ${r.texts} text runs measured, look ${r.htmlLook}, ground ${r.ground ?? "?"}`);
   if (r.error) lines.push(`- did not load: ${r.error}`);
   for (const s of r.steps ?? []) lines.push(`- ${s.step}: tile "${s.mood}", ${s.disabledButtons} disabled log buttons`);
-  for (const l of r.low.slice(0, 25)) lines.push(l.tag === "flow" ? `- FINDING: ${l.text}` : `- ${l.ratio}:1 (needs ${l.need}) ${l.color} <${l.tag} class="${l.cls}"> "${l.text}"`);
+  for (const l of r.low.slice(0, 25)) lines.push(l.tag === "flow" || l.tag === "ground" ? `- FINDING: ${l.text}` : `- ${l.ratio}:1 (needs ${l.need}) ${l.color} <${l.tag} class="${l.cls}"> "${l.text}"`);
   if (r.low.length > 25) lines.push(`- and ${r.low.length - 25} more`);
   if (!r.error && !r.low.length) lines.push("- ok");
   lines.push("");

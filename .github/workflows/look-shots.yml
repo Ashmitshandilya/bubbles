@@ -34,6 +34,32 @@ jobs:
         working-directory: backend
       - run: npm ci && npx playwright install --with-deps chromium
         working-directory: frontend
+      # Lighthouse needs a production build, so it runs before the preview pair (which uses the same .next folder in development).
+      - name: Speed before and after
+        working-directory: frontend
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+        run: |
+          set -e
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          measure() {   # $1 = frontend folder, $2 = port, $3 = out folder
+            (cd "$1" && npm run build > /tmp/build-$2.log 2>&1 && (nohup npx next start -p "$2" > /tmp/start-$2.log 2>&1 &))
+            for i in $(seq 1 60); do curl -sf "http://localhost:$2/" > /dev/null && break; sleep 2; done
+            mkdir -p "$3"
+            for page in home login features safety; do
+              path="/$page"; [ "$page" = home ] && path="/"
+              npx -y lighthouse@12 "http://localhost:$2$path" --quiet --only-categories=performance,accessibility --output=json --output-path="$3/$page.json" --chrome-flags="--headless=new --no-sandbox" || true
+            done
+            pkill -f "next start -p $2" || true
+          }
+          git fetch -q --depth 1 origin "$BASE"
+          git worktree add -q /tmp/base FETCH_HEAD
+          (cd /tmp/base/frontend && npm ci > /tmp/base-ci.log 2>&1)
+          measure /tmp/base/frontend 3202 /tmp/speed/before
+          measure "$PWD" 3201 /tmp/speed/after
+          rm -rf .next
+          node scripts/speed-report.mjs /tmp/speed/before /tmp/speed/after > /tmp/speed/speed.md
+          cat /tmp/speed/speed.md
       - name: Start the preview pair
         run: |
           (cd backend && BUBBLES_PREVIEW=1 nohup python preview_server.py > /tmp/api.log 2>&1 &)
@@ -55,6 +81,7 @@ jobs:
           if git fetch -q --depth 1 "$REMOTE" look-shots; then git checkout -q FETCH_HEAD -- .; fi
           rm -rf "$DIR" && mkdir -p "$DIR"
           (cd "$GITHUB_WORKSPACE/frontend/.look-shots" && find . -maxdepth 2 \( -name '*.jpg' -o -name report.md \) -exec cp --parents {} "$T/$DIR/" \;)
+          cp /tmp/speed/speed.md "$T/$DIR/" 2>/dev/null || true
           git add -A && git commit -qm "Look shots for $DIR at ${{ github.event.pull_request.head.sha }}"
           git push -q -f "$REMOTE" look-shots
       - if: always()

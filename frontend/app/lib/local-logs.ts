@@ -33,6 +33,32 @@ export function noteRemoved(pathOrSlug: string, id: string, now = Date.now()): v
   changed();
 }
 
+/** A tap shows at once: this stands in for the entry until the server answers, then `settleLocal` swaps it for the saved one or takes it
+ *  out. Its id starts with "local-", which no server id does, so nothing can delete or edit it by mistake. */
+let pendingCount = 0;
+export function notePending(pathOrSlug: string, fields: Omit<TrackerEntry, "id" | "date"> & { date?: string }, now = Date.now()): string {
+  pendingCount += 1;
+  const id = `local-${pendingCount}`;
+  noteSaved(pathOrSlug, { ...fields, id, date: fields.date ?? new Date(now).toISOString() }, now);
+  return id;
+}
+
+/** The server answered a pending tap: `entry` replaces it, null (it failed, or it waits offline) takes it out. */
+export function settleLocal(id: string, entry: TrackerEntry | null, now = Date.now()): void {
+  const note = notes.find((n) => n.entry?.id === id);
+  if (!note) return;
+  notes = notes.filter((n) => n !== note);
+  if (entry?.id && entry.date) notes = [...notes, { slug: note.slug, at: now, entry }];
+  changed();
+}
+
+/** An Undo the server refused: the entry shows again. */
+export function keepAfterAll(id: string): void {
+  const before = notes.length;
+  notes = notes.filter((n) => n.removed !== id);
+  if (notes.length !== before) changed();
+}
+
 /** Signing out forgets everything. */
 export function forgetLocalLogs(): void {
   if (!notes.length) return;

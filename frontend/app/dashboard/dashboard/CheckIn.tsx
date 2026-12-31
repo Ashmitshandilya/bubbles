@@ -6,7 +6,7 @@
 // Its look differs between day (soap bubbles) and night (scan rows); see app/looks.css.
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useApi } from "../../../components/Providers";
 import { CHECKS, checkFor, todayValue, type CheckKind, type LogKind } from "../../lib/check-in";
 import { savedWords, type Words } from "../../lib/voice";
@@ -16,7 +16,7 @@ import { Icon } from "./Icon";
 import { readTracker } from "./today";
 import type { Loadable, TrackerEntry, TrackerResponse } from "./types";
 import { useBubblesQuery, type Query } from "../../../components/hub/HubKit";
-import { noteRemoved, noteSaved, trackerWithLocal, useLocalLogs } from "../../lib/local-logs";
+import { keepAfterAll, notePending, noteRemoved, settleLocal, trackerWithLocal, useLocalLogs } from "../../lib/local-logs";
 
 const ORDER: CheckKind[] = ["sleep", "mood", "hydration", "activity"];
 
@@ -39,43 +39,49 @@ type Note =
   | { tone: "error"; words: Words }
   | null;
 
-/** Saving and undoing one quick log: the lanes here and Talk's tray share it. */
+/** Saving and undoing one quick log: the lanes here and Talk's tray share it. A tap shows on every screen at once (a stand-in entry
+ *  in the local store) and nothing waits for the server: the buttons stay live, so +250 twice is 500 ml. The server's answer swaps the
+ *  stand-in for the saved entry (and offers Undo); a failure takes it out again and says so. */
 export function useCheckSave() {
   const { fetchBubbles } = useApi();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);   // only while an Undo is on its way
   const [note, setNote] = useState<Note>(null);
+  const latest = useRef(0);
 
   async function save(kind: LogKind, index: number): Promise<boolean> {
     const check = checkFor(kind, new Date());
     const choice = check.choices[index];
-    setBusy(true);
-    setNote(null);
+    const body = choice.body(todayISO(new Date()));
+    const tap = ++latest.current;   // only the newest tap writes the status line
+    const standIn = notePending(check.path, body as unknown as Partial<TrackerEntry>);
+    setNote({ tone: "ok", kind, words: savedWords(kind, choice.said) });
     try {
-      const response = await fetchBubbles(check.path, { method: "POST", body: JSON.stringify(choice.body(todayISO(new Date()))) });
+      const response = await fetchBubbles(check.path, { method: "POST", body: JSON.stringify(body) });
       if (!response.ok) throw new Error(`save failed with ${response.status}`);
       const payload = (await response.json()) as { status?: string; entry?: TrackerEntry };
       const waiting = payload.status === "queued";
-      if (!waiting && payload.entry?.id) noteSaved(check.path, payload.entry);
-      setNote({ tone: "ok", kind, words: waiting ? same(`Kept on this phone: ${choice.said}. It sends when you're back online.`) : savedWords(kind, choice.said), undo: payload.entry?.id });
+      settleLocal(standIn, waiting ? null : payload.entry ?? null);
+      if (tap === latest.current) setNote({ tone: "ok", kind, words: waiting ? same(`Kept on this phone: ${choice.said}. It sends when you're back online.`) : savedWords(kind, choice.said), undo: payload.entry?.id });
       return true;
     } catch {
-      setNote({ tone: "error", words: same("That didn't save. Please try again.") });
+      settleLocal(standIn, null);
+      if (tap === latest.current) setNote({ tone: "error", words: same("That didn't save. Please try again.") });
       return false;
-    } finally {
-      setBusy(false);
     }
   }
 
   async function undo(kind: LogKind, id: string) {
     setBusy(true);
     const path = checkFor(kind, new Date()).path;
+    // Taken out of every screen at once; put back if the server says no.
+    noteRemoved(path, id);
+    setNote({ tone: "ok", kind, words: same("Removed.") });
     try {
       const response = await fetchBubbles(`${path}/${id}`, { method: "DELETE" });
       // 404: it is already gone (removed on another screen), which is what Undo wants.
       if (!response.ok && response.status !== 404) throw new Error(`undo failed with ${response.status}`);
-      noteRemoved(path, id);
-      setNote({ tone: "ok", kind, words: same("Removed.") });
     } catch {
+      keepAfterAll(id);
       setNote({ tone: "error", words: same("That couldn't be removed. You can delete it on its page.") });
     } finally {
       setBusy(false);
@@ -96,7 +102,7 @@ export function CheckChoices({ kind, done, check, onSaved }: { kind: LogKind; do
       <p className="m-0 text-body-sm font-semibold text-ink">{blocked ? "Last night is already logged." : shown.question}</p>
       <div className="checkin-options" role="group" aria-label={shown.question}>
         {!blocked && shown.choices.map((choice, i) => (
-          <button key={choice.label} type="button" className="checkin-option bubbles-press" disabled={check.busy} onClick={async () => { if (await check.save(kind, i)) onSaved(); }}>{choice.label}</button>
+          <button key={choice.label} type="button" className="checkin-option bubbles-press" disabled={check.busy} onClick={() => { void check.save(kind, i); onSaved(); }}>{choice.label}</button>
         ))}
         <Link href={shown.more} className="checkin-more">{blocked ? "Change it" : kind === "nutrition" ? "Add what I ate" : "More detail"}</Link>
       </div>
@@ -123,7 +129,7 @@ export interface LinkLane { kind: "nutrition" | "cycle"; label: string; href: st
 
 export function CheckIn({ trackers, links = [], title = "Log today in a tap", compact = false }: { trackers: Record<CheckKind, Loadable<TrackerResponse>>; links?: LinkLane[]; title?: string; compact?: boolean }) {
   const check = useCheckSave();
-  const { busy, note, setNote, save } = check;
+  const { note, setNote, save } = check;
   const [open, setOpen] = useState<LogKind | null>(null);
   const now = new Date();
 
@@ -152,7 +158,7 @@ export function CheckIn({ trackers, links = [], title = "Log today in a tap", co
                   <span className="checkin-value" data-private>{shown.text}</span>
                 </button>
                 {kind === "hydration" && (
-                  <button type="button" className="lane-quick bubbles-press" disabled={busy} onClick={() => save(kind, CHECKS.hydration.choices.findIndex((c) => c.label === "250 ml"))} aria-label="Add 250 ml of water">{compact ? "+250" : "+250 ml"}</button>
+                  <button type="button" className="lane-quick bubbles-press" onClick={() => save(kind, CHECKS.hydration.choices.findIndex((c) => c.label === "250 ml"))} aria-label="Add 250 ml of water">{compact ? "+250" : "+250 ml"}</button>
                 )}
               </div>
               {/* compact tiles stand side by side, so the values to tap open under the whole row of them */}
