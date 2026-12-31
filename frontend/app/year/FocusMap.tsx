@@ -76,7 +76,8 @@ export function FocusMap() {
       {data.starts_later && <p className="habits-note">Plan it now. It becomes this year&apos;s map on 1 January.</p>}
       {safety && <SafetyCard response={safety} onClose={() => setSafety(null)} />}
 
-      <MapPicture year={data.year} areas={shown} />
+      {/* The map grows as areas are picked; with none yet there is nothing to draw, so the chips come first. */}
+      {shown.length > 0 && <MapPicture year={data.year} areas={shown} />}
 
       {editing ? (
         <form className="focus-form" onSubmit={(e) => { e.preventDefault(); void save(editing); }}>
@@ -123,7 +124,7 @@ export function FocusMap() {
 
 function MapPicture({ year, areas }: { year: number; areas: { area: string; label: string }[] }) {
   const places = nodePlaces(areas.map((a) => a.label));
-  const label = areas.length ? `Focus map for ${year}: ${areas.map((a) => a.label).join(", ")}.` : `Focus map for ${year}, empty so far.`;
+  const label = `Focus map for ${year}: ${areas.map((a) => a.label).join(", ")}.`;
   return (
     <svg className="focus-map" viewBox="0 0 360 240" role="img" aria-label={label} data-private>
       {places.map((p, i) => <line key={`l${areas[i].area}`} x1={180} y1={120} x2={p.x} y2={p.y} className="focus-branch" />)}
