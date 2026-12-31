@@ -150,7 +150,7 @@ export function QuickAdd() {
                 <Link href="/companion" className="pearl-link">Open in Talk</Link>
               </div>
             ) : (
-              <p className="quick-add-line">{answer.chips.length ? null : answer.text.split("\n")[0]} <Link href="/companion" className="pearl-link">Open in Talk</Link></p>
+              <p className="quick-add-line whitespace-pre-line">{answer.chips.length ? null : answer.text} <Link href="/companion" className="pearl-link">Open in Talk</Link></p>
             ))}
           </>
         )}
