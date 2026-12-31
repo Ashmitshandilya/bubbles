@@ -7,11 +7,13 @@ and over the model's daily limit it is still answered at once, with the fixed sa
 from __future__ import annotations
 
 import os
+import re
 import threading
 from datetime import datetime, timezone
 from typing import Any
 
 import doc_store
+import locale_support
 import safe_harbor
 from chat_pipeline import Turn, standing_safety_reply
 from safety_engine import assess_safety
@@ -40,6 +42,19 @@ def safety_comes_first(turn: Turn) -> bool:
     or a message sent while a safety reply still stands."""
     return bool(turn.safety.state != "NO_REDFLAG" or turn.harbor.tier >= 1 or turn.harbor.deterministic or turn.follow.screen
                 or standing_safety_reply(turn.last_reply))
+
+
+_SELF_HARM = re.compile(r"\b(?:suicid\w*|self[- ]harm\w*|(?:want|wants|wanted|going|gonna|try|tried|trying|plan|planning)\s+(?:to\s+)?"
+                        r"(?:die|kill\s+(?:myself|himself|herself|themselves|themself|someone)|end\s+(?:it|my\s+life|their\s+life|her\s+life|his\s+life)))\b", re.I)
+
+
+def with_safety_numbers(turn: Turn, reply: str, message: str) -> str:
+    """M-001: a reply written without a model (the daily limit, or fixed copy) still names 112 and Tele-MANAS when the message is about safety
+    (a flagged turn, or a message that talks of wanting to die or self-harm, including about someone else). Only adds numbers, never routes."""
+    if not (safety_comes_first(turn) or _SELF_HARM.search(message or "")):
+        return reply
+    line = locale_support.crisis_lines(turn.country)
+    return reply if line in reply else f"{reply}\n\n{line}"
 
 
 class DailyQuota:
