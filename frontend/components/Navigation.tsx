@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AskBubblesLoader } from "./AskBubblesLoader";
+import { GuestLogCarry } from "./GuestLogCarry";
 import { HelpNowButton, HelpNowSheet } from "./HelpNow";
 import { NotificationBell } from "./wellness/NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
@@ -315,6 +316,7 @@ export function Header({
             <NotificationBell />
           </div>
         </div>
+        <GuestLogCarry />
       </header>
 
       {/* Ask Bubbles: the quick-ask dialog, available on every app page */}
