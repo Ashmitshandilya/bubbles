@@ -6,7 +6,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
-@Serializable data class Safety(val level: String = "GREEN")
+/** A number an urgent reply offers to call (India: 112, and Tele-MANAS for a crisis). The server sends none for other countries. */
+@Serializable data class CallLine(val name: String = "", val number: String = "")
+
+@Serializable data class Safety(val level: String = "GREEN", val call: List<CallLine> = emptyList())
 
 /** One person to call: the number is digits only, or empty when there is nothing to dial ("your local emergency number"). */
 @Serializable data class HarborResource(val name: String = "", val number: String = "", val note: String = "")
@@ -86,6 +89,7 @@ private val UNDOABLE = setOf("sleep", "hydration", "activity", "exercise", "weig
     val content: String,
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("safety_level") val safetyLevel: String? = null,
+    val safety: Safety? = null,
     val harbor: Harbor? = null,
     @SerialName("health_events") val healthEvents: List<ChatEvent> = emptyList(),
 )

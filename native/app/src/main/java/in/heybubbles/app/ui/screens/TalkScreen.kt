@@ -90,6 +90,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import `in`.heybubbles.app.data.Api
+import `in`.heybubbles.app.data.CallLine
 import `in`.heybubbles.app.data.ChatEvent
 import `in`.heybubbles.app.data.Harbor
 import `in`.heybubbles.app.data.ReplyText
@@ -114,6 +115,8 @@ data class Msg(
     val suggestions: List<String> = emptyList(),
     /** Things Bubbles picked up that still wait for the person's Save or Skip. */
     val asking: List<ChatEvent> = emptyList(),
+    /** Numbers an urgent reply offers to call, as buttons under it. */
+    val call: List<CallLine> = emptyList(),
     /** What was saved from the person's words, shown as chips; chat's own plain saves can be undone. */
     val saved: List<ChatEvent> = emptyList(),
     val removed: Int = 0,
@@ -151,7 +154,7 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
             val latest = api.latestChat()
             conversationId = latest.conversation?.id?.ifBlank { null }
             _state.update { it.copy(loading = false, notice = null, msgs = latest.messages.map { m ->
-                Msg(m.id, m.role == "user", m.content, urgent = m.safetyLevel == "RED", harbor = if (m.role == "user") null else m.harbor?.shown(),
+                Msg(m.id, m.role == "user", m.content, urgent = m.safetyLevel == "RED", call = m.safety?.call.orEmpty(), harbor = if (m.role == "user") null else m.harbor?.shown(),
                     saved = m.healthEvents.filter { it.status == "confirmed" && it.id != null }, caution = m.safetyLevel == "AMBER")
             }) }
             queued?.let { queued = null; send(it) }
@@ -173,7 +176,7 @@ class TalkViewModel(private val api: Api, private val mode: String = "talk") : V
                 val urgent = r.safety.level == "RED" || r.kind == "emergency"
                 val saved = r.healthEvents.filter { it.status == "confirmed" && it.id != null }
                 if (saved.isNotEmpty()) onRecordChanged(saved.map { it.eventType }.toSet())
-                _state.update { it.copy(sending = false, msgs = it.msgs + Msg(r.messageId ?: UUID.randomUUID().toString(), false, r.response, urgent, r.consentAsk, harbor = r.harbor?.shown(), suggestions = r.suggestions.filter { it.isNotBlank() && it != "Open in Heart-to-heart" }.take(3), asking = r.healthEvents.filter { it.status == "pending" && it.id != null }, saved = saved, caution = r.safety.level == "AMBER")) }
+                _state.update { it.copy(sending = false, msgs = it.msgs + Msg(r.messageId ?: UUID.randomUUID().toString(), false, r.response, urgent, r.consentAsk, harbor = r.harbor?.shown(), suggestions = r.suggestions.filter { it.isNotBlank() && it != "Open in Heart-to-heart" }.take(3), asking = r.healthEvents.filter { it.status == "pending" && it.id != null }, saved = saved, caution = r.safety.level == "AMBER", call = r.safety.call)) }
             } catch (e: Exception) {
                 _state.update { it.copy(sending = false, notice = e.friendly()) }
             }
@@ -270,6 +273,7 @@ fun TalkScreen(
                             HarborReply(m, harbor, showChoices = !s.sending && m.id == s.msgs.last().id, onHelp = { helpFor = harbor }, onPick = { vm.send(it) })
                         } else {
                             Bubble(if (m.fromUser || onOpenQuit == null) m else m.copy(text = ReplyText.withoutButtonLines(m.text) { quitLink(it) != null }))
+                            if (m.urgent && m.call.isNotEmpty()) CallButtons(m.call)
                             if (harbor != null) HelpPill { helpFor = harbor }
                             // A reply that points at the Quit page gets it as a button.
                             if (!m.fromUser && onOpenQuit != null) ReplyText.links(m.text).filter { quitLink(it.second) != null }.forEach { (label, path) ->
@@ -376,6 +380,21 @@ private fun HelpSheet(harbor: Harbor, onClose: () -> Unit) {
 private fun drawn(m: Msg): AnnotatedString = buildAnnotatedString {
     if (m.fromUser) append(m.text) else ReplyText.spans(m.text).forEach { span ->
         if (span.strong) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(span.text) } else append(span.text)
+    }
+}
+
+/** Tap-to-call under an urgent reply. The phone's dialer opens with the number; nothing dials by itself. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CallButtons(lines: List<CallLine>) {
+    val context = LocalContext.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        lines.forEach { line ->
+            val dial = line.number.filter { it.isDigit() || it == '+' }
+            if (dial.isNotEmpty()) PillButton("Call ${line.number}", Modifier.semantics { contentDescription = "Call ${line.name}, ${line.number}" }, kind = ButtonKind.Danger) {
+                try { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$dial"))) } catch (_: ActivityNotFoundException) { }
+            }
+        }
     }
 }
 

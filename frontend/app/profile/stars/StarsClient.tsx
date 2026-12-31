@@ -6,6 +6,7 @@ import { ErrorCard, HubPage, Skeleton } from "../../../components/hub/HubKit";
 import { Gap, Lede, Row, Rows, Section } from "../../../components/pearl";
 import { changeBody, readOverview, type ConsentPurpose } from "../../lib/consents";
 import { describePlacement, formProblems, readPlaces, readStars, saveBody, type PlaceHit, type Stars } from "./stars";
+import { localToday } from "../../lib/dates";
 
 export function StarsClient() {
   return (
@@ -184,7 +185,7 @@ function BirthForm({ initial, onSaved, onCancel }: { initial: Stars; onSaved: ()
   return (
     <Section label="Your birth details">
       <label className="pearl-label" htmlFor="stars-date">Birth date</label>
-      <input id="stars-date" type="date" className="pearl-field" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} aria-invalid={Boolean(errors.date)} />
+      <input id="stars-date" type="date" className="pearl-field" value={date} max={localToday()} onChange={(e) => setDate(e.target.value)} aria-invalid={Boolean(errors.date)} />
       {errors.date && <p role="alert" className="pearl-error">{errors.date}</p>}
 
       <label className="pearl-label" htmlFor="stars-time">Birth time</label>

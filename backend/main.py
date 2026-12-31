@@ -112,6 +112,7 @@ from chat_pipeline import (
 )
 from conversation_correction import apply_correction, contradiction_note
 from health_semantics import display_name
+from event_dates import user_today
 from event_filters import event_moment
 from health_event_confirm import build_router as build_confirm_router
 from client_telemetry import build_router as build_client_telemetry_router
@@ -794,7 +795,7 @@ class _ChatState:
             return {"conversation_id": self.conversation_id, "user_message_id": self.early.get("user_message_id"),
                     "safety": self.early.get("safety"), "kind": self.early.get("kind", "reply"),
                     "consent_required": bool(self.early.get("consent_required"))}
-        return {"conversation_id": self.conversation_id, "user_message_id": self.user_message_id, "safety": safety_payload(self.turn.safety),
+        return {"conversation_id": self.conversation_id, "user_message_id": self.user_message_id, "safety": safety_payload(self.turn.safety, country=self.turn.country),
                 "kind": reply_kind(self.turn.route), "consent_required": self.consent_required}
 
 
@@ -1255,7 +1256,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
 
     # ---- 3. save the reply (+ retract a wrong warning when the user corrected us)
     correction_payload = None
-    safety_dict = safety_payload(safety)
+    safety_dict = safety_payload(safety, country=turn.country)
     kind = reply_kind(turn.route)
     evidence_ids = [row.get("chunk_id") for row in evidence_results if row.get("chunk_id")]
     metadata = stored_metadata(kind=kind, user_message_id=user_message_id, safety=safety_dict, events=persisted,
@@ -1301,7 +1302,7 @@ def _chat_respond(state: _ChatState, defer, stream: Any = None) -> dict:
             "concepts": [display_name(c) for c in turn.correction.concepts],
             "retracted_event_ids": rejected_ids, "kept_event_ids": kept_ids,
         }
-        safety_dict = safety_payload(safety, correction=correction_payload if correction_payload["retracted_message_id"] else None)
+        safety_dict = safety_payload(safety, correction=correction_payload if correction_payload["retracted_message_id"] else None, country=turn.country)
     # A log line tied to a user id must not say that someone told Bubbles they were hurt: Safe Harbor turns are logged as plain "deterministic" ones.
     if turn.harbor.tier == 0 and turn.facts:
         defer(open_threads.observe, supabase, user_id, turn.facts, safety.state)   # a strong or recurring symptom becomes a thread; "better now" or an urgent turn closes it
@@ -1582,6 +1583,7 @@ def _conversation_messages(user_id: str, conversation_id: str, limit: int, befor
                 "level": safety.get("level"), "state": safety.get("state"), "reasons": safety.get("reasons") or [],
                 "retracted": safety.get("retracted") is True, "retracted_at": safety.get("retracted_at"),
                 "retracted_by_message_id": safety.get("retracted_by"),
+                **({"call": safety["call"]} if isinstance(safety.get("call"), list) else {}),
             }
         if meta.get("kind"):
             out["kind"] = meta.get("kind")
@@ -1856,7 +1858,7 @@ def today_bundle(authorization: str | None = Header(default=None), days: int = Q
     cached = association_loader.cached(uid)   # never waits: an empty cache simply means no pattern line today
     lines = association_insights.chat_lines(cached) if cached else []
     waiting = bool(orbit_home and (orbit_home.get("question") or {}).get("answered") is False)
-    lede = today_brief.pick(uid=uid, day=datetime.now(timezone.utc).date().isoformat(), association=lines[0] if lines else None, orbit_waiting=waiting,
+    lede = today_brief.pick(uid=uid, day=user_today().isoformat(), association=lines[0] if lines else None, orbit_waiting=waiting,
                            learned=((learned or {}).get("today") or [None])[0])
     return {"status": "success", "lede": lede, "trackers": trackers, "visits": visits, "brief": brief, "weekly": weekly,
             "living_map": living, "nudges": nudges, "profile": profile, "orbit": orbit_home, "learned": learned, "inbox": inbox, "shortcuts": shortcuts or [],

@@ -296,7 +296,8 @@ def test_a_resumed_thread_treats_old_symptoms_as_history_not_now():
     assert "chest pain" not in block.lower()                                   # an old denial is no standing denial
     assert "nausea" in block.lower().split("reported now or recently")[-1].split(chr(10))[0]
     text = conversation_block(history, now=now)
-    assert "5 days ago" in text and "3 days" not in text and text.count("earlier") == 1
+    assert "5 days ago" in text and "3 days" not in text and text.count("not necessarily true now") == 1
+    assert "User (today 09:00): I feel nauseous today" in text    # every line says its own day and time, never a count of messages
 
 
 def test_a_chat_from_an_hour_ago_is_all_still_now():

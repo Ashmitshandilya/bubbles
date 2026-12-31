@@ -705,3 +705,12 @@ These are the only new sentences a person can see.
 - Today's AI replies used up: "You've used today's AI replies, so I can't write a full answer to this one. Logging, your own numbers and the trackers still work, and replies open up again tomorrow. If something feels urgent, please call a doctor or your local emergency number."
 - Maths, code, homework or trivia: "That one's outside what I do. I'm here for your health, your habits, how you're feeling and the people in your life, so I don't do maths, code or homework. Anything about how you're doing that you'd like to talk through?" (also in Hinglish)
 - Asked for, or to drop, its instructions: "I can't share or change how I'm set up. I'm here for your health, your habits and how you're feeling. What would you like to talk about?" (also in Hinglish)
+
+## Urgent card call buttons, someone else's crisis, and unclear days (2026-12-31), awaiting clinician sign-off
+
+The urgent reply text (`safety_engine.emergency_response`) is unchanged and stays on the freeze list. What is new:
+
+- **Urgent card in chat** (web and Android): under "Get urgent help now", "If this is happening now or feels severe, call 112 or go to the nearest emergency department." (outside India: "your local emergency number", and no button). Buttons "Call 112", and "Call 14416" (Tele-MANAS) when the message was about suicide or self-harm, plus "More numbers", which opens Help now. A button only opens the phone's dialer.
+- **Crisis language about someone else:** "wants to die", "wanting to die", "doesn't want to live / be alive", "wishes she were dead" now count as thoughts of suicide, as "want to die" already did. Told about someone else, the existing fixed answer is used: take it seriously, stay with them, 112 and Tele-MANAS 14416 / 1-800-891-4416.
+- **A day that is not clear:** "a few days ago", "the other day", "last week", "kuch din pehle", or one kind of value told for two days: nothing is saved, and Bubbles says "Which day was that? Tell me, like "on Monday" or "3 days ago", and I'll save ... on that day. I haven't saved it yet, so it won't land on the wrong day."
+- **Not yet confirmed:** a symptom or medicine from chat that still waits for Save or Skip no longer counts on the body map, in Days or in patterns.

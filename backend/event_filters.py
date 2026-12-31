@@ -45,9 +45,12 @@ def is_live_positive(row: dict[str, Any]) -> bool:
     """True when the row asserts something the user currently/recently reports about themselves."""
     if not isinstance(row, dict):
         return False
-    if (row.get("extraction_status") or "pending") in DEAD_STATUSES:
+    status = row.get("extraction_status") or "pending"
+    if status in DEAD_STATUSES:
         return False
     data = _data(row)
+    if awaiting_ok(row):
+        return False
     if data.get("present") is False:
         return False
     prov = provenance(row)
@@ -56,6 +59,14 @@ def is_live_positive(row: dict[str, Any]) -> bool:
     if prov.get("subject", "self") != "self":
         return False
     return True
+
+
+def awaiting_ok(row: dict[str, Any]) -> bool:
+    """A chat item still waiting for the person's Save or Skip (a symptom, a medicine, anything the model proposed). It is not part of their
+    record until they say yes: "nothing is saved without your OK" holds for the body map, Days and every insight, not only for chat."""
+    if row.get("extraction_status") != "pending" or row.get("user_confirmed") is True:   # an older row with no status keeps counting
+        return False
+    return provenance(row).get("source") == "user_message"
 
 
 def is_screen(row: dict[str, Any]) -> bool:

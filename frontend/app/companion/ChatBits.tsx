@@ -15,6 +15,7 @@ import {
   reasonSentence,
   retractionNote,
   splitBold,
+  type CallLine,
   type EvidenceItem,
   type ExtractedHealthEvent,
   type ReplyKind,
@@ -25,6 +26,7 @@ import { canUndo, cardView, eventState, type Decisions } from "./event-decisions
 import { pickSources } from "./evidence";
 import { HarborChips, HarborHelp } from "./HarborReply";
 import type { Harbor } from "../lib/safe-harbor";
+import { openHelp, telLink } from "../lib/help-lines";
 import { FEEDBACK_REASONS, isRatableId, type Feedback, type FeedbackReason, type Rating } from "./feedback";
 
 export type { SafetyLevel };
@@ -41,6 +43,8 @@ export interface ChatMessage {
   safetyLevel?: SafetyLevel;
   safetyState?: SafetyState | null;
   safetyReasons?: string[];
+  /** Tap-to-call numbers the server sent with an urgent reply (empty outside India). */
+  safetyCall?: CallLine[];
   /** The user corrected Bubbles and the warning was withdrawn. The original text is kept, collapsed. */
   retracted?: boolean;
   retractionConcepts?: string[];
@@ -642,6 +646,8 @@ export function BubblesReply({
   if (isUrgentMessage(message)) {
     // Plain and unmistakable: no mascot, no motion, no playful styling, nothing else competing.
     const today = message.safetyState === "URGENT";
+    const call = message.safetyCall ?? [];
+    const emergency = call[0]?.number ?? "your local emergency number";
     return (
       <li data-kind={message.kind} data-safety="urgent" className="flex w-full flex-col gap-3 self-start sm:max-w-[88%]">
         <div role="alert" className="bg-bubbles-urgent px-5 py-5 text-white sm:px-6">
@@ -652,9 +658,10 @@ export function BubblesReply({
           <p className="m-0 mt-1.5 text-body font-medium">
             {reasonSentence(message.safetyReasons, message.safetyState)}
             {today
-              ? "Please contact a clinician or urgent care today. If it gets worse or you feel unsafe, call your local emergency number."
-              : "If this is happening now or feels severe, call your local emergency number or go to the nearest emergency department."}
+              ? `Please contact a clinician or urgent care today. If it gets worse or you feel unsafe, call ${emergency}.`
+              : `If this is happening now or feels severe, call ${emergency} or go to the nearest emergency department.`}
           </p>
+          <CallRow lines={call} />
         </div>
         <div className="border border-line bg-surface px-5 py-4 text-body leading-relaxed text-ink sm:px-6">
           <MessageBody content={message.content} />
@@ -813,6 +820,31 @@ export function ConversationList({
           ))}
         </>
       )}
+    </div>
+  );
+}
+
+/** Tap-to-call buttons on an urgent card. A link only: the phone asks before it dials. "More numbers" opens the Help now sheet. */
+function CallRow({ lines }: { lines: CallLine[] }) {
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {lines.map((line) => (
+        <a
+          key={line.number}
+          href={telLink(line.number)}
+          className="inline-flex min-h-11 items-center rounded-full bg-white px-4 font-bold text-bubbles-urgent no-underline"
+        >
+          Call {line.number}
+          <span className="sr-only">, {line.name}</span>
+        </a>
+      ))}
+      <button
+        type="button"
+        onClick={openHelp}
+        className="inline-flex min-h-11 items-center rounded-full border border-white/70 px-4 font-bold text-white"
+      >
+        {lines.length ? "More numbers" : "Help numbers"}
+      </button>
     </div>
   );
 }

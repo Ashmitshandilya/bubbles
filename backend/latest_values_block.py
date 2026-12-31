@@ -6,13 +6,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from event_dates import when_words
 from health_logs import LBS_PER_KG, latest_values
 
 _SKIP = {"id", "date", "notes"}
 
 
 def _line(slug: str, entry: dict[str, Any]) -> str:
-    day = str(entry.get("date") or "")[:10]
+    day = when_words(entry.get("date")) or "on an unknown day"   # the person's own day, not the UTC date of the timestamp
     if slug == "weight" and isinstance(entry.get("weight"), (int, float)):
         lbs = float(entry["weight"])
         return f"- weight: {lbs / LBS_PER_KG:.1f} kg ({lbs:.1f} lbs), logged {day}"
@@ -40,7 +41,7 @@ def latest_values_block(db: Any, uid: str) -> str:
             lines.append(f"- height: {height:g} cm")
         if not lines:
             return ""
-        return ("\n\nLATEST SAVED VALUES (the person's own latest entries in their trackers and profile; these are current, so use them "
-                "over older mentions in chat, and say when a value has no entry):\n" + "\n".join(lines))
+        return ("\n\nLATEST SAVED VALUES (the person's own latest entry in each tracker and profile, with the day it was logged; use them over "
+                "older mentions in chat, say how old a value is when it is not from today, and say when a value has no entry):\n" + "\n".join(lines))
     except Exception:  # noqa: BLE001
         return ""

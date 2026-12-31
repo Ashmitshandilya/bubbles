@@ -161,7 +161,8 @@ def streak(met_dates: list[str], today: date) -> dict[str, Any]:
     while day.isoformat() in met:
         current += 1
         day -= timedelta(days=1)
-    msg = f"{current} days in a row at your goal." if current >= 2 else "You reached your goal yesterday." if current == 1 else "Every day is a fresh start."
+    one = "You reached your goal today." if today.isoformat() in met else "You reached your goal yesterday."
+    msg = f"{current} days in a row at your goal." if current >= 2 else one if current == 1 else "Every day is a fresh start."
     return {"current": current, "best": best, "message": msg}
 
 

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from math import isfinite
 from typing import Any, Iterable
 
+from event_dates import local_day
 from event_filters import counts_as_observation, event_moment
 
 
@@ -76,6 +77,7 @@ def normalize_events(events: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
             "event_type": event_type,
             "extracted_data": raw_data,
             "extraction_status": event.get("extraction_status"),
+            "user_confirmed": event.get("user_confirmed"),
         }):
             continue
         dt = event_moment({"extracted_data": raw_data, "created_at": event.get("created_at")})             or _parse_dt(event.get("created_at") or event.get("timestamp"))
@@ -124,7 +126,8 @@ def correlation_confidence(pair_count: int) -> str:
 
 
 def _day(row: dict[str, Any]) -> str:
-    return row["created_at"].date().isoformat()
+    """The person's own calendar day of an event (not the UTC day: in India that is the day before for 5.5 hours every night)."""
+    return local_day(row["created_at"]).isoformat()
 
 
 def _number(data: dict[str, Any], *keys: str) -> float | None:
@@ -171,7 +174,8 @@ def recurring_patterns(events: Iterable[dict[str, Any]], *, min_occurrences: int
 
     patterns: list[dict[str, Any]] = []
     for (event_type, subject), rows in grouped.items():
-        if len(rows) < min_occurrences:
+        days = len({_day(r) for r in rows})
+        if days < min_occurrences:   # four entries on one day are one day, not a pattern
             continue
         confidence = sum(r["confidence"] for r in rows) / len(rows)
         span_days = max((rows[-1]["created_at"] - rows[0]["created_at"]).total_seconds() / 86400, 0)
@@ -179,16 +183,16 @@ def recurring_patterns(events: Iterable[dict[str, Any]], *, min_occurrences: int
             "kind": "recurrence",
             "event_type": event_type,
             "subject": subject,
-            "occurrence_count": len(rows),
+            "occurrence_count": days,
             "average_confidence": round(confidence, 3),
             "first_seen": rows[0]["created_at"].isoformat(),
             "last_seen": rows[-1]["created_at"].isoformat(),
             "span_days": round(span_days, 1),
             "id": recurrence_id(event_type, subject),
-            "confidence_label": recurrence_confidence(len(rows), span_days, confidence),
+            "confidence_label": recurrence_confidence(days, span_days, confidence),
             "occurrences": [{"id": r["id"] or None, "date": _day(r)} for r in reversed(rows[-MAX_OCCURRENCES:])],
             "source_event_ids": [r["id"] for r in rows if r["id"]],
-            "observation": f"{subject} was recorded {len(rows)} times.",
+            "observation": f"{subject} was logged on {days} {'day' if days == 1 else 'different days'}.",
         })
 
     return sorted(patterns, key=lambda p: (-p["occurrence_count"], p["subject"]))
@@ -252,7 +256,7 @@ def trend_summary(events: Iterable[dict[str, Any]], days: int = 7) -> dict[str, 
     if not rows:
         return {"period_days": days, "event_count": 0, "by_type": {}, "signals": []}
 
-    cutoff = rows[-1]["created_at"] - timedelta(days=days)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)   # the last N days from now, not from the newest log: after a gap, old logs are not recent
     recent = [r for r in rows if r["created_at"] >= cutoff]
     by_type: defaultdict[str, int] = defaultdict(int)
     for row in recent:
@@ -272,7 +276,7 @@ def trend_summary(events: Iterable[dict[str, Any]], days: int = 7) -> dict[str, 
 def analyze(events: Iterable[dict[str, Any]], *, days: int = 30) -> dict[str, Any]:
     rows = normalize_events(events)
     if rows:
-        cutoff = rows[-1]["created_at"] - timedelta(days=days)
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         rows = [r for r in rows if r["created_at"] >= cutoff]
     return {
         "period_days": days,

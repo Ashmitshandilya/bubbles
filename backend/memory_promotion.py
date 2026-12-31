@@ -58,12 +58,12 @@ def get_event_subject(
     return str(subject).strip()
 
 
-def is_promotable(event_type: str, data: dict[str, Any], extraction_status: str | None = None) -> bool:
+def is_promotable(event_type: str, data: dict[str, Any], extraction_status: str | None = None, user_confirmed: bool = False) -> bool:
     """Only a live, present, first-person observation may become memory.
 
     family_medical_history is about a relative by definition, so the subject check is waived for it.
     """
-    row = {"event_type": event_type, "extracted_data": data, "extraction_status": extraction_status}
+    row = {"event_type": event_type, "extracted_data": data, "extraction_status": extraction_status, "user_confirmed": user_confirmed}
     if event_type != "family_medical_history":
         return is_live_positive(row)
     prov = provenance(row)
@@ -384,7 +384,7 @@ def promote_health_event(
 
     data = extracted_data or {}
 
-    if not is_promotable(event_type, data, extraction_status):
+    if not is_promotable(event_type, data, extraction_status, user_confirmed):
         return {
             "promoted": False,
             "level": None,

@@ -58,8 +58,8 @@ def build_weekly_insights(
                 "priority": "medium" if pattern["occurrence_count"] >= 3 else "low",
                 "title": f"Repeated {pattern['subject']}",
                 "text": (
-                    f"{pattern['subject'].capitalize()} was logged "
-                    f"{pattern['occurrence_count']} times. This is a recurring "
+                    f"{pattern['subject'].capitalize()} was logged on "
+                    f"{pattern['occurrence_count']} different days in the last 30 days. This is a recurring "
                     "observation worth watching over time."
                 ),
                 "evidence_count": pattern["occurrence_count"],

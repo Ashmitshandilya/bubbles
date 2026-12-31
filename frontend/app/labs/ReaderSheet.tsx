@@ -11,6 +11,7 @@ import { ScanButton } from "../../components/scan/Controls";
 import { ScanRoot } from "../../components/scan/Root";
 import { ScanSheet } from "../../components/scan/Surfaces";
 import { responseFailure } from "../../lib/api";
+import { localToday } from "../lib/dates";
 import { checkRow, indexCatalog, isBlocked, isReady, parseReport, readNumber, type Catalog, type Index, type ParsedRow } from "./labParse";
 import { alreadySaved, rowBody, type SavedLab } from "./labSave";
 import { NOTHING_FOUND, REASON_TEXT, UNREADABLE } from "./labWords";
@@ -18,7 +19,6 @@ import "./reader.css";
 
 type Stage = { kind: "idle" } | { kind: "reading"; text: string; progress: number } | { kind: "confirm" } | { kind: "saving"; done: number; total: number } | { kind: "done"; saved: number } | { kind: "problem"; message: string };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export default function ReaderSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { fetchBubbles } = useApi();
@@ -87,7 +87,7 @@ export default function ReaderSheet({ open, onClose }: { open: boolean; onClose:
         setStage({ kind: "problem", message: NOTHING_FOUND });
         return;
       }
-      const day = report.date ?? todayIso();
+      const day = report.date ?? localToday();
       let saved: SavedLab[] = [];
       try {
         const response = await fetchBubbles("/health/labs?days=730");
@@ -218,7 +218,7 @@ export default function ReaderSheet({ open, onClose }: { open: boolean; onClose:
               <div className="lr-meta">
                 <label className="lr-field">
                   Date of the test
-                  <input className="lr-input" type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} />
+                  <input className="lr-input" type="date" value={date} max={localToday()} onChange={(e) => setDate(e.target.value)} />
                 </label>
                 {!dateFound && <p className="lr-note">I could not find a date on the report, so today is filled in. Change it if the sample was taken earlier.</p>}
                 <label className="lr-field">
