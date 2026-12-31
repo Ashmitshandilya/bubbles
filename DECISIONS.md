@@ -7,6 +7,12 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+### 2026-12-31 · Life OS remake, part 6: habits on Today, with no streaks
+- What:  a checklist the person writes themselves (up to 8, 40 characters each, on chosen weekdays), ticked on Today in one tap (`HabitsToday.tsx`; `habits.py`, `GET/PUT /me/habits`, `POST /me/habits/{id}/day`). No streak and nothing resets: seven dots show the last week (done, due and not done, not due) and fixed words "Done on 4 of the last 6 days it was due". Only today and yesterday can be ticked, so a forgotten tick can be put right the next morning. Starters from the planner reel (Move 30 minutes, Read before bed, Phone down by 10, Plan tomorrow) add in a tap. Each name goes through the safety engine before it is stored; crisis wording is answered with the fixed response and never kept, as setup does for free text. Signed `habits`/`list` and `habit_days`/`YYYY-MM` documents (dates only).
+- Why:   the owner asked to fold in Muse's planner-reel report (habits checklist with forgiving streaks).
+- Where: `backend/{habits,main}.py`, `backend/tests/test_habits.py`, `frontend/app/dashboard/dashboard/{HabitsToday,DashboardClient}.tsx`, `today.css`.
+- Notes: a reading tracker with page counts is not built yet; "Read before bed" covers the daily habit. Habits are not health logs: they don't feed insights, the day ring or chat.
+
 ### 2026-12-31 · Life OS remake, part 5: Spaces rooms wear Today's icon circles
 - What:  each room card in Spaces opens with a 36 px circle holding its own line icon, tinted with the room's colour by day and drawn in the brand colour at night, like Today's tiles, so rooms can be told apart at a glance. Orbit and the other rooms already load into the page shape (part 1); Days already draws its month as a ring (`MonthView`).
 - Why:   the owner asked for the Life OS ideas across the rest of the app, Orbit and the other Spaces included.

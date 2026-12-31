@@ -35,6 +35,7 @@ import type { IntelligenceBrief, Loadable, ProfileData, SignalSlug, TrackerEntry
 // Only brand-new accounts see the tour, so its code loads on demand instead of with the Today screen.
 // Medicines and year goals read their own data and load after the rest of Today, so they never slow its first screen.
 const MedsToday = dynamic(() => import("./MedsToday").then((m) => m.MedsToday), { ssr: false });
+const HabitsToday = dynamic(() => import("./HabitsToday").then((m) => m.HabitsToday), { ssr: false });
 const YearGoals = dynamic(() => import("./YearGoals").then((m) => m.YearGoals), { ssr: false });
 const FirstRunTour = dynamic(() => import("../../onboarding/FirstRunTour").then((m) => m.FirstRunTour), { ssr: false });
 
@@ -251,6 +252,7 @@ export function DashboardClient() {
             <div className="today-main bubbles-rise">
               <DayRing ring={ring} onLog={openLane} />
               <QuickAdd />
+              <HabitsToday />
             </div>
             <div ref={tilesRef} className="today-tiles bubbles-rise">
               <CheckIn trackers={trackers} links={lanes} title="Today" compact today open={lane} onOpen={setLane} />
