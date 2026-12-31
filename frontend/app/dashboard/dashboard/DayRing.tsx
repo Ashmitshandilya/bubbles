@@ -14,7 +14,8 @@ const R = (SIZE - STROKE) / 2;
 const C = 2 * Math.PI * R;
 const GAP = 7;   // length of the gap between arcs, along the ring
 
-const ACTION: Record<LogKind, string> = { sleep: "Log last night's sleep", hydration: "Add water", mood: "Log your mood", activity: "Log movement", nutrition: "Log a meal" };
+// Short, so the button stays one line on a 360 px phone in either look.
+const ACTION: Record<LogKind, string> = { sleep: "Log sleep", hydration: "Add water", mood: "Log mood", activity: "Log movement", nutrition: "Log a meal" };
 
 export function DayRing({ ring, onLog }: { ring: Ring; onLog: (kind: LogKind) => void }) {
   const n = ring.parts.length;
