@@ -9,15 +9,15 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useApi, useAuth } from "../../../components/Providers";
-import { supabase } from "../../../lib/supabase";
-import { ChatHttpError, requestChat } from "../../companion/stream";
-import { canUndo, settleFromServer, submitDecisions, undoSaved } from "../../companion/event-decisions";
-import { adaptHealthEvents, adaptReplySafety, eventNote, settledState, type ExtractedHealthEvent } from "../../lib/bubbles-events";
-import { chatErrorMessage } from "../../lib/chat-flow";
+import type { ExtractedHealthEvent } from "../../lib/bubbles-events";
 import { dayKey } from "./today";
 
+// The chat's own code (sending, reading what it understood, Undo, Save and Skip) loads on the first sentence, not with Today.
+const chatCode = () => Promise.all([import("../../companion/stream"), import("../../companion/event-decisions"), import("../../lib/bubbles-events"), import("../../lib/chat-flow")])
+  .then(([stream, decisions, events, flow]) => ({ ...stream, ...decisions, ...events, ...flow }));
+
 type ChipState = "saved" | "ask" | "note" | "removed" | "skipped";
-interface Chip { event: ExtractedHealthEvent; state: ChipState; note?: string }
+interface Chip { event: ExtractedHealthEvent; state: ChipState; note?: string; undoable?: boolean }
 interface Answer { text: string; careful: boolean; chips: Chip[] }
 
 const TALK_KEY = "bubbles.today-talk";
@@ -57,6 +57,9 @@ export function QuickAdd() {
     setSending(true);
     setProblem(null);
     const day = dayKey(new Date());
+    const chat = await chatCode().catch(() => null);
+    if (!chat) { setSending(false); setProblem("Bubbles couldn't be reached. Please try again."); return; }
+    const { ChatHttpError, adaptHealthEvents, adaptReplySafety, chatErrorMessage, eventNote, requestChat, settledState } = chat;
     try {
       const { payload } = await requestChat({
         fetcher: fetchBubbles,
@@ -68,7 +71,7 @@ export function QuickAdd() {
       const careful = safety.safetyLevel !== "GREEN" || Boolean(body.harbor);
       const chips = adaptHealthEvents(body.health_events, body.health_event_ids).flatMap((e): Chip[] => {
         const settled = settledState(e);
-        if (settled === "saved") return [{ event: e, state: "saved" }];
+        if (settled === "saved") return [{ event: e, state: "saved", undoable: chat.canUndo(e) }];
         if (settled) return [];
         if (e.isConfirmable) return [{ event: e, state: "ask" }];
         return [{ event: e, state: "note", note: eventNote(e) ?? undefined }];
@@ -84,12 +87,14 @@ export function QuickAdd() {
 
   async function undo(id: string) {
     setChip(id, "removed");
+    const { undoSaved } = await chatCode();
     const failed = await undoSaved(fetchBubbles, id);
     if (failed) setChip(id, "saved", failed);
   }
 
   async function decide(id: string, confirmed: boolean) {
     setChip(id, confirmed ? "saved" : "skipped");
+    const [{ submitDecisions, settleFromServer }, { supabase }] = await Promise.all([chatCode(), import("../../../lib/supabase")]);
     const sent = await submitDecisions(fetchBubbles, [id], confirmed, async () => (await supabase.auth.refreshSession()).data.session?.access_token ?? null);
     const settled = settleFromServer({}, sent.results, sent.unanswered.includes(id) ? [] : [id], confirmed);
     const status = settled.state[id]?.status;
@@ -99,7 +104,7 @@ export function QuickAdd() {
     else setChip(id, "saved");
   }
 
-  const undoable = answer?.chips.filter((c) => c.state === "saved" && c.event.id && canUndo(c.event)) ?? [];
+  const undoable = answer?.chips.filter((c) => c.state === "saved" && c.event.id && c.undoable) ?? [];
 
   return (
     <section aria-labelledby="quick-add-title" className="quick-add">
@@ -125,7 +130,7 @@ export function QuickAdd() {
                       {chip.event.description}
                     </span>
                     {chip.note && <span className="quick-add-chip-note">{chip.note}</span>}
-                    {chip.state === "saved" && chip.event.id && canUndo(chip.event) && <button type="button" className="pearl-link" onClick={() => void undo(chip.event.id!)}>Undo</button>}
+                    {chip.state === "saved" && chip.event.id && chip.undoable && <button type="button" className="pearl-link" onClick={() => void undo(chip.event.id!)}>Undo</button>}
                     {chip.state === "ask" && chip.event.id && (
                       <span className="quick-add-chip-actions">
                         <button type="button" className="pearl-link" onClick={() => void decide(chip.event.id!, true)}>Save</button>
