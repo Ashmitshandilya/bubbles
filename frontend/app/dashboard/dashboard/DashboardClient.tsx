@@ -33,6 +33,9 @@ import { buildTodayItems, greeting, summarizeCycle, summarizeSignal, todayValueM
 import type { IntelligenceBrief, Loadable, ProfileData, SignalSlug, TrackerEntry, TrackerResponse } from "./types";
 
 // Only brand-new accounts see the tour, so its code loads on demand instead of with the Today screen.
+// Medicines and year goals read their own data and load after the rest of Today, so they never slow its first screen.
+const MedsToday = dynamic(() => import("./MedsToday").then((m) => m.MedsToday), { ssr: false });
+const YearGoals = dynamic(() => import("./YearGoals").then((m) => m.YearGoals), { ssr: false });
 const FirstRunTour = dynamic(() => import("../../onboarding/FirstRunTour").then((m) => m.FirstRunTour), { ssr: false });
 
 
@@ -254,6 +257,8 @@ export function DashboardClient() {
             </div>
             <div className="today-side bubbles-stagger">
               <NextThing key={cards.map((i) => i.id).join("|")} cards={cards} rows={rows} />
+              <MedsToday />
+              <YearGoals />
             </div>
             <div className="today-why bubbles-stagger">
               <WhyToday />

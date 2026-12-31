@@ -3,6 +3,7 @@
 // The Wrapped story: tap, swipe or use the arrow keys, with a pause for the timer. Motion follows plan 3.4: transform and opacity only, one easing family,
 // nothing that loops. Reduced motion, Pause motion and Save-Data get the list instead (the same words, no timer, no movement), and the story can still be asked for.
 
+import { HelpNowButton } from "../../components/HelpNow";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ScanButton, ScanLink } from "../../components/scan/Controls";
@@ -228,6 +229,7 @@ export function Story({ wrapped, onList, onClose }: { wrapped: Wrapped; onList: 
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (document.querySelector("dialog[open]")) return;   // the Help now sheet is open: its own keys, and Escape closes only it
       if (e.key === "ArrowRight") go(1);
       else if (e.key === "ArrowLeft") go(-1);
       else if (e.key === "Escape") onClose();
@@ -265,6 +267,7 @@ export function Story({ wrapped, onList, onClose }: { wrapped: Wrapped; onList: 
                 {playing ? <Icon d="M8 5v14M16 5v14" /> : <Icon d="M7 5l12 7-12 7z" />}
               </button>
             )}
+            <HelpNowButton />
             <button type="button" className="sc-icon-btn" aria-label="Close" title="Close" onClick={onClose}>
               <Icon d="m6 6 12 12M18 6 6 18" />
             </button>
@@ -334,9 +337,12 @@ export function ListView({ wrapped, onStory, canStory, onClose }: { wrapped: Wra
     <div className="wr-shell">
       <header className="wr-controls" style={{ paddingTop: "0.25rem" }}>
         <p className="sc-label sc-kick">Bubbles Wrapped</p>
-        <button type="button" className="sc-icon-btn" aria-label="Close" title="Close" onClick={onClose}>
-          <Icon d="m6 6 12 12M18 6 6 18" />
-        </button>
+        <div className="wr-ctl">
+          <HelpNowButton />
+          <button type="button" className="sc-icon-btn" aria-label="Close" title="Close" onClick={onClose}>
+            <Icon d="m6 6 12 12M18 6 6 18" />
+          </button>
+        </div>
       </header>
       <div className="wr-list">
         {screens.map((s, i) => (

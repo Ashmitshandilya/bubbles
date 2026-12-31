@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { HelpNowButton, HelpNowSheet } from "../../components/HelpNow";
 import { useAuth } from "../../components/Providers";
 import { useBubblesQuery } from "../../components/hub/HubKit";
 import { ScanButton, ScanLink } from "../../components/scan/Controls";
@@ -25,7 +26,7 @@ function State({ title, lede, children }: { title: string; lede: string; childre
     <div className="wr-shell">
       <div className="wr-state">
         <ScanHeader eyebrow="Bubbles Wrapped" title={title} lede={lede} neon />
-        <div className="wr-actions">{children}<ScanLink href="/dashboard" variant="secondary">Back to Today</ScanLink></div>
+        <div className="wr-actions">{children}<ScanLink href="/dashboard" variant="secondary">Back to Today</ScanLink><HelpNowButton /></div>
       </div>
     </div>
   );
@@ -90,5 +91,6 @@ export function WrappedClient() {
   } else {
     content = <Body wrapped={wrapped} />;
   }
-  return <ScanRoot className="wr-page">{content}</ScanRoot>;
+  // Help now is one tap from every Wrapped screen too, like the app bar everywhere else.
+  return <ScanRoot className="wr-page">{content}<HelpNowSheet /></ScanRoot>;
 }

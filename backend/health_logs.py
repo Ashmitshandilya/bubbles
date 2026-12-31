@@ -51,10 +51,11 @@ _has_compat = TTLCache("tracker_has_compat", ttl_s=300, max_entries=20000)
 
 
 def _logged(uid: str) -> None:
-    """A tracker entry was added, changed or removed: the person's cached Wrapped page (wrapped.py) is no longer true."""
-    cache = ttl_cache.get("wrapped")
-    if cache is not None:
-        cache.invalidate(str(uid))
+    """A tracker entry was added, changed or removed: the person's cached Wrapped page (wrapped.py) and year goals' counts (year_goals.py) are no longer true."""
+    for name in ("wrapped", "year_goals"):
+        cache = ttl_cache.get(name)
+        if cache is not None:
+            cache.invalidate(str(uid))
 
 
 def _text(body: dict, key: str, limit: int = MAX_TEXT) -> str | None:
