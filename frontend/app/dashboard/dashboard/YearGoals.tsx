@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { useApi } from "../../../components/Providers";
 import { useBubblesQuery } from "../../../components/hub/HubKit";
+import { useHashTarget } from "../../lib/hash-target";
 
 interface Goal { kind: string; label: string; target: number; done: number; percent: number; words: string }
 interface Goals { year: number; starts_later?: boolean; goals: Goal[]; offered: { kind: string; label: string }[]; unavailable?: boolean }
@@ -20,6 +21,7 @@ export function YearGoals() {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  useHashTarget("year-goals-title", query.status === "ready");
   if (query.status !== "ready") return null;   // Today never waits on it
   const { year, goals, offered, starts_later: later } = query.data;
 

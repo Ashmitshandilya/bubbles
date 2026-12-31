@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useApi } from "../../../components/Providers";
 import { useBubblesQuery } from "../../../components/hub/HubKit";
+import { useHashTarget } from "../../lib/hash-target";
 import { SafetyCard } from "../../../components/wellness/ui";
 import type { SafetyResponse } from "../../lib/wellness-types";
 
@@ -24,6 +25,7 @@ export function DayLine() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  useHashTarget("day-line-title", query.status === "ready");
   if (query.status !== "ready") return null;   // Today never waits on it
   const data = query.data;
   const line = shown === undefined ? data.line : shown;
