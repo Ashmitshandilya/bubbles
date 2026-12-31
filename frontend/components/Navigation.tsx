@@ -4,7 +4,7 @@ import { VeilToggle } from "./PrivacyVeil";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AskBubbles } from "./AskBubbles";
+import { AskBubblesLoader } from "./AskBubblesLoader";
 import { HelpNowButton, HelpNowSheet } from "./HelpNow";
 import { NotificationBell } from "./wellness/NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
@@ -318,7 +318,7 @@ export function Header({
       </header>
 
       {/* Ask Bubbles: the quick-ask dialog, available on every app page */}
-      <AskBubbles />
+      <AskBubblesLoader />
       <HelpNowSheet />
     </>
   );

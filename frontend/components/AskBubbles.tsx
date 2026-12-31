@@ -30,7 +30,7 @@ const chip =
  * provides focus containment and Esc-to-close. Long questions are handed over through sessionStorage (see
  * askHref) so health details never sit in the URL. Only route ids are remembered, never what was typed.
  */
-export function AskBubbles() {
+export function AskBubbles({ startOpen = false }: { startOpen?: boolean }) {
   const router = useRouter();
   const { session } = useAuth();
   const { fetchBubbles } = useApi();
@@ -130,6 +130,14 @@ export function AskBubbles() {
       window.removeEventListener("bubbles:ask", openPalette);
     };
   }, [session, isOpen, openPalette]);
+
+  // Drawn by AskBubblesLoader at the moment someone asked for it, so it opens straight away.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!startOpen || opened.current || !session) return;
+    opened.current = true;
+    openPalette();
+  }, [startOpen, session, openPalette]);
 
   // Keep the highlighted row in view while arrowing through a long list.
   useEffect(() => {

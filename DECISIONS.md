@@ -8,6 +8,13 @@ Entry template:
 
 ```
 
+## 2026-12-31: Life OS remake part 8, Your year (focus map, week plan) and a lighter search
+- New page /year, "Your year": the year's focus map (up to 6 areas such as Health, Mind, Cycle, Learning, each with up to 3 short notes in the person's words), this week's plan (up to 3 things, ticked when done) and the year goals. Spaces lists it as a room; search finds it as "planner", "focus", "week plan".
+- Today shows "This week" with the week's ticks and a link to Your year. Year, week and day: focus map, goals, week plan, then Today's ring and habits.
+- The week plan starts empty each Monday. Last week's stays where it was; nothing is carried over or marked missed. From 15 December the focus map plans next year, like the goals.
+- Notes and week items are the person's own words, so they go through the safety engine first; crisis wording is answered and nothing from that save is kept. Backend: `year_plan.py`, documents `focus/YYYY` and `week_plan/YYYY-Www`.
+- The search sheet (AskBubbles and all its search words) now loads when first opened (AskBubblesLoader), fetched ahead when the browser is idle. Every signed-in page carries about 4 kB less JavaScript.
+
 ## 2026-12-31: Life OS remake part 7, one line a day on Today
 - Today gets a "One line a day" card: one sentence about today (200 characters at most), and the line from this same date in up to five earlier years.
 - Lines are always private from the AI. They are a new document kind (`day_line`, keyed by date) that no chat, summary or insight code reads, so there is no switch to get wrong. The journal keeps its own "private from AI" switch.

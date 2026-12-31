@@ -6,7 +6,7 @@
 .room[data-room="cycle"] { --room: var(--bubbles-pink); }
 .room[data-room="care"] { --room: var(--bubbles-peach); }
 .room[data-room="calm"], .room[data-room="orbit"] { --room: var(--bubbles-sky); }
-.room[data-room="fitness"] { --room: var(--bubbles-mint); }
+.room[data-room="fitness"], .room[data-room="year"] { --room: var(--bubbles-mint); }
 .room[data-room="family"], .room[data-room="quit"] { --room: var(--bubbles-sun); }
 :root:not([data-appearance="dark"]) .room { background-image: linear-gradient(165deg, color-mix(in srgb, var(--room) 20%, transparent), transparent 62%); }
 .room-head { display: flex; align-items: center; gap: 10px; }

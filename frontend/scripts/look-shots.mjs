@@ -26,7 +26,7 @@ const PICKED = process.argv.filter((a) => a.startsWith("--route=")).map((a) => a
 // The inside screens people use daily, then the setup and record screens.
 const ROUTES = PICKED.length ? PICKED : [
   "/dashboard", "/insights", "/companion", "/spaces", "/profile", "/settings", "/quit", "/calm", "/mind", "/family", "/cycle",
-  "/body", "/labs", "/care", "/fitness", "/orbit", "/wrapped", "/sleep", "/mood", "/hydration", "/onboarding", "/privacy-choices",
+  "/body", "/labs", "/care", "/fitness", "/orbit", "/wrapped", "/year", "/sleep", "/mood", "/hydration", "/onboarding", "/privacy-choices",
 ];
 const LOOKS = ["light", "dark"];
 const slug = (s) => s.replace(/^\//, "").replace(/[^a-z0-9]+/gi, "-") || "home";
@@ -276,7 +276,7 @@ async function shoot(context, dir, route, device, look) {
 // change is checked at. Then the crossed phone: the look picked in Settings against the device's own opposite setting (Muse's phone
 // was dark while Bubbles was set to Day).
 const PHONE = { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 } };
-const MAIN = ["/dashboard", "/insights", "/companion", "/spaces", "/profile", "/settings", "/orbit", "/wrapped", "/cycle", "/mind"];
+const MAIN = ["/dashboard", "/insights", "/companion", "/spaces", "/profile", "/settings", "/orbit", "/wrapped", "/year", "/cycle", "/mind"];
 const DEVICES = [
   { name: "phone", options: PHONE, routes: ROUTES },
   { name: "tablet", options: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, routes: PICKED.length ? PICKED : MAIN },
