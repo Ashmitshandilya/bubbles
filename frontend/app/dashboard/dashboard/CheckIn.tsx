@@ -127,10 +127,13 @@ export function CheckStatus({ check }: { check: CheckSave }) {
 /** A lane that is not one of the four tracker lanes: meals log here in a tap (light, usual or big), the cycle opens its page. `value` null = nothing to show yet. */
 export interface LinkLane { kind: "nutrition" | "cycle"; label: string; href: string; action: string; value: string | null; state: "loading" | "error" | "ready" }
 
-export function CheckIn({ trackers, links = [], title = "Log today in a tap", compact = false }: { trackers: Record<CheckKind, Loadable<TrackerResponse>>; links?: LinkLane[]; title?: string; compact?: boolean }) {
+/** `open` and `onOpen` let Today's ring open a lane; without them the card keeps its own. */
+export function CheckIn({ trackers, links = [], title = "Log today in a tap", compact = false, today = false, open: shownOpen, onOpen }: { trackers: Record<CheckKind, Loadable<TrackerResponse>>; links?: LinkLane[]; title?: string; compact?: boolean; today?: boolean; open?: LogKind | null; onOpen?: (kind: LogKind | null) => void }) {
   const check = useCheckSave();
   const { note, setNote, save } = check;
-  const [open, setOpen] = useState<LogKind | null>(null);
+  const [ownOpen, setOwnOpen] = useState<LogKind | null>(null);
+  const open = shownOpen === undefined ? ownOpen : shownOpen;
+  const setOpen = (kind: LogKind | null) => (onOpen ? onOpen(kind) : setOwnOpen(kind));
   const now = new Date();
 
   const value = (kind: CheckKind) => {
@@ -142,7 +145,7 @@ export function CheckIn({ trackers, links = [], title = "Log today in a tap", co
   };
   const choices = (kind: LogKind) => <CheckChoices kind={kind} done={kind !== "nutrition" && value(kind).logged} check={check} onSaved={() => setOpen(null)} />;
   return (
-    <section aria-labelledby="check-in-title" className="app-card checkin" data-compact={compact || undefined}>
+    <section aria-labelledby="check-in-title" className="app-card checkin" data-compact={compact || undefined} data-today={today || undefined}>
       <h2 id="check-in-title" className="pearl-eyebrow checkin-title">{title}</h2>
       <ul className="lanes">
         {ORDER.map((kind) => {

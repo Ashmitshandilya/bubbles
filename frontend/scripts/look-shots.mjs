@@ -143,6 +143,15 @@ async function moodFlow(context, dir) {
     await page.locator(".checkin-note").getByText(/Saved|Locked in/).waitFor({ timeout: 20000 }).catch(() => undefined);
     steps.push({ step: `meal logged (meals tile was "${mealsBefore}")`, mood: (await meals.innerText().catch(() => "?")).trim(), disabledButtons: await page.locator(".checkin button:disabled").count() });
     await page.screenshot({ path: join(dir, "flow-meal-logged.jpg"), fullPage: false, quality: 55 });
+    // One sentence, many logs: the chips come back on Today, and the ring and tiles follow.
+    const ringBefore = (await page.locator(".day-ring-count").innerText().catch(() => "?")).trim();
+    await page.getByLabel("Tell Bubbles about your day, in one sentence").fill("drank 500 ml of water and walked 20 minutes");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await page.locator(".quick-add-chip, .quick-add-line, .quick-add-careful").first().waitFor({ timeout: 60000 }).catch(() => undefined);
+    await page.waitForLoadState("networkidle", { timeout: 25000 }).catch(() => undefined);
+    const chips = await page.locator(".quick-add-chip").allInnerTexts().catch(() => []);
+    steps.push({ step: `one sentence (ring was "${ringBefore}")`, mood: `${chips.length} chips: ${chips.map((c) => c.replace(/\s+/g, " ").trim()).join(" | ") || "none"}; ring now "${(await page.locator(".day-ring-count").innerText().catch(() => "?")).trim()}"`, disabledButtons: await page.locator(".checkin button:disabled").count() });
+    await page.screenshot({ path: join(dir, "flow-one-sentence.jpg"), fullPage: false, quality: 55 });
   } catch (error) {
     steps.push({ step: "error", mood: String(error.message).split("\n")[0], disabledButtons: 0 });
   }
@@ -159,7 +168,9 @@ async function moodFlow(context, dir) {
   if (at("Undo")) low.push("no Undo was offered after the save");
   const meal = steps.find((s) => s.step.startsWith("meal logged"));
   if (meal && !/meal/.test(meal.mood)) low.push(`after a one-tap meal the meals tile said "${meal.mood}"`);
-  return { route: "flow: log a mood, then Undo", look: "light", finalUrl: "", steps, low: low.map((text) => ({ text, ratio: 0, need: 0, tag: "flow", cls: "" })), error: "" };
+  const sentence = steps.find((s) => s.step.startsWith("one sentence"));
+  if (sentence && /^0 chips/.test(sentence.mood)) low.push(`one sentence gave no chips: ${sentence.mood}`);
+  return { route: "flow: log a mood, Undo, a meal, one sentence", look: "light", finalUrl: "", steps, low: low.map((text) => ({ text, ratio: 0, need: 0, tag: "flow", cls: "" })), error: "" };
 }
 
 // A finding from the colour layers is checked against the real pixels: the most common colour in a picture of the text's own box is what
