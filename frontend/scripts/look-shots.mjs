@@ -245,7 +245,8 @@ async function shoot(context, dir, route, device, look) {
     entry.low = await confirmLow(page, entry.low);
     entry.ground = await groundLight(page);
     const dayLook = look === "light";
-    if (entry.ground !== null && (dayLook ? entry.ground < 0.6 : entry.ground > 0.3)) {
+    // The landing is a scroll story with its own skies (a dusk chapter by day), so only the app's screens are held to the ground.
+    if (route !== "/" && entry.ground !== null && (dayLook ? entry.ground < 0.6 : entry.ground > 0.3)) {
       entry.low.push({ text: `the page ground at the window's edge is ${dayLook ? "dark" : "light"} (luminance ${entry.ground}) in the ${dayLook ? "day" : "night"} look`, ratio: 0, need: 0, tag: "ground", cls: "" });
     }
   } catch (error) {
