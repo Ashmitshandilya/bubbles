@@ -163,3 +163,16 @@ html[data-paused] .year-goals-bar span { transition: none; }
 :root[data-appearance="dark"] :is(.habits-check, .habits-day, .habits-starter) { border-radius: 2px; }
 :root[data-appearance="dark"] .habits-edit-line input { border-radius: 2px; }
 @media (prefers-reduced-motion: reduce) { .habits-check { transition: none; } }
+
+/* One line a day */
+.day-line { display: flex; flex-direction: column; gap: 10px; border-radius: 24px; }
+.day-line-form { display: flex; align-items: center; gap: 8px; }
+.day-line-form input { min-width: 0; flex: 1; min-height: 48px; padding: 0 14px; border: 1px solid var(--ink-soft); border-radius: 14px; background: var(--bubbles-white); color: var(--ink); font: inherit; font-size: 1rem; }
+.day-line-save { min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--brand); color: var(--color-text-on-brand); font: inherit; font-weight: 700; cursor: pointer; }
+.day-line-save:disabled { opacity: 0.5; cursor: default; }
+.day-line-text { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.day-line-before { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--bubbles-line); list-style: none; font-size: 0.875rem; color: var(--ink); overflow-wrap: anywhere; }
+.day-line-when { font-weight: 700; color: var(--ink-soft); }
+:root[data-appearance="dark"] .day-line { border-radius: 4px; }
+:root[data-appearance="dark"] :is(.day-line-form input, .day-line-save) { border-radius: 2px; }
+:root[data-appearance="dark"] .day-line-when { font-family: var(--font-mono); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.04em; }

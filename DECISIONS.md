@@ -7,6 +7,11 @@ Newest entries first. Keep each entry short: *what*, *why*, *use case*, *where*.
 Entry template:
 
 ```
+
+## 2026-12-31: Life OS remake part 7, one line a day on Today
+- Today gets a "One line a day" card: one sentence about today (200 characters at most), and the line from this same date in up to five earlier years.
+- Lines are always private from the AI. They are a new document kind (`day_line`, keyed by date) that no chat, summary or insight code reads, so there is no switch to get wrong. The journal keeps its own "private from AI" switch.
+- Only today's line can be written or cleared. The words go through the safety engine first; crisis wording is answered and nothing is kept.
 ### 2026-12-31 · Life OS remake, part 6: habits on Today, with no streaks
 - What:  a checklist the person writes themselves (up to 8, 40 characters each, on chosen weekdays), ticked on Today in one tap (`HabitsToday.tsx`; `habits.py`, `GET/PUT /me/habits`, `POST /me/habits/{id}/day`). No streak and nothing resets: seven dots show the last week (done, due and not done, not due) and fixed words "Done on 4 of the last 6 days it was due". Only today and yesterday can be ticked, so a forgotten tick can be put right the next morning. Starters from the planner reel (Move 30 minutes, Read before bed, Phone down by 10, Plan tomorrow) add in a tap. Each name goes through the safety engine before it is stored; crisis wording is answered with the fixed response and never kept, as setup does for free text. Signed `habits`/`list` and `habit_days`/`YYYY-MM` documents (dates only).
 - Why:   the owner asked to fold in Muse's planner-reel report (habits checklist with forgiving streaks).
