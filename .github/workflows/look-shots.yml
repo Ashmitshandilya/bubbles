@@ -93,7 +93,7 @@ jobs:
           done
           echo "Could not publish the pictures after 5 tries; they are still in this run's artifact." && exit 1
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: look-shots
           path: frontend/.look-shots/
